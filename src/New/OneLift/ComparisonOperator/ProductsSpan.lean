@@ -574,7 +574,7 @@ lemma integral_mul_polyMatrixCoeff_paddedMinorProd {o : D.CarrierIndex → ℤ}
       polyMatrixCoeff (1 ⊕ᵥ -1) (padSigns j) γ (fun w : D.Φ ↦ D.m - card (DetIndex j w))
         (paddedMinorProd j) h 1 *
       holMinorsPi (1 ⊕ᵥ -1) (flatKernelWeight D) h =
-    (∫ h, ‖holMinorsPi (1 ⊕ᵥ -1) (antiholomorphicWeight j) h‖ ^ 2 : ℝ) * (f 1 *
+    D.holMinorsNormSq (1 ⊕ᵥ -1) (antiholomorphicWeight j) * (f 1 *
       polyMatrixCoeff (1 ⊕ᵥ -1) (padSigns j) γ (fun w : D.Φ ↦ D.m - card (DetIndex j w))
         (paddedMinorProd j) 1 1) := by
   -- The holomorphic factor of `c_P(·, 1)` times `f m₁` is holomorphic of the weight of `m₃`.
@@ -617,9 +617,10 @@ first summand of `G.sum`. -/
 private noncomputable abbrev padArch (h : GInf D.E (D.signsW j)) : GInf D.E (padSigns j) :=
   (G.sum ((h, 1), 1)).1
 
-/-- The `L²` norm squared `∫ h, ‖holMinorsPi (1 ⊕ᵥ -1) (antiholomorphicWeight j) h‖ ^ 2`. -/
+/-- The squared `L²` norm of the antiholomorphic weight matrix coefficient on
+`GInf D.E (1 ⊕ᵥ -1)` (`D.holMinorsNormSq (1 ⊕ᵥ -1) (antiholomorphicWeight j)`). -/
 private noncomputable abbrev antiholNormSq : ℝ :=
-  ∫ h, ‖holMinorsPi (1 ⊕ᵥ -1) (antiholomorphicWeight j) h‖ ^ 2
+  D.holMinorsNormSq (1 ⊕ᵥ -1) (antiholomorphicWeight j)
 
 section ApproxTarget
 
@@ -869,14 +870,12 @@ real group is holomorphic (`IsAdelicHol`). -/
 lemma isAdelicHol_star_goodForms (F : D.goodForms (D.spaceW j)) :
     IsAdelicHol (orderW j) (conjHolomorphicWeight j) fun g : New.G D.E (D.signsW j) ↦
       star ((F : New.G D.E (D.signsW j) → ℂ) g) := by
-  -- The lift `L` is injective, so its adjoint composed with it is injective, hence onto in finite
-  -- dimension: `F` is a descent.
-  let L : D.principalForms (D.spaceW j) →ₗ[ℂ] (D.descentPair .one j).FormV := D.singleLift .one j
-  obtain ⟨y, lift⟩ : ∃ y : D.principalForms (D.spaceW j), L.adjoint (L y) = F.val :=
-    (L.adjoint ∘ₗ L).surjective_of_injective
-      ((LinearMap.adjoint_comp_self_injective_iff L).mpr (D.singleLift_injective .one)) F.val
+  -- The lift is injective, so the range of its adjoint is the whole space.
+  obtain ⟨y, lift⟩ : F.val ∈ (D.singleLift .one j).adjoint.range := by
+    rw [← LinearMap.orthogonal_ker, LinearMap.ker_eq_bot.mpr (D.singleLift_injective .one)]
+    simp
   have h_descent :
-      (F : New.G D.E (D.signsW j) → ℂ) = (D.descentPair .one j).normalizedDescent (L y) := by
+      (F : New.G D.E (D.signsW j) → ℂ) = (D.descentPair .one j).normalizedDescent y := by
     rw [← lift, D.coe_adjoint_singleLift]
   -- The polynomial of the highest vector is a product of joint harmonics, hence holomorphic; by
   -- equivariance so is the polynomial of every vector.

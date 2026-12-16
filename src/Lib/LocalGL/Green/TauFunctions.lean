@@ -7,7 +7,7 @@ import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import Mathlib.Tactic.Linter.Style
 import TauCeti.FieldTheory.Finite.CharpolyMulLeft
 import TauCeti.FieldTheory.Finite.Irreducible
-public import TauCeti.NumberTheory.MulChar.ThetaChar
+public import TauCeti.NumberTheory.MulChar.ThetaChar.Basic
 public import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.Basic
 public import Lib.LocalGL.Green.FaithfulCharacter
 public import Lib.LocalGL.Green.HallAlgebra

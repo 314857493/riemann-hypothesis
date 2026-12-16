@@ -533,8 +533,8 @@ residue fields at the places `O.chosenPlace i`. Only `New.Selmer.IsLiftSetting.c
 * `New.Selmer.IsLiftSetting.isSymmetric_typeProjection`,
   `New.Selmer.IsLiftSetting.typeProjection_eq_self_of_mem_range`,
   `New.Selmer.IsLiftSetting.range_typeProjection_mem_invtSubmodule`: the idempotent
-  `typeProjection O c` is self-adjoint and fixes its range. Its range is stable under the Hecke
-  polynomials `O.heckePolyOnForms` off the level.
+  `typeProjection O c` is self-adjoint and fixes its range. Its range is Hecke-stable
+  (`New.DescentPair.IsHeckeStable`).
 -/
 
 section AptTuples
@@ -582,14 +582,14 @@ lemma typeProjection_eq_self_of_mem_range [DecidableEq n] {y : O.FormV}
 
 /-- Let `c` be a tuple of polynomials over the residue fields at the chosen places of the descent
 pair `O`, and `typeProjection O c` the idempotent by which the tensor product of their label
-idempotents (`New.tupleIdem`) acts on the forms on `V`. Let `w` be a split place such that neither
-`w` nor its conjugate is among the places of `O`. For every complex number `x`, the range of
-`typeProjection O c` is stable under the Hecke polynomial at `w` evaluated at `x`, the operator
-`∑_{i ≤ card n} (-x) ^ i q ^ (i (i - 1) / 2) T_{w,i}`, with `q` the norm of `w` and `T_{w,i}` the
-Hecke operators at `w`. -/
-lemma range_typeProjection_mem_invtSubmodule [DecidableEq n]
-    {w : FinPlace D.E} (hw : star w ≠ w) (hw_places : w ∉ O.places.conjClosure) (x : ℂ) :
-    (typeProjection O c).range ∈ (O.heckePolyOnForms hw hw_places x).invtSubmodule := by
+idempotents (`New.tupleIdem`) acts on the forms on `V`. The range of `typeProjection O c` is
+Hecke-stable (`New.DescentPair.IsHeckeStable`): at every split place `w` such that neither `w` nor
+its conjugate is among the places of `O`, and for every complex number `x`, it is stable under the
+Hecke polynomial `∑_{i ≤ card n} (-x) ^ i q ^ (i (i - 1) / 2) T_{w,i}`, with `q` the norm of `w` and
+`T_{w,i}` the Hecke operators at `w`. -/
+lemma range_typeProjection_mem_invtSubmodule [DecidableEq n] :
+    O.IsHeckeStable (typeProjection O c).range := by
+  intro w hw hw_places x
   -- It suffices that the action of each group element `g` on forms commutes with the Hecke
   -- polynomial. Up to a scalar it is translation by an element that is trivial at `w` and `star w`;
   -- this commutes with the translations by elements `u` supported there, which is enough by

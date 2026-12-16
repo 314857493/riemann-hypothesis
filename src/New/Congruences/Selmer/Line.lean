@@ -662,8 +662,9 @@ lemma nonempty_twistPolynomials_of_isTiedPrimes (T : ∀ i : ι, SelmerDatum ℓ
   have h_system (k : κ) : ∃ x : J → intQpBar ℓ, (∀ v : J, (r : ℝ≥0) ≤ ellVal (x v).val) ∧
       ellVal (eval x (groupRingEval (universalChar lam) ((Y k).element J))).val ≤
         (Y k).β + s₀ * (r : ℝ≥0) :=
-    (Y k).exists_point_ellVal_universalChar_le h_primes (hM' k) (h_frob_system k) hs₀
-      (h_card (h_exps k)) hr hN'
+    (Y k).exists_point_ellVal_universalChar_le h_primes
+      ((add_le_add le_rfl (mod_cast hr.le)).trans_lt (hM' k)) (h_frob_system k) hr_one
+      (h_card (h_exps k)) hN'
   have h_inertia (v : J) : ∃ g ∈ inertiaAbove {v.val}, lam v g = Multiplicative.ofAdd 1 := by
     obtain ⟨hγ_inertia, hγ_one, -⟩ := (h_primes.isAuxPrimeDataAt v v.property).tame_gen
     exact ⟨(d v).1.tameGenerator,

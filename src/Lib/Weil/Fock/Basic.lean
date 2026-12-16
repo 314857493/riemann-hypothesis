@@ -205,16 +205,23 @@ theorem principalMinor_sign_eq_det (u : Matrix ι ι ℂ) :
 the indices of sign −1. -/
 noncomputable def realMultiplier : ℂ := starRingEnd ℂ (principalMinor u (ε · = -1))
 
+/-- The matrix of `u` in Tau Ceti's unitary group for the signs `ε`. -/
+def toTauCetiUnitary : TauCeti.Fock.unitaryGroup ε :=
+  ⟨u.val, by
+    rw [TauCeti.Fock.unitaryGroup, TauCeti.Fock.signMatrix_eq_diagonal]
+    exact u.prop⟩
+
+/-- Tau Ceti's negative block of `x` is the submatrix of `x` on the indices of sign −1, so its
+determinant is the principal minor of `x` on these indices. -/
+private theorem det_negBlock (x : Matrix ι ι ℂ) :
+    (TauCeti.Fock.negBlock ε x).det = principalMinor x (ε · = -1) :=
+  congrArg det (Matrix.ext fun i j ↦ TauCeti.Fock.negBlock_apply x i j)
+
 /-- For u in the unitary group U(ε), the multiplier `realMultiplier u` has modulus at most
 ‖u‖^{|ι|}, where ‖u‖ is the operator norm of the matrix of u. -/
 theorem norm_realMultiplier_le : ‖realMultiplier u‖ ≤ ‖u.val.val‖ ^ card ι := by
-  have h_minor : ‖realMultiplier u‖ ≤ ‖u.val.val‖ ^ card {i // ε i = -1} := by
-    simpa only [realMultiplier, RCLike.norm_conj] using norm_principalMinor_le_pow
-  -- the exponent may be raised, since `1 ≤ ‖u‖` when `ι` is nonempty
-  refine h_minor.trans ?_
-  cases isEmpty_or_nonempty ι
-  · simp
-  · exact pow_le_pow_right₀ (U.one_le_norm u) (card_subtype_le _)
+  simpa only [TauCeti.Fock.multiplier_apply, det_negBlock, realMultiplier, toTauCetiUnitary] using
+    TauCeti.Fock.norm_multiplier_le (toTauCetiUnitary u)
 
 end New.Fock
 
@@ -363,21 +370,11 @@ lemma realMultiplier_mul_integral_eq_one {ε : ι → ℤˣ} (g h : USign ε) :
     realMultiplier g * realMultiplier h * realMultiplier (g * h)⁻¹ *
       ∫ x : ι → ℂ, ∫ y : ι → ℂ, realVac (h • x) * realVac ((g * h) • y) * (realHeisenberg ε).β x y *
         realVac (x + y) ∂normalizedVolume ι ∂normalizedVolume ι = 1 := by
-  have h_block (x : Matrix ι ι ℂ) :
-      (TauCeti.Fock.negBlock ε x).det = principalMinor x (ε · = -1) := by
-    congr 1
-    ext i j
-    exact TauCeti.Fock.negBlock_apply (ε := ε) x i j
-  let lift (u : USign ε) : TauCeti.Fock.unitaryGroup ε :=
-    ⟨u.val, by
-      change u.val ∈ Matrix.unitaryGroupOf (TauCeti.Fock.signMatrix ε)
-      rw [TauCeti.Fock.signMatrix_eq_diagonal]
-      exact u.property⟩
   simpa only [TauCeti.HeisenbergDatum.Multiplier.cocycle_def, TauCeti.Fock.multiplier_apply,
-    h_block, gaussian_eq_realVac, TauCeti.Fock.smul_def, heisenbergDatum_apply_eq_beta,
+    det_negBlock, gaussian_eq_realVac, TauCeti.Fock.smul_def, heisenbergDatum_apply_eq_beta,
     measure_eq_normalizedVolume, unitary_smul_eq_mulVec, realMultiplier, Subgroup.coe_mul,
-    Subgroup.coe_inv, lift] using
-    TauCeti.Fock.cocycle_multiplier (ε := ε) (lift g) (lift h)
+    Subgroup.coe_inv, toTauCetiUnitary] using
+    TauCeti.Fock.cocycle_multiplier (ε := ε) (toTauCetiUnitary g) (toTauCetiUnitary h)
 
 /-- The linear action of the unitary group `U(ε)` on `ℂ^ι` preserves the bicharacter of
 `New.Fock.realHeisenberg ε` and the measure. Its multiplier is `New.Fock.realMultiplier g`, the

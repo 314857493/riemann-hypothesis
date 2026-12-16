@@ -12,9 +12,10 @@ import Lib.General.LinearAlgebra.HermiteForm
 
 A finite point `x` of the unitary group of a hermitian space `V` gives a self-dual lattice
 `New.Space.lattice` over `Ô`, spanned by the orthonormal frame `New.Space.frameFin`, the matrix
-`V.xFin * x`. A grading (`New.Grading`) writes `V = X ⊕ X^⊥`, where `X^⊥` is spanned by the
-string. The lattice has an intersection `Λ'⁻` with `X^⊥` (`New.Grading.latticeMinus`) and a
-projection `Λ'⁺` to `X^⊥` (`New.Grading.latticePlus`); `Λ⁻` is the intersection for the point `1`.
+`V.xFin * x`. A grading (`New.Grading`) writes `V = X ⊕ X^⊥`, where `X^⊥`
+(`New.Grading.stringSpace`) is spanned by the string. The lattice has an intersection `Λ'⁻` with
+`X^⊥` (`New.Grading.latticeMinus`) and a projection `Λ'⁺` to `X^⊥` (`New.Grading.latticePlus`); `Λ⁻`
+is the intersection for the point `1`.
 
 * `New.Space.mem_lattice_iff_formFin`: the lattice of a point is self-dual.
 * `New.Space.lattice_eq_iff`: two points have the same lattice if and only if they differ by an
@@ -180,13 +181,17 @@ def gradeProj (d : ℤ) : (ι → 𝔸f E) →ₗ[𝔸f E] ι → 𝔸f E :=
 def stringProj : (ι → 𝔸f E) →ₗ[𝔸f E] ι → 𝔸f E :=
   (diagonal fun i : ι ↦ if (Y.indexEquiv.symm i).isRight then 1 else 0).mulVecLin
 
+/-- The space `X^⊥` over the finite adeles: the span of the string vectors, the range of the
+projection `Y.stringProj`. -/
+def stringSpace : Submodule (𝔸f E) (ι → 𝔸f E) := LinearMap.range Y.stringProj
+
 /-- A lattice is graded if it contains, for each integer `d`, the part `Y.gradeProj d y` of grade
 `d` of each of its vectors `y`. -/
 def IsGraded (L : Submodule (Ô E) (ι → 𝔸f E)) : Prop := ∀ d : ℤ, ∀ y ∈ L, Y.gradeProj d y ∈ L
 
 /-- The intersection `Λ'⁻` of the lattice of `x` with `X^⊥`. -/
 def latticeMinus (x : Gf E ι) : Submodule (Ô E) (ι → 𝔸f E) :=
-  V.lattice x ⊓ Y.stringProj.range.restrictScalars (Ô E)
+  V.lattice x ⊓ Y.stringSpace.restrictScalars (Ô E)
 
 /-- The projection `Λ'⁺` of the lattice of `x` to `X^⊥`. -/
 def latticePlus (x : Gf E ι) : Submodule (Ô E) (ι → 𝔸f E) :=
@@ -224,43 +229,45 @@ lemma stringProj_apply_inr (y : ι → 𝔸f E) (b : Fin s) :
     Y.stringProj y (Y.indexEquiv (.inr b)) = y (Y.indexEquiv (.inr b)) := by
   simp [stringProj, mulVec_diagonal]
 
-/-- A vector is fixed by the projection to `X^⊥` if and only if its coordinates on `X` vanish. -/
-lemma stringProj_eq_self_iff : Y.stringProj y = y ↔ ∀ a : X, y (Y.indexEquiv (.inl a)) = 0 := by
-  simp [funext_iff, Y.indexEquiv.forall_congr_right.symm, stringProj_apply_inl,
+/-- The projection to `X^⊥` is idempotent. -/
+lemma stringProj_stringProj (y : ι → 𝔸f E) : Y.stringProj (Y.stringProj y) = Y.stringProj y := by
+  ext i
+  obtain ⟨a | b, rfl⟩ := Y.indexEquiv.surjective i <;>
+    simp [stringProj_apply_inl, stringProj_apply_inr]
+
+/-- The projection `Y.stringProj` takes its values in `X^⊥`. -/
+lemma stringProj_mem_stringSpace (y : ι → 𝔸f E) : Y.stringProj y ∈ Y.stringSpace :=
+  LinearMap.mem_range_self _ y
+
+/-- A vector lies in `X^⊥` if and only if it is fixed by the projection to `X^⊥`. -/
+lemma mem_stringSpace : y ∈ Y.stringSpace ↔ Y.stringProj y = y :=
+  ⟨by rintro ⟨z, rfl⟩; exact stringProj_stringProj z, fun h ↦ ⟨y, h⟩⟩
+
+/-- A vector lies in `X^⊥` if and only if its coordinates on `X` vanish. -/
+lemma mem_stringSpace_iff_apply_inl_eq_zero :
+    y ∈ Y.stringSpace ↔ ∀ a : X, y (Y.indexEquiv (.inl a)) = 0 := by
+  simp [mem_stringSpace, funext_iff, Y.indexEquiv.forall_congr_right.symm, stringProj_apply_inl,
     stringProj_apply_inr, eq_comm]
 
-/-- The projection to `X^⊥` is idempotent. -/
-lemma stringProj_stringProj (y : ι → 𝔸f E) : Y.stringProj (Y.stringProj y) = Y.stringProj y :=
-  stringProj_eq_self_iff.2 (stringProj_apply_inl y)
-
 /-- A vector lies in the intersection `Λ'⁻` of the lattice of `x` with `X^⊥` if and only if it lies
-in the lattice of `x` and is fixed by the projection to `X^⊥`. -/
-lemma mem_latticeMinus : y ∈ Y.latticeMinus x ↔ y ∈ V.lattice x ∧ Y.stringProj y = y := by
-  simp only [latticeMinus, Submodule.mem_inf, Submodule.restrictScalars_mem, LinearMap.mem_range]
-  refine and_congr_right fun _ ↦ ⟨?_, fun h ↦ ⟨y, h⟩⟩
-  rintro ⟨z, rfl⟩
-  exact stringProj_stringProj z
+in the lattice of `x` and in `X^⊥`. -/
+lemma mem_latticeMinus : y ∈ Y.latticeMinus x ↔ y ∈ V.lattice x ∧ y ∈ Y.stringSpace := Iff.rfl
 
 /-- A vector lies in the projection `Λ'⁺` of the lattice of `x` to `X^⊥` if and only if it is the
 projection of a vector of the lattice. -/
 lemma mem_latticePlus : y ∈ Y.latticePlus x ↔ ∃ z ∈ V.lattice x, Y.stringProj z = y := Iff.rfl
 
-/-- Vectors of the projection `Λ'⁺` are fixed by the projection to `X^⊥`. -/
-lemma stringProj_eq_of_mem_latticePlus (hy : y ∈ Y.latticePlus x) : Y.stringProj y = y := by
+/-- Vectors of the projection `Λ'⁺` lie in `X^⊥`. -/
+lemma mem_stringSpace_of_mem_latticePlus (hy : y ∈ Y.latticePlus x) : y ∈ Y.stringSpace := by
   obtain ⟨z, -, rfl⟩ := mem_latticePlus.1 hy
-  exact stringProj_stringProj z
-
-/-- Multiples of vectors of the projection `Λ'⁺` lie in `X^⊥`. -/
-lemma stringProj_smul_of_mem_latticePlus (hy : y ∈ Y.latticePlus x) :
-    Y.stringProj (c • y) = c • y := by
-  rw [map_smul, stringProj_eq_of_mem_latticePlus hy]
+  exact stringProj_mem_stringSpace z
 
 /-- The intersection `Λ'⁻` is contained in the lattice of `x`. -/
 lemma latticeMinus_le_lattice : Y.latticeMinus x ≤ V.lattice x := inf_le_left
 
 /-- The intersection `Λ'⁻` is contained in the projection `Λ'⁺`. -/
 lemma latticeMinus_le_latticePlus : Y.latticeMinus x ≤ Y.latticePlus x :=
-  fun y hy ↦ mem_latticePlus.2 ⟨y, mem_latticeMinus.1 hy⟩
+  fun y hy ↦ mem_latticePlus.2 ⟨y, hy.1, mem_stringSpace.1 hy.2⟩
 
 variable [Fintype X]
 
@@ -273,22 +280,22 @@ lemma formFin_stringProj (y z : ι → 𝔸f E) :
 
 /-- A vector `z` of `X^⊥` lies in the intersection `Λ'⁻` of the lattice of `x` with `X^⊥` if and
 only if its products with the projection `Λ'⁺` of this lattice to `X^⊥` are integral. -/
-lemma mem_latticeMinus_iff_formFin (hz : Y.stringProj z = z) :
+lemma mem_latticeMinus_iff_formFin (hz : z ∈ Y.stringSpace) :
     z ∈ Y.latticeMinus x ↔ ∀ y ∈ Y.latticePlus x, V.formFin y z ∈ Ô E := by
   rw [mem_latticeMinus, and_iff_left hz, Space.mem_lattice_iff_formFin]
-  simp [mem_latticePlus, formFin_stringProj, hz]
+  simp [mem_latticePlus, formFin_stringProj, mem_stringSpace.1 hz]
 
 /-- The form of `V` is nondegenerate on `X^⊥`: vectors with the same products against `X^⊥` have the
 same projection to `X^⊥`. -/
 lemma stringProj_eq_of_formFin_eq {z' : ι → 𝔸f E}
-    (h_eq : ∀ y : ι → 𝔸f E, Y.stringProj y = y → V.formFin y z = V.formFin y z') :
+    (h_eq : ∀ y ∈ Y.stringSpace, V.formFin y z = V.formFin y z') :
     Y.stringProj z = Y.stringProj z' := by
   -- The Gram matrix is invertible, so it suffices to compare the images under it.
   refine mulVec_injective_of_isUnit (V.isUnit_J.map (algebraMap E (𝔸f E)).mapMatrix) (funext
     fun i ↦ ?_)
   have h_form : V.formFin (Pi.single i 1) (Y.stringProj z) =
       V.formFin (Pi.single i 1) (Y.stringProj z') := by
-    rw [← formFin_stringProj, ← formFin_stringProj, h_eq _ (stringProj_stringProj _)]
+    rw [← formFin_stringProj, ← formFin_stringProj, h_eq _ (stringProj_mem_stringSpace _)]
   simpa [Space.formFin] using h_form
 
 variable (Y x) in
@@ -297,7 +304,7 @@ omit [Fintype X] in
 `V.frameFin x`, the matrix `B` is integral with an integral left inverse. -/
 lemma exists_isPrimitiveMatrix_basis :
     ∃ B : Matrix ι (Fin s) (𝔸f E), IsPrimitiveMatrix (Ô E) ((V.frameFin x)⁻¹.val * B) ∧
-      ∀ y : ι → 𝔸f E, Y.stringProj y = y ↔ ∃ c : Fin s → 𝔸f E, B *ᵥ c = y := by
+      ∀ y : ι → 𝔸f E, y ∈ Y.stringSpace ↔ ∃ c : Fin s → 𝔸f E, B *ᵥ c = y := by
   -- The string vectors form a basis `S`. Some invertible `b` makes the coordinates of `S * b` in
   -- the frame of `x` primitive.
   let S : Matrix ι (Fin s) (𝔸f E) := inclMatrix (𝔸f E) fun b ↦ Y.indexEquiv (.inr b)
@@ -309,13 +316,13 @@ lemma exists_isPrimitiveMatrix_basis :
   have h_inv : HasLeftInv ((V.frameFin x)⁻¹.val * S) :=
     ⟨Sᴴ * (V.frameFin x).val, by simpa [Matrix.mul_assoc] using h_left⟩
   obtain ⟨b, -, hb⟩ := isValuationPair_Ô.exists_isPrimitiveMatrix_mul h_inv
-  refine ⟨S * b.val, by rwa [← Matrix.mul_assoc], fun y ↦ ⟨fun hy ↦ ⟨(b⁻¹.val * Sᴴ) *ᵥ y,
-    by simpa [h_proj, mulVec_mulVec, Matrix.mul_assoc] using hy⟩, fun ⟨c, hc⟩ ↦ hc ▸ by
-    simp [h_proj, mulVec_mulVec, ← Matrix.mul_assoc, h_left]⟩⟩
+  refine ⟨S * b.val, by rwa [← Matrix.mul_assoc], fun y ↦ mem_stringSpace.trans
+    ⟨fun hy ↦ ⟨(b⁻¹.val * Sᴴ) *ᵥ y, by simpa [h_proj, mulVec_mulVec, Matrix.mul_assoc] using hy⟩,
+      fun ⟨c, hc⟩ ↦ hc ▸ by simp [h_proj, mulVec_mulVec, ← Matrix.mul_assoc, h_left]⟩⟩
 
 /-- A vector `z` of `X^⊥` lies in the projection `Λ'⁺` of the lattice of `x` to `X^⊥` if and only
 if its products with the intersection `Λ'⁻` of this lattice with `X^⊥` are integral. -/
-lemma mem_latticePlus_iff_formFin (hz : Y.stringProj z = z) :
+lemma mem_latticePlus_iff_formFin (hz : z ∈ Y.stringSpace) :
     z ∈ Y.latticePlus x ↔ ∀ y ∈ Y.latticeMinus x, V.formFin y z ∈ Ô E := by
   refine ⟨fun hz_mem y hy ↦ ?_, fun h ↦ ?_⟩
   · rw [← Space.star_formFin]
@@ -323,7 +330,7 @@ lemma mem_latticePlus_iff_formFin (hz : Y.stringProj z = z) :
   -- The products `t` of `z` with a primitive basis `B` of `X^⊥` are integral. An integral left
   -- inverse `L` of `g⁻¹ B`, for the frame `g` of `x`, gives a vector `w` of the lattice with
   -- the same products.
-  obtain ⟨B, hB, hB_span : ∀ y : ι → 𝔸f E, Y.stringProj y = y ↔ ∃ c : Fin s → 𝔸f E, B *ᵥ c = y⟩ :=
+  obtain ⟨B, hB, hB_span : ∀ y : ι → 𝔸f E, y ∈ Y.stringSpace ↔ ∃ c : Fin s → 𝔸f E, B *ᵥ c = y⟩ :=
     Y.exists_isPrimitiveMatrix_basis x
   set g : GL ι (𝔸f E) := V.frameFin x
   obtain ⟨hB_int : IsIntMatrix (Ô E) (g⁻¹.val * B), L, hL_int : IsIntMatrix (Ô E) L,
@@ -343,10 +350,11 @@ lemma mem_latticePlus_iff_formFin (hz : Y.stringProj z = z) :
     unfold w
     rw [mulVec_mulVec, Units.inv_mul, one_mulVec]
   have h_adj : (g⁻¹.val * B)ᴴ * Lᴴ = 1 := by rw [← conjTranspose_mul, hLB, conjTranspose_one]
-  have h_products (y : ι → 𝔸f E) (hy : Y.stringProj y = y) : V.formFin y w = V.formFin y z := by
+  have h_products (y : ι → 𝔸f E) (hy : y ∈ Y.stringSpace) : V.formFin y w = V.formFin y z := by
     obtain ⟨c, rfl⟩ := (hB_span y).1 hy
     rw [h_basis, h_basis, h_coord, mulVec_mulVec, h_adj, one_mulVec]
-  exact mem_latticePlus.2 ⟨w, hw, (stringProj_eq_of_formFin_eq h_products).trans hz⟩
+  exact mem_latticePlus.2 ⟨w, hw,
+    (stringProj_eq_of_formFin_eq h_products).trans (mem_stringSpace.1 hz)⟩
 
 /-- Let `Λ'⁻` and `Λ'⁺` be the intersection with `X^⊥` and the projection to `X^⊥` of the lattice
 of `x`. If `c A ⊆ Λ'⁻`, then every vector of `c̄ Λ'⁺` has integral products with the vectors of
@@ -354,7 +362,7 @@ of `x`. If `c A ⊆ Λ'⁻`, then every vector of `c̄ Λ'⁺` has integral prod
 lemma formFin_star_smul_mem {A : Submodule (Ô E) (ι → 𝔸f E)} (h_le : c • A ≤ Y.latticeMinus x)
     (hz : z ∈ Y.latticePlus x) : ∀ y ∈ A, V.formFin y (star c • z) ∈ Ô E := fun y hy ↦ by
   rw [Space.formFin_star_smul]
-  exact (mem_latticePlus_iff_formFin (stringProj_eq_of_mem_latticePlus hz)).1 hz _
+  exact (mem_latticePlus_iff_formFin (mem_stringSpace_of_mem_latticePlus hz)).1 hz _
     (smul_le_iff_forall.1 h_le y hy)
 
 /-- Multiplication by `c` sends the intersection lattice at `x` into that at `x'` exactly when
@@ -364,10 +372,11 @@ lemma smul_latticeMinus_le_iff :
   constructor
   · intro h_le
     exact smul_le_iff_forall.2 fun _ hz ↦ (mem_latticePlus_iff_formFin
-      (stringProj_smul_of_mem_latticePlus hz)).2 (formFin_star_smul_mem h_le hz)
+      (Submodule.smul_mem _ _ (mem_stringSpace_of_mem_latticePlus hz))).2
+        (formFin_star_smul_mem h_le hz)
   · intro h_le
     refine smul_le_iff_forall.2 fun z hz ↦ (mem_latticeMinus_iff_formFin
-      (stringProj_smul_of_mem_latticePlus (latticeMinus_le_latticePlus hz))).2 ?_
+      (Submodule.smul_mem _ _ (mem_latticeMinus.1 hz).2)).2 ?_
     intro y hy
     have hy_star := smul_le_iff_forall.1 h_le y hy
     have h_int := (mem_latticeMinus_iff_formFin (mem_latticeMinus.1 hz).2).1 hz _ hy_star
@@ -378,13 +387,14 @@ of `x`. An inclusion `c Λ'⁺ ⊆ Λ'⁻` gives `c̄ Λ'⁺ ⊆ Λ'⁻` by dual
 lemma star_smul_latticePlus_le_latticeMinus (h_le : c • Y.latticePlus x ≤ Y.latticeMinus x) :
     star c • Y.latticePlus x ≤ Y.latticeMinus x :=
   smul_le_iff_forall.2 fun _ hz ↦ (mem_latticeMinus_iff_formFin
-    (stringProj_smul_of_mem_latticePlus hz)).2 (formFin_star_smul_mem h_le hz)
+    (Submodule.smul_mem _ _ (mem_stringSpace_of_mem_latticePlus hz))).2
+      (formFin_star_smul_mem h_le hz)
 
 /-- A finite point `g` whose matrix `V.ratCoordMatrixFin g` in rational coordinates fixes `X^⊥`
 (the span of the string) pointwise is in the image of the embedding `Y.inclXFin` of the unitary
 group of `X`. -/
 lemma exists_inclXFin_eq_of_mulVec_eq {g : Gf E ι}
-    (hg : ∀ y : ι → 𝔸f E, Y.stringProj y = y → V.ratCoordMatrixFin g *ᵥ y = y) :
+    (hg : ∀ y ∈ Y.stringSpace, V.ratCoordMatrixFin g *ᵥ y = y) :
     ∃ a : Gf E X, Y.inclXFin a = g := by
   -- In the graded basis the rational-coordinate isometry preserves the block sum of forms.
   let e := Y.indexEquiv
@@ -401,7 +411,7 @@ lemma exists_inclXFin_eq_of_mulVec_eq {g : Gf E ι}
     rw [hu]
     ext i j : 1
     have h := congrFun (hg (Pi.single (e (.inr j)) 1)
-      (stringProj_eq_self_iff.2 (by simp [e]))) (e i)
+      (mem_stringSpace_iff_apply_inl_eq_zero.2 (by simp [e]))) (e i)
     cases i <;> simpa [e, Matrix.one_apply, Pi.single_apply] using h
   obtain ⟨a, ha⟩ := (U.mem_range_sum_left hJ h_unit).2 h_cols
   -- Return the block equality to the original basis.
@@ -423,7 +433,7 @@ omit [Fintype X] in
 primitive in the frame of `x'` whenever `Y.latticeMinus x = Y.latticeMinus x'`. -/
 private lemma isPrimitiveMatrix_frameCoord_of_latticeMinus_eq {B : Matrix ι (Fin s) (𝔸f E)}
     (hB : IsPrimitiveMatrix (Ô E) (frameCoord V x B))
-    (hB_span : ∀ y : ι → 𝔸f E, Y.stringProj y = y ↔ ∃ c : Fin s → 𝔸f E, B *ᵥ c = y)
+    (hB_span : ∀ y : ι → 𝔸f E, y ∈ Y.stringSpace ↔ ∃ c : Fin s → 𝔸f E, B *ᵥ c = y)
     (h_minus : Y.latticeMinus x = Y.latticeMinus x') :
     IsPrimitiveMatrix (Ô E) (frameCoord V x' B) := by
   have h_mem (u : Gf E ι) (c : Fin s → 𝔸f E) :

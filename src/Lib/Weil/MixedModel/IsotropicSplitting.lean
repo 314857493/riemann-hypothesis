@@ -802,30 +802,8 @@ lemma continuous_radicalElement :
     Continuous fun q : Matrix n₀ p (𝔸 E) × Matrix p p (𝔸 E) ↦ D.radicalElement q.fst q.snd := by
   -- The matrix of `radicalElement c b` is a polynomial expression in the entries of `c` and `b` and
   -- their conjugates.
-  have : ContinuousConstSMul (𝔸 E) (Matrix p p (𝔸 E)) :=
-    ⟨fun a ↦ continuous_pi fun i ↦ continuous_pi fun k ↦
-      continuous_const.mul ((continuous_apply k).comp (continuous_apply i))⟩
   simp only [G.continuous_iff, radicalElement, adeleMatrix_ofMatrix]
-  have hc : Continuous fun q : Matrix n₀ p (𝔸 E) × Matrix p p (𝔸 E) ↦ q.1 := continuous_fst
-  have hb : Continuous fun q : Matrix n₀ p (𝔸 E) × Matrix p p (𝔸 E) ↦ q.2 := continuous_snd
-  have hc' : Continuous fun q : Matrix n₀ p (𝔸 E) × Matrix p p (𝔸 E) ↦ q.1ᴴ :=
-    continuous_pi fun i ↦ continuous_pi fun k ↦
-      continuous_star.comp ((continuous_apply i).comp ((continuous_apply k).comp hc))
-  have hb' : Continuous fun q : Matrix n₀ p (𝔸 E) × Matrix p p (𝔸 E) ↦ q.2ᴴ :=
-    continuous_pi fun i ↦ continuous_pi fun k ↦
-      continuous_star.comp ((continuous_apply i).comp ((continuous_apply k).comp hb))
-  have h1 : Continuous fun q : Matrix n₀ p (𝔸 E) × Matrix p p (𝔸 E) ↦
-      1 - D.iAdelic * q.1 * D.lCoord + D.kAdelic * (q.1ᴴ * stdForm E s₀) * D.iCoord :=
-    (continuous_const.sub ((continuous_const.matrix_mul hc).matrix_mul continuous_const)).add
-      ((continuous_const.matrix_mul (hc'.matrix_mul continuous_const)).matrix_mul continuous_const)
-  have h2 : Continuous fun q : Matrix n₀ p (𝔸 E) × Matrix p p (𝔸 E) ↦
-      D.kAdelic * (toAdele (2⁻¹ : E) •
-        (toAdele (j⁻¹ : E) • (q.2 + q.2ᴴ) + q.1ᴴ * stdForm E s₀ * q.1)) * D.lCoord :=
-    (continuous_const.matrix_mul
-      ((((hb.add hb').const_smul (toAdele (j⁻¹ : E))).add
-        ((hc'.matrix_mul continuous_const).matrix_mul hc)).const_smul
-          (toAdele (2⁻¹ : E)))).matrix_mul continuous_const
-  exact h1.sub h2
+  fun_prop
 
 /-- The unipotent element `radicalElement c b` fixes the adelic frame `k`. -/
 lemma actsOnFrame_radicalElement : D.ActsOnFrame (D.radicalElement c b) 1 := by

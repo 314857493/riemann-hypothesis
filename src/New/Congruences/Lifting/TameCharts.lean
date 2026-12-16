@@ -455,8 +455,8 @@ private lemma killsCokernel_of_p_pow_mul_z_pow_mem_liftIdeal {O : d.Coeffs} {S :
   induction k generalizing t with
   | zero =>
     -- As `t ≤ κ`, `p ^ κ` lies in the ideal, and Nakayama's lemma removes the modulus.
-    refine killsCokernel_of_p_pow_mem_liftIdeal (Ideal.mem_of_dvd _ ?_ h_ideal)
-    simpa using pow_dvd_pow (p : Ainf) (le_of_add_le_right ht)
+    refine killsCokernel_of_p_pow_mem_liftIdeal (by
+      simpa using p_pow_mul_z_pow_mem_liftIdeal_mono (le_of_add_le_right ht) le_rfl h_ideal)
   | succ k ih =>
     rw [Nat.count_succ] at ht
     split_ifs at ht with h_bad
@@ -469,7 +469,7 @@ private lemma killsCokernel_of_p_pow_mul_z_pow_mem_liftIdeal {O : d.Coeffs} {S :
           S.liftIdeal (p ^ (κ + 1)) 0 i :=
         p_pow_mul_z_pow_pred_mem_liftIdeal k.succ_pos h_ideal
       have h_lower : p ^ (t + m) * d.z.val ^ k ∈ S.liftIdeal (p ^ (κ + 1)) 0 i :=
-        Ideal.mem_of_dvd _ (mul_dvd_mul_right (pow_dvd_pow _ (by omega)) _) h_down
+        p_pow_mul_z_pow_mem_liftIdeal_mono (by omega) le_rfl h_down
       exact ih hk.le (t := t + m) (by lia) h_lower
     · -- Free step: `Q(tameMultiplier ^ (k + 1))` is a unit.
       have h_unit : IsUnit (algebraMap (WittFq d.f) Ainf (aeval (d.tameMultiplier ^ (k + 1)) Q)) :=

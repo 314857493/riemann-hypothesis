@@ -814,18 +814,17 @@ private lemma tsum_apartPairsOver_le {E : Type} [Field E] [CMType E] {𝔰 : Sha
     (T : Set (S.G E)) (Ω : Set S.ResidueGL) (c c' : S.Classes) (w : S.G E × S.G E → ℝ≥0∞) :
     ∑' s : Ω, ∑' q : apartPairsOver S T c s c', w q ≤
       ∑' q : {q | S.IsNearPairOverAgreeingBlock c c' q ∧ ¬S.InSameLinkClass q.1 q.2}, w q := by
-  let apart : Set (S.G E × S.G E) :=
-    {q | S.IsNearPairOverAgreeingBlock c c' q ∧ ¬S.InSameLinkClass q.1 q.2}
-  have h_mem {s : S.ResidueGL} : apartPairsOver S T c s c' ⊆ apart := fun q ⟨⟨hq, hq'⟩, h_class⟩ ↦
-    ⟨isNearPairOverAgreeingBlock_of_mem_nearRepresentativesOver hq hq', h_class⟩
-  -- A pair of terms determines its `s`.
-  let pair (x : Σ s : Ω, apartPairsOver S T c s c') : apart := ⟨x.2, h_mem x.2.prop⟩
-  have h_injective : pair.Injective := by
-    rintro ⟨⟨s, _⟩, q, ⟨hq, _⟩, _⟩ ⟨⟨s', _⟩, q', ⟨hq', _⟩, _⟩ ⟨⟩
-    obtain rfl : s = s' := eq_of_mem_nearRepresentativesOver hq hq'
-    rfl
-  exact (tsum_sigma' fun x ↦ w (pair x)).symm.trans_le
-    (tsum_comp_le_tsum_of_injective h_injective fun q ↦ w q)
+  -- Each pair determines its reduction, so the blocks are disjoint.
+  let block := fun s : Ω ↦ apartPairsOver S T c s c'
+  have h_disj : Pairwise (fun i j ↦ Disjoint (block i) (block j)) :=
+    fun _ _ h ↦ Set.disjoint_left.2 fun _ hq hq' ↦
+      h (Subtype.ext (eq_of_mem_nearRepresentativesOver hq.1.1 hq'.1.1))
+  have h_mem (s : Ω) :
+      block s ⊆ {q | S.IsNearPairOverAgreeingBlock c c' q ∧ ¬S.InSameLinkClass q.1 q.2} :=
+    fun q ⟨⟨hq, hq'⟩, h_class⟩ ↦
+      ⟨isNearPairOverAgreeingBlock_of_mem_nearRepresentativesOver hq hq', h_class⟩
+  rw [← tsum_iUnion_eq_tsum w block h_disj]
+  exact tsum_mono_subtype w (Set.iUnion_subset h_mem)
 
 /-- **Remaining terms, reduction to one link.** Let `E` be a CM field with a primitive root of unity
 of order 5040, and let `S` be data of the filling theorem over `E` that satisfy the standing

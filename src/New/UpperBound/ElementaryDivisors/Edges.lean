@@ -192,6 +192,7 @@ lemma depthScaling_eq_kroneckerPi (r : ℕ) :
       symPowMatrix n (diagonal fun b : Fin k ↦ T.sqrtPrime ^ T.deepIndicator r (b, s)) :=
   T.diagonal_pow_depth T.sqrtPrime
 
+omit [NeZero N] in
 /-- Let `u` lie in the parahoric subgroup for the blocks of sizes `r` and `k - r`. In each letter
 `s`, the entry `(i, j)` of the letter matrix of `u` times `w ^ e_i` is divisible by `w ^ e_j`, where
 `e_b = T.deepIndicator r (b, s)` is `1` at the deep variables and `0` at the others: the entries in

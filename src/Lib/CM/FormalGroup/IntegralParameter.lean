@@ -6,7 +6,7 @@ import Mathlib.RingTheory.PiTensorProduct
 public import TauCeti.RingTheory.PowerSeries.CongruencePart
 import TauCeti.RingTheory.PowerSeries.Cubic.Basic
 import TauCeti.RingTheory.PowerSeries.Derivative
-import TauCeti.RingTheory.PowerSeries.LubinTateEquation
+import TauCeti.RingTheory.PowerSeries.LubinTateEquation.Basic
 import TauCeti.RingTheory.PowerSeries.Rescale
 import TauCeti.RingTheory.PowerSeries.Substitution
 import TauCeti.RingTheory.PowerSeries.Coordinate.Basic

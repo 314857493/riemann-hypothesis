@@ -18,6 +18,8 @@ import Lib.DiscreteSeries.Holomorphic.MaximalCompactMinors
 import Lib.General.Analysis.HolomorphicIntegrals
 import Lib.General.Analysis.MeanValueAndTaylor
 import Lib.General.LinearAlgebra.PolarDecomposition
+public import Mathlib.Analysis.Analytic.Uniqueness
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 
 /-!
 # Exponentials in U(diag ε) and holomorphic extension of coefficients of highest vectors
@@ -86,7 +88,7 @@ theorem New.exists_expU_eq_maxCompactU (k : maxCompactU ε) :
   -- skew-Hermitian and, like `k`, commutes with `signMatrix ε`.
   let A : Matrix n n ℂ := (k : USign ε)
   let L : Matrix n n ℂ := cfc (fun z : ℂ ↦ z.arg * I) A
-  have h_unitary : A ∈ unitaryGroup n ℂ := U_one_mem_unitaryGroup ⟨_, k.property⟩
+  have h_unitary : A ∈ unitaryGroup n ℂ := maxCompactU.mem_unitaryGroup k
   have h_normal : IsStarNormal A := isStarNormal_of_mem_unitary h_unitary
   have h_comm : Commute A (signMatrix ε) :=
     (DiscreteSeries.mem_blockDiagAlg_iff_commute.1 (mem_maxCompactU.1 k.property)).symm

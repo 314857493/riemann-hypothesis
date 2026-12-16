@@ -210,6 +210,7 @@ lemma primeRemainder_eq_sum (A : ℕ) {z : ℝ} (hz_pos : 0 < z) (hz_le : z ≤ 
 
 /-! ### The Dirichlet series and the Laplace transform -/
 
+open scoped Classical in
 /-- Let `d` be an odd prime coprime to `q ≥ 1`, `χ_K = (·/d)` the Legendre symbol, and
 `λ = lambdaKResidueClass d q` the weight `Λ(n) (1 - χ_K(n))` on `n ≡ 1` mod `q` and `0` elsewhere.
 For `re s > 1`, the series `∑ λ(n) n ^ (-s)` converges absolutely to

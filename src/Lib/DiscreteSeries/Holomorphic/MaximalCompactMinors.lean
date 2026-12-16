@@ -91,12 +91,22 @@ theorem U.inv_coe_eq_mul_conjTranspose_mul (g : USign ε) :
     (g : Matrix n n ℂ)⁻¹ = signMatrix ε * (g : Matrix n n ℂ)ᴴ * signMatrix ε := by
   simp [← coe_inv IsHermitianInvolution.mul_self]
 
+/-- Every element `k` of `New.maxCompactU ε` is a unitary matrix (`Matrix.unitaryGroup n ℂ`). -/
+theorem maxCompactU.mem_unitaryGroup (k : maxCompactU ε) :
+    (k : Matrix n n ℂ) ∈ unitaryGroup n ℂ := by
+  let k' : U (1 : Matrix n n ℂ) := ⟨k, Subgroup.mem_subgroupOf.mp k.prop⟩
+  exact U_one_mem_unitaryGroup k'
+
+/-- Every element `k` of `New.maxCompactU ε` satisfies `kᴴ * k = 1`. -/
+theorem maxCompactU.conjTranspose_mul_self (k : maxCompactU ε) :
+    (k : Matrix n n ℂ)ᴴ * (k : Matrix n n ℂ) = 1 :=
+  mem_unitaryGroup_iff'.mp (maxCompactU.mem_unitaryGroup k)
+
 /-- The matrix inverse of an element `k` of `New.maxCompactU ε`, the group of unitary matrices in
 `U(diag ε)`, is its conjugate transpose. -/
 theorem maxCompactU.coe_inv (k : maxCompactU ε) :
-    (k : Matrix n n ℂ)⁻¹ = (k : Matrix n n ℂ)ᴴ := by
-  let k' : U (1 : Matrix n n ℂ) := ⟨k, Subgroup.mem_subgroupOf.mp k.prop⟩
-  exact inv_eq_left_inv (mem_unitaryGroup_iff'.mp (U_one_mem_unitaryGroup k'))
+    (k : Matrix n n ℂ)⁻¹ = (k : Matrix n n ℂ)ᴴ :=
+  inv_eq_left_inv (maxCompactU.conjTranspose_mul_self k)
 
 /-- If `J` is an involution and `A` preserves the form of `J`, that is `Aᴴ * J * A = J`, then `A` is
 unitary exactly when it commutes with `J`. -/
@@ -305,8 +315,10 @@ theorem IsKDominant.weightMinors_mul_borel (ho : o.Injective) (hw : IsKDominant 
     weightMinors w (x * b) = weightMinors w x * diagChar w b := by
   rw [weightMinors_eq_principalMinorProd (det_mul_ne_zero hx hb_borel.2),
     weightMinors_eq_principalMinorProd hx]
-  exact TauCeti.IsKDominant.principalMinorProd_mul_right (TauCeti.isKDominant_iff.2 hw)
-    ho (mem_blockDiagAlg.mp hb) hb_borel.1 (hb_borel.diag_ne_zero ho) x
+  -- Tau Ceti's `Matrix.diagChar` is `New.diagChar`.
+  exact (TauCeti.IsKDominant.principalMinorProd_mul_right (TauCeti.isKDominant_iff.2 hw)
+    ho (mem_blockDiagAlg.mp hb) hb_borel.1 (hb_borel.diag_ne_zero ho) x).trans
+    (by rw [Matrix.diagChar_def, diagChar])
 
 /-- Let `o` be injective and `w` dominant within each block of `ε` for `o`, not `-o`
 (`New.IsKDominant ε o w`: `w j ≤ w i` whenever `ε i = ε j` and `o i < o j`). Left multiplication of
@@ -321,8 +333,9 @@ lemma IsKDominant.weightMinors_oppBorel_mul (ho : o.Injective) (hw : IsKDominant
     fun i j hij ↦ hb_borel.1 (neg_lt_neg (OrderDual.toDual_lt_toDual.mp hij))
   rw [weightMinors_eq_principalMinorProd (det_mul_ne_zero hb_borel.2 hx),
     weightMinors_eq_principalMinorProd hx]
-  exact TauCeti.IsKDominant.principalMinorProd_mul_left (TauCeti.isKDominant_iff.2 hw)
-    ho (mem_blockDiagAlg.mp hb) hb_dual (hb_borel.diag_ne_zero (neg_injective.comp ho)) x
+  exact (TauCeti.IsKDominant.principalMinorProd_mul_left (TauCeti.isKDominant_iff.2 hw)
+    ho (mem_blockDiagAlg.mp hb) hb_dual (hb_borel.diag_ne_zero (neg_injective.comp ho)) x).trans
+    (by rw [Matrix.diagChar_def, diagChar])
 
 /-- For a weight that decreases weakly along the injective order `o`, multiplying by an invertible
 lower triangular `b'` on the left and an upper triangular `b` on the right multiplies

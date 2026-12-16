@@ -8,7 +8,7 @@ import Mathlib.RingTheory.SimpleRing.Principal
 public import Mathlib.Topology.Algebra.Group.Units -- shake: keep (needed public by an exposed definition)
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup
 import TauCeti.Data.Finset.Basic
-import TauCeti.RepresentationTheory.DiscreteSeries.LowestKType
+import TauCeti.RepresentationTheory.DiscreteSeries.LowestKType.Basic
 public import Lib.DiscreteSeries.Haar.CayleyChart
 
 /-!

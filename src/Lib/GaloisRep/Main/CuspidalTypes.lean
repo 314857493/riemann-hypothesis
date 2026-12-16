@@ -22,6 +22,7 @@ import Lib.PadicHodge.Characters
 import Lib.PadicHodge.Crystalline.HodgeTateForms
 import Lib.PadicHodge.Crystalline.HodgeTateJumps
 import Lib.PadicHodge.Limit.TraceLimit
+public import Mathlib.LinearAlgebra.Matrix.Charpoly.Minpoly
 
 /-!
 # Cuspidal types, multiplicity-free sums and the Hodge–Tate cocharacter

@@ -812,7 +812,7 @@ lemma IsFillingData.exists_massIntegral_pi_eq (h : S.IsFillingData T F)
   have _ : LocallyCompactSpace (∀ i : ι, (S.latticeMiddle (LocProd (placeFiber T blk i))).G) :=
     Pi.locallyCompactSpace_of_finite
   have h_inv : (F.groupMeasure.map (S.toFibers T blk)).IsMulRightInvariant :=
-    New.isMulRightInvariant_map (S.toFibers T blk).toMulHom h_emb.measurable
+    New.isMulRightInvariant_map (S.toFibers T blk) h_emb.measurable
       (toFibers_surjective blk)
   obtain ⟨t, ht⟩ : ∃ t : ℝ≥0∞,
       F.groupMeasure.map (S.toFibers T blk) = t • .pi fun i : ι ↦ (F' i).groupMeasure :=

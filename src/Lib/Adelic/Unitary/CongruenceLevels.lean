@@ -490,16 +490,16 @@ if the reduction `reduceAt w y` of `y` modulo w is `0` for every place w that co
 lemma dvd_iff_reduceAt_eq_zero
     (h_val : ∀ {v : FinPlace E}, a ∈ v.asIdeal → v.intValuation a = WithZero.exp (-1)) (y : Ô E) :
     (a : Ô E) ∣ y ↔ ∀ w : FinPlace E, a ∈ w.asIdeal → reduceAt w y = 0 := by
-  -- Both sides are conditions place by place: `a ∣ y` says `v(y_u) ≤ v_u(a)` for all `u`, the right
-  -- side says `v(y_u) < 1` for the places `u` containing `a`.
-  have h_local (u : FinPlace E) :
-      Valued.v (y.val u) ≤ u.valuation E (a : E) ↔ (a ∈ u.asIdeal → Valued.v (y.val u) < 1) := by
-    by_cases ha : a ∈ u.asIdeal
-    · -- here `v_u(a) = exp (-1)`, and `x ≤ exp (-1)` means `x < 1`
-      simp [ha, u.valuation_of_algebraMap, h_val ha, ← TauCeti.lt_one_iff_le_exp_neg_one]
-    · -- here `v_u(a) = 1`, and `y` is integral
-      simp [ha, u.valuation_of_algebraMap, u.intValuation_eq_one_iff.2 ha, mem_Ô.1 y.property]
-  simp [exists_eq_mul_iff_v_le, reduceAt_eq_zero, h_local, dvd_def, Subtype.ext_iff]
+  -- Since `y` is integral, only the places dividing `a` impose a condition.
+  have h_dvd : (a : Ô E) ∣ y ↔ y.val ∈ Ô E ∙ (a : 𝔸f E) := by
+    simp only [mem_span_singleton_iff_exists_mul, dvd_def, Subtype.exists, Subtype.ext_iff,
+      Subring.coe_mul, exists_prop]; rfl
+  -- Here `a` has order one, so the bound means vanishing modulo `w`.
+  have h_local {w : FinPlace E} (hw : a ∈ w.asIdeal) :
+      Valued.v (y.val w) ≤ w.intValuation a ↔ reduceAt w y = 0 := by
+    rw [h_val hw, reduceAt_eq_zero, TauCeti.lt_one_iff_le_exp_neg_one]
+  rw [h_dvd, mem_span_iff_valuation_le, and_iff_right y.property]
+  exact forall₂_congr fun w hw ↦ h_local hw
 
 /-- For distinct places w_i, an integer x of E lies in their product if and only if it lies in
 each w_i. -/

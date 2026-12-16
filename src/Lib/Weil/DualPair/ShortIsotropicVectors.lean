@@ -97,7 +97,7 @@ lemma Space.coordMatrix_mul_ne_zero (hc : c ≠ 0) (X : GL p (𝔸 E)) {M : Matr
     ((S.coordMatrix g c).map snd)ᴴ * (M * X.val.map snd) ≠ 0 := by
   -- The conjugate transpose of `mul_coordMatrix_ne_zero`, for `φ` composed with conjugation.
   have hM' : HasLeftInv (Mᴴ.map (φ.comp starRingAut.toRingHom)) := by
-    simpa [conjTranspose, Function.comp_def, transpose_map] using hM
+    simpa [conjTranspose, Function.comp_def, transpose_map, starRingEnd_apply] using hM
   have h_ne : ((X.val.map snd)ᴴ * (Mᴴ * (S.coordMatrix g c).map snd))ᴴ ≠ 0 :=
     conjTranspose_eq_zero.ne.2 (S.mul_coordMatrix_ne_zero hc X hM')
   simpa [Matrix.mul_assoc] using h_ne

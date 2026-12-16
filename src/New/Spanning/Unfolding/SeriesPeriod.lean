@@ -258,7 +258,7 @@ lemma exists_ratEquiv_mul_classPoint {c : S.Classes}
 /-- Suppose `V` fits `S` and `ȷ Y.genericConst = -(M ϖ)⁻¹`, with `ȷ = WeilData.j`, `M = S.M` and
 `ϖ = S.deltaE`, so that `h.besselChar` extends `ψ_U`. Let `ψ` be an algebraic form on `H`, let `t`
 be any linear form on its space of values, and let `𝒲` be `sourceFn t` of the translate of `ψ` by
-`η`. Let `s = u a` be a real point of `R = U ⋊ H`, so that `a_∞ = (Y.leviPart (s, 1)).1` is the real
+`η`. Let `s = u a` be a real point of `R = U ⋊ H`, so that `a_∞ = Y.realLeviPart s` is the real
 component of its `H`-part, and let `h.classSection c s = (s, h_c)`. Then
 `𝒲 (s, h_c) = ψ_U (u) t (ǎ_∞⁻¹ ψ (c.out))`, where `ǎ_∞` is the action of `a_∞` by `conjWeylRep` and
 `ψ_U (u)` is written `h.besselChar (s, 1)`. -/
@@ -268,13 +268,12 @@ lemma sourceFn_classSection [WeilData E]
     (s : Y.besselReal) :
     Y.sourceFn t (algFormRep kw 0 η ψ) (h.classSection c s) =
       h.besselChar (s.val, 1) *
-        t (conjWeylRep kw 0 (Y.leviPart ⟨(s.val, 1), s.property⟩).1⁻¹ (ψ.val c.out)) := by
+        t (conjWeylRep kw 0 (Y.realLeviPart s)⁻¹ (ψ.val c.out)) := by
   have h_split : h.classSection c s =
       ⟨(s.val, 1), s.2⟩ * ⟨Y.inclX (1, c.out * η⁻¹), Y.inclX_mem_besselGroup _⟩ := Subtype.ext <| by
     simp [classSection, Grading.besselProdEquiv, classPoint_eq_inclXFin, Y.inclX_inr]
-  have h_levi : (Y.leviPart ⟨(s.val, 1), s.property⟩).2 = 1 := Y.leviPart_snd_eq_one rfl
   rw [h_split, Y.sourceFn_mul_inclX, h.sourceFn_eq_besselChar_mul hj_genericConst,
-    algFormCoeff_apply, h_levi]
+    algFormCoeff_apply, Y.leviPart_mk_inl]
   simp
 
 /-- **The integral formula of the Bessel function, paired with the value of a form on `H`.** Suppose
@@ -301,12 +300,11 @@ theorem exists_dotProduct_besselFn_eq_integral [WeilData E]
   rw [h_formula, ← integral_inv_eq_self]
   refine integral_congr_ae (.of_forall fun s ↦ ?_)
   let s' : Y.besselGroup := ⟨(s.val, 1), s.property⟩
-  have h_inv : (⟨((s⁻¹).1, 1), (s⁻¹).property⟩ : Y.besselGroup) = s'⁻¹ := Subtype.ext (by simp [s'])
   have h_char : (h.besselChar ((s⁻¹).val, 1))⁻¹ = h.besselChar (s.val, 1) :=
     inv_eq_of_mul_eq_one_left <| by
       simp [s', ← h.besselChar_mul s'.property (r' := ((s⁻¹).val, 1)) (s⁻¹).property,
         ← h.besselChar_inclX 1]
-  simp only [h.sourceFn_classSection hj_genericConst, h_char, h_inv, map_inv]
+  simp only [h.sourceFn_classSection hj_genericConst, h_char, map_inv]
   rfl
 
 /-- **Moving the quotient by `U_c` from `G(F_∞)` to `R(F_∞)`.** Suppose `V` fits the admissible
@@ -438,7 +436,7 @@ lemma exists_ratBessel_mul_mem_coset [S.IsAdmissible] (r : Y.besselGroup) :
   -- Write `r = n a` and `a_fin η = δ c k` with `δ` rational, `c` a class and `k` in the level of
   -- the source forms, and approximate `n` by a rational unipotent `u`. Then `γ = δ⁻¹ u⁻¹` serves.
   let a : New.G E (1 : 𝔰.κ → ℤˣ) := Y.leviPart r
-  let n : New.G E ε := r * (Y.inclX a)⁻¹
+  let n : New.G E ε := Y.unipotentPart r
   obtain ⟨c, δ, k, h_dec⟩ : ∃ (c : S.Classes) (δ : U (stdSpace E 𝔰.κ).J) (k : S.sourceLevel),
       a.2 * η = stdEmbFin δ * c.out * k :=
     exists_eq_map_mul_rep_mul stdEmbFin S.sourceLevel (fun c ↦ c.out_eq) _

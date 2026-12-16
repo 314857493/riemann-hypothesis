@@ -14,6 +14,7 @@ public import Lib.ClassField.HeckeL.EulerProduct
 public import Lib.ClassField.HeckeL.IdelicThetaSum
 import Lib.Adelic.Adeles.StrongApproximation
 import Lib.General.Analysis.HolomorphicIntegrals
+public import Mathlib.Analysis.Analytic.IsolatedZeros
 
 /-!
 # Analyticity at 1 of L-functions of nontrivial Hecke characters
@@ -963,7 +964,7 @@ lemma eulerProd_ne_zero (h : IsHeckeOfType ψ n) (hS : S.Finite) (hψ_sq : ψ ^ 
     (hs : 1 ≤ s) : eulerProd (heckeCoeff ψ S) s ≠ 0 := by
   -- Let `-m₁` and `-m₂` be the means of `ψ` and `ψ ^ 2` over the primes of degree one. The
   -- inequality `3 + 4 cos θ + cos 2θ ≥ 0` gives `4 * m₁ + m₂ ≤ 3`, so `m₁ = 0`.
-  have hψ_ne : ψ ≠ 1 := fun h_one ↦ hψ_sq (by rw [h_one, one_pow])
+  have hψ_ne : ψ ≠ 1 := fun h_one ↦ hψ_sq (by rw [h_one]; ext; simp)
   obtain ⟨m₁, h_nonvanishing, h_dens₁⟩ := h.exists_hasPrimeDensity_neg_natCast hS hψ_ne
   obtain ⟨m₂, -, h_dens₂⟩ := (h.pow 2).exists_hasPrimeDensity_neg_natCast hS hψ_sq
   -- The two densities, as a family indexed by `Fin 2` for `HasPrimeDensity.sum`.

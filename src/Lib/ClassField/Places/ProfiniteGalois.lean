@@ -135,10 +135,10 @@ noncomputable def proGaloisEquiv : Γ ≃ₜ* Gal(Ω/K) := by
     ⟨fun g h he ↦ G.faithful.eq_of_smul_eq_smul fun x ↦
       congrArg (fun σ : Gal(Ω/K) ↦ σ x) he, toAlgAut_surjective Γ⟩
   have he : Continuous e := continuous_of_equivariant_emb 1 fun _ _ ↦ rfl
-  have he_symm : Continuous e.symm := by
-    apply continuous_of_equivariant_emb (K := K) (L := K) (j := 1)
-    intro σ x
-    exact congrArg (fun τ : Gal(Ω/K) ↦ τ x) (e.apply_symm_apply σ)
+  -- A continuous bijection from a compact group to a Hausdorff group is a homeomorphism.
+  letI : T2Space Gal(Ω/K) := krullTopology_t2
+  have he_symm : Continuous e.symm :=
+    he.continuous_symm_of_equiv_compact_to_t2 (f := e.toEquiv)
   exact ⟨e, he, he_symm⟩
 
 /-- Under `proGaloisEquiv`, evaluating an automorphism is the original group action. -/
@@ -163,7 +163,8 @@ lemma exists_apply_smul_eq_of_comp_algebraMap_eq (j' : Ω →+* Ω')
   -- Through `j`, the field `Ω'` is an `Ω`-algebra and `j'` is a `K`-algebra map. As `Ω / K` is
   -- normal, every such map is `j` composed with a `K`-automorphism of `Ω`.
   algebraize [j, j.comp (algebraMap K Ω)]
-  obtain ⟨σ, hσ⟩ := (Normal.algHomEquivAut K Ω' Ω).symm.surjective ⟨j', ext_iff.mp h_agree.symm⟩
+  obtain ⟨σ, hσ⟩ := (Normal.algHomEquivAut K Ω' Ω).symm.surjective
+    { toRingHom := j', commutes' := ext_iff.mp h_agree.symm }
   obtain ⟨g, rfl⟩ := toAlgAut_surjective Γ σ
   exact ⟨g, fun x ↦ DFunLike.congr_fun hσ x⟩
 

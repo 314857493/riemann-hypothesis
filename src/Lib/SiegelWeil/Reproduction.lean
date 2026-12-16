@@ -308,15 +308,6 @@ lemma letterPoly_highestVector_mem_holomorphicData (hO : IsPosFirstOrder s O) {o
       (h_cols τ)
       (by fin_cases c <;> simp) fun _ ↦ rfl) ?_
   -- Unfold the highest vector: it is the product of these minors.
-  -- Only the sign `η = c` has nonzero exponents in the staircase product.
-  have h_only_c (τ : InfinitePlace E) :
-      ∏ η : ℤˣ, ∏ p : Fin (card n'),
-        (staircaseBlock s o (fun i : n' ↦ (c * equivFin n' i : ℤ)) η p).det ^
-          (Pi.single c (κ τ) : ℤˣ → ℕ → ℕ) η p =
-        ∏ p : Fin (card n'),
-          (staircaseBlock s o (fun i : n' ↦ (c * equivFin n' i : ℤ)) c p).det ^ κ τ p := by
-    rw [Fintype.prod_eq_single c fun η hη ↦ prod_eq_one fun p _ ↦ by
-      rw [Pi.single_eq_of_ne hη, Pi.zero_apply, pow_zero], Pi.single_eq_same]
   -- Let `φ` be the composite substitution sending the generic highest polynomial to the Fock
   -- variables at each place `τ`.
   let rowMat : InfinitePlace E → Matrix (Fin (card n')) n' ℂ := fun τ ↦
@@ -340,8 +331,8 @@ lemma letterPoly_highestVector_mem_holomorphicData (hO : IsPosFirstOrder s O) {o
   rw [letterPoly, LinearMap.comp_apply, AlgHom.toLinearMap_apply, highestVector, toPoly_weylEval,
     weylKernel]
   change φ (highestPoly ℂ κ (rankAt fun _ : InfinitePlace E ↦ n')) = _
-  simp_rw [h_only_c, highestPoly, tableauPoly, map_prod, map_pow, h_minor, prod_const,
-    Finset.card_fin]
+  simp_rw [prod_staircaseBlock_single, highestPoly, tableauPoly, map_prod, map_pow, h_minor,
+    prod_const, Finset.card_fin]
 
 /-! ### The reproducing formula -/
 

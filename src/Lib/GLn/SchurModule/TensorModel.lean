@@ -127,6 +127,11 @@ def minorsMatrix (z : ∀ τ : Φ, Matrix (n τ) (n τ) R) :
   of fun T T' : ColumnFilling n κ ↦ ∏ τ : Φ, ∏ h : Fin (rankAt n τ), ∏ j : Fin (κ τ h),
     ((z τ).submatrix (fillingRows T τ h j) (fillingRows T' τ h j)).det
 
+lemma minorsMatrix_apply (z : ∀ τ : Φ, Matrix (n τ) (n τ) R) (T T' : ColumnFilling n κ) :
+    minorsMatrix κ z T T' = ∏ τ : Φ, ∏ h : Fin (rankAt n τ), ∏ j : Fin (κ τ h),
+      ((z τ).submatrix (fillingRows T τ h j) (fillingRows T' τ h j)).det :=
+  rfl
+
 end Tensors
 
 section Action
@@ -150,7 +155,7 @@ variable [Fintype Φ]
 lemma minorsMatrix_transpose (z : ∀ τ : Φ, Matrix (n τ) (n τ) R) :
     minorsMatrix κ (fun τ : Φ ↦ (z τ)ᵀ) = (minorsMatrix κ z)ᵀ := by
   ext T T'
-  simp only [minorsMatrix, of_apply, transpose_apply, ← transpose_submatrix, det_transpose]
+  simp only [minorsMatrix_apply, transpose_apply, ← transpose_submatrix, det_transpose]
 
 variable [DecidableEq Φ]
 
@@ -212,7 +217,7 @@ lemma nablaCombination_fillingMatrixOver (T : ColumnFilling n κ) :
       fillingPoly ℤ T :=
     sum_coords_nablaBasis (prod_tableauPoly_mem_nabla (T := fillingRows T))
   have hmap : MvPolynomial.map (Int.castRingHom R) (fillingPoly ℤ T) = fillingPoly R T := by
-    simp [fillingPoly, tableauPoly, minor, RingHom.map_det, Matrix.map]
+    simp [fillingPoly]
   -- Apply the change of rings from `ℤ` to `R` to the expansion over `ℤ`.
   simp [← hmap, ← hZ, Fintype.linearCombination_apply, smul_eq_C_mul]
 

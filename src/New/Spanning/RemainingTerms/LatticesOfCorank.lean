@@ -149,6 +149,11 @@ open NumberField Matrix Module Fintype ENNReal Pointwise
 
 variable {E : Type} [Field E] [CMType E] {𝔰 : Shape}
 
+/-- The discriminant bound `S.discriminantBound = b ^ (n ^ 3 f)` is nonnegative, as the size
+parameter `b` is positive. Here `n = ϱ + 1` and `f` is the number of infinite places of `E`. -/
+lemma discriminantBound_nonneg (S : Filling E 𝔰) : 0 ≤ S.discriminantBound :=
+  pow_nonneg S.b_pos.le _
+
 section Forms
 
 variable {S : Filling E 𝔰}
@@ -557,8 +562,7 @@ lemma exists_sum_discWeightIfRowVanishes_le [HasEnoughRootsOfUnity E 5040]
   have h_exponents : i * ((d * i) ^ 𝔰.k)⁻¹ ≤
       S.discriminantBound ^ (μ + 2) * ((d ^ (𝔰.k + 1))⁻¹ * (i : ℝ)⁻¹ ^ (finrank E V + μ)) :=
     mul_inv_pow_le_of_mul_le hd hi h_di (Nat.le.intro h_rank) μ
-  have discriminantBound_nonneg : 0 ≤ S.discriminantBound :=
-    (hL.discriminant_pos.trans_le h_small).le
+  have h_disc_nonneg : 0 ≤ S.discriminantBound := S.discriminantBound_nonneg
   calc ∑ φ : S.LatticeStabilizerCoset, S.discWeightIfRowVanishes u (y φ) (finrank E V) L
     _ = {φ : S.LatticeStabilizerCoset | S.RowVanishesModPiN u (y φ) L}.encard *
           ENNReal.ofReal ((d * i) ^ 𝔰.k)⁻¹ := by
@@ -687,7 +691,7 @@ of `S`, `k = #κ`, `f` is the number of infinite places of `E`, and
 lemma pow_mul_discriminantBound_pow_le (S : Filling E 𝔰) :
     S.b ^ numInfPlaces E * S.discriminantBound ^ (2 * 𝔰.ϱ + 4 + 2) * 2 ^ 𝔰.k ≤ S.tailScale := by
   have hb : 2 ≤ S.b := two_le_b
-  have discriminantBound_nonneg : 0 ≤ S.discriminantBound := pow_nonneg (zero_le_two.trans hb) _
+  have h_disc_nonneg : 0 ≤ S.discriminantBound := S.discriminantBound_nonneg
   have h_two : (2 : ℝ) ^ 𝔰.k ≤ S.b ^ numInfPlaces E :=
     (by gcongr : (2 : ℝ) ^ 𝔰.k ≤ S.b ^ 𝔰.k).trans (pow_le_pow_right₀ S.one_le_b S.k_le_f)
   have h_exponent : 1 + 𝔰.n ^ 3 * (2 * 𝔰.ϱ + 4 + 2) + 1 ≤ 10 ^ 5 * 𝔰.n ^ 9 :=
@@ -775,7 +779,7 @@ theorem sum_discriminant_inv_le [HasEnoughRootsOfUnity E 5040] {S : Filling E �
   have hb : 0 < S.b := b_pos
   have hN : (0 : ℝ) < S.N := by linarith [S.five_le_N]
   have hτ : 0 ≤ S.tailScale := S.tailScale_nonneg
-  have discriminantBound_nonneg : 0 ≤ S.discriminantBound := pow_nonneg hb.le _
+  have h_disc_nonneg : 0 ≤ S.discriminantBound := S.discriminantBound_nonneg
   have h_rd : 0 < rootDiscr E := rootDiscr_pos E
   have h_card : (S.N ^ 𝔰.k / S.b) ^ numInfPlaces E ≤ (Nat.card S.LatticeStabilizerCoset : ℝ) :=
     IsAdmissible.le_relIndex

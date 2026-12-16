@@ -49,6 +49,14 @@ lemma jet_rescale {R X : Type*} [CommSemiring R] {Q : MvPolynomial X R} {l : ℕ
     ← hQ.degree_eq_sum_deg_support hα]
   ac_rfl
 
+/-- Multiplying the scale `b` of `V.jetSeries b f` by `a` multiplies its derivative at zero along a
+homogeneous polynomial `Q` of degree `l` by `a ^ l`. -/
+lemma Space.jet_jetSeries_mul {E n : Type} [Field E] [CMType E] [WeilData E] [Fintype n]
+    [DecidableEq n] {ε : n → ℤˣ} (V : Space E n ε) {Q : MvPolynomial (InfinitePlace E × n) ℂ}
+    {l : ℕ} (hQ : Q.IsHomogeneous l) (a b : ℂ) (f : 𝒮 V) :
+    jetPairing Q (V.jetSeries (a * b) f) = a ^ l * jetPairing Q (V.jetSeries b f) := by
+  rw [jetSeries_mul_eq_rescale, jet_rescale hQ]
+
 /-- Let `E` be a CM number field with a chosen CM type (`CMType`) and the data of its Weil
 representation (`WeilData`). For a homogeneous polynomial `Q` of degree `l` and a vector `f` of
 the Weil representation `𝒮 V` of the hermitian space `V` with signs `ε`, the derivative at zero
@@ -64,7 +72,7 @@ lemma Space.jet_jetSeries_of_isHomogeneous {E n : Type} [Field E] [CMType E] [We
     jetPairing Q (V.jetSeries a f) =
       a ^ l * V.θ (V.integrated (Fock.polyVector (realSigns E ε) Q) f) := by
   -- Write the scale as `a * 1`, take out `a ^ l` and use the formula at the scale `1`.
-  rw [← mul_one a, jetSeries_mul_eq_rescale, jet_rescale hQ, jet_jetSeries_eq_theta, mul_one]
+  rw [← mul_one a, V.jet_jetSeries_mul hQ, jet_jetSeries_eq_theta, mul_one]
   simp only [one_smul, aeval_X_left_apply]
 
 /-- Let `σ` be an embedding of the number field `E` into a `p`-adic field `F`, that is, a normed

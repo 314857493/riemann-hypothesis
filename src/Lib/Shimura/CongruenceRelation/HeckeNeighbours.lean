@@ -720,7 +720,7 @@ private lemma frobeniusTwist_comp_smul_eq_zero [IsAlgClosed k] {V : ValuationSub
     (h_frob_zero : (frobeniusTwist π l f).app (specOver k B) ≫ u₀ ≫ ψ = 0) :
     (frobeniusTwist π l f').app (specOver k B) ≫ (υ • u₀) ≫ ψ' = 0 := by
   let a : (Over.map (specMap π)).obj (specOver k B) ⟶ y.groupScheme := υ • u₀
-  obtain ⟨res, -⟩ : ∃ res : B →ₐ[k] k, ⊥ ≤ RingHom.ker res :=
+  obtain ⟨res, -⟩ : ∃ res : B →ₐ[k] k, ⊥ ≤ RingHom.ker (res : B →+* k) :=
     nullstellensatz_exists_le_ker bot_ne_top
   -- For each family, a power of `θ` is a local equation at `a` for its sections; the exponent is
   -- the number of them through the closed point `a₀` of `a`.

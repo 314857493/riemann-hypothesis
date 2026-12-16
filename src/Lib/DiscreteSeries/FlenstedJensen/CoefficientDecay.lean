@@ -109,8 +109,8 @@ theorem sq_le_norm_det_blockDiagPart (g : USign ε) [Nonempty n] :
   obtain ⟨k, z, hz, rfl, -⟩ := exists_polar g
   let ev : n → ℝ := hz.1.eigenvalues
   -- the unitary factor `k` changes neither side
-  have h_norm : ‖(k * z : USign ε).val.val‖ = ‖z.val.val‖ := by
-    simp [norm_mem_unitary_mul, mem_iff, ← maxCompactU.coe_inv, star]
+  have h_norm : ‖(k * z : USign ε).val.val‖ = ‖z.val.val‖ :=
+    norm_mem_unitary_mul z.val.val (maxCompactU.mem_unitaryGroup k)
   obtain ⟨⟨i, _⟩, ⟨j, _⟩⟩ := norm_and_inv_mem_range_eigenvalues z hz
   have h_factor (x : n) : 1 ≤ 2⁻¹ * |ev x + (ev x)⁻¹| := by
     -- `(x + x⁻¹) / 2 = cosh (log x) ≥ 1` for the positive eigenvalue `x`

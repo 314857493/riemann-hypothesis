@@ -370,7 +370,7 @@ private lemma phi_pow_smul_n_mem_valueFieldPoints (F : Frame L) (l : ℕ)
       algebraMap BPlus BdR (frobEnd^[l] (F.Z ν i)) ∈ valueField 0 := by
     have h_iter : frobEnd^[l] (F.Z ν i) ∈ k.bicommutant := h_frob.iterate l (F.Z_mem ν i)
     -- `valueField 0` contains the image of `k.bicommutant`: its generators include `b * 1`.
-    exact Subfield.subset_closure (.inr ⟨(⟨_, h_iter⟩, 1), by simp [RingHom.map_one]⟩)
+    exact algebraMap_bicommutant_mem_valueField ⟨_, h_iter⟩
   have h_mem : algebraMap Ainf BdR (k.frobE l).val ^ L.jumpBound * μ (φ ^ l • F.n i) ∈
       valueField 0 := by
     rw [F.frobE_pow_mul_apply_smul_n]
@@ -530,17 +530,15 @@ private lemma span_phi_pow_smul_n_eq_valueFieldPoints (F : Frame L) (l : ℕ) :
     (range_subset_iff.mpr (F.phi_pow_smul_n_mem_valueFieldPoints l)) fun x hx ↦ ?_
   -- Write `φ ^ (-l) x = ∑ i, t i • n i` and apply the `S`-linear map `k.coord₀ : Ainf → S`, which
   -- sends `1` to `1`, to the relation `-x + ∑ i, φ ^ l (t i) • φ ^ l • n i = 0`.
-  obtain ⟨hx_frob, hx_val⟩ := hx
-  obtain ⟨t, ht⟩ := (mem_span_range_iff_exists_fun Ainf).mp (F.span_n_eq_kisinAinf.ge hx_frob)
+  obtain ⟨t, ht⟩ := (mem_span_range_iff_exists_fun Ainf).mp (F.span_n_eq_kisinAinf.ge hx.1)
   have h_le : L.frobKisinAinf l ≤ L.fracSpan :=
     fun y hy ↦ by simpa using smul_mem_fracSpan (φ ^ l) (kisinAinf_le_fracSpan hy)
   -- The vector `x` and the `φ ^ l • F.n i`, indexed by `Option`.
   let w : Option (Fin (finrank ℤ_[p] L.Carrier)) → L.Ambient :=
     fun o ↦ o.elim x fun i ↦ φ ^ l • F.n i
-  have hw_frac : ∀ o, w o ∈ L.valueFieldPoints L.fracSpan := by
-    rintro (_ | i)
-    · exact ⟨h_le hx_frob, hx_val⟩
-    · exact (F.phi_pow_smul_n_mem_valueFieldPoints l i).imp_left (h_le ·)
+  have hw : ∀ o, w o ∈ L.valueFieldPoints (L.frobKisinAinf l) :=
+    Option.forall.2 ⟨hx, F.phi_pow_smul_n_mem_valueFieldPoints l⟩
+  have hw_frac (o) : w o ∈ L.valueFieldPoints L.fracSpan := valueFieldPoints_mono h_le (hw o)
   have h_rel : ∑ o, k.coord₀ (φ ^ l • o.elim (-1) t) • w o = 0 := by
     refine F.sum_map_smul_eq_zero_of_sum_smul_eq_zero k.coord₀ w _ hw_frac ?_
     simp [w, ← frobGroup_smul_smul, ← smul_sum, ht]

@@ -73,7 +73,7 @@ The Bessel function at each real place is built at a stationary point given by
 section BesselSystemExists
 
 open MeasureTheory Matrix Finset Fintype Filling RealPlace DiscreteSeries Norms.L2Operator CStarRing
-  MatrixOrder ConjAct
+  MatrixOrder ConjAct ComplexOrder
 
 variable {P : Parameters} (D : Data P)
 

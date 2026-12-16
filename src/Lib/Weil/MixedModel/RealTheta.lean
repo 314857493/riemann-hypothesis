@@ -166,8 +166,7 @@ lemma eq_zero_of_apply_realVec_eq_zero
       rw [(algebraMap E (𝔸f E)).map_neg, neg_add_cancel, mul_zero]
     rw [← V.apply_vecAtPoint_add f (-snd ∘ a), h_real _ h_finite, mul_zero]
   have hf_cont : Continuous fun z : n → 𝔸 E ↦ f (V.x⁻¹ • z) :=
-    V.rawTheta.cont.comp
-      (V.heisenbergRep.cont.comp ((continuous_const_smul V.x⁻¹).prodMk continuous_const))
+    continuous_const.eval (continuous_const_smul V.x⁻¹)
   have h_translate (z : n → 𝔸 E) : f (V.x⁻¹ • z) = 0 :=
     congrFun (h_dense.equalizer hf_cont continuous_const (funext h_on_range)) z
   refine V.data_ext fun x ↦ ?_
@@ -222,8 +221,7 @@ lemma differentiable_entireTheta (hs : s = 1) (h_projReal : V.projReal f = f) :
   have h_vac_f : Continuous fun w : NumberField.InfinitePlace E × n → ℂ ↦
       realVac w * f (realVec w) :=
     (Heisenberg.IsVacuum.cont (H := realHeisenberg (realSigns E s))).mul
-      (V.rawTheta.cont.comp
-        (V.heisenbergRep.cont.comp (continuous_realVec.prodMk continuous_const)))
+      (continuous_const.eval continuous_realVec)
   have h_meas (z : NumberField.InfinitePlace E × n → ℂ) :
       AEStronglyMeasurable
         (fun w ↦ (∑ p, z p * conj (w p)).exp * (realVac w * f (realVec w)))

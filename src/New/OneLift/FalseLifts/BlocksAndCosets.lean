@@ -79,22 +79,6 @@ lemma map_rowShear (f : R →+* R') (v : r → R) (l : n → R) :
   simp [rowShear, RingHom.map_mulVec, map_inclMatrix,
       vecMulVec_apply, Matrix.one_apply, apply_ite f]
 
-/-- If `tᵀ e = e sᵀ` for `e = inclMatrix R ι = (1, 0)ᵀ`, the first block of `t` is `s`. -/
-lemma submatrix_eq_of_transpose_mul_inclMatrix
-    {ι : r ↪ n} {t : Matrix n n R} {s : Matrix r r R}
-    (hts : tᵀ * inclMatrix R ι = inclMatrix R ι * sᵀ) : t.submatrix ι ι = s := by
-  let : DecidableEq r := Classical.decEq r
-  have h_block : (tᵀ * inclMatrix R ι).submatrix ι id = sᵀ := by
-    simp [hts, ← inclMatrix_transpose_mul, ← Matrix.mul_assoc]
-  exact transpose_injective (by simpa [mul_inclMatrix] using h_block)
-
-/-- If `tᵀ e = e sᵀ` for `e = inclMatrix R ι = (1, 0)ᵀ`, the upper right block of `t` is zero. -/
-lemma apply_eq_zero_of_transpose_mul_inclMatrix {ι : r ↪ n} {t : Matrix n n R} {s : Matrix r r R}
-    (hts : tᵀ * inclMatrix R ι = inclMatrix R ι * sᵀ) (a : r) {b : n} (hb : b ∉ Set.range ι) :
-    t (ι a) b = 0 :=
-  calc t (ι a) b = (inclMatrix R ι * sᵀ) b a := by simp [← hts, mul_inclMatrix]
-    _ = 0 := by simp [Matrix.mul_apply, inclMatrix_apply_of_notMem_range ι hb]
-
 end Blocks
 
 section Hyperplane

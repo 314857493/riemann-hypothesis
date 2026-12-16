@@ -24,6 +24,7 @@ products span: the mean over a circle of peaks.
 
 ## Main definitions and results
 
+* `New.Data.holMinorsNormSq`: the squared `L²` norm `∫ |m_u|²` of `m_u` on `GInf D.E s`.
 * `New.Data.integral_norm_holMinorsPi_mul_pow_le`: `∫ |m_u|²` is positive, and
   `∫ |m_u'(h)| |h| ^ (6 n_*) dh ≤ b ^ n_* ∫ |m_u|²`.
 * `New.Data.integrable_mul_holMinorsPi`: a continuous function of growth at most
@@ -99,6 +100,13 @@ lemma two_pow_mul_pow_f_le_b_pow_nStar {P : Parameters} (D : Data P) :
     _ ≤ D.b ^ (D.f * D.t ^ 3) * D.b ^ (D.f * (D.t * D.t ^ 2)) := by gcongr
     _ = _ := by ring
 
+/-- The squared `L²` norm of the archimedean matrix coefficient `holMinorsPi s u` over the
+archimedean unitary group `GInf D.E s` (for weights `u` with large gap, this equals the inverse
+product of the formal degrees of the placewise holomorphic discrete series). -/
+noncomputable abbrev holMinorsNormSq {P : Parameters} (D : Data P) {n : Type} [Fintype n]
+    [DecidableEq n] (s : n → ℤˣ) (u : D.Φ → n → ℤ) : ℝ :=
+  ∫ h : GInf D.E s, ‖holMinorsPi s u h‖ ^ 2
+
 variable {P : Parameters} {D : Data P} {n : Type} [Fintype n]
   {s : n → ℤˣ} {o : n → ℤ} {u u' : D.Φ → n → ℤ}
 
@@ -163,11 +171,6 @@ lemma integrable_tail_and_integral_le (h_rank : card n ≤ D.t) {v : n → ℤ} 
     integral_tail_le (hg := hl_gap) hl_le (10 * card n ^ 3) eight_mul_card_sq_lt
   exact ⟨hint, hle.trans (D.eight_mul_pow_mul_two_pow_le h_rank hL)⟩
 
-omit [Nonempty n] [DecidableEq n] in
-/-- The `L²` norm squared `∫ h, ‖holMinorsPi s u h‖ ^ 2` on `GInf D.E s`. -/
-private noncomputable abbrev holMinorsNormSq (s : n → ℤˣ) (u : D.Φ → n → ℤ) : ℝ :=
-  ∫ h : GInf D.E s, ‖holMinorsPi s u h‖ ^ 2
-
 omit [Nonempty n] in
 /-- Placewise Harish-Chandra parameters `HCParam.ofHolWeight s o (u τ)` have large gap
 `8 * nStar D` and their discrete series coefficients agree with `holMinors s (u τ)`. -/
@@ -228,9 +231,9 @@ of parameter `l τ` at every infinite place `τ`, then `∫ |m_u|²` is the inve
 the formal degrees of the `l τ`. -/
 lemma integral_norm_holMinorsPi_sq_eq_inv_prod {l : D.Φ → HCParam s}
     (hl_coeff : ∀ (τ : D.Φ) (g : USign s), (l τ).dsCoeff g = holMinors s (u τ) g) :
-    ∫ h : GInf D.E s, ‖holMinorsPi s u h‖ ^ 2 = (∏ τ : D.Φ, (l τ).formalDegree)⁻¹ := by
-  simp [holMinorsPi, HCParam.formalDegree, prod_pow, ← integral_fintype_prod_volume_eq_prod,
-    hl_coeff]
+    D.holMinorsNormSq s u = (∏ τ : D.Φ, (l τ).formalDegree)⁻¹ := by
+  simp [holMinorsNormSq, holMinorsPi, HCParam.formalDegree, prod_pow,
+    ← integral_fintype_prod_volume_eq_prod, hl_coeff]
 
 /-- In rank `1 ≤ n ≤ t = D.t` let the order `o` put the signs `+1` first, and let the weights `u τ`
 be dominant within each sign block, with gap `300 n_*` between the blocks (`IsDominantWithGap`).
@@ -239,7 +242,7 @@ the infinite places `τ` of `D.E`. Here `m_u = holMinorsPi s u` is the product o
 quotients of minors `holMinors s (u τ)` of weight `u τ`. -/
 lemma integral_norm_holMinorsPi_sq_pos (h_rank : card n ≤ D.t) (ho : IsPosFirstOrder s o)
     (hu : D.IsDominantWithGap s o u) :
-    0 < ∫ h : GInf D.E s, ‖holMinorsPi s u h‖ ^ 2 := by
+    0 < D.holMinorsNormSq s u := by
   obtain ⟨hl_gap, hl_coeff⟩ := hasLargeGap_and_dsCoeff_eq_holMinors_pi h_rank ho hu
   simpa only [integral_norm_holMinorsPi_sq_eq_inv_prod hl_coeff, inv_pos] using
     (prod_pos fun τ _ ↦ formalDegree_pos (hl_gap τ))
@@ -254,12 +257,14 @@ infinite places `τ` be dominant within each sign block, with gap `300 n_*` betw
 theorem integral_norm_holMinorsPi_mul_pow_le (h_rank : card n ≤ D.t) (ho : IsPosFirstOrder s o)
     (hu : D.IsDominantWithGap s o u) (hu' : D.IsDominantWithGap s o u')
     (hu_le : ∀ (τ : D.Φ) (i : n), |(u τ i : ℝ)| ≤ 5 * D.b) :
-    0 < ∫ h : GInf D.E s, ‖holMinorsPi s u h‖ ^ 2 ∧
+    0 < D.holMinorsNormSq s u ∧
     Integrable (fun h : GInf D.E s ↦ ‖holMinorsPi s u' h‖ * maxOpNorm h ^ (6 * nStar D)) ∧
     ∫ h : GInf D.E s, ‖holMinorsPi s u' h‖ * maxOpNorm h ^ (6 * nStar D) ≤
-      D.b ^ nStar D * ∫ h : GInf D.E s, ‖holMinorsPi s u h‖ ^ 2 := by
-  refine ⟨integral_norm_holMinorsPi_sq_pos h_rank ho hu,
-    integrable_norm_holMinorsPi_mul_pow h_rank ho hu', ?_⟩
+      D.b ^ nStar D * D.holMinorsNormSq s u := by
+  have hI_pos : 0 < D.holMinorsNormSq s u :=
+    integral_norm_holMinorsPi_sq_pos h_rank ho hu
+  have hint := integrable_norm_holMinorsPi_mul_pow h_rank ho hu'
+  refine ⟨hI_pos, hint, ?_⟩
   -- At each place the factors of `m_u` and `m_u'` are discrete series coefficients. So the
   -- integrand is at most `2 ^ (6 n_*) ∫ |m_u|²` times a product of tails
   -- `deg * (2 / ‖g‖) ^ (10 n³)`; the formal degrees are those of `u`, with product `(∫ |m_u|²)⁻¹`.
@@ -269,30 +274,26 @@ theorem integral_norm_holMinorsPi_mul_pow_le (h_rank : card n ≤ D.t) (ho : IsP
   obtain ⟨htail_int, htail_le⟩ : (∀ τ : D.Φ, Integrable (tail τ)) ∧
       ∀ τ : D.Φ, ∫ g, tail τ g ≤ 2 ^ (13 * D.t ^ 3) * D.b ^ (14 * D.t ^ 2) :=
     forall_and.1 fun τ ↦ integrable_tail_and_integral_le h_rank rfl (hl_gap τ) (hu_le τ)
-  have hI : holMinorsNormSq (D := D) s u =
+  have hI : D.holMinorsNormSq s u =
       (∏ τ, (HCParam.ofHolWeight s o (u τ)).formalDegree)⁻¹ :=
     integral_norm_holMinorsPi_sq_eq_inv_prod hl_coeff
   have hdeg_pos (τ : D.Φ) : 0 < (HCParam.ofHolWeight s o (u τ)).formalDegree :=
     formalDegree_pos (hl_gap τ)
-  have hbound (h : GInf D.E s) : ‖‖holMinorsPi s u' h‖ * maxOpNorm h ^ (6 * nStar D)‖ ≤
-      2 ^ (6 * nStar D) * holMinorsNormSq (D := D) s u * ∏ τ, tail τ (h τ) := by
-    rw [Real.norm_of_nonneg (by positivity), hI, prod_mul_distrib, mul_assoc,
-      inv_mul_cancel_left₀ (prod_pos fun τ _ ↦ hdeg_pos τ).ne']
+  have hbound (h : GInf D.E s) : ‖holMinorsPi s u' h‖ * maxOpNorm h ^ (6 * nStar D) ≤
+      2 ^ (6 * nStar D) * D.holMinorsNormSq s u * ∏ τ, tail τ (h τ) := by
+    rw [hI, prod_mul_distrib, mul_assoc, inv_mul_cancel_left₀ (prod_pos fun τ _ ↦ hdeg_pos τ).ne']
     exact norm_holMinorsPi_mul_pow_le h_rank ho hu' h
-  have hI_pos : 0 < holMinorsNormSq (D := D) s u :=
-    integral_norm_holMinorsPi_sq_pos h_rank ho hu
   calc _ ≤ ∫ h : GInf D.E s,
-          2 ^ (6 * nStar D) * holMinorsNormSq (D := D) s u * ∏ τ, tail τ (h τ) :=
-        (le_abs_self _).trans (norm_integral_le_of_norm_le
-          ((Integrable.fintype_prod htail_int).const_mul _) (.of_forall hbound))
-    _ = 2 ^ (6 * nStar D) * (∏ τ, ∫ g, tail τ g) * holMinorsNormSq (D := D) s u := by
+          2 ^ (6 * nStar D) * D.holMinorsNormSq s u * ∏ τ, tail τ (h τ) :=
+        integral_mono hint ((Integrable.fintype_prod htail_int).const_mul _) hbound
+    _ = 2 ^ (6 * nStar D) * (∏ τ, ∫ g, tail τ g) * D.holMinorsNormSq s u := by
         rw [integral_const_mul, integral_fintype_prod_volume_eq_prod, mul_right_comm]
     _ ≤ 2 ^ (6 * nStar D) * (∏ _τ : D.Φ, 2 ^ (13 * D.t ^ 3) * D.b ^ (14 * D.t ^ 2)) *
-          holMinorsNormSq (D := D) s u := by
+          D.holMinorsNormSq s u := by
         gcongr with τ
         exacts [fun τ _ ↦ integral_nonneg fun g ↦ mul_nonneg (hdeg_pos τ).le (by positivity),
           htail_le τ]
-    _ ≤ D.b ^ nStar D * holMinorsNormSq (D := D) s u := by
+    _ ≤ D.b ^ nStar D * D.holMinorsNormSq s u := by
         grw [prod_const, card_univ, D.two_pow_mul_pow_f_le_b_pow_nStar]
 
 /-- Let `D` be admissible data (`Data P`), `b = D.b`, `t = D.t`, `n_* = nStar D`, and let the index
@@ -309,7 +310,7 @@ theorem integrable_mul_holMinorsPi (h_rank : card n ≤ D.t) (ho : IsPosFirstOrd
     (hA_le : ∀ h : GInf D.E s, ‖A h‖ ≤ C * maxOpNorm h ^ (6 * nStar D)) :
     Integrable (A * holMinorsPi s u') ∧
     ‖∫ h : GInf D.E s, A h * holMinorsPi s u' h‖ ≤
-      C * D.b ^ nStar D * ∫ h : GInf D.E s, ‖holMinorsPi s u h‖ ^ 2 := by
+      C * D.b ^ nStar D * D.holMinorsNormSq s u := by
   obtain ⟨-, hint, hle⟩ :=
     integral_norm_holMinorsPi_mul_pow_le h_rank ho hu hu' hu_le
   have hC : 0 ≤ C := by simpa [maxOpNorm] using (norm_nonneg _).trans (hA_le 1)
@@ -352,7 +353,7 @@ lemma norm_integral_mul_holMinorsPi_mul_le (h_rank : card n ≤ D.t) (ho : IsPos
     (h_orth : ∫ h : GInf D.E s, W h * K' h * holMinorsPi s u' h = 0)
     (h_int : Integrable fun h : GInf D.E s ↦ (K * holMinorsPi s u') h * W h) :
     ‖∫ h : GInf D.E s, (K * holMinorsPi s u') h * W h‖ ≤
-      2 * δ * M * D.b ^ nStar D * ∫ h : GInf D.E s, ‖holMinorsPi s u h‖ ^ 2 := by
+      2 * δ * M * D.b ^ nStar D * D.holMinorsNormSq s u := by
   -- Orthogonality lets us replace `K` by the small function `K - K'`.
   have hM : 0 ≤ M := (norm_nonneg _).trans (hW_le 1)
   have hdiff_le (h : GInf D.E s) :
@@ -364,7 +365,7 @@ lemma norm_integral_mul_holMinorsPi_mul_le (h_rank : card n ≤ D.t) (ho : IsPos
       _ = _ := by ring
   obtain ⟨hdiff_int, _⟩ : Integrable (W * (K - K') * holMinorsPi s u') ∧
       ‖∫ h, (W * (K - K')) h * holMinorsPi s u' h‖ ≤
-        2 * δ * M * D.b ^ nStar D * ∫ h, ‖holMinorsPi s u h‖ ^ 2 :=
+        2 * δ * M * D.b ^ nStar D * D.holMinorsNormSq s u :=
     integrable_mul_holMinorsPi h_rank ho hu hu' hu_le
       (hW.mul (hK.sub hK')) hdiff_le
   have hsub : ∫ h, (K * holMinorsPi s u') h * W h - (W * (K - K') * holMinorsPi s u') h = 0 :=
@@ -388,15 +389,15 @@ lemma integral_mul_norm_apply_one_mul_le (ho : IsPosFirstOrder s o)
       (volume.prod volume))
     (h_le : ∀ θ : UnitAddCircle, Integrable (fun h : GInf D.E s ↦ f h * W θ h) →
       ‖∫ h : GInf D.E s, f h * W θ h‖ ≤ B) :
-    (∫ h : GInf D.E s, ‖holMinorsPi s u h‖ ^ 2) * ‖f 1‖ * ‖c‖ ≤ B := by
+    D.holMinorsNormSq s u * ‖f 1‖ * ‖c‖ ≤ B := by
   -- Exchange the integrals over `θ` and `h`, then use the reproducing formula for `f`.
-  have hI_nonneg : 0 ≤ holMinorsNormSq (D := D) s u := integral_nonneg fun h ↦ sq_nonneg _
+  have hI_nonneg : 0 ≤ D.holMinorsNormSq s u := integral_nonneg fun h ↦ sq_nonneg _
   let A (h : GInf D.E s) : ℂ := f h * starRingEnd ℂ (holMinorsPi s u h)
   have hA (h : GInf D.E s) : ∫ θ, f h * W θ h = A h * starRingEnd ℂ c := by
     rw [integral_const_mul, hW_mean, map_mul, ← mul_assoc]
   have hA_int : Integrable A := by
     simpa [hA, integrable_mul_const_iff, hc] using h_int.integral_prod_right
-  have hrepr : ∫ h, A h = holMinorsNormSq (D := D) s u * f 1 := by
+  have hrepr : ∫ h, A h = D.holMinorsNormSq s u * f 1 := by
     simpa [A] using hf.integral_mul_conj_holMinorsPi ho hu_dom hA_int
   calc _ = ‖∫ h, ∫ θ, f h * W θ h‖ := by
         simp [hA, integral_mul_const, hrepr, abs_of_nonneg hI_nonneg]
@@ -422,7 +423,7 @@ private lemma norm_apply_one_le_of_circleMean_and_orth (h_rank : card n ≤ D.t)
     (hW_mean : ∀ h, ∫ θ, W θ h = starRingEnd ℂ (holMinorsPi s u h * c))
     (hW_le : ∀ θ h, ‖W θ h‖ ≤ 2 * ‖c‖) :
     ‖K₀ 1‖ ≤ (4 * D.b ^ nStar D + 1) * δ := by
-  have hI_pos : 0 < holMinorsNormSq (D := D) s u :=
+  have hI_pos : 0 < D.holMinorsNormSq s u :=
     integral_norm_holMinorsPi_sq_pos h_rank ho hu
   have hK_le (h : GInf D.E s) : ‖K 0 h‖ ≤ (C + δ) * maxOpNorm h ^ (6 * nStar D) := by
     grw [norm_le_insert' _ (K₀ h), hK_close, hK₀_le, add_mul,
@@ -437,15 +438,15 @@ private lemma norm_apply_one_le_of_circleMean_and_orth (h_rank : card n ≤ D.t)
       (.of_forall fun x ↦ hW_le x.1 x.2)
   have hslice (θ : UnitAddCircle) (hθ : Integrable fun h ↦ (K 0 * holMinorsPi s u') h * W θ h) :
       ‖∫ h, (K 0 * holMinorsPi s u') h * W θ h‖ ≤
-        2 * δ * (2 * ‖c‖) * D.b ^ nStar D * holMinorsNormSq (D := D) s u :=
+        2 * δ * (2 * ‖c‖) * D.b ^ nStar D * D.holMinorsNormSq s u :=
     norm_integral_mul_holMinorsPi_mul_le h_rank ho hu hu' hu_le
       (hW_cont.comp (continuous_const.prodMk continuous_id)) (hK_hol 0).continuous
       (hK_hol θ).continuous (hW_le θ) (hK_close 0) (hK_close θ) (hW_orth θ) hθ
   -- `K 0 * m_u'` is holomorphic of weight `u`, and its value at `1` is `K 0 1`.
   have hhol : IsHolOfWeight s o u (K 0 * holMinorsPi s u') := by
     simpa using (hK_hol 0).mul ho.1 (isHolOfWeight_holMinorsPi ho hu'.dominant)
-  have h_le : holMinorsNormSq (D := D) s u * ‖K 0 1‖ * ‖c‖ ≤
-      2 * δ * (2 * ‖c‖) * D.b ^ nStar D * holMinorsNormSq (D := D) s u := by
+  have h_le : D.holMinorsNormSq s u * ‖K 0 1‖ * ‖c‖ ≤
+      2 * δ * (2 * ‖c‖) * D.b ^ nStar D * D.holMinorsNormSq s u := by
     simpa using
       integral_mul_norm_apply_one_mul_le ho hu.dominant hhol hc hW_mean hprod_int hslice
   have hK_one : ‖K 0 1‖ ≤ 4 * δ * D.b ^ nStar D :=

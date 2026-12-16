@@ -282,17 +282,16 @@ lemma descentPairing_translatedBlockFn_eq_zero (u : (WeylIndex n O.columnCount �
   let v : fockSpace (realSigns E (homSigns O.signs 1)) := polyVector _ P
   let Y : G E (1 : n → ℤˣ) → ℂ := star (algFormCoeff 1 u y.val)
   obtain ⟨c, hc, h_move⟩ := exists_pairWeil_blockDatum_eq_smul hA
-  obtain ⟨L, hL⟩ : ∃ L : G E O.signs → 𝒮 (O.W.hom (stdSpace E n)) →L[ℂ] ℂ,
-      ∀ φ h, lift K φ Y h = L h φ :=
-    K.exists_clm_lift ((isAutomorphic_star_algFormCoeff u y).mem_rapidFunctions fun _ _ ↦ rfl)
   have h_act : K.ω (1, (1, A)) (integrated _ v O.blockDatum.val) =
       c • integrated _ v (schrodingerOp _ O.places (O.translatedBlockFn A) (vacElem _)) := by
     change pairWeil O.W (stdSpace E n) O.charW 1 ((1, A), 1, 1) _ = _
     rw [pairWeil_integrated_fin, h_move, map_smul]
   refine (mul_eq_zero_iff_left hc).1 ?_
   calc c * descentPairing u P g (O.translatedBlockFn A) y
-      = lift K (K.ω (1, (1, A)) (integrated _ v O.blockDatum.val)) Y g := by
-        rw [h_act, descentPairing_apply, hL, hL, map_smul, smul_eq_mul]
+      = descentPairing u P g (c • O.translatedBlockFn A) y := by
+        rw [map_smul, LinearMap.smul_apply, smul_eq_mul]
+    _ = lift K (K.ω (1, (1, A)) (integrated _ v O.blockDatum.val)) Y g := by
+        rw [h_act, descentPairing_apply, map_smul, _root_.smul_apply, map_smul]
     _ = lift K (integrated _ v O.blockDatum.val) Y (g * (1, A)) := by rw [lift_mul_right]
     _ = 0 := congrFun h_datum _
 

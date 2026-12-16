@@ -23,6 +23,7 @@ unimodular lattice basis lemmas.
 
 ## Main definitions and results
 
+* `New.levelAway`: the points of the finite adelic unitary group that are integral away from `q`.
 * `New.Seesaw.IsAdmissibleCombination`: finite combinations `∑ r(x) v(x)` whose coefficients
   satisfy `New.Seesaw.IsAdmissibleCoeffs`.
 * `New.Seesaw.IsAdmissibleCombination.bind`: substitution; denominators and sizes multiply. The
@@ -52,6 +53,11 @@ noncomputable section
 
 namespace New
 
+/-- The points of the finite adelic unitary group that are integral away from `q`: at every place
+not dividing `q`. -/
+abbrev levelAway (E : Type) [Field E] [CMType E] (n : Type) [Fintype n] [DecidableEq n] (q : ℕ) :
+    Subgroup (Gf E n) := localLevel n {w : FinPlace E | ↑q ∉ w.asIdeal}
+
 variable {E : Type} [Field E] [CMType E] {q l c d k : ℕ} {n : Type} [Fintype n] [DecidableEq n]
   [Fact l.Prime]
 
@@ -70,10 +76,10 @@ lemma Seesaw.div_mem_integralAway (h_dvd : c ∣ d * q ^ k) : (d / c : ℂ) ∈ 
     IsUltrametricDist.norm_natCast_le_one _ _) (norm_nonneg _)
 
 omit [Fact l.Prime] in
-/-- If `l` is coprime to `q`, a finite adelic unitary point that is integral at all places not
-dividing `q` is integral at the places above `l`. -/
-lemma Seesaw.localLevel_le_integralAbove_of_coprime (hl : l.Coprime q) :
-    localLevel n {w : FinPlace E | ↑q ∉ w.asIdeal} ≤ integralAbove n l :=
+/-- If `l` is coprime to `q`, a finite adelic unitary point that is integral away from `q` is
+integral at the places above `l`. -/
+lemma Seesaw.levelAway_le_integralAbove_of_coprime (hl : l.Coprime q) :
+    levelAway E n q ≤ integralAbove n l :=
   -- A place above `l` is not above `q`.
   fun _ hg w hw ↦ hg w (w.isPrime.notMem_of_isCoprime_of_mem hl.cast hw)
 

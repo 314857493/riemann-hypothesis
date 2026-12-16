@@ -17,6 +17,7 @@ public import Lib.Shimura.ThetaModuli.PELThetaTori
 import Lib.General.NumberTheory.SUnitsAndClassNumber
 import Lib.General.Topology
 import Lib.PadicComparison.Descent.TestCategory
+public import Mathlib.Order.Filter.AtTopBot.ModEq
 
 /-!
 # Good reduction of theta tori from shift bounds on kernels of multiplications
@@ -471,16 +472,6 @@ lemma exists_theta_identity (hd : star c = d)
     _ = δ ^ 8 := by rw [a_mul_conj, one_pow, mul_one]
 
 omit h in
-/-- Let `v` be a valuation on `ℂ` with values in `ℝ≥0`, let `p` be a prime and `ζ` a `p ^ n`-th root
-of unity. Then `v (ζ - 1) ^ p ^ n ≤ v p`. -/
-theorem _root_.Valuation.map_sub_one_pow_le_of_pow_eq_one {v : Valuation ℂ ℝ≥0} {p n : ℕ}
-    (hp : p.Prime) {ζ : ℂ} (hζ : ζ ^ p ^ n = 1) : v (ζ - 1) ^ p ^ n ≤ v p := by
-  let ζ₀ : v.integer := ⟨ζ, (v.map_eq_one_of_pow_eq_one (pow_ne_zero n hp.ne_zero) hζ).le⟩
-  have dvd : (p : v.integer) ∣ (ζ₀ - 1) ^ p ^ n :=
-    hp.dvd_sub_one_pow_of_pow_eq_one (Subtype.ext (by simpa [ζ₀] using hζ))
-  simpa [ζ₀, Algebra.algebraMap_ofSubring] using (Valuation.integer.integers v).le_of_dvd dvd
-
-omit h in
 /-- If `S ≤ max (√T) (ρ * S)` in `ℝ≥0` with `ρ < 1`, then `S ^ 2 ≤ T`. -/
 theorem _root_.NNReal.sq_le_of_le_max_sqrt_mul {S T ρ : ℝ≥0} (hρ : ρ < 1)
     (h_le : S ≤ max (NNReal.sqrt T) (ρ * S)) : S ^ 2 ≤ T := by
@@ -640,6 +631,7 @@ private lemma isHermitianAction_pullForm : IsHermitianAction L (B.pullForm (F c)
   · simpa [riemannForm_def, pullForm_apply_apply] using
       h.riemannForm_integral _ (h.map_mem c l hl) _ (h.map_mem c m hm)
 
+set_option synthInstance.maxHeartbeats 40000 in
 /-- Descent along `c ≠ 0`. Say that a torsion point `x` has the constant `C` in degree `A` (a form
 on `V`) when `A.HasShiftBound v x C` holds: for the size function `φ` (taken with `v`) of every
 twisted theta function of degree `A`, `(sup φ)² ≤ C · sup_y φ(y) φ(y + x)`, with `y` running over
@@ -815,6 +807,7 @@ lemma eventually_hasShiftBound
 private noncomputable abbrev mulKernelShiftConst (v : Valuation ℂ ℝ≥0) (c : R) : ℝ≥0 :=
   (v (Nat.card (h.MulKernel c)))⁻¹ ^ 2
 
+set_option synthInstance.maxHeartbeats 40000 in
 /-- A single operator `c ≠ 0` with right inverse `e` satisfying `B - e^*(B + B) > 0` and shift bound
 `1` on its kernel yields the degree-independent shift bound `h.mulKernelShiftConst v c` at every
 torsion point `w` and every form `A`. -/
@@ -901,6 +894,7 @@ lemma hasMultiplicativeNorm_of_frequently_hasShiftBound
     (bddAbove_of_mem_sizes hψ)).antisymm (iSup_mul_iSup_le fun x y ↦ ?_)
   simpa using mul_le_iSup_of_hasShiftBound hφ hψ (h_one (y - x - 0) (A + A'))
 
+set_option synthInstance.maxHeartbeats 40000 in
 /-- The multiplicative norm from expanding multiplications. Let `R`, a domain of characteristic zero
 and finite over ℤ, act on `V / L` with the hermitian data `h`. Let `p` be a prime with `v p < 1`,
 and let `n`, prime to `p`, map the dual lattice of `B` into `L`. Suppose every neighbourhood of `0`
@@ -1014,6 +1008,7 @@ private lemma New.ThetaTori.exists_expanding_generator {E : Type} [Field E] [CMB
   refine ⟨a, k, ha_ne, h_star_nonunit, h_cop, h_star_dvd, ha_large, unit_at _ ht_w hvt,
     unit_at _ hb_w (by simpa), fun u hu ↦ unit_at _ hb_w (by simpa [D.emb_beta_eq_of_ne u hu])⟩
 
+set_option synthInstance.maxHeartbeats 40000 in
 /-- The average `(x.automorphyForm + i^* x.automorphyForm) / 2` of the form of the theta torus `x`
 over multiplication by `i` has the same Riemann form as `x.automorphyForm`. -/
 private lemma New.ThetaTori.ThetaTorus.riemannForm_smul_add_pullForm {E : Type} [Field E]
@@ -1025,6 +1020,7 @@ private lemma New.ThetaTori.ThetaTorus.riemannForm_smul_add_pullForm {E : Type} 
   simp [riemannForm, re_symm]
   ring
 
+set_option synthInstance.maxHeartbeats 40000 in
 /-- The average `(x.automorphyForm + i^* x.automorphyForm) / 2` of the form of the theta torus `x`
 over multiplication by `i` is a hermitian form for the action `x.intAction` of `𝓞 E`, with
 `β = D.β`. -/

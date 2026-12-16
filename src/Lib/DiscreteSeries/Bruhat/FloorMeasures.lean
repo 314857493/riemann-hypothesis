@@ -64,6 +64,15 @@ namespace New.Floors
 open Matrix MeasureTheory Measure Sum Function ENNReal Fintype FloorGroups Filter TraceOne Place U
   Subgroup
 
+/-- For the matrix `inclMatrix R f` of the map that sends the basis vector at `a` to the one at
+`f a`, the image of a vector `(t, v)` under the matrix of `f ⊕ g` is the sum of the images of
+`t` and `v`. -/
+lemma inclMatrix_sumElim_mulVec {R α β ι : Type} [Semiring R]
+    [Fintype α] [Fintype β] [DecidableEq ι]
+    (f : α → ι) (g : β → ι) (t : α → R) (v : β → R) :
+    inclMatrix R (Sum.elim f g) *ᵥ Sum.elim t v = inclMatrix R f *ᵥ t + inclMatrix R g *ᵥ v :=
+  funext fun _ ↦ Fintype.sum_sum_type _
+
 variable {A : Type} [CommRing A] [StarRing A] {𝔰 : Shape} {l : ℕ}
 
 namespace FloorGroups
@@ -732,13 +741,14 @@ lemma measurePreserving_floor_block_mulVec [H : IsHermitianUnit T.splitGram]
       (s : GL 𝔰.BesselIndex A).val.toSquareBlockProp (l ≤ floorOf ·) *ᵥ v := by
   -- `s` is block triangular with the identity on the indices of floor below `l`, so the block has
   -- the determinant of `s`, which has norm one
-  have outside : s.val.val.toSquareBlockProp (¬l ≤ floorOf ·) = 1 := by
+  have outside : s.val.val.toBlock (¬l ≤ floorOf ·) (¬l ≤ floorOf ·) = 1 := by
     ext i j
     have h_entry : s.val.val i j = (1 : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A) i j :=
       h i j (by grind)
-    simpa [toSquareBlockProp_def, Matrix.one_apply, Subtype.ext_iff] using h_entry
+    simpa [toBlock_apply, Matrix.one_apply, Subtype.ext_iff] using h_entry
   have h_det : s.val.val.det = (s.val.val.toSquareBlockProp (l ≤ floorOf ·)).det := by
-    simp [twoBlockTriangular_det' s.val.val (l ≤ floorOf ·) (by grind [one_apply_ne]), outside]
+    rw [twoBlockTriangular_det' s.val.val (l ≤ floorOf ·) (by grind [one_apply_ne]), outside,
+      det_one, mul_one]
   have h_unitary : s.val.val.det ∈ unitary A := (U.det (H.isUnit.map detMonoidHom) s).property
   refine measurePreserving_mulVec _ ?_
   rw [← h_det]

@@ -3,6 +3,7 @@ module
 import Mathlib.Algebra.Order.Star.Rat
 import Mathlib.RingTheory.ZMod.Torsion
 import TauCeti.NumberTheory.Padics.PrimitiveRootModEq
+public import Lib.Cyclotomic.Kolyvagin.DerivativeCocycles
 public import Lib.Cyclotomic.Stickelberger
 public import Lib.Cyclotomic.Voronoi
 import Lib.Adelic.Adeles.LocalFactors
@@ -12,7 +13,6 @@ import Lib.ClassField.Global.ArtinReciprocity
 import Lib.ClassField.Global.Chebotarev
 import Lib.ClassField.Global.ExistenceTheorem
 import Lib.ClassField.GreenbergWiles.SelmerLevels
-import Lib.Cyclotomic.Kolyvagin.DerivativeCocycles
 import Lib.General.NumberTheory.CoefficientRings
 import Lib.PadicComparison.Descent.TestCategory
 
@@ -710,21 +710,24 @@ of `floorDiff a (u / (N lⁿ)) u ^ e ψ(u)` over the units `u` modulo `N lⁿ` r
 `u ↦ -u` changes the sign of `u ^ e ψ(u)`. -/
 private lemma sum_floorDiff_eq_two_mul_sum_div (h_odd : ∀ y : ZMod N, -((-1) ^ e * ψ y) = ψ (-y))
     (a n : ℕ) :
-    ((∑ u : (ZMod (N * l ^ n))ˣ, floorDiff a (ofZMod (N * l ^ n) u.val) *
-        (u.val.val ^ e * ψ u.val.val) : O) : QuotSpan (l ^ n : O)) =
+    (↑(twistedCharSum (N * l ^ n) e ψ (floorDiff a)) : QuotSpan (l ^ n : O)) =
       2 * ((∑ u : (ZMod (N * l ^ n))ˣ,
         (a * u.val.val / (N * l ^ n) : ℕ) * (u.val.val ^ e * ψ u.val.val) : O) :
           QuotSpan (l ^ n : O)) := by
   have h_nil : (l : QuotSpan (l ^ n : O)) ^ n = 0 := mk_singleton_self _
   have h_char : ringChar (QuotSpan (l ^ n : O)) ∣ N * l ^ n :=
     ringChar.dvd (by simp [h_nil])
-  simp only [floorDiff, ↓← map_neg, ofZMod_apply, QZ.fracRep_mk, mul_div, mod_eq_of_lt, val_lt,
-    Int.fract_div_natCast_eq_div_natCast_mod]
+  simp only [twistedCharSum, floorDiff, ↓← map_neg, ofZMod_apply, QZ.fracRep_mk, mul_div,
+    mod_eq_of_lt, val_lt, Int.fract_div_natCast_eq_div_natCast_mod]
   norm_cast
   simp only [Int.cast_subNatNat, sub_mul, sum_sub_distrib, map_sub, map_sum, map_mul, map_natCast,
     two_mul]
+  have h_neg (x : ZMod (N * l ^ n)) : Ideal.Quotient.mk (Ideal.span {(l : O) ^ n}) ((-x).cast : O) =
+      -Ideal.Quotient.mk (Ideal.span {(l : O) ^ n}) (x.cast : O) := by
+    simp only [ZMod.cast_eq_val, map_natCast]
+    rw [← ZMod.cast_eq_val, ← ZMod.cast_eq_val, ZMod.cast_neg h_char]
   nth_rw 2 [← neg_bijective.sum_comp]
-  simp [← h_odd, ← mul_assoc, ← mul_pow, h_char]
+  simp [← h_odd, ← mul_assoc, ← mul_pow, h_neg]
 
 variable [PadicIntegerRing O l]
 
@@ -770,9 +773,8 @@ conjugation `cmConj` is `-1`), let `e ≠ 0`, and let `a ≡ 1 mod N` be prime t
 lemma sum_floorDiff_dvd (h : IsStickelbergerBound N e X)
     (hc : cyclotomicPowDirichlet l e ψ cmConj = -1)
     (he_ne_zero : e ≠ 0) (n : ℕ) {a : ℕ} (ha : a ≡ 1 [MOD N]) (hla : l.Coprime a) :
-    ((∑ x : (ZMod (N * l ^ n))ˣ, floorDiff a (ofZMod (N * l ^ n) x) *
-        ((x : ZMod (N * l ^ n)).val ^ e * ψ (x : ZMod (N * l ^ n)).val) : O) :
-      QuotSpan (l ^ n : O)) ∣ ((a ^ (e + 1) - 1) * X : O) := by
+    (↑(twistedCharSum (N * l ^ n) e ψ (floorDiff a)) : QuotSpan (l ^ n : O)) ∣
+      ((a ^ (e + 1) - 1) * X : O) := by
   -- `cmConj` inverts roots of unity, so `hc` says that `(-1) ^ e * ψ (-1) = -1`.
   have h_odd (y : ZMod N) : -((-1) ^ e * ψ y) = ψ (-y) := by
     have h_mul :
@@ -789,8 +791,8 @@ lemma sum_floorDiff_dvd (h : IsStickelbergerBound N e X)
   -- `U` is the Stickelberger sum over the units modulo `N lⁿ⁺¹`.
   let U : O := ∑ u : (ZMod (N * l ^ (n + 1)))ˣ,
     ↑(a * u.val.val / (N * l ^ (n + 1))) * (u.val.val ^ e * ψ u.val.val)
-  have h_twice : ((∑ u : (ZMod (N * l ^ (n + 1)))ˣ, floorDiff a (ofZMod _ u.val) *
-      (u.val.val ^ e * ψ u.val.val) : O) : QuotSpan (l ^ (n + 1) : O)) = 2 * U :=
+  have h_twice : (↑(twistedCharSum (N * l ^ (n + 1)) e ψ (floorDiff a)) :
+      QuotSpan (l ^ (n + 1) : O)) = 2 * U :=
     sum_floorDiff_eq_two_mul_sum_div h_odd a (n + 1)
   have hψ_odd : ψ (-1) = -(-1) ^ e := by simp [← h_odd]
   obtain ⟨w, x, y, h_euler⟩ := exists_euler_mul_eq_sum_units_add h hψ_odd he_ne_zero n ha hla
@@ -816,9 +818,8 @@ private lemma sum_floorDiff_mul_eq_zero {a : ℕ} (hla : l.Coprime a) (ha : a �
     {p : Primes} (hp : p ≡ 1 [MOD N * l ^ ν]) {B : ClosurePlace}
     (hB : B.valuation (p : Ω) < 1) {σ : Gal(Ω/ℚ)} (hσ : IsFrob B p σ)
     {z : Gal(Ω/ℚ) → QuotSpan (l ^ ν : O)} (hz : z ∈ component l e ψ ν) :
-    ((∑ u : (ZMod (N * l ^ ν))ˣ, floorDiff a (ofZMod (N * l ^ ν) u) *
-        ((u : ZMod (N * l ^ ν)).val ^ e * ψ (u : ZMod (N * l ^ ν)).val) : O) :
-      QuotSpan (l ^ ν : O)) * (2 * ((a : QuotSpan (l ^ ν : O)) ^ e - 1) * z σ) = 0 := by
+    (↑(twistedCharSum (N * l ^ ν) e ψ (floorDiff a)) : QuotSpan (l ^ ν : O)) *
+      (2 * ((a : QuotSpan (l ^ ν : O)) ^ e - 1) * z σ) = 0 := by
   -- The Jacobi sum `J (1 / (N l ^ ν))` is a unit off `p`, and its conjugates have the orders
   -- `μ u = floorDiff a (u / (N l ^ ν))` at `B`.
   obtain ⟨J, hJ⟩ := exists_isJacobiFamily hB a
@@ -848,6 +849,18 @@ private lemma sum_floorDiff_mul_eq_zero {a : ℕ} (hla : l.Coprime a) (ha : a �
       ← map_nsmul, hJ_level.ordRat_eq (h_tors _)] using (hμ u).symm
   simpa [h_ord, Algebra.smul_def, map_ofNat] using h_law
 
+/-- If `cyc ^ e ψ` is odd, a cocycle `z` in `component` with `2 • z ≠ 0` cannot vanish on the
+Galois group over `ℚ(ζ_f)`. Indeed, `z` vanishes at complex conjugation, where its character
+takes the value `-1`, so Sah's lemma would give `-2 • z = 0`. -/
+lemma not_cycloGalGroup_le_openCocycleKer_of_two_smul_ne_zero
+    (hc : cyclotomicPowDirichlet l e ψ cmConj = -1)
+    {z : Gal(Ω/ℚ) → QuotSpan (l ^ ν : O)} (hz : z ∈ component l e ψ ν) (hz_ne : (2 : O) • z ≠ 0)
+    (f : ℕ) [NeZero f] : ¬cycloGalGroup f ≤ openCocycleKer hz := by
+  have h_char : ((cyclotomicPowDirichlet l e ψ)⁻¹ cmConj : O) - 1 = -2 := by norm_num [hc]
+  refine not_cycloGalGroup_le_openCocycleKer hz cmConj
+    (apply_eq_zero_of_mem_vanishingCocycles hz (Set.mem_insert cmConj _)) ?_ f
+  rwa [h_char, neg_smul, neg_ne_zero]
+
 set_option doc.verso true in
 set_option doc.verso.suggestions false in
 /-- An analogue of Stickelberger's theorem. Let `X` have the Stickelberger property
@@ -867,14 +880,9 @@ lemma nsmul_component_eq_zero (h_bound : IsStickelbergerBound N e X)
   -- Stickelberger sum kills `2 (a ^ e - 1) z σ`, hence `2 X² z σ = 0`. If `4 X² z ≠ 0`, Chebotarev
   -- gives such a `σ` with `2 X² z σ ≠ 0`.
   by_contra
-  -- The character of `z` is `-1` at `cmConj`, so `not_cycloGalGroup_le_openCocycleKer` asks for
-  -- `-2 • 2 X² z ≠ 0`.
-  have h_conj_zero : ((2 * X * X) • z) cmConj = 0 := by
-    simp [apply_eq_zero_of_mem_vanishingCocycles hz (Set.mem_insert cmConj _)]
-  have h_char : ((cyclotomicPowDirichlet l e ψ)⁻¹ cmConj : O) - 1 = -(2 : ℕ) := by norm_num [hc]
   have h_visible : ¬cycloGalGroup (N * l ^ ν) ≤ openCocycleKer (nsmul_mem hz (2 * X * X)) := by
-    refine not_cycloGalGroup_le_openCocycleKer _ cmConj h_conj_zero ?_ _
-    rwa [h_char, neg_smul, cast_smul_eq_nsmul, smul_smul, neg_ne_zero, ← mul_assoc, ← mul_assoc]
+    refine not_cycloGalGroup_le_openCocycleKer_of_two_smul_ne_zero hc _ ?_ _
+    rwa [← Nat.cast_two (R := O), cast_smul_eq_nsmul, smul_smul, ← mul_assoc, ← mul_assoc]
   obtain ⟨p, hp : p ≡ 1 [MOD N * l ^ ν], B, σ, hB : B.valuation (p : Ω) < 1, hσ : IsFrob B p σ,
       hzσ : ((2 * X * X) • z) σ ≠ 0, -⟩ :=
     exists_isFrob_notMem (N * l ^ ν) h_visible h_visible
@@ -882,10 +890,8 @@ lemma nsmul_component_eq_zero (h_bound : IsStickelbergerBound N e X)
   obtain ⟨b, hX⟩ : ∃ b : ℕ, X = (a ^ e - 1) * (a ^ (e + 1) - 1) * b := h_dvd
   -- In `O / l ^ ν`, the Stickelberger sum `t` divides `(a ^ (e + 1) - 1) X` with quotient `k`, and
   -- `X = (a ^ e - 1) (a ^ (e + 1) - 1) b`; so `k b` times Artin's law gives `2 X² z σ = 0`.
-  set t : QuotSpan (l ^ ν : O) := ((∑ u : (ZMod (N * l ^ ν))ˣ,
-      floorDiff a (ofZMod (N * l ^ ν) u) *
-        ((u : ZMod (N * l ^ ν)).val ^ e * ψ (u : ZMod (N * l ^ ν)).val) : O) :
-      QuotSpan (l ^ ν : O)) with ht
+  set t : QuotSpan (l ^ ν : O) :=
+    (↑(twistedCharSum (N * l ^ ν) e ψ (floorDiff a)) : QuotSpan (l ^ ν : O)) with ht
   obtain ⟨k, hk⟩ : t ∣ ((a : QuotSpan (l ^ ν : O)) ^ (e + 1) - 1) * X := by
     simpa [ht] using sum_floorDiff_dvd h_bound hc he_ne_zero ν ha hla
   have h_law_t : t * (2 * ((a : QuotSpan (l ^ ν : O)) ^ e - 1) * z σ) = 0 :=
@@ -986,7 +992,7 @@ lemma exists_ne_zero_forall_isTrivialAbove {m : ℕ}
   -- Replace `x` by its last non-zero multiple `l ^ k • x`.
   obtain ⟨k, hk, _⟩ : ∃ k : ℕ, l ^ k • x ≠ 0 ∧ l ^ (k + 1) • x = 0 :=
     exists_not_and_succ_of_not_zero_of_exists (p := fun k ↦ l ^ k • x = 0) (by simpa using hx_ne)
-      ⟨ν, funext fun g ↦ nsmul_quot_eq_zero dvd_rfl (x g)⟩
+      ⟨ν, nsmul_pi_quot_eq_zero dvd_rfl x⟩
   have h_tors : l • l ^ k • x = 0 := by rwa [← mul_nsmul]
   refine ⟨l ^ k • x, nsmul_mem hx _, hk, h_tors,
     fun r hr ↦ hσ r (hT r hr) _ (nsmul_mem hx _) h_tors ?_⟩
@@ -1060,19 +1066,6 @@ lemma finite_vanishingCocycles_inertiaOff_empty (m : ℕ) :
     fun _ ⟨h_fix, _, hv, A, hA, h_inertia⟩ ↦
       ⟨A, ⟨h_fix, hA.valuation_natCast_eq_one_iff.2 hv, h_inertia⟩, nofun⟩
 
-/-- If `cyc ^ e ψ` is odd (value `-1` at `cmConj`) and `2` is a unit of `O`, a non-zero cocycle `z`
-in `component` does not vanish on the Galois group over `ℚ(ζ_f)`, that is, this group does not lie
-in the open subgroup `openCocycleKer hz` of zeros of `z`. The reason: `z` is zero at `cmConj`, where
-the character of `z` has the value `-1`, and `-1 - 1 = -2` is a unit. -/
-lemma not_cycloGalGroup_le_openCocycleKer_of_ne_zero (hc : cyclotomicPowDirichlet l e ψ cmConj = -1)
-    (h_two : IsUnit (2 : O))
-    {z : Gal(Ω/ℚ) → QuotSpan (l ^ ν : O)} (hz : z ∈ component l e ψ ν) (hz_ne : z ≠ 0)
-    (f : ℕ) [NeZero f] : ¬cycloGalGroup f ≤ openCocycleKer hz := by
-  have h_char : ((cyclotomicPowDirichlet l e ψ)⁻¹ cmConj : O) - 1 = -2 := by norm_num [hc]
-  refine not_cycloGalGroup_le_openCocycleKer hz cmConj
-    (apply_eq_zero_of_mem_vanishingCocycles hz (Set.mem_insert cmConj _)) ?_ f
-  simpa only [h_char] using h_two.neg.smul_eq_zero.ne.2 hz_ne
-
 /-- Let `cyc ^ e ψ` be odd (value `-1` at `cmConj`) and `2` a unit of `O`. There is a finite set `Q`
 of primes `≡ 1 mod f` with this property. Let `y` be a cocycle for the dual character
 `cyc ^ (e + 1) ψ` with values in `O / l ^ m`, unramified off `l` over `ℚ(ζ_N)` and not zero on the
@@ -1096,8 +1089,8 @@ lemma exists_finset_forall_exists_isFrob (hc : cyclotomicPowDirichlet l e ψ cmC
       ∃ q : Primes, q ≡ 1 [MOD f] ∧ ∃ (A : ClosurePlace) (σ : Gal(Ω/ℚ)),
         A.valuation (q : Ω) < 1 ∧ IsFrob A q σ ∧ σ ∉ openCocycleKer y.val.prop ∧
           σ ∉ openCocycleKer z.val.prop :=
-    exists_isFrob_notMem f y.prop (not_cycloGalGroup_le_openCocycleKer_of_ne_zero hc h_two
-      z.val.prop (Subtype.coe_ne_coe.2 z.prop) f)
+    exists_isFrob_notMem f y.prop (not_cycloGalGroup_le_openCocycleKer_of_two_smul_ne_zero hc
+      z.val.prop (h_two.smul_eq_zero.ne.2 (Subtype.coe_ne_coe.2 z.prop)) f)
   choose q hq hq_frob using h_pair
   refine ⟨(Set.finite_range (uncurry q)).toFinset, fun r hr ↦ ?_, fun y z hy hz ↦ ?_⟩
   · obtain ⟨⟨y, z⟩, rfl⟩ : r ∈ Set.range (uncurry q) := (Set.Finite.mem_toFinset _).1 hr
@@ -1186,7 +1179,7 @@ private lemma nsmul_mem_vanishingCocycles_of_isTight {a m : ℕ} [NeZero a] (ha 
   induction hi using decreasingInduction with
   | self =>
     intro S _ _ _
-    simp [show l ^ m • κ S = 0 from funext fun g ↦ nsmul_quot_eq_zero dvd_rfl (κ S g)]
+    simp [nsmul_pi_quot_eq_zero dvd_rfl (κ S)]
   | of_succ i hi ih =>
     intro S hS h_card h_tight
     suffices h_tors : l • l ^ i • κ S = 0 from
@@ -1246,7 +1239,7 @@ private lemma exists_prime_isTight_singleton {a m : ℕ} (hm : m ≠ 0) (ha : a 
     exists_ne_zero_forall_isTrivialAbove h_blind (T := ∅) (by simp) bot_le
   have h_prod_ne_zero : NeZero (∏ r ∈ Q, (r : ℕ)) := NeZero.of_pos (Q.prod_pos fun r _ ↦ r.prop.pos)
   have hz_visible : ¬cycloGalGroup (N * l ^ m * ∏ r ∈ Q, (r : ℕ)) ≤ openCocycleKer hz :=
-    not_cycloGalGroup_le_openCocycleKer_of_ne_zero hc h_two hz hz_ne _
+    not_cycloGalGroup_le_openCocycleKer_of_two_smul_ne_zero hc hz (h_two.smul_eq_zero.ne.2 hz_ne) _
   obtain ⟨p, hp : p ≡ 1 [MOD N * l ^ m * ∏ r ∈ Q, (r : ℕ)], B, τ, hB : B.valuation (p : Ω) < 1,
       hτ : IsFrob B p τ, hzτ : z τ ≠ 0, -⟩ :=
     exists_isFrob_notMem _ hz_visible hz_visible
@@ -1304,9 +1297,7 @@ lemma exists_detecting_points_component (h_bound : IsStickelbergerBound N e X)
   have h_inertia (ι : Gal(Ω/ℚ)) (hι : ι ∈ inertiaGroup Gal(Ω/ℚ) B) : κ ∅ ι = 0 :=
     apply_eq_zero_of_mem_inertiaGroup h_κ_mem hp_split hB hι
   -- So the Stickelberger sum is `0` modulo `l ^ m`, and `l ^ m ∣ X`.
-  have h_sum_zero : ((∑ u : (ZMod (N * l ^ m))ˣ, floorDiff a (ofZMod (N * l ^ m) u) *
-      ((u : ZMod (N * l ^ m)).val ^ e * ψ (u : ZMod (N * l ^ m)).val) : O) :
-        QuotSpan (l ^ m : O)) = 0 :=
+  have h_sum_zero : (↑(twistedCharSum (N * l ^ m) e ψ (floorDiff a)) : QuotSpan (l ^ m : O)) = 0 :=
     hγ_unit.smul_eq_zero.1 (h_value h_inertia)
   have h_dvd_mul : (l ^ m : O) ∣ (a ^ (e + 1) - 1) * X := by
     obtain ⟨c, h_eq⟩ := sum_floorDiff_dvd h_bound hc he_ne_zero m ha hla

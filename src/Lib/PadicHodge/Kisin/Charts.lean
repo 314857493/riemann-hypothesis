@@ -17,7 +17,7 @@ import TauCeti.NumberTheory.Padics.Complex.Basic
 import TauCeti.RingTheory.IntegralClosure.AbsolutelyIntegrallyClosed
 import TauCeti.RingTheory.Perfectoid.Chart.Ring
 import TauCeti.RingTheory.Perfectoid.ShiftedFontaineTheta
-import TauCeti.RingTheory.PowerSeries.AdicComplete
+import TauCeti.RingTheory.PowerSeries.Adic.Complete
 import TauCeti.RingTheory.PowerSeries.Trunc
 import TauCeti.RingTheory.WittVector.FiniteField
 import TauCeti.RingTheory.WittVector.Frobenius.Basic
@@ -297,14 +297,10 @@ private def toTauCeti : TauCeti.Perfectoid.Chart p OC c.f where
   e := c.e
   unitSeries := c.unitSeries
   ker_fontaineTheta := by
-    have h1 : RingHom.ker (fontaineTheta OC p) = Ideal.span {xi} :=
-      Ideal.ext fun x ↦ by
-        rw [RingHom.mem_ker, Ideal.mem_span_singleton]
-        exact theta_eq_zero_iff_xi_dvd
     have h2 : Ideal.span {xi} =
         Ideal.span {teichmuller p c.varpiFlat ^ c.e * c.seriesMap.toRingHom c.unitSeries + p} := by
       simpa [c.seriesMap_X] using Ideal.span_singleton_eq_span_singleton.mpr c.associated_xi.symm
-    exact h1.trans h2
+    exact ker_theta_eq_span_xi.trans h2
 
 /-- The exponent `e` of a chart is not zero. -/
 instance : NeZero c.e := ⟨c.toTauCeti.e_ne_zero⟩
@@ -374,10 +370,11 @@ instance : c.maxIdeal.IsMaximal := by
         constantCoeff_surj).symm
   have h_max : maximalIdeal (WittFq c.f)⟦X⟧ = span {X, C (p : WittFq c.f)} := by
     simpa using eq_span_insert_X_of_X_mem_of_span_eq prime_X.not_isUnit h_const
-  have h_map : (maximalIdeal (WittFq c.f)⟦X⟧).map c.seriesEquiv = c.maxIdeal := by
+  have h_map : (maximalIdeal (WittFq c.f)⟦X⟧).map
+      (c.seriesEquiv.toRingEquiv : (WittFq c.f)⟦X⟧ →+* c.S) = c.maxIdeal := by
     simp [h_max, pair_comm X, map_span, seriesEquiv_X]
   rw [← h_map]
-  exact map_isMaximal_of_equiv c.seriesEquiv
+  exact map_isMaximal_of_equiv c.seriesEquiv.toRingEquiv
 
 /-- The ring `S` of a chart is complete and separated for its maximal ideal `(p, z)`. -/
 instance : IsAdicComplete c.maxIdeal c.S := by
@@ -431,7 +428,7 @@ lemma exists_adicBasis_coord_eq_self :
     -- For the one vector `1` this says that `1 ∉ (p, z) Ainf`; otherwise `z` would be a unit.
     have h_one : (1 : Ainf) ∉ (c.maxIdeal • ⊤ : Submodule c.S Ainf) := by
       simpa [mem_span_pair_iff, ← isUnit_iff_dvd_one, map_span, image_pair,
-        isUnit_iff_isUnit_constantCoeff, z] using c.not_isUnit_z
+        isUnit_iff_isUnit_coeff_zero, ← constantCoeff_apply, z] using c.not_isUnit_z
     rw [linearIndepOn_iff_notMem_span]
     intro i hi
     simpa [mem_singleton_iff.mp hi, Submodule.Quotient.mk_eq_zero] using h_one
@@ -691,16 +688,13 @@ lemma thetaPhiInv_smul (g : Gp p) : ∀ a : Ainf, thetaPhiInv n (g • a) = g �
 /-- An element a of `Ainf` is divisible by φ^n E if and only if it lies in the kernel of θ ∘
 φ^{-n}. -/
 lemma frobE_dvd_iff {c : Chart} {n : ℕ} {a : Ainf} : (c.frobE n).val ∣ a ↔ thetaPhiInv n a = 0 := by
-  have hE : (c.E : Ainf) = c.toTauCeti.E := by
-    rw [Chart.E, c.toTauCeti.E_def, c.toTauCeti.z_def]
-    simp only [Subalgebra.coe_add, Subalgebra.coe_mul, Subalgebra.coe_pow, Chart.z,
-      c.seriesMap_X, Chart.coe_seriesEquiv_apply, Chart.toTauCeti]
-    exact congrArg (_ + ·) (map_natCast c.S.val p)
-  rw [Chart.frobE, c.coe_phi_pow, hE, ← RingEquiv.coe_ofBijective frobEnd frobEnd_bijective,
+  have hE : RingHom.ker theta = Ideal.span {c.E.val} :=
+    ker_theta_eq_span_xi.trans (Ideal.span_singleton_eq_span_singleton.mpr c.associated_E_xi.symm)
+  rw [Chart.frobE, c.coe_phi_pow, ← RingEquiv.coe_ofBijective frobEnd frobEnd_bijective,
     ← RingAut.coe_pow, show ofBijective frobEnd frobEnd_bijective =
       WittVector.frobeniusEquiv p (PreTilt OC p) from RingEquiv.ext frobEnd_eq_frobenius,
     thetaPhiInv_eq_fontaineThetaShifted]
-  exact c.toTauCeti.frobeniusEquiv_pow_E_dvd_iff n
+  exact TauCeti.WittVector.frobeniusEquiv_pow_dvd_iff_fontaineThetaShifted_eq_zero hE n
 
 /-- An element of A_inf that every θ ∘ φ^{−n} kills is zero: the ideal of such elements is
 saturated for p, and its elements vanish modulo p. -/

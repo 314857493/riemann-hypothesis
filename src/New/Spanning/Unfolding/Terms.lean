@@ -528,11 +528,14 @@ lemma pow_le_tailScale {e : ℕ} (he : e ≤ 10 ^ 5 * 𝔰.n ^ 9 * numInfPlaces 
     linarith
   simpa [tailScale] using rpow_le_rpow_of_exponent_le S.one_le_b h_exponent
 
+/-- The size parameter `S.b` is positive. -/
+lemma b_pos : 0 < S.b := one_pos.trans_le S.one_le_b
+
 /-- The fourth power of `tailScale` `τ = b ^ (k f / 4)` is `b ^ (k f)`, where `k = 𝔰.k` and
 `f = numInfPlaces E` is the number of infinite places of `E`. -/
 lemma tailScale_pow_four :
     S.tailScale ^ 4 = S.b ^ (𝔰.k * numInfPlaces E) := by
-  rw [tailScale, ← rpow_mul_natCast (by linarith [S.thousand_le_b]), ← rpow_natCast]
+  rw [tailScale, ← rpow_mul_natCast b_pos.le, ← rpow_natCast]
   push_cast
   ring_nf
 
@@ -548,9 +551,6 @@ lemma two_le_M : 2 ≤ S.M := by simp [two_le_iff, Nat.Prime.ne_one, Nat.Prime.n
 
 /-- The size parameter `S.b` is at least `2`. -/
 lemma two_le_b : 2 ≤ S.b := by linarith [S.thousand_le_b]
-
-/-- The size parameter `S.b` is positive. -/
-lemma b_pos : 0 < S.b := by linarith [S.thousand_le_b]
 
 /-- The tail scale `S.tailScale` is at least `2`. -/
 lemma two_le_tailScale : 2 ≤ S.tailScale :=

@@ -94,11 +94,16 @@ lemma conjGal_inv_eq_smul_one (hu : IsLatticeIn R u)
     (f := traceLinearMap n O O ∘ₗ mulRight O _)
     (g := traceLinearMap n O O ∘ₗ mulRight O _)).1 (ext_on_range h_span_top fun x ↦ ?_))
   -- Self-duality at `x^c g⁻¹` and at `x^c`: both traces are multiples of `tr u (x^c)⁻¹`.
-  have h₁ := hrow.trace_lattice_conjGal hu (conjGal x * g⁻¹)
-  have h₂ := hrow.trace_lattice_conjGal hu (conjGal x)
-  simp [hy, map_mul] at h₁ h₂ ⊢
-  rw [h₁, h₂]
-  ring
+  have h₁ : (u x * u (conjGal g)⁻¹).trace =
+      (cyclotomicInv ℓ D.E O (conjGal x) * cyclotomicInv ℓ D.E O g⁻¹) ^ (t - 1) *
+        (y * (u (conjGal x)⁻¹).trace) := by
+    simpa [hy, map_mul] using hrow.trace_lattice_conjGal hu (conjGal x * g⁻¹)
+  have h₂ : (u x).trace =
+      cyclotomicInv ℓ D.E O (conjGal x) ^ (t - 1) * (u (conjGal x)⁻¹).trace := by
+    simpa using hrow.trace_lattice_conjGal hu (conjGal x)
+  calc (u x * u (conjGal g)⁻¹).trace
+      = (cyclotomicInv ℓ D.E O g⁻¹ ^ (t - 1) * y) * (u x).trace := by rw [h₁, h₂]; ring
+    _ = (u x * ((cyclotomicInv ℓ D.E O g⁻¹ ^ (t - 1) * y) • 1)).trace := by simp
 
 /-- A scalar by which a Galois element acts through `u` is a unit. The hypothesis `hrow` is used
 only to know that `n` is not empty. -/
@@ -112,13 +117,10 @@ of infinite places of `D.E` times `card n`. -/
 lemma sum_countP_neg_le :
     ∑ σ : D.E →+* ℂ, (J σ).countP (· < 0) ≤ Core.numInfPlaces D.E * card n := by
   -- An embedding and its conjugate have at most `card n` negative jumps together.
-  let neg (σ : D.E →+* ℂ) : ℕ := (J σ).countP (· < 0)
-  have h_star : ∑ σ, neg (star σ) = ∑ σ, neg σ := star_involutive.bijective.sum_comp neg
-  refine Nat.le_of_mul_le_mul_left ?_ two_pos
-  calc 2 * ∑ σ, neg σ = ∑ σ, (neg σ + neg (star σ)) := by rw [sum_add_distrib, h_star, two_mul]
-    _ ≤ ∑ _ : D.E →+* ℂ, card n := sum_mono hrow.card_neg_le
-    _ = 2 * (Core.numInfPlaces D.E * card n) := by
-      simp [Embeddings.card, finrank_eq_two_mul_card_infinitePlace, mul_assoc]
+  rw [Variety.sum_embeddings_eq_sum_pairs]
+  calc
+    _ ≤ ∑ _ : InfinitePlace D.E, card n := sum_mono fun v ↦ hrow.card_neg_le (Φ v)
+    _ = Core.numInfPlaces D.E * card n := by simp
 
 /-- The rank inequality for an `O`-lattice `u` (`IsLatticeIn R u`) in a main summand `R`. For a
 place `v` above `ℓ` let `crysCocyclesAt v u` be the `O`-module of crystalline cocycles of the

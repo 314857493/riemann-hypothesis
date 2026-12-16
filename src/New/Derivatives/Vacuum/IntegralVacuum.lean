@@ -504,18 +504,17 @@ lemma norm_dataInner_self_le {f : 𝒮 V} {M : ℝ}
   -- `dataInner f f` is the mean of `|f| ^ 2`. By continuity it is enough to bound `f` at points
   -- whose archimedean part is rational. Translating by a rational vector changes `f` by a factor
   -- of norm one (`apply_vecAtPoint_add`) and moves such a point to one with archimedean part zero.
-  suffices h_pointwise : ∀ y : n → 𝔸 (P.E s), ‖f y * starRingEnd ℂ (f y)‖ ≤ M ^ 2 by
+  suffices h_pointwise : ∀ y : n → 𝔸 (P.E s), ‖f y‖ ≤ M by
     rw [V.dataInner_eq_quotMean]
-    exact norm_quotMean_le _ h_pointwise
-  have hf : Continuous fun y : n → 𝔸 (P.E s) ↦ f y :=
-    continuous_eval.comp (continuous_const.prodMk continuous_id)
+    refine norm_quotMean_le _ fun y ↦ ?_
+    rw [norm_mul, Complex.norm_conj, ← sq]
+    exact pow_le_pow_left₀ (norm_nonneg _) (h_pointwise y) 2
+  have hf : Continuous fun y : n → 𝔸 (P.E s) ↦ f y := map_continuous f
   refine isClosed_property (.piMap fun _ ↦ denseRange_Φ.prodMap denseRange_id)
-    (isClosed_le ((hf.mul (Complex.continuous_conj.comp hf)).norm) continuous_const)
-    fun (p : n → P.E s × 𝔸f (P.E s)) ↦ ?_
-  rw [← V.apply_vecAtPoint_add _ (fun i ↦ -(p i).1), vecAtPoint_neg_add_eq_finVec p, norm_mul,
-    (starRingEnd ℂ).map_mul, norm_mul, norm_mul, Complex.norm_conj, Complex.norm_conj,
-    Heisenberg.norm_eq_one, one_mul, ← sq]
-  exact pow_le_pow_left₀ (norm_nonneg _) (h_bound _) 2
+    (isClosed_le hf.norm continuous_const) fun (p : n → P.E s × 𝔸f (P.E s)) ↦ ?_
+  rw [← V.apply_vecAtPoint_add _ (fun i ↦ -(p i).1), vecAtPoint_neg_add_eq_finVec p,
+    norm_mul, Heisenberg.norm_eq_one, one_mul]
+  exact h_bound _
 
 /-- For a standard space `V`, there is a finite adelic vector `x` such that the integral vacuum
 `intVacuum V` is nonzero at the point `finVec x`. -/
@@ -548,18 +547,15 @@ lemma bigOmega_pos {P : Parameters} {s : ℕ} : 0 < bigOmega P s := by
 /-- The scale `jetScale = periodFactor * areaScale / cmPeriod`, at which the Taylor series of theta
 functions are taken, is nonzero. -/
 @[simp] lemma jetScale_ne_zero {P : Parameters} {s : ℕ} : jetScale P s ≠ 0 := by
-  -- `periodFactor` is the quotient of `vacuumRoot` by the unit `chowlaSelbergUnit` of the formula
-  -- of Chowla and Selberg, and both are nonzero by their norms.
-  have h_root : P.vacuumRoot s ≠ 0 := fun h_zero ↦ by
-    have h := P.norm_gal_vacuumRoot s 1
-    rw [h_zero, map_zero (1 : Gal(ℂ/K P)), norm_zero, zero_pow two_ne_zero] at h
-    exact (div_pos (rootDiscr_pos _)
-      (Real.sqrt_pos.2 (Nat.cast_pos.2 (Nat.pos_of_ne_zero (ne _))))).ne h
+  -- The numerator of the period factor is a complex power of a nonzero character value.
+  have h_root : P.vacuumRoot s ≠ 0 :=
+    Complex.cpow_ne_zero_iff.mpr (.inl (inv_ne_zero (chiFin.toHomUnits (P.α s)).ne_zero))
+  -- The Chowla–Selberg formula has strictly positive right-hand side.
   have h_unit : P.chowlaSelbergUnit ≠ 0 := fun h_zero ↦ by
     have h := P.area_mul_norm_chowlaSelbergUnit_sq 1
     rw [h_zero, map_zero (1 : Gal(ℂ/K P)), norm_zero, zero_pow two_ne_zero, mul_zero] at h
-    exact (mul_pos (mul_pos pi_pos (exp_pos _)) (div_pos (mul_pos two_pos pi_pos)
-      (Real.sqrt_pos.2 (Nat.cast_pos.2 (Nat.pos_of_ne_zero (ne _)))))).ne h
+    have hd : 0 < P.d := NeZero.pos _
+    exact absurd h.symm (by positivity)
   exact div_ne_zero (mul_ne_zero (div_ne_zero h_root h_unit) P.areaScale.ne_zero)
     P.cmPeriod.ne_zero
 

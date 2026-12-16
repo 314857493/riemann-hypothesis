@@ -2,6 +2,7 @@ module
 
 import TauCeti.RingTheory.DiscreteValuationRing.BlockSolutions
 public import Lib.General.Algebra.FittingIdealsAndLengths
+public import TauCeti.RingTheory.MatlisDuality.PrincipalIdealRing
 
 /-!
 # A matrix of relations with small block determinant valuation
@@ -73,58 +74,36 @@ lemma length_torsionBy_eq_of_compLeft {O B G I : Type*} [CommRing O] [AddCommGro
 
 variable (O) in
 /-- The divisible module K/O, where K = Frac(O). -/
-abbrev DivisibleQuot : Type := FractionRing O ⧸ (1 : Submodule O (FractionRing O))
+abbrev DivisibleQuot : Type := FractionRing O ⧸ range (Algebra.linearMap O (FractionRing O))
 
 section
 
 variable [IsDomain O]
 
 /-- Division by `a`, from O/a to K/O: the class of t goes to the class of t/a. -/
-noncomputable def divQuot (a : O) : QuotSpan a →ₗ[O] DivisibleQuot O :=
-  (Ideal.span {a}).liftQ ((1 : Submodule O (FractionRing O)).mkQ ∘ₗ
-      LinearMap.toSpanSingleton O (FractionRing O) (algebraMap O (FractionRing O) a)⁻¹)
-    (by
-      rw [Ideal.span_singleton_le_iff_mem, LinearMap.mem_ker, LinearMap.comp_apply]
-      rcases eq_or_ne a 0 with rfl | ha
-      · simp
-      · exact (Submodule.Quotient.mk_eq_zero _).2 (mem_one.2 ⟨1, by simp [Algebra.smul_def, ha]⟩))
-
-/-- `divQuot a` sends the class of `t` in `O ⧸ (a)` to the class of `t / a` in
-`K ⧸ O`. -/
-lemma divQuot_mk (a t : O) : divQuot a (Ideal.Quotient.mk _ t) =
-    Submodule.Quotient.mk (t • (algebraMap O (FractionRing O) a)⁻¹) := rfl
-
-/-- For `a ≠ 0` there is an `O`-linear equivalence from `QuotSpan a` onto the
-`a`-torsion of `DivisibleQuot O` that agrees with `divQuot a`. -/
-private lemma exists_divQuot_torsionEquiv {a : O} (ha : a ≠ 0) :
-    ∃ e : QuotSpan a ≃ₗ[O] torsionBy O (DivisibleQuot O) a,
-      ∀ x, (e x : DivisibleQuot O) = divQuot a x := by
-  simp_rw [(Ideal.Quotient.mk_surjective (I := Ideal.span {a})).forall, divQuot_mk]
-  unfold DivisibleQuot
-  rw [Submodule.one_eq_range, ← torsionBySet_span_singleton_eq]
-  exact ⟨TauCeti.quotientEquivTorsionBySet ha, TauCeti.coe_quotientEquivTorsionBySet_apply_mk ha⟩
+noncomputable abbrev divQuot (a : O) : QuotSpan a →ₗ[O] DivisibleQuot O :=
+  TauCeti.divQuotient a
 
 /-- `divQuot a` is injective whenever `a ≠ 0`. -/
-lemma divQuot_injective {a : O} (ha : a ≠ 0) : Function.Injective (divQuot a) := by
-  obtain ⟨e, he⟩ := exists_divQuot_torsionEquiv ha
-  simpa only [Function.comp_def, he] using (Subtype.val_injective.comp e.injective)
+lemma divQuot_injective {a : O} (ha : a ≠ 0) : Function.Injective (divQuot a) :=
+  TauCeti.divQuotient_injective ha
 
 /-- An element of K/O killed by `a ≠ 0` is the image of some x in O/a under division by `a`. -/
 lemma exists_divQuot_eq {a : O} (ha : a ≠ 0) {y : DivisibleQuot O} (hy : a • y = 0) :
     ∃ x : QuotSpan a, divQuot a x = y := by
-  obtain ⟨e, he⟩ := exists_divQuot_torsionEquiv ha
-  obtain ⟨x, hx⟩ := e.surjective ⟨y, hy⟩
-  exact ⟨x, (he x).symm.trans (congrArg Subtype.val hx)⟩
+  show y ∈ (TauCeti.divQuotient (K := FractionRing O) a).range
+  rw [TauCeti.range_divQuotient ha]
+  exact hy
 
 /-- A finite family in the fraction field modulo the ring has a common nonzero denominator. -/
 lemma exists_common_denominator {ι : Type*} [Finite ι] (x : ι → DivisibleQuot O) :
     ∃ a : O, a ≠ 0 ∧ ∀ i, a • x i = 0 := by
   choose f hf using fun i ↦ Submodule.Quotient.mk_surjective
-    (1 : Submodule O (FractionRing O)) (x i)
+    (range (Algebra.linearMap O (FractionRing O))) (x i)
   obtain ⟨a, ha⟩ := IsLocalization.exist_integer_multiples_of_finite (nonZeroDivisors O) f
   refine ⟨a, nonZeroDivisors.coe_ne_zero a, fun i ↦ ?_⟩
   rw [← hf i, ← Submodule.Quotient.mk_smul]
-  exact (Submodule.Quotient.mk_eq_zero _).2 (mem_one.2 (ha i))
+  exact (Submodule.Quotient.mk_eq_zero _).2 (ha i)
 
 end
 
@@ -196,7 +175,6 @@ lemma exists_rows_addVal_det_le_of_divisible {ι A d : Type} [Fintype ι] [Decid
       (∀ i : ι, B i ∈ N) ∧ addVal O (Matrix.comp ι ι d d O (B.map ψ)).det ≤ b := by
   obtain ⟨B, hB, hdet⟩ :=
     TauCeti.exists_addVal_det_eq_length_blockSolutions (K := FractionRing O) ψ N hψ
-  rw [← Submodule.one_eq_range] at hdet
   refine ⟨B, hB, hdet.le.trans ((New.length_mono ?_).trans hZ)⟩
   intro w hw
   apply hZ_mem w

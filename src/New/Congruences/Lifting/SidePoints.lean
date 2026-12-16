@@ -257,9 +257,6 @@ namespace PairingSide
 
 section Definitions
 
-/-- Stepping back by distance `0` leaves the letter `i` unchanged. -/
-lemma stepBack_zero (i : k.Letter) : i.stepBack 0 = i := rfl
-
 /-! ### The extension, its kernel, and deep elements -/
 
 /-- The inclusion of `Y` into the extension of `C` by `Y`, as an equivariant map of lattice data. -/
@@ -380,7 +377,7 @@ lemma wittPairing_wittFst_mulZeta (x : S.extensionLattice.Ambient)
     P.wittPairing (S.wittFst (S.extensionLattice.mulZeta.wittMap x)) (S'.wittFst y) =
       P.wittPairing (S.wittFst x) (S'.wittFst (S'.extensionLattice.mulZeta.wittMap y)) := by
   revert x y
-  exact diagTensor_induction fun _ _ ↦ diagTensor_induction (by simp [mulZeta, modPairing])
+  exact diagTensor_induction fun _ _ ↦ diagTensor_induction (by simp [modPairing])
 
 /-- The Teichmüller lifts `k.letterTeich` of two distinct letters differ by a unit of the ring `k.S`
 of the chart. -/
@@ -827,14 +824,32 @@ lemma pointsOver_nonempty_of_costs {depth depth' orders : ℕ → ℤ → ℤ}
     _ = p ^ (∑ q ∈ I, cost q.1 q.2) • p ^ s • p ^ e • S.constantAt i c := by simp [y, pr_x]
     _ = p ^ (e + ∑ q ∈ I, cost q.1 q.2 + s) • S.constantAt i c := by module
 
+/-- The submodule `S.kerWithOrders i o` of vectors over `0` with orders `o` at `i` is stable under
+`k.galMonoid`. -/
+lemma smul_mem_kerWithOrders (hx : x ∈ S.kerWithOrders i o) (g : k.galMonoid) :
+    g • x ∈ S.kerWithOrders i o := by
+  have ⟨hx_exp, (hx_zero : S.projTrivial.wittMap x = 0)⟩ := hx
+  have h_sub : g • x - x ∈ S.kerWithOrders i o :=
+    ⟨smul_sub_mem_withOrders hx_exp g, by simp [k.galMonoid.smul_def, hx_zero]⟩
+  exact (sub_mem_iff_left _ hx).1 h_sub
+
+/-- Let `x` lie in `S.pointsOver c i e o₁ o`: it lies over `p ^ e` times the constant of `c` at the
+letter `i`, with orders `o₁`, and is fixed by `Γ'` modulo orders `o`. Then for `g` in `k.galMonoid`
+the coboundary `g • x - x` lies in `S.kerWithOrders i o`. -/
+lemma smul_sub_mem_kerWithOrders (hx : x ∈ S.pointsOver c i e o₁ o) (g : k.galMonoid) :
+    g • x - x ∈ S.kerWithOrders i o := by
+  obtain ⟨-, pr_x, -, x_deep⟩ := hx
+  exact ⟨x_deep g, by simp [k.galMonoid.smul_def, pr_x, smul_comm, gal_smul_constantAt]⟩
+
 /-- Let `x` lie in `S.pointsOver c i e o₁ o`: it lies over `p ^ e` times the constant of `c` at the
 letter `i`, with orders `o₁`, and is fixed by `Γ'` modulo orders `o`. Then for `g` in `k.galMonoid`
 the element `(g • x - x) / (z τ)` (`k.zTauUnit⁻¹ • (g • x - x)`) lies in `S.kerWithOrders i o`. -/
 lemma zTauUnit_inv_smul_sub_mem_kerWithOrders (hx : x ∈ S.pointsOver c i e o₁ o) (g : k.galMonoid) :
     k.zTauUnit⁻¹ • (g • x - x) ∈ S.kerWithOrders i o := by
-  obtain ⟨x_mem, pr_x, -, x_deep⟩ := hx
-  refine ⟨JumpLattice.zTauUnit_inv_smul_sub_mem_withOrders x_mem (x_deep g), ?_⟩
-  simp [k.galMonoid.smul_def, pr_x, smul_comm, gal_smul_constantAt]
+  have h_zero : S.projTrivial.wittMap (g • x - x) = 0 := (smul_sub_mem_kerWithOrders hx g).2
+  obtain ⟨x_mem, -, -, x_deep⟩ := hx
+  exact ⟨JumpLattice.zTauUnit_inv_smul_sub_mem_withOrders x_mem (x_deep g), by
+    simpa [LinearMap.mem_ker] using congrArg (k.zTauUnit⁻¹ • ·) h_zero⟩
 
 /-- Two points `x` and `w` over the same constant, with orders `o₁` and `o₂`, differ by a vector
 over `0` with orders `o₁ ⊓ o₂`. -/
@@ -859,7 +874,7 @@ lemma phi_pow_smul_mem_pointsOver (hw : w ∈ S.pointsOver c (i.stepBack l) e o 
   -- which raises the order there from `0` to `1`
   have quot := phi_pow_smul_mem_withOrders (zTauUnit_inv_smul_sub_mem_kerWithOrders hw g).1
   rw [show g • φ ^ l • w - φ ^ l • w = (φ ^ l • k.zTau) • φ ^ l • k.zTauUnit⁻¹ • (g • w - w) by
-    simp [← frobGroup_smul_smul, ← zTauUnit_smul, smul_sub, smul_phi_pow_comm]]
+    simp [← frobGroup_smul_smul, zTau_smul_zTauUnit_inv_smul, smul_sub, smul_phi_pow_comm]]
   refine mem_withOrders_of_mem_hodgeFil (smul_mem _ _ quot) fun a u hu h_lt μ hμ ↦ ?_
   -- the order to reach differs from the order of the quotient only at the levels below `l`
   have ha : a < l := by lia
@@ -874,22 +889,36 @@ lemma wittPairing_constantAt_one (i : k.Letter) (w : S.Ambient) :
   revert w
   exact diagTensor_induction (by simp [constantAt, wittPairing_letterProj_left])
 
+/-- The tensor product of vectors `w` in `W(C^♭) ⊗ Y` and `y` in `W(C^♭) ⊗ Y'` inside
+`W(C^♭) ⊗ (Y ⊗_O Y')`, obtained by extending `TensorProduct.mk` over `W(C^♭)`. It feeds pairs from
+two sides into the Tate dual extension form (`SidePairing.pairExtension`). -/
+abbrev wittTensor (S S' : PairingSide O) (w : S.Ambient) (y : S'.Ambient) :
+    (S.tensorLattice S').Ambient :=
+  JumpLattice.wittPairing (C := S.tensorLattice S') (TensorProduct.mk O S.Carrier S'.Carrier) w y
+
+/-- Pairing a vector `n` of the Tate dual extension `W(C^♭) ⊗ (Hom(Y ⊗ Y', O(1)) ⊕ O)` with a
+tensor `t` in `W(C^♭) ⊗ (Y ⊗_O Y')` through `P.extensionForm` (which sends `(λ, o)` to
+`p ^ m • λ + o • ψ`), producing an element of `W(C^♭) ⊗ O(1)`. -/
+abbrev SidePairing.pairExtension (P : S.SidePairing S')
+    (n : P.tateDualSide.extensionLattice.Ambient) (t : (S.tensorLattice S').Ambient) :
+    (tateLattice O).Ambient :=
+  JumpLattice.wittPairing (C := tateLattice O) P.extensionForm n t
+
 /-- Let `P` be a pairing of the lattices `Y`, `Y'` of two sides, given by a form `ψ : Y ⊗ Y' → O(1)`
 and a linear map `P.toZp : O → ℤ_p`, modulo `p ^ P.exponent`. Its Tate dual side is the lattice
 `Hom(Y ⊗ Y', O(1))`, extended by `O` through the cocycle of `P`. Pair a vector `n` of this
-extension, tensored with `W(C^♭)`, with `w ⊗ y` by `P.extensionForm`, which sends `(λ, o)` to the
-form `p ^ P.exponent • λ + o • ψ`. The value, reduced modulo `p ^ P.exponent` through `P.toZp`, is
-the pairing `P.wittPairing` of the product of the projection of `n` to `W(C^♭) ⊗ O` and `w` with
-`y`. -/
+extension, tensored with `W(C^♭)`, with `w ⊗ y` (`S.wittTensor S' w y`) by `P.extensionForm`
+(`P.pairExtension`), which sends `(λ, o)` to `p ^ P.exponent • λ + o • ψ`. The value, reduced modulo
+`p ^ P.exponent` through `P.toZp`, is the pairing `P.wittPairing` of the product of the projection
+of `n` to `W(C^♭) ⊗ O` and `w` with `y`. -/
 lemma map_wittPairing_extensionForm (n : P.tateDualSide.extensionLattice.Ambient) (w : S.Ambient)
     (y : S'.Ambient) :
     DiagTensor.map (mkQ (Ideal.span {(p : ℤ_[p]) ^ P.exponent}) ∘ₗ P.toZp)
-        (JumpLattice.wittPairing (C := tateLattice O) P.extensionForm n
-          (JumpLattice.wittPairing (C := S.tensorLattice S')
-            (TensorProduct.mk O S.Carrier S'.Carrier) w y)) =
+        (P.pairExtension n (S.wittTensor S' w y)) =
       P.wittPairing (JumpLattice.wittPairing (C := S.kerLattice) (.lsmul O S.Carrier)
         (P.tateDualSide.projTrivial.wittMap n) w) y := by
   -- Both sides are linear in each variable: compare them on pure tensors.
+  unfold SidePairing.pairExtension wittTensor
   revert n w y
   refine diagTensor_induction fun _ _ ↦ diagTensor_induction fun _ _ ↦ diagTensor_induction ?_
   -- `extensionForm (λ, o) = p ^ m • λ + o • ψ`: the terms in `ψ` agree, and `p ^ m • λ` is `0`

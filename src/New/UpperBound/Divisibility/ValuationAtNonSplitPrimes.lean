@@ -525,8 +525,8 @@ lemma heckePolyOp_mul_apply {l : FinPlace D.E} (hl_split : star l ≠ l) (e : �
     heckePolyOp (algFormRep D.columnCount (D.lastEntry e)) hl_split (s * U) φ =
       ∑ i ∈ range (D.n e + 1), U ^ i • ((-s) ^ i * l.q ^ i.choose 2) •
         heckeSplit (algFormRep D.columnCount (D.lastEntry e)) hl_split i φ := by
-  simp only [heckePolyOp, heckePolyEval, card_X, LinearMap.sum_apply, LinearMap.smul_apply,
-    smul_smul, ← neg_mul, mul_pow, mul_comm (U ^ _), mul_right_comm]
+  simp only [heckePolyOp_apply, card_X, smul_smul, ← neg_mul, mul_pow, mul_comm (U ^ _),
+    mul_right_comm]
 
 /-- Given a polynomial `R` over `embValRing` with `R.coeff 0 = 1`, natural numbers `q` and
 `i ≤ m ≤ n`, a scalar `s : ℂ`, and vector sequences `u, v : ℕ → V` whose weighted generating

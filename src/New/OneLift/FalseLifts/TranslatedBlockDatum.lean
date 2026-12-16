@@ -7,9 +7,9 @@ public import New.UpperBound.Objects.AuxiliaryPair
 # Level translates and the translated block datum
 
 Helper lemmas for `New.OneLift.FalseLifts.BottomOfTower` on a descent pair `O`:
-* Local matrix coordinates `DescentPair.matrixAt` and the finite adelic left action
-  `DescentPair.leftMul` of `U(V)` on `n × r` matrices, with local-to-global lifting to
-  `stdLevel` and `O.levelGroup`.
+* Local matrix coordinates `DescentPair.matrixAt`, the finite adelic right multiplication
+  `DescentPair.rightMul` by `U(W)`, and the left action `DescentPair.leftMul` of `U(V)` on `n × r`
+  matrices, with local-to-global lifting to `stdLevel` and `O.levelGroup`.
 * The right-translated block datum `O.translatedBlockFn A` (`Ψ_bl(· A)`), its equivariance under
   `O.levelGroup` (`translatedBlockFn_leftMul`), and the orbit description of its support
   (`exists_leftMul_eq_of_translatedBlockFn_ne_zero`).
@@ -39,9 +39,15 @@ def matrixAt (w : FinPlace E) (x : n × r → 𝔸f E) : Matrix n r (LocField w)
 lemma matrixAt_apply (w : FinPlace E) (x : n × r → 𝔸f E) (a : n) (b : r) :
     matrixAt w x a b = x (a, b) w := rfl
 
-/-- The component of `x A` at `w` is the product of the components of `x` and `A`. -/
+/-- Right multiplication `x ↦ x A` of a finite adelic `n × r` matrix by an element `A` of `Gf E r`,
+acting on the vectorized coordinates `n × r → 𝔸f E` (companion to `leftMul`). -/
+abbrev rightMul [Fintype r] [DecidableEq r] (x : n × r → 𝔸f E) (A : Gf E r) : n × r → 𝔸f E :=
+  matrixToVec (vecToMatrix x * (A : Matrix r r (𝔸f E)))
+
+/-- The component of `x A` (`rightMul x A`) at `w` is the product of the components of `x` and
+`A`. -/
 lemma matrixAt_mul [Fintype r] [DecidableEq r] (w : FinPlace E) (x : n × r → 𝔸f E) (A : Gf E r) :
-    matrixAt w (matrixToVec (vecToMatrix x * (A : Matrix r r (𝔸f E)))) =
+    matrixAt w (rightMul x A) =
       matrixAt w x * (A.atPlace w).val := Matrix.map_mul
 
 variable [DecidableEq n]
@@ -50,7 +56,7 @@ variable [DecidableEq n]
 the identity block. -/
 lemma matrixAt_inclMatrix_mul [Fintype r] [DecidableEq r]
     (w : FinPlace E) (ι : r ↪ n) (A : Gf E r) :
-    matrixAt w (matrixToVec (inclMatrix (𝔸f E) ι * (A : Matrix r r (𝔸f E)))) =
+    matrixAt w (rightMul (matrixToVec (inclMatrix (𝔸f E) ι)) A) =
       inclMatrix (LocField w) ι * (A.atPlace w).val := by
   rw [← map_inclMatrix (evalAt w)]
   exact Matrix.map_mul
@@ -131,7 +137,7 @@ lemma mem_levelGroup_of_reduceAt {k : stdLevel E n}
 /-- The function `Ψ_bl(· A)`: the block datum of `O` as a function of an adelic `n × r` matrix,
 translated on the right by `A`. -/
 def translatedBlockFn (O : DescentPair E r n) (A : Gf E r) (x : n × r → 𝔸f E) : ℂ :=
-  residueDatum O.placeAt O.residueBlockDatum (matrixToVec (vecToMatrix x * (A : Matrix r r (𝔸f E))))
+  residueDatum O.placeAt O.residueBlockDatum (rightMul x A)
 
 /-- The function `residueDatum O.placeAt O.residueBlockDatum`, the block datum Ψ_bl read on finite
 adelic matrices through their reductions at the places `O.placeAt`, is Schwartz–Bruhat above
@@ -256,9 +262,9 @@ lemma translatedBlockFn_leftMul (A : Gf E r) (h : O.levelGroup) (x : n × r → 
     O.translatedBlockFn A (leftMul E r n h x) = star (O.levelChar h) * O.translatedBlockFn A x := by
   -- Both sides vanish unless `u = x A` is integral at the places of `O`; then the rule holds for
   -- the reductions.
-  let u : n × r → 𝔸f E := matrixToVec (vecToMatrix x * (A : Matrix r r (𝔸f E)))
-  have h_assoc : matrixToVec (vecToMatrix (leftMul E r n h x) * (A : Matrix r r (𝔸f E))) =
-      leftMul E r n h u := congrArg matrixToVec (Matrix.mul_assoc _ (vecToMatrix x) _)
+  let u : n × r → 𝔸f E := rightMul x A
+  have h_assoc : rightMul (leftMul E r n h x) A = leftMul E r n h u :=
+    congrArg matrixToVec (Matrix.mul_assoc _ (vecToMatrix x) _)
   rw [translatedBlockFn, translatedBlockFn, h_assoc]
   by_cases! hu : u ∉ integralBox (n × r) O.places
   · rw [residueDatum_of_notMem _ hu, mul_zero,
@@ -297,12 +303,12 @@ multiplication by `idem O.places` keeps only the components at the places of `O`
 lemma exists_leftMul_eq_of_translatedBlockFn_ne_zero {A : Gf E r} {x : n × r → 𝔸f E}
     (hx : O.translatedBlockFn A x ≠ 0) :
     ∃ h : O.levelGroup, idem O.places • x = idem O.places • leftMul E r n h
-      (matrixToVec (inclMatrix (𝔸f E) O.incl * ((A⁻¹ : Gf E r) : Matrix r r (𝔸f E)))) := by
+      (rightMul (matrixToVec (inclMatrix (𝔸f E) O.incl)) A⁻¹) := by
   classical
   -- The point `x A` of the support of the block datum has integral components `u j` at the places
   -- of `O`. They are `≡ (1, 0)ᵀ` at the chosen places, and their upper block `u'` is invertible
   -- modulo the places of `Q`.
-  let xA : n × r → 𝔸f E := matrixToVec (vecToMatrix x * (A : Matrix r r (𝔸f E)))
+  let xA : n × r → 𝔸f E := rightMul x A
   have h_int : xA ∈ integralBox (n × r) O.places :=
     by_contra fun h ↦ hx (residueDatum_of_notMem O.residueBlockDatum h)
   obtain ⟨u, hu⟩ : ∃ u : ∀ j : O.ChosenIndex ⊕ O.TwistIndex, Matrix n r (LocInt (O.placeAt j)),
@@ -381,8 +387,7 @@ lemma eq_smul_translatedBlockFn {A : Gf E r} {Ψ : (n × r → 𝔸f E) → ℂ}
   -- Both functions read only the components at the places of `O`. There the orbit of
   -- `base = (1, 0)ᵀ A⁻¹` contains the support of `Ψ₀`, and both functions follow the same rule
   -- on it.
-  let base : n × r → 𝔸f E :=
-    matrixToVec (inclMatrix (𝔸f E) O.incl * ((A⁻¹ : Gf E r) : Matrix r r (𝔸f E)))
+  let base : n × r → 𝔸f E := rightMul (matrixToVec (inclMatrix (𝔸f E) O.incl)) A⁻¹
   have h_orbit (x : n × r → 𝔸f E) (hx : O.translatedBlockFn A x ≠ 0) :
       ∃ c : ℂ, Ψ x = c * Ψ base ∧ O.translatedBlockFn A x = c * O.translatedBlockFn A base := by
     obtain ⟨h, h_eq⟩ := exists_leftMul_eq_of_translatedBlockFn_ne_zero hx
@@ -421,7 +426,7 @@ lemma translatedBlockFn_eq_one_of_hasIntegralBlockRatio {A : Gf E r} {z : n × r
       simp [h_entry, ite_mem]
     · exact (hz j).valuation_le_one a ha b
   let u (j) : Matrix n r (LocInt (O.placeAt j)) := .of fun a b ↦ ⟨y j a b, h_int j a b⟩
-  have hu (j) : matrixAt (O.placeAt j) (matrixToVec (vecToMatrix z * (A : Matrix r r (𝔸f E)))) =
+  have hu (j) : matrixAt (O.placeAt j) (rightMul z A) =
       (u j).map (LocInt (O.placeAt j)).subtype := by
     rw [matrixAt_mul, hA j]
     rfl

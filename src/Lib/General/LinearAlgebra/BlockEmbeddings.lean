@@ -116,6 +116,18 @@ lemma inclMatrix_mulVec_apply_of_notMem_range [Fintype r] (u : r ↪ n) (μ : r 
     (inclMatrix R u *ᵥ μ) a = 0 := by
   simp [mulVec, dotProduct, inclMatrix_apply_of_notMem_range u ha]
 
+/-- Left multiplication by `inclMatrix R u` places row `a` of `A` at row `u a`. -/
+lemma inclMatrix_mul_apply_embedding [Fintype r] (u : r ↪ n) (A : Matrix r n' R) (a : r) (b : n') :
+    (inclMatrix R u * A) (u a) b = A a b := by
+  let : DecidableEq r := Classical.decEq r
+  simp [inclMatrix, Matrix.mul_apply, Matrix.one_apply]
+
+/-- Left multiplication by `inclMatrix R u` vanishes on rows outside the range of `u`. -/
+lemma inclMatrix_mul_apply_of_notMem_range [Fintype r] (u : r ↪ n) (A : Matrix r n' R) {a : n}
+    (ha : a ∉ range u) (b : n') :
+    (inclMatrix R u * A) a b = 0 := by
+  simp [Matrix.mul_apply, inclMatrix_apply_of_notMem_range u ha]
+
 variable {T : Matrix n n' R} [Fintype n]
 
 /-- For an embedding u of index sets, multiplying T on the left by the transpose of
@@ -142,6 +154,24 @@ lemma inclMatrix_transpose_mul_cancel_left [Fintype r] (u : r ↪ n) (A : Matrix
 lemma vecMul_inclMatrix (u : r ↪ n) (l : n → R) : l ᵥ* inclMatrix R u = l ∘ u := by
   ext b
   simp [inclMatrix, vecMul, dotProduct, Matrix.one_apply]
+
+/-- If `tᵀ e = e sᵀ` for `e = inclMatrix R ι = (1, 0)ᵀ`, the first block of `t` is `s`. -/
+lemma submatrix_eq_of_transpose_mul_inclMatrix [Fintype r]
+    {ι : r ↪ n} {t : Matrix n n R} {s : Matrix r r R}
+    (hts : tᵀ * inclMatrix R ι = inclMatrix R ι * sᵀ) : t.submatrix ι ι = s := by
+  have h_mul : tᵀ * inclMatrix R ι = tᵀ.submatrix id ι := mul_inclMatrix tᵀ ι
+  have h_block : (tᵀ * inclMatrix R ι).submatrix ι id = sᵀ := by
+    rw [hts, ← inclMatrix_transpose_mul, inclMatrix_transpose_mul_cancel_left]
+  exact transpose_injective (by simpa [h_mul] using h_block)
+
+/-- If `tᵀ e = e sᵀ` for `e = inclMatrix R ι = (1, 0)ᵀ`, the upper right block of `t` is zero. -/
+lemma apply_eq_zero_of_transpose_mul_inclMatrix [Fintype r]
+    {ι : r ↪ n} {t : Matrix n n R} {s : Matrix r r R}
+    (hts : tᵀ * inclMatrix R ι = inclMatrix R ι * sᵀ) (a : r) {b : n} (hb : b ∉ range ι) :
+    t (ι a) b = 0 := by
+  have h_mul : tᵀ * inclMatrix R ι = tᵀ.submatrix id ι := mul_inclMatrix tᵀ ι
+  calc t (ι a) b = (inclMatrix R ι * sᵀ) b a := by rw [← hts, h_mul]; rfl
+    _ = 0 := inclMatrix_mul_apply_of_notMem_range ι sᵀ hb a
 
 end InclMatrix
 
@@ -215,9 +245,9 @@ lemma extendGL_mul_inclMatrix :
   rw [mul_inclMatrix]
   ext i j
   rcases em (i ∈ range u) with ⟨k, rfl⟩ | hi
-  · simp [inclMatrix, Matrix.mul_apply, Matrix.one_apply]
-  · simp only [submatrix_apply, id_eq, Matrix.mul_apply, inclMatrix_apply_of_notMem_range u hi,
-      zero_mul, Finset.sum_const_zero, u.coe_extendGL_apply_of_notMem_left g hi]
+  · simp [inclMatrix_mul_apply_embedding]
+  · simp only [submatrix_apply, id_eq, inclMatrix_mul_apply_of_notMem_range u _ hi,
+      u.coe_extendGL_apply_of_notMem_left g hi]
     exact inclMatrix_apply_of_notMem_range u hi j
 
 /-- The block of diag(g, 1) with rows and columns in the image of u is g. -/
@@ -247,8 +277,8 @@ lemma eq_inclMatrix_mul_iff (u : r ↪ n) :
   refine forall_congr' fun i ↦ ?_
   by_cases hi : i ∈ range u
   · obtain ⟨k, rfl⟩ := hi
-    simp [inclMatrix, Matrix.mul_apply, Matrix.one_apply]
-  · simp [Matrix.mul_apply, hi, inclMatrix_apply_of_notMem_range u hi]
+    simp [inclMatrix_mul_apply_embedding]
+  · simp [hi, inclMatrix_mul_apply_of_notMem_range u _ hi]
 
 section RangeParabolic
 

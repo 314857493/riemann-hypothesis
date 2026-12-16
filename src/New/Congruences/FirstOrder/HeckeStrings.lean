@@ -27,6 +27,8 @@ Notions from other files:
   V = `New.stdSpace` of rank n > r; `New.DescentPair.rankDiff` is t = n − r. The forms on V have
   the weight (`columnCount`, `detExp`): column numbers and a power of the determinant at each
   infinite place.
+* `New.DescentPair.IsHeckeStable`: a subspace of forms is stable under the Hecke polynomial
+  operators at the split places off the places of the pair.
 * `New.Patching.Isotypic`: spaces of forms with given Hecke eigenvalues at almost all places; such a
   space `x` has Hecke polynomials `x.heckePolyAt w` and a Galois representation `x.galRep`.
 * `New.Selmer.normalizedRep`: the twist of a Galois representation by the ℓ-adic character
@@ -460,17 +462,12 @@ open Patching LevelPlaces.LevelForm Submodule
 
 /-- Let `O` be a descent pair over the CM field E = `D.E` of admissible data `D`, and `Z` a subspace
 of `O.FormV`, the forms of the level and weight of `O` on its definite space, with their inner
-product. For a split place w the operator `O.heckePolyOnForms` is the Hecke polynomial
-∑ᵢ (−X)^i q^(i(i−1)/2) T_{w,i}, evaluated at the complex number `X`. If `Z` is stable under these
-operators for all X at all split w off the places of `O` and their conjugates, then so is its
-orthogonal complement. -/
+product. If `Z` is Hecke-stable, then so is its orthogonal complement: the adjoint of a Hecke
+polynomial operator at `w` is one at the conjugate place. -/
 lemma orthogonal_mem_invtSubmodule_heckePolyOnForms {P : Parameters} {D : Data P} {r n : Type}
     [Fintype r] [DecidableEq r] [Fintype n] [DecidableEq n] {O : DescentPair D.E r n}
-    {Z : Submodule ℂ O.FormV}
-    (hZ_stable : ∀ (w : FinPlace D.E) (hw : star w ≠ w) (hS : w ∉ O.places.conjClosure) (X : ℂ),
-      Z ∈ (O.heckePolyOnForms (w := w) hw hS X).invtSubmodule)
-    (w : FinPlace D.E) (hw : star w ≠ w) (hS : w ∉ O.places.conjClosure) (X : ℂ) :
-    Zᗮ ∈ (O.heckePolyOnForms (w := w) hw hS X).invtSubmodule := by
+    {Z : Submodule ℂ O.FormV} (hZ_stable : O.IsHeckeStable Z) : O.IsHeckeStable Zᗮ := by
+  intro w hw hS X
   -- The adjoint of a Hecke operator at `w` is a Hecke operator at `star w`, and it preserves `Z`.
   rw [Module.End.mem_invtSubmodule_iff_forall_mem_of_mem]
   refine fun y hy ↦ (mem_orthogonal Z _).2 fun z hz ↦ ?_

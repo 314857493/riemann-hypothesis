@@ -23,7 +23,8 @@ Notions from other files:
   the data `D`.
 * `stdLevel D.E (D.Y j)` is the stabiliser in `G_j` of the standard lattice, and `levelY ϑ j` its
   subgroup of elements that reduce to `1` at the chosen places and at the places of `ϑ.Q`.
-* `localLevel n S` is the group of points that are integral at every place in `S`.
+* `localLevel n S` is the group of points that are integral at every place in `S`, and
+  `levelAway E n q` the group of points that are integral away from `q`.
 
 ## Relation to the literature
 
@@ -76,9 +77,9 @@ structure IsStageCut (j : ℕ) (hj : j ≤ 2 * D.ϱ + 1) (T : Finset (Gf D.E (D.
   /-- The group `R_j ∩ stdLevel` permutes `T`. -/
   mem_iff_smul_mem : ∀ p : (D.gradingY j hj).besselFin,
     ↑p ∈ stdLevel D.E (D.Y j) → ∀ c : Gf D.E (D.Y j) ⧸ levelY ϑ j, c ∈ T ↔ p • c ∈ T
-  /-- The points over `T` are integral at the places that do not divide `ϑ.normQ`. -/
+  /-- The points over `T` are integral away from `ϑ.normQ`. -/
   integral : ∀ x : Gf D.E (D.Y j), ↑x ∈ T →
-    x ∈ localLevel (D.Y j) {w : FinPlace D.E | ↑ϑ.normQ ∉ w.asIdeal}
+    x ∈ levelAway D.E (D.Y j) ϑ.normQ
   /-- On `T` the multiplicity divides a power of `ϑ.normQ`. -/
   multiplicity_dvd_pow : ∀ x : Gf D.E (D.Y j), ↑x ∈ T →
     ∃ n : ℕ,
@@ -119,7 +120,7 @@ lemma exists_isStageCut (j : ℕ) (hj : j ≤ 2 * D.ϱ + 1) :
     (D.gradingY j hj).exists_finite_representatives (Q := (ϑ.Q : Set (FinPlace D.E)))
       (twistIdele ϑ) j fun w hw ↦ (valued_twistIdele ϑ w).trans (ite_eq_right hw)
   have h_int : ∀ x ∈ C * (stdLevel D.E (D.Y j) : Set (Gf D.E (D.Y j))),
-      x ∈ localLevel (D.Y j) {w : FinPlace D.E | ↑ϑ.normQ ∉ w.asIdeal} := fun x hx w hw ↦
+      x ∈ levelAway D.E (D.Y j) ϑ.normQ := fun x hx w hw ↦
     atPlace_mul_stdLevel_mem_localIntGL (ϑ := ϑ) hC_supp hx
       (fun hwQ ↦ hw (D.normQ_mem_and_notMem_of_mem_Q ϑ hwQ).1)
   -- The cut has nonzero multiplicity dividing a power of `q` wherever the bounds are met.
@@ -162,11 +163,10 @@ lemma mk_mem_cutPoints_zero {hj : 0 ≤ 2 * D.ϱ + 1} {x : Gf D.E (D.Y 0)} :
   exact ⟨fun ⟨x', hx', h_eq⟩ ↦ (mul_mem_cancel_left (inv_mem hx')).1
     (levelY_le_chosenLevel ϑ 0 (QuotientGroup.eq.1 h_eq)), fun hx ↦ ⟨x, hx, rfl⟩⟩
 
-/-- A point whose class lies in `cutPoints ϑ j` is integral at every place that does not divide
-`ϑ.normQ`. -/
-lemma mem_localLevel_of_mem_cutPoints {j : ℕ} {hj : j ≤ 2 * D.ϱ + 1} {x : Gf D.E (D.Y j)}
+/-- A point whose class lies in `cutPoints ϑ j` is integral away from `ϑ.normQ`. -/
+lemma mem_levelAway_of_mem_cutPoints {j : ℕ} {hj : j ≤ 2 * D.ϱ + 1} {x : Gf D.E (D.Y j)}
     (hx : ↑x ∈ cutPoints ϑ j hj) :
-    x ∈ localLevel (D.Y j) {w : FinPlace D.E | ↑ϑ.normQ ∉ w.asIdeal} := by
+    x ∈ levelAway D.E (D.Y j) ϑ.normQ := by
   cases j with
   | zero => exact stdLevel_le_localLevel (levelOf_le_stdLevel ((mk_mem_cutPoints_zero ϑ).1 hx))
   | succ k => exact (isStageCut_cutPoints ϑ k hj).integral x hx
@@ -216,13 +216,13 @@ lemma cutMultiplicity_smul {j : ℕ} {hj : j ≤ 2 * D.ϱ + 1} (b : Gf D.E (D.X 
 variable {ϑ} in
 /-- Suppose that the modulus `ϑ.Q` of `ϑ` is empty (`hQ`) and that `k ≤ D.m`. Let `T` be a finite
 set of classes of `Gf D.E (D.Y k)` modulo `levelY ϑ k`, and suppose (`hT`) that every point over `T`
-lies in `localLevel` at the places not dividing `ϑ.normQ = 1`. Then `T` has at most
-`D.residueMatrixCount = M ^ (f n²)` elements, where `M = D.M = p₀ p₁` (the primes of `D`), `f = D.f`
-is the number of infinite places of `E`, and `n = D.n D.m`. -/
+is integral away from `ϑ.normQ = 1`. Then `T` has at most `D.residueMatrixCount = M ^ (f n²)`
+elements, where `M = D.M = p₀ p₁` (the primes of `D`), `f = D.f` is the number of infinite places of
+`E`, and `n = D.n D.m`. -/
 lemma card_le_residueMatrixCount (hQ : ϑ.Q = ∅) {k : ℕ} (hk : k ≤ D.m)
     {T : Finset (Gf D.E (D.Y k) ⧸ levelY ϑ k)}
     (hT : ∀ x : Gf D.E (D.Y k),
-      ↑x ∈ T → x ∈ localLevel (D.Y k) {w : FinPlace D.E | ↑ϑ.normQ ∉ w.asIdeal}) :
+      ↑x ∈ T → x ∈ levelAway D.E (D.Y k) ϑ.normQ) :
     T.card ≤ D.residueMatrixCount := by
   -- As `Q = ∅`, the points over `T` lie in `stdLevel` and the principal level of `D.piM` lies in
   -- `levelY ϑ k`. So `T` injects into `stdLevel` modulo that principal level.
@@ -336,12 +336,12 @@ private lemma sum_norm_cutMultiplicity_inv_le {k : ℕ} (hk : k ≤ 2 * D.ϱ + 1
     (σ : ℂ ≃+* ℂ) :
     ∑ c ∈ cutPoints ϑ k hk, ‖σ (cutMultiplicity ϑ k hk c : ℂ)⁻¹‖ ≤ D.residueMatrixCount := by
   have h_card : (cutPoints ϑ k hk).card ≤ D.residueMatrixCount :=
-    card_le_residueMatrixCount hQ (lt_m_of_le hk).le fun x ↦ mem_localLevel_of_mem_cutPoints ϑ
+    card_le_residueMatrixCount hQ (lt_m_of_le hk).le fun x ↦ mem_levelAway_of_mem_cutPoints ϑ
   grw [sum_le_card_nsmul _ _ (1 : ℝ) (by simp [Nat.cast_inv_le_one]), nsmul_one, h_card]
 
 /-- Let `k ≤ 2 ϱ + 1`, let `S` be a function from tuples of classes modulo the levels `levelY ϑ i`
-to a complex vector space `M`, and let `y` be a tuple of points integral at the places that do not
-divide `q = ϑ.normQ`. Let `cutSumAt` be the sum of `S` over the tuples got from `y` by letting the
+to a complex vector space `M`, and let `y` be a tuple of points integral away from
+`q = ϑ.normQ`. Let `cutSumAt` be the sum of `S` over the tuples got from `y` by letting the
 `k`-th coordinate run over the finite set `cutPoints ϑ k`, each term divided by the multiplicity of
 that coordinate. It is an admissible combination of the values of `S` at all such tuples `y'`: a
 finite linear combination with coefficients integral away from `q` (denominator `1`) that, if the
@@ -349,9 +349,9 @@ modulus `ϑ.Q` is empty, have absolute sum at most `D.residueMatrixCount` under 
 `ℂ`. -/
 lemma isAdmissibleCombination_cutSumAt {k : ℕ} (hk : k ≤ 2 * D.ϱ + 1)
     (S : (∀ i : ℕ, Gf D.E (D.Y i) ⧸ levelY ϑ i) → M)
-    (y : ∀ i : ℕ, localLevel (D.Y i) {w : FinPlace D.E | ↑ϑ.normQ ∉ w.asIdeal}) :
+    (y : ∀ i : ℕ, levelAway D.E (D.Y i) ϑ.normQ) :
     IsAdmissibleCombination
-      (fun y' : ∀ i : ℕ, localLevel (D.Y i) {w : FinPlace D.E | ↑ϑ.normQ ∉ w.asIdeal} ↦
+      (fun y' : ∀ i : ℕ, levelAway D.E (D.Y i) ϑ.normQ ↦
         S fun i : ℕ ↦ ⟦(y' i).val⟧)
       Set.univ ϑ.normQ 1 (ϑ.Q = ∅) D.residueMatrixCount
       (cutSumAt ϑ k hk S fun i : ℕ ↦ ⟦(y i).val⟧) := by
@@ -364,7 +364,7 @@ lemma isAdmissibleCombination_cutSumAt {k : ℕ} (hk : k ≤ 2 * D.ϱ + 1)
   refine .of_eq_isOfFinOrder_smul (.of_sum h_integral h_size) fun c hc ↦ ?_
   -- Each term is `1` times the value of `S` at `y` updated by a point `x` integral away from `q`.
   induction c using QuotientGroup.induction_on with | H x =>
-  refine ⟨1, .one, update y k ⟨x, mem_localLevel_of_mem_cutPoints ϑ hc⟩, Set.mem_univ _, ?_⟩
+  refine ⟨1, .one, update y k ⟨x, mem_levelAway_of_mem_cutPoints ϑ hc⟩, Set.mem_univ _, ?_⟩
   rw [one_smul]
   congr! with i
   obtain rfl | _ := eq_or_ne i k <;> simp [*, QuotientGroup.mk]
@@ -373,13 +373,13 @@ lemma isAdmissibleCombination_cutSumAt {k : ℕ} (hk : k ≤ 2 * D.ϱ + 1)
 `levelY ϑ i` to a complex vector space `M`. Let `cutSum` be the sum of `S` over `Ω_0 × ⋯ × Ω_{k-1}`,
 `Ω_i = cutPoints ϑ i`, each term divided by the multiplicities of its coordinates, the other
 coordinates being the class of `1`. It is an admissible combination of the values of `S` at all
-tuples of points integral at the places that do not divide `q = ϑ.normQ`: a finite linear
-combination with coefficients integral away from `q` (denominator `1`) that, if the modulus `ϑ.Q` is
-empty, have absolute sum at most `D.residueMatrixCount ^ k` under every automorphism of `ℂ`. -/
+tuples of points integral away from `q = ϑ.normQ`: a finite linear combination with coefficients
+integral away from `q` (denominator `1`) that, if the modulus `ϑ.Q` is empty, have absolute sum at
+most `D.residueMatrixCount ^ k` under every automorphism of `ℂ`. -/
 lemma isAdmissibleCombination_cutSum (k : ℕ) (hk : k ≤ 2 * D.ϱ + 2)
     (S : (∀ i : ℕ, Gf D.E (D.Y i) ⧸ levelY ϑ i) → M) :
     IsAdmissibleCombination
-      (fun y : ∀ i : ℕ, localLevel (D.Y i) {w : FinPlace D.E | ↑ϑ.normQ ∉ w.asIdeal} ↦
+      (fun y : ∀ i : ℕ, levelAway D.E (D.Y i) ϑ.normQ ↦
         S fun i : ℕ ↦ ⟦(y i).val⟧)
       Set.univ ϑ.normQ 1 (ϑ.Q = ∅) (D.residueMatrixCount ^ k) (cutSum ϑ k hk S) := by
   induction k generalizing S with

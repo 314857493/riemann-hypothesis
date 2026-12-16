@@ -772,7 +772,8 @@ variable {k m n ι : Type*} [Field k] [Fintype m] [Fintype n] [DecidableEq n]
 class. -/
 lemma simClassOf_submatrix [DecidableEq m] (e : m ≃ n) (M : Matrix n n k) :
     simClassOf (M.submatrix e e).toLin' = simClassOf M.toLin' :=
-  simClassOf_eq_of_equiv (.funCongrLeft k k e.symm) (by simp [funext_iff])
+  simClassOf_eq_of_equiv (.funCongrLeft k k e.symm) (by
+    simp [funext_iff, Matrix.submatrix_mulVec_equiv]; intro _ _; rfl)
 
 /-- Splitting the coordinates identifies the similarity class of a lower block triangular
 matrix with that of the endomorphism `(u, v) ↦ (A u, C u + D v)` on the product. -/
@@ -868,6 +869,7 @@ lemma classInner_evalGL_prod [Finite k] {s : Finset ι} (hs : ∀ i : n, b i ∈
   · -- The blocks of the levels in `s` agree up to a bijection of their index sets.
     exact (simClassOf_submatrix (subtypeSubtypeEquivSubtype (by grind)) _).symm
   -- The matrix `g` is similar to the block triangular matrix of its blocks.
+  simp only [← Matrix.toLin'_apply']
   rw [← simClassOf_submatrix e, ← h_blocks, simClassOf_fromBlocks_zero₁₂]
 
 end New
