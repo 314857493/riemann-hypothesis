@@ -330,9 +330,10 @@ monoid. -/
 lemma galMonoid_smul_mem_hodgeFil (hx : x ∈ hodgeFil n) : g • x ∈ hodgeFil n :=
   smul_mem_hodgeFil _ hx
 
+variable {g} in
 /-- An element `g` of `k.galMonoid` (the image of `Γ'` under `inr`) that comes from `γ` in `Γ'`
 acts on `B_dR` through the image of `γ` in `G_p`. -/
-lemma galMonoid_smul_eq_toGp_smul {g : k.galMonoid} {γ : k.subgroup} (hγ : inr γ.val = g.val)
+lemma galMonoid_smul_eq_toGp_smul {γ : k.subgroup} (hγ : inr γ.val = g.val)
     (y : BdR) : g • y = toGp γ.val • y := by
   rw [show g = ⟨inr γ.val, γ, rfl⟩ from Subtype.ext hγ.symm]
   rfl
