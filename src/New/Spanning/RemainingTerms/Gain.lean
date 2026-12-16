@@ -537,7 +537,7 @@ lemma exists_sub_one_mul_eq_isotropicFramePair_mul_add {r : ℕ} {p : Matrix �
   obtain ⟨e, b, h_one : y * e + b * Q = 1⟩ := exists_mul_add_mul_eq_one (x := Q) (y := y) hy.ge
   have h_col (i : Fin (finrank E Q.mulVecLin.ker)) :
       ((m - 1) * P * y).col i ∈ colSpan (isotropicFramePair γ') := by
-    have h_mem_ker : y.col i ∈ Q.mulVecLin.ker := hy.le ⟨_, y.mulVec_single_one i⟩
+    have h_mem_ker : y.col i ∈ Q.mulVecLin.ker := col_mem_of_colSpan_le hy.le i
     have h_ker : Q *ᵥ y.col i = 0 := LinearMap.mem_ker.1 h_mem_ker
     rw [col_mul_eq_mulVec_col, ← mulVec_mulVec]
     exact sub_one_mul_mulVec_mem_colSpan_isotropicFramePair hp hP h_ker
