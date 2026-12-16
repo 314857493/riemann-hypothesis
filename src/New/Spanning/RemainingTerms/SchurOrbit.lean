@@ -944,7 +944,7 @@ lemma div_tailScale_pow_mul_identitySecondMoment_le_cellRankSecondMoment [S.IsAd
     (hj : j ≠ 0) :
     S.tailScale ^ 8 / (S.tailScale ^ 32) ^ min 𝔰.ϱ j * S.identitySecondMoment ≤
       S.cellRankSecondMoment j := by
-  have hτ : 1 ≤ S.tailScale := one_le_two.trans two_le_tailScale
+  have hτ : 1 ≤ S.tailScale := one_le_tailScale
   have h_id : 0 ≤ S.identitySecondMoment := identitySecondMoment_nonneg
   unfold cellRankSecondMoment
   split_ifs with h_top
