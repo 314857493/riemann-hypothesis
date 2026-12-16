@@ -1,5 +1,8 @@
 module
 
+import TauCeti.Analysis.Matrix.Hermitian.Signature.Sign
+import TauCeti.GroupTheory.Perm.AdjacentSwap.Sort
+import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Exists
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Range
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Separable
@@ -10,14 +13,11 @@ import TauCeti.RingTheory.PolynomialLaw.Determinant
 import Mathlib.LinearAlgebra.Matrix.FiniteDimensional
 import Mathlib.LinearAlgebra.PID
 import Mathlib.RingTheory.Coalgebra.IsFrobenius
-import Mathlib.RingTheory.Etale.Weakly
-import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
 import Mathlib.RingTheory.Finiteness.Nilpotent
 import Mathlib.RingTheory.Henselian
 import Mathlib.RingTheory.HopfAlgebra.Basic
 import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.RingTheory.RegularLocalRing.Defs
-import Mathlib.RingTheory.TotallySplit
 public import Lib.General.Groups.CongruenceSubgroups
 
 /-!
@@ -119,28 +119,19 @@ lemma New.exists_antitone_of_swap {α : Type*} {N : ℕ} [LinearOrder α] (f : F
     (P : Equiv.Perm (Fin N) → Prop) (h_exists : ∃ σ : Equiv.Perm (Fin N), P σ)
     (h_swap : ∀ (σ : Equiv.Perm (Fin N)) (i j : Fin N), i ⋖ j → f (σ i) < f (σ j) → P σ →
       P (σ * Equiv.swap i j)) :
-    ∃ σ : Equiv.Perm (Fin N), P σ ∧ Antitone (f ∘ σ) := by
-  -- Among the permutations with `P` take one for which `f ∘ σ` is lexicographically largest.
-  obtain ⟨τ, hτ, τ_max⟩ : ∃ τ, P τ ∧ ∀ σ, P σ → toLex (f ∘ σ) ≤ toLex (f ∘ τ) :=
-    Set.exists_max_image {σ | P σ} _ Subtype.finite h_exists
-  refine ⟨τ, hτ, (antitone_iff_forall_covBy _).2 fun i j hij ↦ le_of_not_gt fun hlt ↦ ?_⟩
-  -- Swapping an increasing pair of neighbours `i`, `j` would give a larger one: the two agree
-  -- before `i`.
-  have larger : toLex (f ∘ τ) < toLex (f ∘ ⇑(τ * Equiv.swap i j)) :=
-    ⟨i, fun r hr ↦ by simp [Equiv.swap_apply_of_ne_of_ne hr.ne (hr.trans hij.lt).ne],
-      by simpa using hlt⟩
-  exact (τ_max _ (h_swap τ i j hij hlt hτ)).not_gt larger
+    ∃ σ : Equiv.Perm (Fin N), P σ ∧ Antitone (f ∘ σ) :=
+  TauCeti.exists_antitone_of_covBy_swap f P h_exists h_swap
 
 open Finsupp LieModule LieSubalgebra Module Submodule LinearMap
 
-variable {k W : Type*} {ι : Sort*} [Field k] [IsAlgClosed k] [AddCommGroup W] [Module k W]
+variable {k W : Type*} {ι : Sort*} [Field k] [AddCommGroup W] [Module k W]
   (φ : ι → End k W) {S : Submodule k W} [Module.Finite k S]
 
 /-- Let the endomorphisms `φ m` preserve the finite-dimensional subspace `S` and commute on it,
 over an algebraically closed field, and let `U : Submodule k S` be proper. Then there are scalars
 `χ m` whose joint generalised eigenspace in `S` is not contained in `U` and which are the
 eigenvalues of a common non-zero eigenvector in `S`. -/
-lemma New.exists_eigenvector_of_commute (hS : ∀ m : ι, ∀ x ∈ S, φ m x ∈ S)
+lemma New.exists_eigenvector_of_commute [IsAlgClosed k] (hS : ∀ m : ι, ∀ x ∈ S, φ m x ∈ S)
     (h_comm : ∀ m n : ι, ∀ x ∈ S, φ m (φ n x) = φ n (φ m x)) {U : Submodule k S} (hU_ne : U ≠ ⊤) :
     ∃ χ : ι → k,
       -- (a) the joint generalised eigenspace of `χ` in `S` is not contained in `U`
@@ -171,29 +162,21 @@ lemma New.exists_eigenvector_of_commute (hS : ∀ m : ι, ∀ x ∈ S, φ m x �
   · -- The bracket of `f m` with `x` is the value of `φ m` at `x`.
     exact congrArg Subtype.val (h_eigen (f m))
 
-/-- Let the `φ m` preserve the finite-dimensional subspace `S` and commute on it, over an
-algebraically closed field. If a linear form `l`, non-zero on `S`, satisfies `l ∘ φ m = η m • l`,
-then `S` contains a non-zero common eigenvector with eigenvalues `η m`. -/
+/-- Let the `φ m` preserve the finite-dimensional subspace `S` and commute on it, over any field.
+If a linear form `l`, non-zero on `S`, satisfies `l ∘ φ m = η m • l`, then `S` contains a non-zero
+common eigenvector with eigenvalues `η m`. -/
 lemma New.exists_eigenvector_of_functional (hS : ∀ m : ι, ∀ x ∈ S, φ m x ∈ S)
     (h_comm : ∀ m n : ι, ∀ x ∈ S, φ m (φ n x) = φ n (φ m x)) {η : ι → k} (l : W →ₗ[k] k)
     (hl_ne : ¬S ≤ l.ker) (hl : ∀ (m : ι) (x : W), l (φ m x) = η m * l x) :
     ∃ x ∈ S, x ≠ 0 ∧ ∀ m : ι, φ m x = η m • x := by
-  -- Take a joint generalised eigenspace, of a character `χ`, on which `l` does not vanish.
-  have ker_ne : l.ker.comap S.subtype ≠ ⊤ := by simpa using hl_ne
-  obtain ⟨χ, not_le, eigenvector⟩ := exists_eigenvector_of_commute φ hS h_comm ker_ne
-  suffices η_eq : η = χ by rwa [η_eq]
-  refine funext fun m ↦ by_contra fun h_ne ↦ ?_
-  -- The functional intertwines the restriction with the scalar operator of eigenvalue `η m`.
-  let L := l.comp S.subtype
-  let T : End k k := η m • 1
-  have hL : T.comp L = L.comp ((φ m).restrict (hS m)) :=
-    LinearMap.ext fun x ↦ (hl m x).symm
-  refine not_le (iInf_le_of_le m fun x hx ↦ ?_)
-  exact Submodule.disjoint_def.mp (T.disjoint_genEigenspace h_ne 1 ⊤) (L x)
-    (End.mem_eigenspace_iff.mpr rfl) (End.mapsTo_genEigenspace_of_comp L hL _ ⊤ hx)
+  obtain ⟨x, hx, hne, heig⟩ := TauCeti.exists_mem_ne_zero_forall_apply_eq_smul_of_linearMap
+    (f := fun m : PLift ι ↦ φ m.down) (η := fun m : PLift ι ↦ η m.down) (L := l)
+    (fun m ↦ hS m.down) (fun m n ↦ h_comm m.down n.down)
+    (not_le_iff_exists_mem_notMem.1 hl_ne) fun m x _ ↦ hl m.down x
+  exact ⟨x, hx, hne, fun m ↦ heig ⟨m⟩⟩
 
-/-- Let Φ map words (lists of letters s) to endomorphisms of a finite-dimensional space over an
-algebraically closed field, with Φ[s]Φ(L) = Φ(Ls). Suppose that the Φ[s] commute and have no
+/-- Let Φ map words (lists of letters s) to endomorphisms of a finite-dimensional space over any
+field, with Φ[s]Φ(L) = Φ(Ls). Suppose that the Φ[s] commute and have no
 non-zero joint eigenvector with eigenvalues η_s. Then some finitely supported family of scalars
 (c_L) has ∑ c_L ∏_{s∈L} η_s = 1 and ∑ c_L Φ(L) = 0. -/
 lemma New.Variety.exists_words_comb_eq_zero [Module.Finite k W] {α : Type*}
@@ -228,25 +211,13 @@ lemma New.Variety.exists_words_comb_eq_zero [Module.Finite k W] {α : Type*}
 /-- A representation `ρ` of a commutative monoid over an algebraically closed field has a common
 eigenvector in every non-zero finite-dimensional invariant subspace `S`, and its eigenvalues form
 a character. -/
-lemma New.exists_eigencharacter_of_ne_bot {M : Type*} [CommMonoid M] (ρ : M →* End k W)
-    (hS : ∀ m : M, ∀ x ∈ S, ρ m x ∈ S) (hS_ne : S ≠ ⊥) :
-    ∃ χ : M →* k, ∃ x ∈ S, x ≠ 0 ∧ ∀ m : M, ρ m x = χ m • x := by
-  have comm (m n : M) : ∀ x ∈ S, ρ m (ρ n x) = ρ n (ρ m x) := by
-    simp [← mul_apply_eq_comp, ← map_mul, mul_comm]
-  have : Nontrivial S := Submodule.nontrivial_iff_ne_bot.2 hS_ne
-  obtain ⟨χ, -, x, x_mem, x_ne, eigen⟩ := exists_eigenvector_of_commute ρ hS comm bot_ne_top
-  -- The eigenvalues are multiplicative, since scalars are determined by their action on `x ≠ 0`.
-  have χ_mul (m n : M) : χ (m * n) = χ m * χ n := by
-    simpa [smul_left_inj, x_ne, eigen, smul_smul, mul_comm, eq_comm] using eigen (m * n)
-  exact ⟨{ toFun := χ, map_one' := (smul_left_inj x_ne).1 (by simp [← eigen]), map_mul' := χ_mul },
-    x, x_mem, x_ne, eigen⟩
-
-/-- The form of `New.exists_eigencharacter_of_ne_bot` for a subspace `S` that is not contained in
-the zero subspace. -/
-lemma New.exists_eigencharacter {M : Type*} [CommMonoid M] (ρ : M →* End k W)
+lemma New.exists_eigencharacter [IsAlgClosed k] {M : Type*} [CommMonoid M] (ρ : M →* End k W)
     (hS : ∀ m : M, ∀ x ∈ S, ρ m x ∈ S) (hS_ne : ¬S ≤ ⊥) :
-    ∃ χ : M →* k, ∃ x ∈ S, x ≠ 0 ∧ ∀ m : M, ρ m x = χ m • x :=
-  exists_eigencharacter_of_ne_bot ρ hS (mt le_of_eq hS_ne)
+    ∃ χ : M →* k, ∃ x ∈ S, x ≠ 0 ∧ ∀ m : M, ρ m x = χ m • x := by
+  obtain ⟨x, hxS, hx⟩ := not_le_iff_exists_mem_notMem.1 hS_ne
+  obtain ⟨χ, y, hyS, hy, heig, -⟩ := ρ.exists_jointEigenvector_mem_of_apply_eq_smul
+    (fun m n ↦ (Commute.all m n).map ρ) S (fun m _ ↦ hS m _) (ι := Empty) nofun nofun hxS hx nofun
+  exact ⟨χ, y, hyS, hy, heig⟩
 
 end CommonEigenvectors
 
@@ -308,7 +279,7 @@ lemma exists_pow_sub_smul_mul_eq_zero_of_commute [IsAlgClosed K] {R : Type*} {κ
     (exists_eigenvector_of_commute L hG_maps hL_comm hτ).imp fun _ hχ ↦ hχ.left
   obtain ⟨z, hz, hτ_ne⟩ :
       ∃ z ∈ ⨅ a : κ, maxGenEigenspace ((L a).restrict (hG_maps a)) (χ a), τ z ≠ 0 :=
-    IsConcreteLE.not_le_iff_exists.1 h_not_le
+    not_le_iff_exists_mem_notMem.1 h_not_le
   refine ⟨χ, z, hτ_ne, fun a ↦ ?_⟩
   have h_mem : (z : R) ∈ maxGenEigenspace (L a) (χ a) :=
     (genEigenspace_restrict (L a) S ⊤ (χ a) (hG_maps a)).le ((mem_iInf _).1 hz a)
@@ -809,7 +780,7 @@ Linear algebra over ℂ for square matrices indexed by a finite type n.
 
 section SylvesterInertia
 
-open Matrix Equiv Int Finset ComplexOrder Module.End
+open Matrix Equiv
 
 namespace New
 
@@ -827,23 +798,8 @@ lemma isConj_diagonal_of_isRoot_charpoly {x : n ↪ ℂ} (hg : ∀ i : n, g.char
 square matrix h, then some permutation τ has s_{τ(j)} = t_j for all j. Here `signMatrix s` is the
 diagonal matrix diag(s). -/
 lemma sylvester_law_of_inertia {s t : n → ℤˣ} (h_form : hᴴ * signMatrix s * h = signMatrix t) :
-    ∃ τ : Perm n, ∀ j : n, s (τ j) = t j := by
-  -- With `S`, `T` the sign matrices, `hᴴ h + 1 = hᴴ (h + S h T)` is positive definite. The entry
-  -- `(i, j)` of `h + S h T` vanishes if `s i ≠ t j`, so without such a `τ` every term of its
-  -- determinant is zero.
-  by_contra! h_none
-  have h_factor : hᴴ * h + 1 = hᴴ * (h + signMatrix s * h * signMatrix t) := by
-    rw [mul_add, ← mul_assoc, ← mul_assoc, h_form, signMatrix_mul_self]
-  have h_entry {i j : n} (hij : s i ≠ t j) :
-      (h + signMatrix s * h * signMatrix t : Matrix n n ℂ) i j = 0 := by
-    simp [signMatrix, units_ne_iff_eq_neg.1 hij, field, sq, ← cast_mul]
-  have h_det : (h + signMatrix s * h * signMatrix t).det = 0 := by
-    rw [det_apply']
-    refine sum_eq_zero fun τ _ ↦ ?_
-    obtain ⟨j, hj⟩ := h_none τ
-    exact mul_eq_zero_of_right _ (prod_eq_zero (mem_univ j) (h_entry hj))
-  apply (PosDef.one.posSemidef_add h.posSemidef_conjTranspose_mul_self).det_pos.ne'
-  rw [h_factor, det_mul, h_det, mul_zero]
+    ∃ τ : Perm n, ∀ j : n, s (τ j) = t j :=
+  Matrix.exists_equiv_of_conjTranspose_mul_diagonal_mul_eq rfl h_form
 
 end New
 
