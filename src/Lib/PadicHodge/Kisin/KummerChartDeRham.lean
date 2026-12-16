@@ -291,8 +291,8 @@ private lemma theta_sub_one_mul_eq_theta_derivative_mul {γ : k.subgroup} {ω w 
     theta (ω - 1) * theta G = theta (aeval k.z F.derivative).val * theta w := by
   have h_aeval : aeval (toGp γ.val • k.z.val) F = toGp γ.val • aeval k.z.val F :=
     aeval_algHom_apply
-      ({ toRingHom := MulSemiringAction.toRingHom (Gp p) Ainf (toGp γ.val), commutes' := (fixes γ).1 } :
-        Ainf →ₐ[WittFq k.f] Ainf) k.z.val F
+      ({ toRingHom := MulSemiringAction.toRingHom (Gp p) Ainf (toGp γ.val)
+         commutes' := (fixes γ).1 } : Ainf →ₐ[WittFq k.f] Ainf) k.z.val F
   obtain ⟨r, h_taylor⟩ : ∃ r : Ainf, aeval (k.z.val + k.E.val * w) F =
       aeval k.z.val F + aeval k.z.val F.derivative * (k.E.val * w) + r * (k.E.val * w) ^ 2 := by
     obtain ⟨r, hr⟩ := (F.map (algebraMap (WittFq k.f) Ainf)).binomExpansion k.z.val (k.E.val * w)
