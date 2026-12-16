@@ -43,6 +43,8 @@ that such embeddings determine morphisms and pass to closed subschemes and compo
 * `New.LineBundle.isProjEmbedding_pi` (Segre), `New.LineBundle.IsProjEmbedding.pow` (Veronese): a
   proper scheme with finitely many jointly separating maps to embedded schemes embeds, and the
   `m`-th tensor power of a projective embedding is one for `m ≠ 0`.
+* `New.Variety.coordSection`, `New.Variety.H0_ext`, `New.Variety.H0_smul`: the coordinate global
+  sections of a linear system and basic extensionality and scalar-action lemmas for `H0`.
 
 Notions from other files:
 * `New.PointFn`: a function on ring-valued points of X attaches an element of A to every point Spec
@@ -1010,5 +1012,52 @@ lemma IsProjEmbedding.pow {s : X ⟶ S} (h : L.IsProjEmbedding s) {m : ℕ} (hm 
     fun hxy ↦ by simpa using hxy ⟨0, hm.pos⟩
 
 end New.LineBundle
+
+/-! ## Global coordinate sections of a linear system -/
+
+namespace New.Variety
+
+section GlobalSections
+
+open CategoryTheory AlgebraicGeometry LineBundle Spec
+
+variable {R : Type} [CommRing R] {X : Over (Spec (CommRingCat.of R))} {ι : Type}
+  {L : LineBundle X.left ι} (h : L.IsLinearSystem)
+
+/-- For a linear system `L` on an `R`-scheme and an index `j`, the `j`-th coordinate as an element
+of the `R`-module `H⁰(L)` of global sections. -/
+def coordSection (j : ι) : L.H0 R :=
+  ⟨fun i ↦ L.transition i j, h.isSection j, fun _ _ _ ht ↦ h.transition_eq_zero j ht⟩
+
+/-- On the `i`-th chart, the `j`-th coordinate section `coordSection h j` is the transition
+function `L.transition i j`. -/
+lemma coordSection_val (i j : ι) : (coordSection h j).val i = L.transition i j :=
+  rfl
+
+/-- Two sections of `L` are equal if they agree on each chart `L.opens i`. Only charts on which both
+`i`-th components are regular need to be checked, and there they must agree at all points that land
+in the chart. -/
+lemma H0_ext {r s : L.H0 R}
+    (h_agree : ∀ {i : ι}, (r.val i).IsRegularOn (L.opens i) → (s.val i).IsRegularOn (L.opens i) →
+      ∀ (B : CommRingCat) (t : Spec B ⟶ X.left), LandsIn t (L.opens i) →
+        r.val i B t = s.val i B t) :
+    r = s := by
+  obtain ⟨⟨hr_reg, -⟩, hr_zero⟩ := r.prop
+  obtain ⟨⟨hs_reg, -⟩, hs_zero⟩ := s.prop
+  ext i B t
+  -- on `L.opens i` this is `h_agree`; off it the `i`-th components of both sections vanish
+  by_cases ht : LandsIn t (L.opens i)
+  · exact h_agree (hr_reg i) (hs_reg i) B t ht
+  · rw [hr_zero i B t ht, hs_zero i B t ht]
+
+/-- Scalar multiplication on `L.H0 R` acts pointwise on each chart via the structure map
+`R → B` of the point `t : Spec B ⟶ X.left`. -/
+lemma H0_smul (a : R) (s : L.H0 R) (i : ι) (B : CommRingCat) (t : Spec B ⟶ X.left) :
+    (a • s).val i B t = (preimage (t ≫ X.hom)).hom a * s.val i B t :=
+  rfl
+
+end GlobalSections
+
+end New.Variety
 
 end
