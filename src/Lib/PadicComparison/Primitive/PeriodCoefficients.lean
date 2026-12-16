@@ -1,22 +1,16 @@
 module
 
 import Mathlib.Algebra.Category.Grp.Ulift
-import Mathlib.Algebra.Category.ModuleCat.Biproducts
-import Mathlib.Algebra.GroupWithZero.Submonoid.CancelMulZero
-import Mathlib.RingTheory.AdicCompletion.Completeness
-import Mathlib.RingTheory.Etale.Weakly
-import Mathlib.RingTheory.Regular.IsSMulRegular
-import Mathlib.RingTheory.TotallySplit
-import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.Instances.ZMod
-import Mathlib.Topology.Separation.CompletelyRegular
-import TauCeti.RingTheory.Perfect.Basic
+import TauCeti.LinearAlgebra.TensorProduct.IdealSection
+import TauCeti.RingTheory.AdicCompletion.Map
+import TauCeti.RingTheory.Perfectoid.PreTilt.NearZeros
+import TauCeti.RingTheory.Spectrum.Prime.LocallyConstant.AlgHom
+import TauCeti.RingTheory.WittVector.Ideal.Reduction
 public import Lib.Cohomology.TorsionTheories
 public import Lib.PadicComparison.Descent.AlmostDescent
 public import Lib.PadicComparison.HodgeTate.GenericFibre
 public import Lib.PadicHodge.ArtinSchreierSequence
-import Lib.PadicComparison.Completion
-import Lib.PadicComparison.Descent.TestCovers
 public import Lib.PadicComparison.Primitive.TiltProducts
 
 /-!
@@ -125,45 +119,22 @@ open CategoryTheory TensorProduct Function Functor Module LinearMap AlgebraTenso
 Here `𝔪` is the maximal ideal of `O♭` and `W(𝔪) = wittOfMaxIdeal`. -/
 lemma exists_isReductionMod_wittOfMaxIdeal {p : ℕ} [ThePrime p] :
     ∃ c : wittOfMaxIdeal →ₗ[Ainf] MaxIdealFlat, IsReductionMod p c := by
-  let c : wittOfMaxIdeal →ₗ[Ainf] MaxIdealFlat := (Algebra.linearMap Ainf OFlat).restrict
-    (q := (IsLocalRing.maximalIdeal OFlat).restrictScalars Ainf) fun _ hx ↦
-      mem_wittOfMaxIdeal.mp hx 0
-  have h_mod : IsReductionMod p (constantCoeff : Ainf →+* OFlat) :=
-    isReductionMod_constantCoeff OFlat OFlat
-  refine ⟨c, ?_, ?_⟩
-  · -- Onto: `y ∈ 𝔪` is the zeroth coordinate of its Teichmüller lift `[y] ∈ W(𝔪)`.
-    exact fun y ↦ ⟨⟨teichmuller p (y : OFlat), teichmuller_mem_wittOfMaxIdeal y.prop⟩, rfl⟩
-  -- The kernel: `c x = 0` says that the zeroth coordinate of `x` vanishes, that is, `x ∈ p A_inf`;
-  -- and if `p y` lies in `W(𝔪)` then so does `y`.
-  rintro ⟨x, hx⟩
-  have h_zero_iff : c ⟨x, hx⟩ = 0 ↔ x ∈ Set.range fun y : Ainf ↦ p • y :=
-    Subtype.ext_iff.trans (h_mod.right x)
-  refine h_zero_iff.trans ?_
-  suffices h_iff : (∃ y : Ainf, p * y = x) ↔ ∃ y ∈ wittOfMaxIdeal, p * y = x by
-    simpa [Subtype.ext_iff] using h_iff
-  constructor
-  · rintro ⟨y, rfl⟩
-    -- The Witt vectors of the residue field form a domain, and `p` is nonzero there.
-    exact ⟨y, by simpa [wittOfMaxIdeal, p_ne_zero] using hx, rfl⟩
-  · rintro ⟨y, -, rfl⟩
-    exact ⟨y, rfl⟩
+  rw [show wittOfMaxIdeal = ideal p (IsLocalRing.maximalIdeal OFlat) from
+    Ideal.ext fun _ ↦ by rw [mem_wittOfMaxIdeal, mem_ideal_iff]; rfl]
+  exact ⟨{ idealConstantCoeff p _ with
+      map_smul' r x := Subtype.ext <| (idealConstantCoeff_apply p _ (r • x)).trans <|
+        (mul_coeff_zero r x.val).trans (congrArg _ (idealConstantCoeff_apply p _ x).symm) },
+    idealConstantCoeff_surjective p _,
+    idealConstantCoeff_eq_zero_iff p (IsLocalRing.maximalIdeal.isMaximal OFlat).isPrime.isRadical⟩
 
 /-- There are `S`-linear maps between `S ⊗ W(𝔪)` and `S`, with `W(𝔪) = wittOfMaxIdeal`, that compose
 to `τ` in both orders: `s ⊗ w ↦ w s` and `s ↦ s ⊗ τ`. -/
 lemma exists_comp_eq_tau_smul_id {p : ℕ} [ThePrime p] (S : Type*) [CommRing S] [Algebra Ainf S] :
     ∃ (u : S ⊗[Ainf] wittOfMaxIdeal →ₗ[S] S) (v : S →ₗ[S] S ⊗[Ainf] wittOfMaxIdeal),
       v ∘ₗ u = algebraMap Ainf S tau • LinearMap.id ∧
-      u ∘ₗ v = algebraMap Ainf S tau • LinearMap.id := by
-  refine ⟨liftBaseChange S (wittOfMaxIdeal.subtype.smulRight 1),
-    toSpanSingleton S _ (1 ⊗ₜ ⟨tau, toWittResidue_tau⟩), ?_, ?_⟩
-  · -- On `1 ⊗ w` both sides are `1 ⊗ w τ`: the scalar `w`, or `τ`, moves through the tensor sign.
-    ext w
-    have h_comm : (w : Ainf) • (⟨tau, toWittResidue_tau⟩ : wittOfMaxIdeal) = tau • w :=
-      Subtype.ext (mul_comm _ _)
-    simp [← tmul_smul, h_comm]
-  · -- `u (v 1) = u (1 ⊗ τ) = τ`.
-    ext
-    simp [Algebra.algebraMap_eq_smul_one]
+      u ∘ₗ v = algebraMap Ainf S tau • LinearMap.id :=
+  ⟨idealMul Ainf S S wittOfMaxIdeal, idealSection Ainf S S (toWittResidue_tau : tau ∈ _),
+    idealSection_comp_idealMul Ainf S S _, idealMul_comp_idealSection Ainf S S _⟩
 
 /-- The functor `b ↦ (S ⊗ W(𝔪)) ⊗ W(b)` from `O♭`-algebras to `S`-modules, for an
 `A_inf`-algebra `S`. Here `𝔪` is the maximal ideal of `O♭` and `W(𝔪) = wittOfMaxIdeal`. -/
@@ -350,38 +321,18 @@ private lemma nonempty_completion_wittOfMaxIdeal_iso {p : ℕ} [ThePrime p] {S K
     Nonempty (tensorWittOfMaxIdeal p S ⋙ moduleCompletion S p ⋙ tensorWith K K ≅
       asModules (wittFunctor (k := OFlat) ⋙ algBaseChange S) ⋙ moduleCompletion S p ⋙
         tensorWith K K) := by
-  let Q : ModuleCat S ⥤ ModuleCat S := moduleCompletion S p
-  let B : CommAlg OFlat ⥤ CommAlg S := wittFunctor (k := OFlat) ⋙ algBaseChange S
-  let G : ModuleCat S ⥤ ModuleCat K := Q ⋙ tensorWith K K
-  let τ : S := algebraMap Ainf S tau
   obtain ⟨u₀, v₀, huv₀, hvu₀⟩ := exists_comp_eq_tau_smul_id (p := p) S
-  -- Tensoring `u₀`, `v₀` with `W(b)` gives maps `u`, `v` between `(S ⊗ W(𝔪)) ⊗ W(b)` and `B b` that
-  -- compose to `τ` in both orders.
-  let u : tensorWittOfMaxIdeal p S ⟶ asModules B :=
+  let u : tensorWittOfMaxIdeal p S ⟶ asModules (wittFunctor (k := OFlat) ⋙ algBaseChange S) :=
     { app _ := ↟(AlgebraTensorModule.rTensor _ _ u₀)
       naturality b b' f := hom_ext (tmul_ext fun _ _ ↦ rfl) }
-  let v (b : CommAlg OFlat) : (asModules B).obj b ⟶ (tensorWittOfMaxIdeal p S).obj b :=
-    ↟(AlgebraTensorModule.rTensor _ _ v₀)
-  have huv (b : CommAlg OFlat) : u.app b ≫ v b = τ • 𝟙 ((tensorWittOfMaxIdeal p S).obj b) :=
-    hom_ext (tmul_ext fun m x ↦ congrArg (fun w ↦ w ⊗ₜ x) (LinearMap.congr_fun huv₀ m))
-  have hvu (b : CommAlg OFlat) : v b ≫ u.app b = τ • 𝟙 ((asModules B).obj b) :=
-    hom_ext (tmul_ext fun m x ↦ congrArg (fun w ↦ w ⊗ₜ x) (LinearMap.congr_fun hvu₀ m))
-  -- `G` sends multiplication by `τ` to a bijection, as `τ` is a unit of `K`.
-  have h_tau {X Y : ModuleCat S} (f : X ⟶ Y) (g : Y ⟶ X) (hgf : g ≫ f = τ • 𝟙 Y) :
-      Bijective (G.map g ≫ G.map f) := by
-    have h_Q : Q.map (τ • 𝟙 Y) = τ • 𝟙 (Q.obj Y) := hom_ext (map_ext'' _ rfl)
-    rw [← G.map_comp, hgf, Functor.comp_map, h_Q]
-    -- On `K ⊗ Q Y`, `τ • –` is multiplication by the unit `τ` of `K`.
-    have h_fun : ⇑(ConcreteCategory.hom ((tensorWith K K).map (τ • 𝟙 (Q.obj Y)))) =
-        fun a : K ⊗[S] Q.obj Y ↦ algebraMap S K τ • a := by
-      refine funext fun a : K ⊗[S] Q.obj Y ↦ ?_
-      -- Both sides are `τ • a`: `simp` unfolds the base change, and the rest is by definition.
-      simp [tensorWith, algebraMap_smul]
-      rfl
-    rw [h_fun]
-    exact hK.isUnit_tau.smul_bijective
-  exact ⟨isoOfAppBijective (whiskerRight u G) fun b ↦
-    ⟨.of_comp (h_tau _ _ (huv b)).injective, .of_comp (h_tau _ _ (hvu b)).surjective⟩⟩
+  refine ⟨isoOfAppBijective (whiskerRight u (moduleCompletion S p ⋙ tensorWith K K)) fun b ↦ ?_⟩
+  let ub := AdicCompletion.map (Ideal.span {(p : S)}) (rTensor Ainf (wittFunctor.obj b) u₀)
+  let e := lTensorEquivOfCompEqSmul K K (ub.restrictScalars S)
+    ((AdicCompletion.map _ (rTensor Ainf (wittFunctor.obj b) v₀)).restrictScalars S)
+    (map_comp_map_eq_smul_id _ (tmul_ext fun m x ↦ congrArg (· ⊗ₜ x) congr($huv₀ m)))
+    (map_comp_map_eq_smul_id _ (tmul_ext fun m x ↦ congrArg (· ⊗ₜ x) congr($hvu₀ m))) hK.isUnit_tau
+  exact show Bijective ⇑(lTensor K K (ub.restrictScalars S)) from
+    (show ⇑e = _ from funext fun _ ↦ lTensorEquivOfCompEqSmul_apply ..) ▸ e.bijective
 
 /-- Bijectivity of the coefficient comparison along `β` and `α` passes along an isomorphism
 `W : F ≅ F'` of coefficient functors. -/
@@ -481,6 +432,12 @@ def PadicTest.nearZeros [Module S X] (κ : ∀ {d : PadicTest}, (c ⟶ d) → Su
     exact add_mem (hx d f hf.1) (hy d f hf.2)
   smul_mem' s y := fun ⟨a, ha, hy⟩ ↦ ⟨a, ha, fun d f hf ↦ (κ f).smul_mem s (hy d f hf)⟩
 
+private lemma PadicTest.nearZeros_eq [Module S X]
+    (κ : ∀ {d : PadicTest}, (c ⟶ d) → Submodule S X) :
+    c.nearZeros I κ =
+      Ideal.nearZeros I (fun g : Σ d, c ⟶ d ↦ (mapGeneric g.2).toRingHom) (κ ·.2) := by
+  ext; simp [nearZeros, Ideal.mem_nearZeros, Sigma.forall]
+
 variable (Ω : Type) [CommRing Ω] [Algebra Ω ℂ_[p]]
 
 /-- Every locally constant function on `Spec R[1/p]` with values in `ZMod p` extends uniquely to
@@ -542,14 +499,10 @@ lemma map_ringHom_of_locallyConstant {R₁ R₂ : Type*} [CommRing R₁] [CommRi
     {y : LocallyConstant (PrimeSpectrum R₂) (ZMod p)}
     (hy : ∀ q : PrimeSpectrum R₂, y q = x (PrimeSpectrum.comap ρ q)) :
     φ₂ y = ρ (φ₁ x) := by
-  refine toPiLocalization_injective _ (funext fun q ↦ .trans ?_
-    (Localization.localRingHom_to_map _ _ ρ (comap_asIdeal ..) _))
-  let r := PrimeSpectrum.comap ρ q
-  let L := Localization.localRingHom r.asIdeal q.asIdeal ρ (comap_asIdeal ..)
-  refine (hφ₂ y q).trans (.trans ?_ (congrArg L (hφ₁ x r).symm))
-  rw [hy q]
-  let α := L.comp (algebraMap (ZMod p) (Localization.AtPrime r.asIdeal))
-  exact (DFunLike.congr_fun (ext_zmod α (algebraMap _ _)) _).symm
+  rw [eq_locallyConstantAlgHom_of_algebraMap_atPrime x (hφ₁ x),
+    eq_locallyConstantAlgHom_of_algebraMap_atPrime y (hφ₂ y),
+    map_locallyConstantAlgHom (RingHom.id (ZMod p)) ρ (ext_zmod _ _) x]
+  exact congrArg _ (LocallyConstant.ext hy)
 
 /-- For a `p`-adic test `c` with ring `R = c.ProdRing`, the natural map of `𝔽_p`-algebras from the
 locally constant functions `Spec R[1/p] → 𝔽_p` to the tilt `R♭`. A function is extended to
@@ -610,81 +563,30 @@ ring `R`, where `LC` denotes the locally constant `𝔽_p`-valued functions. It 
 def primitiveMap : genericTest ⋙ oFlatLocConst ⟶ tilt :=
   (baseChangeTranspose (genericTest ⋙ testIncl ⋙ locConstAlg) tilt).invFun locConstToTilt
 
-/-- The constant sequence `(e, e, …)` in the tilt `TiltRing c` of an idempotent `e : c.ProdRing`
-(which satisfies `e ^ p = e`). -/
-private abbrev PadicTest.constTiltOfIdempotent (c : PadicTest) {e : c.ProdRing}
-    (he : IsIdempotentElem e) : TiltRing c :=
-  ⟨fun _ ↦ e, fun _ ↦ congrArg _ (he.pow_eq (NeZero.ne p))⟩
-
-/-- If an idempotent `e : c.ProdRing` maps into the ideal `I` of `c.GenericRing`, then its constant
-sequence `c.constTiltOfIdempotent he` lies in `c.tiltNearZeros I`: it dies under every test map that
-makes `1 - e` a unit. -/
-private lemma PadicTest.constTiltOfIdempotent_mem_tiltNearZeros {e : c.ProdRing}
-    (he : IsIdempotentElem e) (he_mem : algebraMap c.ProdRing c.GenericRing e ∈ I) :
-    c.constTiltOfIdempotent he ∈ c.tiltNearZeros I := by
-  refine ⟨algebraMap c.ProdRing c.GenericRing e, he_mem, fun d' g hg ↦ ?_⟩
-  -- `1 - e` is idempotent, so its image is `1` where it is a unit, and then `g e = 0`.
-  have h_one : mapGeneric g (1 - algebraMap c.ProdRing c.GenericRing e) = 1 :=
-    hg.mul_eq_left.mp ((he.map (algebraMap c.ProdRing c.GenericRing)).one_sub.map _).eq
-  rw [_root_.map_sub, map_one, sub_eq_self, c.mapGeneric_algebraMap g e] at h_one
-  have h_kill : g.toRingHom e = 0 := d'.eq_zero_of_algebraMap_genericRing _ h_one
-  -- Every coordinate of `g♭ (c.constTiltOfIdempotent he)` is the class of `g e = 0`.
-  refine PreTilt.ext fun n ↦ ((PreTilt.coeff_map _ _ n).trans ?_).trans (map_zero _).symm
-  exact (ModP.map_mk p _ e).trans ((congrArg (Ideal.Quotient.mk _) h_kill).trans (map_zero _))
-
 /-- Let `f : c ⟶ d` be a map of `p`-adic tests and `I` an ideal of the generic ring `R[1/p]` of `c`.
 Suppose the map of tilts `f♭` kills the ideal `PadicTest.tiltNearZeros c I`, which consists of the
 elements `y` of the tilt `R♭` for which some `a ∈ I` has `g♭ y = 0` for every map of tests `g` out
 of `c` that makes `1 - a` a unit. Then the induced map `mapGeneric f` of generic rings kills `I`. -/
 lemma PadicTest.le_ker_of_tiltNearZeros_le_ker {d : PadicTest} (f : c ⟶ d)
     (hf : c.tiltNearZeros I ≤ ker (tilt.map f).hom.toRingHom) :
-    I ≤ ker (mapGeneric f).toRingHom := by
-  -- Up to a unit `a` comes from some `r` in `c.ProdRing`, and it is enough that every `p ^ n`
-  -- divides `f r`. An idempotent `e` with `r ∣ e * p ^ n` and `p ^ n ∣ (1 - e) * r` lies in `I`;
-  -- its constant sequence lies in `c.tiltNearZeros I`, so `f e` vanishes modulo `p`, `1 - f e` is
-  -- a unit and `p ^ n ∣ f r`.
-  intro a ha
-  let ι : c.ProdRing →+* c.GenericRing := algebraMap c.ProdRing c.GenericRing
-  obtain ⟨r, hr⟩ : ∃ r : c.ProdRing, Associated (ι r) a := exists_associated_localization a
-  suffices h_zero : f.toRingHom r = 0 from
-    mem_of_dvd _ hr.dvd (by
-      rw [mem_ker, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, mapGeneric_algebraMap, h_zero,
-        map_zero])
-  refine eq_of_forall_pow_dvd_sub (p : d.ProdRing) fun n ↦ ?_
-  obtain ⟨e, he, h_dvd, h_dvd'⟩ :
-      ∃ e : c.ProdRing, IsIdempotentElem e ∧ r ∣ e * p ^ n ∧ (p : c.ProdRing) ^ n ∣ (1 - e) * r :=
-    c.isTest.isComparableRing r (p ^ n)
-  -- As `a ∣ r ∣ e * p ^ n` and `p` is a unit of `c.GenericRing`, the idempotent `e` lies in `I`.
-  have h_dvd_image : ι r ∣ ι e * ι p ^ n := by simpa only [map_mul, map_pow] using map_dvd ι h_dvd
-  have he_mem : ι e ∈ I := I.mem_of_dvd
-    (hr.dvd'.trans ((algebraMap_pow_isUnit (p : c.ProdRing) n).dvd_mul_right.mp h_dvd_image)) ha
-  -- The constant sequence of `e` lies in `c.tiltNearZeros I`, so `f♭` kills it, and its zeroth
-  -- coordinate says that `f e` vanishes modulo `p`.
-  have hε : c.constTiltOfIdempotent he ∈ c.tiltNearZeros I :=
-    c.constTiltOfIdempotent_mem_tiltNearZeros I he he_mem
-  have h_mod : f.toRingHom e ∈ Ideal.span {(p : d.ProdRing)} := eq_zero_iff_mem.mp <|
-    (ModP.map_mk p f.toRingHom e).symm.trans <|
-      (PreTilt.coeff_map _ (c.constTiltOfIdempotent he) 0).symm.trans <|
-      (congrArg (PreTilt.coeff 0) (hf hε)).trans (map_zero _)
-  -- Then `f e` lies in the Jacobson radical, `1 - f e` is a unit, and `p ^ n ∣ (1 - f e) * f r`
-  -- gives `p ^ n ∣ f r`.
-  have h_unit : IsUnit (1 - f.toRingHom e) := by
-    simpa [neg_add_eq_sub] using Ring.mem_jacobson_iff.mp (HenselianRing.jac h_mod) (-1)
-  exact h_unit.dvd_mul_left.mp (by simpa using map_dvd f.toRingHom h_dvd')
+    I ≤ ker (mapGeneric f).toRingHom :=
+  PreTilt.le_ker_of_nearZeros_le_ker p (g := fun g : Σ d' : PadicTest, c ⟶ d' ↦ g.2.toRingHom)
+    (gLoc := fun g ↦ (mapGeneric g.2).toRingHom) (φ := fun g ↦ algebraMap g.1.ProdRing _)
+    (fun g ↦ RingHom.ext fun x ↦ (c.mapGeneric_algebraMap g.2 x).symm)
+    (fun g ↦ (injective_iff_map_eq_zero _).mpr g.1.eq_zero_of_algebraMap_genericRing)
+    (fun r n ↦ c.isTest.isComparableRing r (p ^ n)) (ψ := algebraMap d.ProdRing d.GenericRing)
+    (RingHom.ext fun x ↦ (c.mapGeneric_algebraMap f x).symm) inferInstance
+    ((c.nearZeros_eq I _).symm.le.trans hf)
 
 /-- For an ideal `I` of the generic ring `R[1/p]` of `c`, the quotient of the tilt `R♭` by the
 ideal `PadicTest.tiltNearZeros c I` is perfect. -/
 lemma PadicTest.perfectRing_quotient_tiltNearZeros :
     PerfectRing (TiltRing c ⧸ c.tiltNearZeros I) p := by
-  rcases subsingleton_or_nontrivial (TiltRing c) with _ | _
-  · exact ⟨Function.bijective_of_subsingleton _⟩
-  have : CharP (TiltRing c) p :=
-    (CharP.charP_iff_prime_eq_zero Fact.out).2 natCast_eq_zero_of_algebra_oFlat
+  rw [tiltNearZeros, nearZeros_eq]
   -- The ideal is radical, since the kernel of a map to a reduced ring is radical.
-  refine Ideal.IsRadical.perfectRing_quotient p fun y ⟨n, a, ha, hy_pow⟩ ↦
-    ⟨a, ha, fun d f hf ↦ ?_⟩
-  have : IsReduced (tilt.obj d) := isReduced_of_perfectRing (isPerfectTorsionFree_tilt d).left
-  exact isRadical_bot.comap _ ⟨n, hy_pow d f hf⟩
+  exact Ideal.perfectRing_quotient_nearZeros p I _ fun g ↦
+    have : IsReduced (tilt.obj g.1) := isReduced_of_perfectRing (isPerfectTorsionFree_tilt g.1).left
+    isRadical_bot.comap _
 
 /-- Let `M` be an `O♭`-module and `J = PadicTest.tiltNearZeros c I`. Let `x ∈ R♭ ⊗_{O♭} M` have
 image zero in `(R♭ ⧸ J) ⊗ M`. Then the same holds for `x` and the maps `g♭ ⊗ M`, `g♭` the map of
@@ -693,18 +595,9 @@ lemma PadicTest.mem_nearZeros_of_rTensor_eq_zero (M : ModuleCat OFlat) (x : Tilt
     (hx : (mkₐ OFlat (c.tiltNearZeros I)).toLinearMap.rTensor M x = 0) :
     x ∈ c.nearZeros I fun {d : PadicTest} (f : c ⟶ d) ↦
       ((tilt ⋙ tensorCoeff M).map f).hom.ker := by
-  let J : Submodule OFlat (TiltRing c) := (c.tiltNearZeros I).restrictScalars OFlat
-  -- By right exactness `x` is a sum of tensors `y ⊗ m` with `y` in `J`. The set is written in the
-  -- form used by `range_map_eq_span_tmul`.
-  have h_span : x ∈ Submodule.span OFlat
-      {t : TiltRing c ⊗[OFlat] M | ∃ (y : J) (m : M), J.subtype y ⊗ₜ LinearMap.id m = t} :=
-    (range_map_eq_span_tmul ..).le ((rTensor_mkQ M J).le hx)
-  -- Each `y ⊗ m` with `y ∈ J` dies along the maps along which `y` dies.
-  refine mem_span.mp h_span _ ?_
-  rintro _ ⟨⟨y, a, ha, hy⟩, m, rfl⟩
-  refine ⟨a, ha, fun d f hf ↦ ?_⟩
-  -- The map `f♭ ⊗ M` sends `y ⊗ m` to `f♭ y ⊗ m = 0`.
-  exact (congrArg (fun z : tilt.obj d ↦ z ⊗ₜ[OFlat] m) (hy d f hf)).trans (zero_tmul _ m)
+  rw [tiltNearZeros, nearZeros_eq] at hx; rw [nearZeros_eq]
+  exact Ideal.ker_rTensor_mkₐ_nearZeros_le (k := OFlat) (M := M) I
+    (fun g : Σ d, c ⟶ d ↦ (mapGeneric g.2).toRingHom) (fun g ↦ (tilt.map g.2).hom) hx
 
 end
 
