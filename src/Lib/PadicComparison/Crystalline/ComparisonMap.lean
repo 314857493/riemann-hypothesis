@@ -315,7 +315,47 @@ lemma bijective_comp_toPdReduction_app (E : CrysTest Amax) (b : CommAlg OFlat) [
   have hg_eq_w : g.hom.toRingHom = w := w_unique _ (ConcreteCategory.congr_hom hg)
   exact ext_apply (RingHom.congr_fun hg_eq_w)
 
+private abbrev periodAlgCrysTest (b : FullSubcategory IsPerfectTorsionFree) : CrysTest Amax :=
+  ⟨(periodAlg Amax).obj b.obj,
+    isCompleteTorsionFree_completion (isSMulRegular_tensor_witt h.regular b.property)⟩
+
+private abbrev tiltToPeriodAlg (b : FullSubcategory IsPerfectTorsionFree) :
+    tilt ⋙ reprBy b.obj ⟶ crysThickening ⋙ reprBy (periodAlgCrysTest b) :=
+  tilt.whiskerLeft (pointMap (Y := periodAlg .. ⋙ reprBy _) ⟨𝟙 _⟩) ≫
+    .mk fun _ ↦ by exact ↾fun f ↦ ⟨⟨f.down⟩⟩
+
 open scoped TensorProduct in
+/-- For a perfect π-torsion-free `O^♭`-algebra `b`, the crystalline comparison along
+`tiltToPeriodAlg b : Hom(b, S^♭) ⟶ Hom(periodAlg b, D_S)` is bijective in every degree. Almost
+descent (`isAcyclicOnPerfect_almostCoeff`) gives bijectivity for the almost coefficients
+`O^♭ ⊗_{A_inf} A_max`, and `CoeffCompBijective.periodAlg_of_almostCoeff` lifts this to the period
+coefficients `B_max ⊗ periodAlg b`. -/
+private lemma isBijective_crysComparison_periodAlg (b : FullSubcategory IsPerfectTorsionFree) :
+    (Comparison.restrict crysThickening crysPeriodCoeff).IsBijective
+      (freeAbMap (tiltToPeriodAlg b)) := by
+  have : PerfectRing b.obj p := b.property.1
+  -- Almost descent (`isAcyclicOnPerfect_almostCoeff`) gives the comparison for the coefficients
+  -- `b ⊗ (OFlat ⊗ Amax) ⊗ 𝔪`; `CoeffCompBijective.periodAlg_of_almostCoeff` lifts it to the
+  -- coefficients `Bmax ⊗ periodAlg b`. In both uses of `transfer` the maps of coefficients are
+  -- identities and the points correspond by definition.
+  let tiltTorsionFree : PadicTest ⥤ FullSubcategory IsPerfectTorsionFree :=
+    lift _ tilt isPerfectTorsionFree_tilt
+  let u : tilt ⋙ reprBy b.obj ⟶ tiltTorsionFree ⋙ reprBy b := .mk fun _ ↦ ↾fun f ↦ ⟨⟨f.down⟩⟩
+  have h_almost : CoeffCompBijective (𝟙 (tiltTorsionFree ⋙ ι _)) (freeAbMap u)
+      (almostCoeff (OFlat ⊗[Ainf] Amax)) := by
+    refine (isAcyclicOnPerfect_almostCoeff h.pFlat_smul_eq_zero b.obj).transfer bijective_id
+      fun c f x ↦ ?_
+    rw [Functor.whiskerRight_id']
+    rfl
+  have h_period : CoeffCompBijective (𝟙 (tiltTorsionFree ⋙ ι _)) (freeAbMap u)
+      (asModules (periodAlg Amax) ⋙ tensorWith Bmax Bmax) :=
+    h_almost.periodAlg_of_almostCoeff (hasFlatBaseChange_freeAb_reprBy _) h.toIsPeriodRingPair
+      (fun _ _ ↦ hasFlatBaseChange_of_iso_reprBy homTiltIso.symm ..) (fun b ↦ b.property)
+      isPerfectTorsionFree_tilt
+  refine .transfer h_period bijective_id fun c f x ↦ ?_
+  rw [Functor.whiskerRight_id']
+  rfl
+
 /-- Let b be a perfect π-torsion-free O^♭-algebra (π = ξ mod p, `New.Variety.pFlat`), and let
 k : T → W(b) be an A_inf-algebra map that induces a bijection of p-adic completions. Then the
 crystalline comparison `New.Variety.HasCrysComparison` is bijective for S ↦ Hom_{A_inf}(T, S) on
@@ -325,26 +365,23 @@ lemma hasCrysComparison_of_witt (b : FullSubcategory IsPerfectTorsionFree)
     (hk : IsCompletionBijective p k.hom.toLinearMap) :
     HasCrysComparison (restrictAlg Ainf OC ⋙ reprBy T) := by
   -- Both `Hom(T, E / 𝔡)` on `CrysTest Amax` and `Hom(T, S)` on tests are represented through `b`:
-  -- the first by `A = periodAlg b`, the second is `Hom(b, S^♭)`. So the claim is the comparison for
-  -- these functors (`Comparison.isBijective_congr`), where both cohomologies are read off at `b`.
-  obtain ⟨h_perf, h_reg⟩ : PerfectRing b.obj p ∧ IsSMulRegular b.obj pFlat := b.property
-  let A : CrysTest Amax := ⟨(periodAlg Amax).obj b.obj,
-    isCompleteTorsionFree_completion (isSMulRegular_tensor_witt h.regular ⟨h_perf, h_reg⟩)⟩
-  let toAm : tilt ⋙ reprBy b.obj ⟶ crysThickening ⋙ reprBy A :=
-    tilt.whiskerLeft (pointMap (Y := periodAlg .. ⋙ reprBy _) ⟨𝟙 _⟩) ≫
-      .mk fun _ ↦ by exact ↾fun f ↦ ⟨⟨f.down⟩⟩
-  refine Iff.mpr (Comparison.isBijective_congr (v := toAm)
+  -- the first by `periodAlgCrysTest b`, the second is `Hom(b, S^♭)`. So the claim is the
+  -- comparison for these functors (`Comparison.isBijective_congr`), where both cohomologies are
+  -- read off at `b`.
+  have : PerfectRing b.obj p := b.property.1
+  refine Iff.mpr (Comparison.isBijective_congr (v := tiltToPeriodAlg b)
     (p := pointMap ⟨k ≫ algBaseChangeAdj.homEquiv _ _ ((algCompletion.of ..).app _) ≫
-      toPdReduction.app A⟩)
+      toPdReduction.app (periodAlgCrysTest b)⟩)
     (p' := homTiltIso.hom ≫ algFunctor.whiskerLeft (pointMap ⟨k ≫ algBaseChangeAdj.unit.app _⟩)) ?_
-    (.of_bijective fun E ↦ ?_) (.of_bijective fun c ↦ ?_)) ?_
+    (.of_bijective fun E ↦ ?_) (.of_bijective fun c ↦ ?_))
+    (isBijective_crysComparison_periodAlg b)
   · -- The square commutes: both ways send `x` in `W b` to the class of `1 ⊗ₜ x`
     -- (`testToPdReduction_theta`).
     ext
     refine up_inj.mpr (ext_apply fun _ ↦ (congrArg _ (thetaIso_hom_one_tmul ..)).trans ?_)
     exact (testToPdReduction_theta ..).trans (congrArg _ (.symm (adicMap_algebraMap ..)))
-  · -- `Hom(A, E) = Hom(Amax ⊗ W b, E) = Hom(W b, E) = Hom(W b, E / 𝔡) = Hom(T, E / 𝔡)`; the ring
-    -- `E / 𝔡` is complete because `p = 0` there.
+  · -- `Hom(periodAlg b, E) = Hom(Amax ⊗ W b, E) = Hom(W b, E) = Hom(W b, E / 𝔡) = Hom(T, E / 𝔡)`;
+    -- the ring `E / 𝔡` is complete because `p = 0` there.
     let X : CommAlg Amax := (algBaseChange Amax).obj (wittFunctor.obj b.obj)
     have bij_cpl : Bijective fun g : (algCompletion Amax p).obj X ⟶ E.obj ↦
         (algCompletion.of Amax p).app X ≫ g :=
@@ -362,27 +399,6 @@ lemma hasCrysComparison_of_witt (b : FullSubcategory IsPerfectTorsionFree)
     exact ((map_bijective.mpr (hk.comp_bijective _ (IsAdicComplete.pi_span_natCast p))).comp
       (pointMap_algBaseChange_unit_bijective ..)).comp
       (homTiltIso.app _).toEquiv.bijective
-  · -- Almost descent (`isAcyclicOnPerfect_almostCoeff`) gives the comparison for the coefficients
-    -- `b ⊗ (OFlat ⊗ Amax) ⊗ 𝔪`; `CoeffCompBijective.periodAlg_of_almostCoeff` lifts it to the
-    -- coefficients `Bmax ⊗ periodAlg b`. In both uses of `transfer` the maps of coefficients are
-    -- identities and the points correspond by definition.
-    let tiltTorsionFree : PadicTest ⥤ FullSubcategory IsPerfectTorsionFree :=
-      lift _ tilt isPerfectTorsionFree_tilt
-    let u : tilt ⋙ reprBy b.obj ⟶ tiltTorsionFree ⋙ reprBy b := .mk fun _ ↦ ↾fun f ↦ ⟨⟨f.down⟩⟩
-    have h_almost : CoeffCompBijective (𝟙 (tiltTorsionFree ⋙ ι _)) (freeAbMap u)
-        (almostCoeff (OFlat ⊗[Ainf] Amax)) := by
-      refine (isAcyclicOnPerfect_almostCoeff h.pFlat_smul_eq_zero b.obj).transfer bijective_id
-        fun c f x ↦ ?_
-      rw [Functor.whiskerRight_id']
-      rfl
-    have h_period : CoeffCompBijective (𝟙 (tiltTorsionFree ⋙ ι _)) (freeAbMap u)
-        (asModules (periodAlg Amax) ⋙ tensorWith Bmax Bmax) :=
-      h_almost.periodAlg_of_almostCoeff (hasFlatBaseChange_freeAb_reprBy _) h.toIsPeriodRingPair
-        (fun _ _ ↦ hasFlatBaseChange_of_iso_reprBy homTiltIso.symm ..) (fun b ↦ b.property)
-        isPerfectTorsionFree_tilt
-    refine .transfer h_period bijective_id fun c f x ↦ ?_
-    rw [Functor.whiskerRight_id']
-    rfl
 
 omit h in
 open AddMonoidAlgebra Algebra TensorProduct AlgebraMonoidAlgebra in
