@@ -260,12 +260,9 @@ lemma idealZeta_locProd_le (μ : ℕ) : idealZeta (O : Subring (LocProd S)) μ �
     I.toAddSubgroup.index_comap_of_surjective (f := f.toAddMonoidHom) hf
   let pull : {I : Ideal R // I.cardQuot ≠ 0} → {I : Ideal (Ô E) // I.cardQuot ≠ 0} :=
     Subtype.map (.comap f) fun I hI ↦ (index_comap I).trans_ne hI
-  calc idealZeta R μ
-    _ = ∑' I : {I : Ideal R // I.cardQuot ≠ 0}, ((pull I).val.cardQuot : ℝ≥0∞)⁻¹ ^ μ :=
-      tsum_congr fun I ↦ by simp [pull, index_comap]
-    _ ≤ idealZeta (Ô E) μ := tsum_comp_le_tsum_of_injective
-      (Subtype.map_injective _ (Ideal.comap_injective_of_surjective f hf))
-      fun I ↦ (I.val.cardQuot : ℝ≥0∞)⁻¹ ^ μ
+  have hinj : Injective pull := Subtype.map_injective _ (Ideal.comap_injective_of_surjective f hf)
+  simpa only [idealZeta, pull, Subtype.map, index_comap] using
+    tsum_comp_le_tsum_of_injective hinj fun I ↦ (I.val.cardQuot : ℝ≥0∞)⁻¹ ^ μ
 
 /-- The projection carries Haar measure on the adeles that are integral off `S` to `New.volÔ E`, the
 mass of `New.Ô E`, times the Haar measure of `New.LocProd S` that gives `O` mass one. -/

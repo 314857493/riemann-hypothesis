@@ -428,26 +428,21 @@ lemma lineBasis_naturality (T : TotalH ((restrictAlong φ).obj M.functor) M'.fun
         (map (restrictAlong π') T)
   rw [map_comp_assoc, map_comp_assoc, map_restrictAlong_restrictAlong,
     map_restrictAlong_restrictAlong]
+  refine congrArg (comp (map (restrictAlong (π' ⋙ φ)) x)) ?_
   cases i
   · -- `T` commutes with the class η by naturality of `TorsionCoeff.etaAt`.
     rw [TorsionCoeff.lineBasis_false, TorsionCoeff.lineBasis_false]
-    refine congrArg (comp (map (restrictAlong (elementsProj (projLineAlong (φ ⋙ g)) ⋙ φ)) x)) ?_
-    exact (M.onElements.etaAt_naturality (precomp φ (projLineAlong g)) M'.onElements
-      (map (restrictAlong (elementsProj (projLineAlong (φ ⋙ g)))) T)
+    exact (M.onElements.etaAt_naturality ψ M'.onElements (map (restrictAlong π') T)
       (freeAb.map (tautologicalSection (X := projLineAlong g)))).symm
   · -- the class `1` is the identity, so the products with it drop out
     have h_id : (M.lineBasis true).toTotalH =
-        homClass (𝟙 (elementsProj (projLineAlong g) ⋙ M.functor)) := rfl
+        homClass (𝟙 (π ⋙ M.functor)) := rfl
     have h_id' : (M'.lineBasis true).toTotalH =
-        homClass (𝟙 (elementsProj (projLineAlong (φ ⋙ g)) ⋙ M'.functor)) := rfl
+        homClass (𝟙 (π' ⋙ M'.functor)) := rfl
     rw [h_id, h_id', map_homClass]
-    have h_map := (restrictAlong (precomp φ (projLineAlong g))).map_id
-      (elementsProj (projLineAlong g) ⋙ M.functor)
+    have h_map := (restrictAlong ψ).map_id (π ⋙ M.functor)
     rw [h_map]
-    exact (congrArg (comp (map (restrictAlong (elementsProj (projLineAlong (φ ⋙ g)) ⋙ φ)) x))
-      comp_id).trans
-      (congrArg (comp (map (restrictAlong (precomp φ (projLineAlong g) ⋙
-        elementsProj (projLineAlong g))) x)) pullbackAlong_id).symm
+    exact comp_id.trans pullbackAlong_id.symm
 
 namespace TorsionCoeff.HasLineFormula
 

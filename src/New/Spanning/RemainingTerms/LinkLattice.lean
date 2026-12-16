@@ -617,8 +617,7 @@ end LevelLifts
 
 section Index
 
-variable {n l : Type} {M N K : Submodule (Ô E) (n → 𝔸f E)}
-
+variable {n : Type} in
 /-- Let `g = S.ideleM` be the level as a unit of the finite adeles `𝔸f E`, and let `L' ≤ L` be
 submodules of `n → 𝔸f E` over the ring `Ô E` of integral finite adeles. If `L'` has finite index in
 `L` (`submoduleIndex L' L ≠ 0`, an infinite index being `0`), then `[L : g L] = [L' : g L']`. -/
@@ -641,8 +640,10 @@ lemma submoduleIndex_ideleM_smul_eq {L L' : Submodule (Ô E) (n → 𝔸f E)}
     _ = submoduleIndex (S.ideleM • L') L' * submoduleIndex L' L :=
       (AddSubgroup.relIndex_mul_relIndex _ _ _ (h_smul_le L') h_le).symm
 
+variable {A : Type*} [CommRing A] {R : Subring A} {n l : Type} {M N K : Submodule R (n → A)}
+
 /-- The index of `N ⊓ K` in `M` is that of `K` in `M ⊓ N` times that of `N` in `M`. -/
-lemma submoduleIndex_inf (M N K : Submodule (Ô E) (n → 𝔸f E)) :
+lemma submoduleIndex_inf (M N K : Submodule R (n → A)) :
     submoduleIndex (N ⊓ K) M = submoduleIndex K (M ⊓ N) * submoduleIndex N M := by
   rw [inf_comm N, inf_comm M]
   exact (AddSubgroup.relIndex_inf_mul_relIndex K.toAddSubgroup N.toAddSubgroup M.toAddSubgroup).symm
@@ -654,8 +655,8 @@ lemma submoduleIndex_inf_of_le (h_le : M ≤ N) : submoduleIndex (N ⊓ K) M = s
 
 /-- If `M ≤ N`, the index in `M` of the elements of `N` that `f` maps into `L` is the index of `L`
 in the image `f M`. -/
-lemma submoduleIndex_inf_comap {L : Submodule (Ô E) (l → 𝔸f E)}
-    (f : (n → 𝔸f E) →ₗ[Ô E] l → 𝔸f E) (h_le : M ≤ N) :
+lemma submoduleIndex_inf_comap {L : Submodule R (l → A)}
+    (f : (n → A) →ₗ[R] l → A) (h_le : M ≤ N) :
     submoduleIndex (N ⊓ L.comap f) M = submoduleIndex L (M.map f) := by
   rw [submoduleIndex_inf_of_le h_le]
   exact AddSubgroup.relIndex_comap L.toAddSubgroup f.toAddMonoidHom M.toAddSubgroup
@@ -814,9 +815,8 @@ lemma exists_basis_mulVec_mem_ideleM_smul {s : S.ResidueGL} (hγ : γ ∈ S.term
   let F : (τ → 𝔸f E) →ₗ[Ô E] Fin (𝔰.ϱ + 1) → 𝔸f E := (P * m).mulVecLin.restrictScalars (Ô E)
   let K : Submodule (Ô E) (τ → 𝔸f E) :=
     intVectors (Ô E) τ ⊓ (S.ideleM • colLattice (Ô E) P).comap F
-  have h_image : (intVectors (Ô E) τ).map F ≤ colLattice (Ô E) P := by
-    rintro _ ⟨x, hx, rfl⟩
-    exact ⟨m *ᵥ x, hm.mulVec hx, mulVec_mulVec x P m⟩
+  have h_image : (intVectors (Ô E) τ).map F ≤ colLattice (Ô E) P :=
+    colLattice_mul_le P hm
   have h_dvd : submoduleIndex K (intVectors (Ô E) τ) ∣ S.M ^ (2 * min 𝔰.ϱ j * numInfPlaces E) :=
     calc
       submoduleIndex K (intVectors (Ô E) τ) =

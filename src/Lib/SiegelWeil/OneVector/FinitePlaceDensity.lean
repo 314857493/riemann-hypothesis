@@ -714,9 +714,8 @@ theorem IntegralPlace.integral_skewMeasure_eq_toReal_lintegral (h : P.IsDisinteg
   obtain ⟨(mass_cont : Continuous fun b : skewAdjoint A ↦ ∫⁻ x, f x ∂l b),
       (mass_fin : ∀ b : skewAdjoint A, ∫⁻ x, f x ∂l b < ∞)⟩ := h.continuous_and_lt_top hf h_supp
   -- Units are dense, so they can tend to zero.
-  have units_neBot : (comap Units.val (𝓝 (0 : A))).NeBot := comap_neBot fun s hs ↦ by
-    simpa [Set.Nonempty, IsUnit, and_comm] using
-      (dense_of_ae P.ae_isUnit).inter_nhds_nonempty hs
+  have units_neBot : (comap Units.val (𝓝 (0 : A))).NeBot :=
+    comap_neBot_iff_frequently.2 (mem_closure_iff_frequently.1 (dense_of_ae P.ae_isUnit 0))
   let cut (y : Aˣ) : Set (skewAdjoint A) := {b | (y * star y).val * b.val ∈ O}
   have cover : AECover P.skewMeasure (comap Units.val (𝓝 0)) cut := by
     refine ⟨.of_forall fun b ↦ ?_, fun _ ↦ isOpen_O.measurableSet.preimage (by fun_prop)⟩

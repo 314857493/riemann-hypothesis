@@ -8,6 +8,7 @@ import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.Topology.Algebra.Group.Units
 import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
+import TauCeti.Algebra.Algebra.Quasiregular
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Block
 import TauCeti.NumberTheory.Padics.Complex.HodgeTate.Cocharacter
 public import Lib.Shimura.HeckeTower.HeckeData
@@ -18,8 +19,10 @@ import Lib.GaloisRep.Pseudocharacter.Pseudorepresentations
 import Lib.General.LinearAlgebra.HermiteForm
 import Lib.General.NumberTheory.SUnitsAndClassNumber
 import Lib.PadicHodge.Characters
+import Lib.PadicHodge.Crystalline.HodgeTateForms
 import Lib.PadicHodge.Crystalline.HodgeTateJumps
 import Lib.PadicHodge.Limit.TraceLimit
+public import Mathlib.LinearAlgebra.Matrix.Charpoly.Minpoly
 
 /-!
 # Cuspidal types, multiplicity-free sums and the Hodge–Tate cocharacter
@@ -227,12 +230,10 @@ lemma exists_isCuspidalType (N : ℕ) [NeZero N] :
   · -- Multiplicativity: `xy - 1 = (x - 1) + (y - 1) + (x - 1)(y - 1)`, the last term being `O(ϖ²)`.
     have hx : ∀ i j : Fin N, v ((mat x - 1) i j) ≤ .exp (-1) := x.prop.right
     have hy : ∀ i j : Fin N, v ((mat y - 1) i j) ≤ .exp (-1) := y.prop.right
-    have h_xy : mat (x * y) - 1 = (mat x - 1) + (mat y - 1) + (mat x - 1) * (mat y - 1) := by
-      simp only [mat, Subgroup.coe_mul, Units.val_mul]
-      noncomm_ring
     have h_cross : u (b.map Subtype.val * ((mat x - 1) * (mat y - 1))).trace = 0 :=
       h_small (v_matrix_mul_le hx hy)
-    simp only [h_xy, mul_add, trace_add, mk_add, map_add, h_cross, add_zero, ofAdd_add]
+    rw [show mat (x * y) = mat x * mat y from rfl, TauCeti.mul_sub_one_eq_add_add_mul]
+    simp only [mul_add, trace_add, mk_add, map_add, h_cross, add_zero, ofAdd_add]
   · -- Cuspidality: the test element for `ε` has `θ ≠ 1`.
     obtain ⟨k, Y, hY, h_trace_ne⟩ :=
       exists_eq_one_add_mul_mul_and_map_trace_ne_zero w N ha hb hu h_idem hε₀ hε₁
@@ -605,14 +606,11 @@ lemma New.Period.aeval_cocharacter_eq_zero {p : ℕ} [ThePrime p] {n : Type _} (
     (h : ∀ᶠ g : Gp p in nhds 1, F.aeval (fun i : n ↦ (cyclotomicGp g ^ (-κ i)).val • g • x i) = 0) :
     F.aeval (fun i : n ↦ T (κ i) * C (x i)) = 0 := by
   -- Translate the cyclotomic twist into Tau Ceti's `PadicComplex.twist`.
-  have h_twist (k : ℤ) (g : Gp p) :
-      PadicComplex.twist k g.toRingEquiv = algebraMap ℤ_[p] ℂ_[p] (cyclotomicGp g ^ k).val := by
-    simp [PadicComplex.twist_def, IsScalarTower.algebraMap_apply ℤ_[p] ℚ_[p] ℂ_[p],
-      cyclotomicGp, cyclotomicChar]
   have h' : ∀ᶠ g : Gp p in nhds 1,
       MvPolynomial.eval (fun i : n ↦ PadicComplex.twist (-κ i) g.toRingEquiv * g • x i) F = 0 :=
     h.mono fun g hg ↦ by
-      simpa only [h_twist, ← Algebra.smul_def, MvPolynomial.aeval_eq_eval] using hg
+      simpa only [New.Period.twist_eq_algebraMap_chi, ← Algebra.smul_def,
+        MvPolynomial.aeval_eq_eval] using hg
   simpa only [mul_comm (C _)] using
     PadicComplex.aeval_C_mul_T_eq_zero_of_eventually_eval_twist_eq_zero h'
 

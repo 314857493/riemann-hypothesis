@@ -318,15 +318,6 @@ lemma volume_le_of_subset_closedBall {W : Set ℂ} {t : ℝ} (ht : 0 < t)
     _ = (ENNReal.ofReal (t / 36))⁻¹ := by
         rw [← ofReal_inv_of_pos (by positivity), inv_div]
 
-/-- The Gram matrix `J₁` swaps `e_a` with `e*_a`, fixes the `x_i` and negates `z`. So it fixes a
-vector `w` with equal coordinates at `e_a` and `e*_a` and with coordinate `0` at `z`. -/
-lemma J₁_mulVec_eq_self_of_apply_eq {w : 𝔰.BesselIndex → ℂ}
-    (h_pair : ∀ a : Fin 𝔰.ϱ, w (inl a) = w (eStar a)) (h_z : w (inr (inl (inr ()))) = 0) :
-    𝔰.J₁ *ᵥ w = w := by
-  ext k
-  obtain a | (i | ⟨⟩) | a := k <;>
-    simp [mulVec_eq_sum, splitGram, middleGram, Matrix.one_apply, h_pair, h_z]
-
 /-- At `ℂ` the span `X'` of the free orthonormal basis vectors has rank `s + 1 + 3 n`. -/
 lemma RealPlaceSizes.card_freeIndex_complexData :
     card hF.complexData.FreeIndex = s + 1 + 3 * 𝔰.n := by
@@ -363,13 +354,11 @@ lemma RealPlaceSizes.exists_rank_le_and_fixed_of_mulVec_eq_zero
             g.val.val *ᵥ hF.complexData.orthonormalPart *ᵥ w := by
   -- The `n` rows of `N` cut out the space on which `J₁` is the identity.
   let N : Matrix (Fin 𝔰.ϱ ⊕ Unit) 𝔰.BesselIndex ℂ :=
-    (1 - 𝔰.J₁).submatrix (Sum.map id (inl ∘ inr)) id
+    ((1 - 𝔰.J₁) * 𝔰.frameCols)ᴴ.submatrix (Sum.elim Fin.castSucc (fun _ ↦ Fin.last _)) id
   let e : Matrix 𝔰.BesselIndex hF.complexData.FreeIndex ℂ := hF.complexData.orthonormalPart
   have hN (u : 𝔰.BesselIndex → ℂ) (hu : N *ᵥ u = 0) : 𝔰.J₁ *ᵥ u = u := by
-    refine J₁_mulVec_eq_self_of_apply_eq (fun a ↦ ?_) ?_
-    · simpa [N, mulVec_eq_sum, splitGram, Matrix.one_apply, ← sub_eq_add_neg, sub_eq_zero]
-        using congrFun hu (inl a)
-    · simpa [N, mulVec_eq_sum, splitGram, middleGram, Matrix.one_apply] using congrFun hu (inr ())
+    apply RealPlace.J₁_mulVec_eq_self
+    exact funext (Fin.lastCases (congrFun hu (inr ())) fun a ↦ congrFun hu (inl a))
   refine ⟨fromRows v (fromRows (N * x⁻¹.val.val * e) (N * (x * y)⁻¹.val.val * e)), ?_,
     fun w hw ↦ ?_⟩
   · grw [rank_le_card_height]
@@ -488,6 +477,32 @@ lemma RealPlaceSizes.smul_mem_closePairs (hρ : ρ ≤ L) {i : ℕ}
         rw [div_lt_one (by positivity)]
         linarith [le_self_pow₀ (a := L) (by linarith) four_ne_zero]
 
+/-- For `L ≥ 4`, the volume of `ℂ²` disintegrates along the quadratic form into an s-finite kernel
+whose mass on the box of side `L ^ j` is at most `(L ^ 2) ^ (2 * (j + 1))`: the sphere density at
+radius `L ^ j` is `4 π² L ^ (2 j)`, and `4 π² ≤ L ^ 4` for `L ≥ 4`. -/
+lemma exists_blockKernel_complex (h4 : 4 ≤ L) :
+    ∃ l : Kernel (skewAdjoint ℂ) (Fin 2 → ℂ),
+      IsSFiniteKernel l ∧
+      complexPlace.IsDisintegration volume (1 : Matrix (Fin 2) (Fin 2) ℂ) l ∧
+      ∀ (β : skewAdjoint ℂ) (j : ℕ),
+        l β {w : Fin 2 → ℂ | ∀ i : Fin 2, ‖w i‖ ≤ L ^ j} ≤
+          (ENNReal.ofReal L ^ 2) ^ (2 * (j + 1)) := by
+  obtain ⟨l, h_finite, h_dis, h_mass⟩ :=
+    exists_isDisintegration_le_sphereDensity (κ := Fin 2) (by simp)
+  refine ⟨l, h_finite, h_dis, fun β j ↦ (h_mass β (L ^ j)).trans ?_⟩
+  have h_one : 1 ≤ L ^ j := one_le_pow₀ (by linarith)
+  have h_sphere : sphereDensity 2 (2 * (L ^ j) ^ 2) ≤ (L ^ 2) ^ (2 * (j + 1)) :=
+    calc sphereDensity 2 (2 * (L ^ j) ^ 2) = 4 * π ^ 2 * (L ^ j) ^ 2 := by
+          simp only [sphereDensity]
+          norm_num
+          ring
+      _ ≤ L ^ 2 * L ^ 2 * (L ^ j) ^ 4 := by
+          gcongr
+          exacts [by nlinarith, pi_le_four.trans h4, by norm_num]
+      _ = (L ^ 2) ^ (2 * (j + 1)) := by ring
+  rw [← ENNReal.ofReal_pow (by linarith), ← ENNReal.ofReal_pow (by positivity)]
+  exact ENNReal.ofReal_le_ofReal h_sphere
+
 /-- The gauge of scale `L ≥ ρ` for the place datum at `ℂ`: a number has size `j` if its modulus is
 at most `L ^ j`, and the constant whose powers bound moduli and volumes is the field `loss`, equal
 to `L²`. -/
@@ -537,23 +552,7 @@ def RealPlaceSizes.gauge (hρ : ρ ≤ L := by rfl) : Gauge hF.complexData := by
         ring_nf
         bound
       two_mul_blockRank_le := by simp [hk, PlaceData.blockRank]
-      exists_blockKernel := by
-        -- the spheres of ℂ² have mass at most `4 π² L ^ (2 j)` in size `j`
-        obtain ⟨l, h_finite, h_dis, h_mass⟩ :=
-          exists_isDisintegration_le_sphereDensity (κ := Fin 2) (by simp)
-        refine ⟨l, h_finite, h_dis, fun β j ↦ (h_mass β (L ^ j)).trans ?_⟩
-        have h_one : 1 ≤ L ^ j := one_le_pow₀ (by linarith)
-        have h_sphere : sphereDensity 2 (2 * (L ^ j) ^ 2) ≤ (L ^ 2) ^ (2 * (j + 1)) :=
-          calc sphereDensity 2 (2 * (L ^ j) ^ 2) = 4 * π ^ 2 * (L ^ j) ^ 2 := by
-                simp only [sphereDensity]
-                norm_num
-                ring
-            _ ≤ L ^ 2 * L ^ 2 * (L ^ j) ^ 4 := by
-                gcongr
-                exacts [by nlinarith, pi_le_four.trans h4, by norm_num]
-            _ = (L ^ 2) ^ (2 * (j + 1)) := by ring
-        rw [← ENNReal.ofReal_pow (by linarith), ← ENNReal.ofReal_pow (by positivity)]
-        exact ENNReal.ofReal_le_ofReal h_sphere
+      exists_blockKernel := exists_blockKernel_complex h4
       exists_commonBound x _ y _ := hF.exists_isCommonBound hρ (fun _ ↦ rfl) x y }
 
 /-! ### Lengths and the depth at the complex place -/

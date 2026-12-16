@@ -424,7 +424,9 @@ theorem heightLe_inv_ratio_mainPairHeightBound {θ : PrimePadicIso → D.MFoldTw
     have h_mul : ‖ι.iso (c₀ * ρ ι)‖ * ι.prime ^ (-D.localPrimeSumTotal ι.prime) *
         (‖ι.iso (star c₀ * ρ ι)‖ * ι.prime ^ (-D.localPrimeSumTotal ι.prime)) ≤
         ‖ι.iso (inner ℂ Ξ (φ ι))‖ * ‖ι.iso (inner ℂ (φ ι) Ξ')‖ := by
-      simpa [φ, ρ, star_ratio] using
+      have h_star (ϑ' : D.TameChar) (s : ℤˣ) : starRingEnd ℂ (q₂.ratio ϑ' s) = q₂.ratio ϑ' s :=
+        star_ratio q₂ ϑ' s
+      simpa [φ, ρ, star_ratio, h_star] using
         mul_le_mul h_le h_le' (by positivity) (norm_nonneg _)
     simp only [map_mul, map_pow, norm_mul, norm_pow] at h_mul ⊢
     exact le_trans (le_of_eq (by ring)) h_mul

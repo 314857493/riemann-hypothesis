@@ -102,15 +102,14 @@ private lemma New.Selmer.natAbs_le_or_mem_farWindow_of_mem {t i : ℕ} {σ : D.E
 in `J` or in `[0, t)`, with `t ≤ D.t`. Put `η = h₂² + 1` with `h₂ = D.halfGap`, and let
 `S = farWindowStart D i σ`, which equals `w_i - 2 D.t`. Then `U` lies in the union of `[-η, η]` and
 `-ε [S, S + 4 D.t]`, and the dual jumps `-u - 1` lie in the union of `[-η, η]` and
-`ε [S, S + 4 D.t]`. -/
-lemma New.Selmer.fitsWindows_and_image_neg_sub_one {t i : ℕ}
+`ε [S, S + 4 D.t]` (`FitsOppositeWindows`). -/
+lemma New.Selmer.fitsOppositeWindows_image_neg_sub_one {t i : ℕ}
     {σ : D.E →+* ℂ} {J : Multiset ℤ} {U : Finset ℤ} (ht : t ≤ D.t)
     (hJ : ∀ u ∈ J, D.gap ≤ 4 * u.natAbs ∧ u.natAbs ≤ 2 * D.m * D.gap ∨
       |cmSign σ * u + D.liftWeight i (InfinitePlace.mk σ)| ≤ D.t)
     (hU : ∀ u ∈ U, u ∈ J ∨ ∃ c < t, u = (c : ℕ)) :
-    FitsWindows (D.halfGap ^ 2 + 1) (-cmSign σ) (farWindowStart D i σ) (4 * D.t) U ∧
-      FitsWindows (D.halfGap ^ 2 + 1) (cmSign σ) (farWindowStart D i σ) (4 * D.t)
-        (U.image fun u : ℤ ↦ -u - 1) := by
+    FitsOppositeWindows (D.halfGap ^ 2 + 1) (cmSign σ) (farWindowStart D i σ) (4 * D.t) U
+      (U.image fun u : ℤ ↦ -u - 1) := by
   have ht_pos : 0 < D.t := D.t_odd.pos
   refine ⟨fun u hu ↦ ?_, forall_mem_image.2 fun u hu ↦ ?_⟩
   · have h_range := natAbs_le_or_mem_farWindow_of_mem ht hJ (hU u hu)
@@ -522,10 +521,10 @@ kills `s` on its periods, for `s` in inertia. Assume:
 * `h_tame`: for each `s` in inertia (`IsWeilPair (𝒥.toGp s) 0`) the condition `K s` on polynomials
   holds for `X ^ e' - 1`, with `e'` the least common multiple of the `ℓ ^ a - 1` for `1 ≤ a ≤ D.r`,
   and for a monic polynomial over `ℤ_ℓ` of degree at most `(D.r + D.t) D.r` (`IsTameType`);
-* `hU`, `hU'`: with `η = h₂² + 1`, the sign `ε = cmSign σ` of a complex embedding `σ` for the CM
-  type, and `S = farWindowStart D i σ` (the `i`-th lift weight at `σ` minus `2 D.t`, `i ≤ D.m`),
-  each `U γ` lies in `[-η, η] ∪ -ε · [S, S + 4 D.t]` and each `U' γ` in
-  `[-η, η] ∪ ε · [S, S + 4 D.t]`.
+* `hU`: with `η = h₂² + 1`, the sign `ε = cmSign σ` of a complex embedding `σ` for the CM type,
+  and `S = farWindowStart D i σ` (the `i`-th lift weight at `σ` minus `2 D.t`, `i ≤ D.m`), each
+  `U γ` lies in `[-η, η] ∪ -ε · [S, S + 4 D.t]` and each `U' γ` in `[-η, η] ∪ ε · [S, S + 4 D.t]`
+  (`FitsOppositeWindows`).
 
 Then the defect of `L` for the class `InClass F K U`, the length of the crystalline cocycles modulo
 those orthogonal, under cup products, to the crystalline cocycles of the lattices in the class,
@@ -545,10 +544,8 @@ lemma New.Selmer.normLength_dualDefect_le_defectBound_of_isTameType {P : Paramet
     (h_tame : ∀ s : Γ, IsWeilPair (𝒥.toGp s) 0 →
       IsTameType (D.levelPrime n) D.r ((D.r + D.t) * D.r) (K s))
     {i : ℕ} (hi : i ≤ D.m) {σ : D.E →+* ℂ}
-    (hU : ∀ γ : O →ₐ[ℤ_[D.levelPrime n]] ℂ_[D.levelPrime n],
-      FitsWindows (D.halfGap ^ 2 + 1) (-cmSign σ) (farWindowStart D i σ) (4 * D.t) (U γ))
-    (hU' : ∀ γ : O →ₐ[ℤ_[D.levelPrime n]] ℂ_[D.levelPrime n],
-      FitsWindows (D.halfGap ^ 2 + 1) (cmSign σ) (farWindowStart D i σ) (4 * D.t) (U' γ))
+    (hU : ∀ γ : O →ₐ[ℤ_[D.levelPrime n]] ℂ_[D.levelPrime n], FitsOppositeWindows
+      (D.halfGap ^ 2 + 1) (cmSign σ) (farWindowStart D i σ) (4 * D.t) (U γ) (U' γ))
     {x : ℕ} (hx_pos : 0 < x) (hx_le : x ≤ D.t) :
     O.normLength (dualDefect (InClass F K U) L) ≤
       𝒥.toGp.range.index * ↑(finrank O L * (defectBound D (D.levelPrime n) / x)) := by
@@ -563,7 +560,7 @@ lemma New.Selmer.normLength_dualDefect_le_defectBound_of_isTameType {P : Paramet
         150 * (D.halfGap ^ 2 + 1 + 4 * D.t + 1) by omega,
       two_mul_tame_exponent_le_defectBound D n hx_pos hx_le])
     (hasCupExponent_of_isTameType (Γ := ⟨Γ⟩) h_group.1
-      (mem_range_of_modEq_one h_group (D.levelPrime_modEq_one n)) hL h_tame hU hU' (by omega))
+      (mem_range_of_modEq_one h_group (D.levelPrime_modEq_one n)) hL h_tame hU (by omega))
 
 section OnePlaceDefect
 
@@ -591,11 +588,9 @@ private lemma New.Selmer.normLength_dualDefect_le_defectBound_of_crystalline
       u ∈ J (complexEmbeddingOf e (lift γ)) ∨ ∃ c' < t, u = (c' : ℕ))
     {i : ℕ} (hi : i ≤ D.m)
     (h_win : ∀ γ : O →ₐ[ℤ_[ℓ]] ℂ_[ℓ],
-      FitsWindows (D.halfGap ^ 2 + 1) (-cmSign (complexEmbeddingOf e (lift γ)))
-          (farWindowStart D i (complexEmbeddingOf e (lift γ))) (4 * D.t) (U γ) ∧
-        FitsWindows (D.halfGap ^ 2 + 1) (cmSign (complexEmbeddingOf e (lift γ)))
-          (farWindowStart D i (complexEmbeddingOf e (lift γ))) (4 * D.t)
-          ((U γ).image fun u : ℤ ↦ -u - 1))
+      FitsOppositeWindows (D.halfGap ^ 2 + 1) (cmSign (complexEmbeddingOf e (lift γ)))
+        (farWindowStart D i (complexEmbeddingOf e (lift γ))) (4 * D.t) (U γ)
+        ((U γ).image fun u : ℤ ↦ -u - 1))
     {k : KummerChart ⟨Γ⟩} {ζ : k.LetterRoot (Γ := ⟨Γ⟩) O} {T : ℂ_[ℓ] → Prop} {s : ℂ_[ℓ] → ℤˣ}
     (h_reads : LettersReadThick k (fun g : Gp ℓ ↦ coefficientEmbedding O g ζ)
       (fun g : Gp ℓ ↦ InfinitePlace.mk (complexEmbeddingOf e g) ∈ D.bPlaces)
@@ -625,8 +620,8 @@ private lemma New.Selmer.normLength_dualDefect_le_defectBound_of_crystalline
   -- sizes of the data.
   refine normLength_dualDefect_le_of_crystallineSizes (Γ := ⟨Γ⟩) (D.k * D.t) D.m D.halfGap
     (finrank O (L c) * D.m / (D.k * (if c = none then 1 else D.t : ℕ)))
-    (crystallineSizes_data D hi) (fun γ ↦ (h_win γ).1)
-    (fun γ u hu ↦ (h_win γ).2 u (filter_subset _ _ hu)) h_dual' ?_
+    (crystallineSizes_data D hi)
+    (fun γ ↦ ⟨(h_win γ).1, fun u hu ↦ (h_win γ).2 u (filter_subset _ _ hu)⟩) h_dual' ?_
     (two_mul_lt_mul_crystallineLoss_succ D.halfGap D.natB)
     (lt_div_mul_add (crystallineSizes_data D hi).bound_pos)
     (fun ⦃n⦄ hn hd ↦ cube_le_crystallineLoss_of_dvd hn hd)
@@ -698,11 +693,9 @@ lemma New.Selmer.normLength_dualDefect_le_of_isSummandClass :
     simpa [h_count, Option.exists, Fin.exists_iff] using h_jump
   -- The jumps of the class and of its dual lie in opposite windows.
   have h_win (γ : O →ₐ[ℤ_[ℓ]] ℂ_[ℓ]) :
-      FitsWindows (D.halfGap ^ 2 + 1) (-cmSign (σ γ)) (farWindowStart D i (σ γ)) (4 * D.t)
-          (U γ) ∧
-        FitsWindows (D.halfGap ^ 2 + 1) (cmSign (σ γ)) (farWindowStart D i (σ γ)) (4 * D.t)
-          ((U γ).image fun u : ℤ ↦ -u - 1) :=
-    fitsWindows_and_image_neg_sub_one hJ.t_le (h_mem (σ γ)) (hU γ)
+      FitsOppositeWindows (D.halfGap ^ 2 + 1) (cmSign (σ γ)) (farWindowStart D i (σ γ)) (4 * D.t)
+        (U γ) ((U γ).image fun u : ℤ ↦ -u - 1) :=
+    fitsOppositeWindows_image_neg_sub_one hJ.t_le (h_mem (σ γ)) (hU γ)
   set x : ℕ := if c = none then 1 else D.t
   obtain ⟨hx_le, hx_pos⟩ : x ≤ D.t ∧ 0 < x := by have := D.t_odd.pos; lia
   obtain ⟨n, rfl, h_tame⟩ | ⟨rfl, rfl⟩ := h_type
@@ -714,7 +707,7 @@ lemma New.Selmer.normLength_dualDefect_le_of_isSummandClass :
     simp only [σ, h_emb] at h_win
     simpa only [finrank_linearMap_self] using
       normLength_dualDefect_le_defectBound_of_isTameType h_group h_in.dual h_tame hi
-        (fun γ ↦ (h_win γ).1) (fun γ ↦ (h_win γ).2) hx_pos hx_le
+        h_win hx_pos hx_le
   · obtain ⟨k, ζ, T, s, h_reads⟩ := h_chart
     exact normLength_dualDefect_le_defectBound_of_crystalline hJ h_group h_rank h_in h_lift
       h_count hU hi h_win h_reads hx_pos hx_le

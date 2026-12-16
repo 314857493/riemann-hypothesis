@@ -1,5 +1,6 @@
 module
 
+import TauCeti.NumberTheory.NumberField.Global.Adeles.Denominator
 import TauCeti.NumberTheory.NumberField.Global.Adeles.GeneralizedIndex
 import TauCeti.RingTheory.NormTrace.Pi
 public import TauCeti.RingTheory.Norm.Units

@@ -195,10 +195,9 @@ private lemma exists_orthonormal_intGL_reduce_one {ι : Type*} [Fintype ι] [Dec
   have hL_unit : IsUnit L :=
     isUnit_of_mul_isUnit_right (isUnit_of_mul_isUnit_right (.of_mul_eq_one _ hl_orth))
   -- Correct `l` by an integral unitary `k` with the inverse reductions at the chosen places.
-  obtain ⟨k, hk⟩ : ∃ k : stdLevel D.E ι,
-      stdLevel.reduceFamily D.chosenPlace k = fun x ↦
-        (intGL.map (reduceAt (D.chosenPlace x)) ⟨l, hl⟩)⁻¹ :=
-    ⟨liftResidue _, reduceFamily_liftResidue _⟩
+  let s x := (intGL.map (reduceAt (D.chosenPlace x)) ⟨l, hl⟩)⁻¹
+  let k : stdLevel D.E ι := liftResidue s
+  have hk : stdLevel.reduceFamily D.chosenPlace k = s := reduceFamily_liftResidue s
   let k' : intGL ι (Ô D.E) := ⟨k.val.val, k.prop⟩
   refine ⟨hL_unit.unit * (l * k'.val), ⟨l, hl⟩ * k', by simp, fun x ↦ ?_,
     gram_mul_of_gram_eq rfl (gram_mul_of_gram_eq hl_orth
@@ -658,8 +657,7 @@ lemma negCount_signsW (j : D.LiftIndex) : negCount (D.signsW j) = D.m - j := by
 `colsPlus` vanishes. -/
 private lemma colsPlus_descentPair_eq_zero (ϑ : D.TameChar) (τ : D.Φ) (j : D.LiftIndex)
     {i : ℕ} (hi : D.posRank j < i) : (D.descentPair ϑ j).colsPlus τ i = 0 := by
-  have h_far := D.targetParameter_add_liftWeight_gap j τ (i - 1)
-  rw [ite_eq_right (by omega)] at h_far
+  have h_far := D.targetParameter_add_liftWeight_le_neg_halfGap τ (Nat.le_sub_one_of_lt hi)
   dsimp only [descentPair]
   rw [Int.toNat_eq_zero]
   have h_le := le_max_right (D.targetParameter τ i) (D.t / 2 - D.liftWeight j τ : ℤ)
@@ -669,8 +667,7 @@ private lemma colsPlus_descentPair_eq_zero (ϑ : D.TameChar) (τ : D.Φ) (j : D.
 `colsMinus` vanishes. -/
 private lemma colsMinus_descentPair_eq_zero (ϑ : D.TameChar) (τ : D.Φ) (j : D.LiftIndex)
     {i : ℕ} (hi : D.r - i < D.posRank j) : (D.descentPair ϑ j).colsMinus τ i = 0 := by
-  have h_far := D.targetParameter_add_liftWeight_gap j τ (D.r - i)
-  rw [ite_eq_left hi] at h_far
+  have h_far := D.halfGap_le_targetParameter_add_liftWeight τ hi
   dsimp only [descentPair]
   rw [Int.toNat_eq_zero]
   have h_le := min_le_right (D.targetParameter τ (D.r - i - 1)) (-D.liftWeight j τ - D.t / 2 : ℤ)

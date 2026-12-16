@@ -278,15 +278,14 @@ lemma baseChangeGf_mem_localLevel_univ {Z : Set (FinPlace E)}
     {m : (u : FinPlace E') → Subgroup (GL n (LocField u))} {g : Gf E n} (g_off : g ∈ trivialOn n Z)
     (g_level : baseChangeGf g ∈ localLevel n (placesAbove E' Z)ᶜ m) :
     baseChangeGf g ∈ localLevel n univ m := by
-  refine mem_localLevel.mpr fun u _ ↦ ?_
-  by_cases hu : u ∈ placesAbove E' Z
-  · -- Above `Z ∪ Z̄` the image has the component of `g` at a place of `Z ∪ Z̄`, which is `1`.
-    have hg_below : g.atPlace (u.below E) = 1 := by
-      obtain h | h : u.below E ∈ Z ∨ star (u.below E) ∈ Z := by simpa [placesAbove] using hu
-      · exact mem_trivialOn.mp g_off _ h
-      · exact atPlace_star_eq_one_iff.mp (mem_trivialOn.mp g_off _ h)
-    simp [atPlace_baseChangeGf, hg_below]
-  · exact mem_localLevel.mp g_level u hu
+  rw [← Set.union_compl_self (placesAbove E' Z), localLevel_union]
+  refine ⟨trivialOn_le_localLevel ?_, g_level⟩
+  rw [← supportedOn_compl] at g_off
+  -- The support avoids places above `Z`.
+  have hd : ∀ ⦃u : FinPlace E'⦄, u ∈ placesAbove E' Z → u ∉ placesAbove E' Z.conjClosureᶜ :=
+    Set.disjoint_left.mp (disjoint_placesAbove E' (S := Z) disjoint_compl_right)
+  exact supportedOn_le_trivialOn (fun u hu ↦ ⟨hd hu, hd (star_mem_placesAbove.mpr hu)⟩)
+    (baseChangeGf_mem_supportedOn g_off)
 
 /-- Let `(f₁, φ₁)`, `(f₂, φ₂)`, `(f₃, φ₃)` be matching pairs above `Z`, `X`, `Y` at levels `K`, `B`,
 `C`. If the places of `E'` above `X` and above `Y` are disjoint and together are the places not
@@ -300,20 +299,18 @@ lemma IsMatchingPairAbove.mul_mul {σ : Gal(E'/E)} {Z X Y : Set (FinPlace E)}
     (idem_add : idem (placesAbove E' X) + idem (placesAbove E' Y) = 1 - idem (placesAbove E' Z)) :
     IsMatchingPair (adeleMap_star σ) (finrank E E') 1 (kerCompNorm E' μ) baseChangeGf (K ⊓ (B ⊓ C))
       (f₁ * (f₂ * f₃)) (φ₁ * (φ₂ * φ₃)) := by
-  have star_idem_above (S : Set (FinPlace E)) :
-      star (idem (placesAbove E' S)) = idem (placesAbove E' S) := by simp [star_idem, preimage]
   have pair_XY : IsMatchingPair (adeleMap_star σ) (finrank E E') (1 - idem (placesAbove E' Z))
       (kerCompNorm E' μ) baseChangeGf (B ⊓ C) (f₂ * f₃) (φ₂ * φ₃) := by
     rw [← idem_add]
     exact IsMatchingPair.mul pair_X pair_Y idem_mul (idem_mul_self _) (idem_mul_self _)
-      (star_idem_above X) (star_idem_above Y)
+      star_idem_placesAbove star_idem_placesAbove
   -- Split `1` as the idempotent of the places above `Z` plus its complement.
   have h_idem : IsIdempotentElem (idem (placesAbove E' Z)) := idem_mul_self _
   have h_compl_star : star (1 - idem (placesAbove E' Z)) = 1 - idem (placesAbove E' Z) := by
-    simp [star_idem_above]
+    simp [star_idem_placesAbove]
   rw [← add_sub_cancel (idem (placesAbove E' Z)) (1 : 𝔸f E')]
   exact IsMatchingPair.mul pair_Z pair_XY h_idem.mul_one_sub_self h_idem h_idem.one_sub
-    (star_idem_above Z) h_compl_star
+    star_idem_placesAbove h_compl_star
 
 /-- A matched place (`New.IsMatched`) is unramified in the step (`New.IsStepUnramifiedAt`): some
 `σ ≠ 1` moves each place above it, so it is not in the inertia group, and `μ` is trivial on

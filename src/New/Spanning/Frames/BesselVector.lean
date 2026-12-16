@@ -337,11 +337,8 @@ private lemma PlaceData.IntermediateGroup.indicator_extendedBesselChar_eq_sum {u
     obtain ⟨d, hS, h_cancel⟩ := Z.exists_besselVector_mul_star_eq (x := x) hu huy
     simpa [huy, hS, Set.indicator] using h_cancel.symm
   · -- `u` lies in no coset set, as K(g) ≤ `Z`.
-    obtain ⟨h_lower, -⟩ : F.congruenceSubgroup ≤ Z.val ∧ Z.val ≤ unitaryLevel integers 1
-      T.splitGram :=
-      Z.prop
     have hS (c : Z.Cosets) : u ∉ {v : T.G | v * (y * c.out.val⁻¹) ∈ F.congruenceSubgroup} :=
-      fun hc ↦ huy (by simpa [mul_assoc] using mul_mem (h_lower hc) c.out.prop)
+      fun hc ↦ huy (by simpa [mul_assoc] using mul_mem (Z.prop.1 hc) c.out.prop)
     simp [huy, hS]
 
 /-- The inverse modulus of a unit `u` is its generalised index `genIndex u` (the inverse of the

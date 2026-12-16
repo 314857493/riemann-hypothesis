@@ -200,7 +200,8 @@ end New.Selmer
 ## The defect of a crystalline lattice with jumps in a window
 
 `New.Lift.FitsWindows η ε b W U` says that the jump set `U` lies in the union of the low window
-`[-η, η]` and the far window `ε [b, b + W]`.
+`[-η, η]` and the far window `ε [b, b + W]`, and `New.Lift.FitsOppositeWindows η ε b W U U'` that
+`U` and `U'` do so with the opposite signs `-ε` and `ε`.
 -/
 
 section CrystallineBound
@@ -327,9 +328,10 @@ Teichmüller lift of `i`; `ζ` in `O` has `ζ ^ (ℓ ^ f - 1) = 1`. `FitsWindows
 `V ⊆ [-η, η] ∪ ε · [a, a + W]`. Let the jump sets `U g` fit the windows with sign `ε g`, with
 `a = b + δ` at thick `g` (`th g`) and `a = G + δ` at thin ones, and let `g ζ` determine thickness
 and sign through `T` and `s` at thick `g`, and at all `g` if `Q < ℓ`. Then `k.letterJumps ζ U i`,
-the union of `{0}` and the `U g` with `g ζ = ω`, fits the windows given by `T ω` and `s ω`, with the
-low window widened to `[-2 G, 2 G]` if `ℓ ≤ Q`: it holds the old low window as `η ≤ G`, and the far
-windows of the thin `g` as `δ + W ≤ G`. -/
+the union of `{0}` and the `U g` for the embeddings `g` above `i` (`k.embeddingsAbove ζ i`, those
+with `g ζ = ω`), fits the windows given by `T ω` and `s ω`, with the low window widened to
+`[-2 G, 2 G]` if `ℓ ≤ Q`: it holds the old low window as `η ≤ G`, and the far windows of the thin
+`g` as `δ + W ≤ G`. -/
 lemma New.Selmer.fitsWindows_letterJumps {k : KummerChart Γ} {ζ : k.LetterRoot O}
     {Q G b δ η W : ℕ}
     {th : (O →ₐ[ℤ_[ℓ]] ℂ_[ℓ]) → Prop} {ε : (O →ₐ[ℤ_[ℓ]] ℂ_[ℓ]) → ℤˣ}
@@ -341,11 +343,9 @@ lemma New.Selmer.fitsWindows_letterJumps {k : KummerChart Γ} {ζ : k.LetterRoot
     FitsWindows (if ℓ ≤ Q then 2 * G else η) (s (theta (k.letterTeich i)))
       (if T (theta (k.letterTeich i)) then b + δ else G + δ) W (k.letterJumps ζ U i) := by
   intro u hu
-  obtain rfl | hu := mem_insert.1 hu
+  obtain rfl | ⟨g, hg, hu_g⟩ := (k.mem_letterJumps ζ).1 hu
   · exact .inl ⟨by omega, by omega⟩
-  obtain ⟨g, h_letter, hu_g⟩ :
-      ∃ g : O →ₐ[ℤ_[ℓ]] ℂ_[ℓ], g ζ = theta (k.letterTeich i) ∧ u ∈ U g := by
-    simpa using mem_biUnion.1 hu
+  have h_letter : g ζ = theta (k.letterTeich i) := KummerChart.mem_embeddingsAbove.1 hg
   -- `u` is in the low window or in the far window of `g`, as `FitsWindows` says.
   have h_win := hU g u hu_g
   rw [← h_letter]
@@ -411,10 +411,9 @@ lemma New.Selmer.LettersReadThick.hasCupExponent_of_le
     {s : ℂ_[ℓ] → ℤˣ} (h_chart : LettersReadThick k letter th ε Q h T s)
     (h_sizes : CrystallineSizes Q m h G b δ η W) (hℓ : ℓ ≤ Q) (hK : 2 * (b + δ) < h ^ 2 * K)
     (ζ : k.LetterRoot O) (h_open : Topology.IsOpenEmbedding Γ.overGp.toGp) (hL : InClass ⊤ ⊥ U' L)
-    (hU : ∀ i : k.Letter, FitsWindows (2 * G) (-s (theta (k.letterTeich i)))
-      (if T (theta (k.letterTeich i)) then b + δ else G + δ) W (k.letterJumps ζ U i))
-    (hU' : ∀ i : k.Letter, FitsWindows (2 * G) (s (theta (k.letterTeich i)))
-      (if T (theta (k.letterTeich i)) then b + δ else G + δ) W (k.letterJumps ζ U' i)) :
+    (hU : ∀ i : k.Letter, FitsOppositeWindows (2 * G) (s (theta (k.letterTeich i)))
+      (if T (theta (k.letterTeich i)) then b + δ else G + δ) W (k.letterJumps ζ U i)
+      (k.letterJumps ζ U' i)) :
     HasCupExponent (InClass ⊤ ⊥ U) L (1600 * (K * (ℓ.log (h ^ 3) + 1))) := by
   -- The thick letters are sparse, with gaps measured up to `J = ⌊log_ℓ h³⌋`, so
   -- `hasCupExponent_sparse_thick` applies with low window `[-2 G, 2 G]` and costs `2 K` and `K`.
@@ -437,11 +436,8 @@ lemma New.Selmer.LettersReadThick.hasCupExponent_of_le
   have h_gaps : 1 ≤ ℓ.log (h ^ 3) := Nat.log_pos hp.out.one_lt (by omega)
   have h_sparse : k.IsSparse (fun i ↦ T (theta (k.letterTeich i))) (ℓ.log (h ^ 3)) := by
     intro i
-    -- The Frobenius on letters is `z ↦ z ^ ℓ`.
-    have h_shift (t : ℕ) : ⇑(k.letterFrob ^ t) = fun i ↦ i ^ ℓ ^ t :=
-      (k.letterFrob.coe_pow t).trans (pow_iterate ℓ t)
-    simpa [h_shift] using h_chart.not_thick_pow hℓ (theta (k.letterTeich i))
-  have h_exp := k.hasCupExponent_sparse_thick ζ h_open (by omega) hL hU hU' (by omega)
+    simpa [KummerChart.coe_letterFrob_pow] using h_chart.not_thick_pow hℓ (theta (k.letterTeich i))
+  have h_exp := k.hasCupExponent_sparse_thick ζ h_open (by omega) hL hU (by omega)
     h_gaps h_sparse h_sign h_depth (h_sizes.differentBound_mul_add_log_le he hK)
   have hK_pos : 0 < K := Nat.pos_of_ne_zero fun h0 ↦ by simp [h0] at hK
   exact h_exp.mono (by nlinarith only [Nat.mul_le_mul_left K h_gaps, hK_pos])
@@ -463,10 +459,8 @@ lemma New.Selmer.CrystallineSizes.hasCupExponent_of_cube_le {Q m h G b δ η W v
     (h_seven : 7 ≤ ℓ) (hℓ : Q < ℓ) (ζ : k.LetterRoot O)
     (h_open : Topology.IsOpenEmbedding Γ.overGp.toGp) (hL : InClass ⊤ ⊥ U' L)
     {T : k.Letter → Prop} [DecidablePred T] {s : k.Letter → ℤˣ}
-    (hU : ∀ i : k.Letter,
-      FitsWindows η (-s i) (if T i then b + δ else G + δ) W (k.letterJumps ζ U i))
-    (hU' : ∀ i : k.Letter,
-      FitsWindows η (s i) (if T i then b + δ else G + δ) W (k.letterJumps ζ U' i))
+    (hU : ∀ i : k.Letter, FitsOppositeWindows η (s i) (if T i then b + δ else G + δ) W
+      (k.letterJumps ζ U i) (k.letterJumps ζ U' i))
     (h_loss : 2 * b < ℓ * (v + 1)) (hv : h ^ 3 ≤ v) (hK : 2 * v < K * Q + Q) :
     HasCupExponent (InClass ⊤ ⊥ U) L (1600 * (K * m)) := by
   have ⟨_, hQ, hG, (hb : 99 * (G * h ^ 3 + G) ≤ b), _, (hδ : δ < η),
@@ -476,7 +470,7 @@ lemma New.Selmer.CrystallineSizes.hasCupExponent_of_cube_le {Q m h G b δ η W v
   have hbK : b + δ < K * ℓ ^ 2 := by nlinarith only [h_loss, hℓ, hb, hη, hδ, hv, hK, hQ_le]
   have hGK : 2 * (G + δ) < K * ℓ := by nlinarith only [h_loss, hℓ, hb, hη, hδ, hv, hK, hQ_le]
   have hWK : W + 4 * η ≤ K := by nlinarith only [hη, hv, hK, hQ_le]
-  have h_exp := k.hasCupExponent_any_pattern ζ h_open h_un h_seven (by omega) le_rfl hL hU hU'
+  have h_exp := k.hasCupExponent_any_pattern ζ h_open h_un h_seven (by omega) le_rfl hL hU
     (by omega) (Nat.add_le_add_right (by omega) δ) hbK hGK hWK
   have h_log : ℓ.log (2 * (b + δ + (W + 4 * η))) < m :=
     natLog_lt_of_two_mul_log_lt h_sizes.log_lt (by omega)
@@ -547,9 +541,9 @@ the `O`-lattice `L` lie in the class for `U'`. Let `k` be a Kummer chart of `Γ`
 `f = [G_ℓ : Γ]`. The letters `i` of `k` are the units of `𝔽_{ℓ^f}`; `ζ` in `O` has
 `ζ ^ (ℓ ^ f - 1) = 1`, and `k.letterJumps ζ U i` is the union of `{0}` and the sets `U g` for the
 embeddings `g : O → ℂ_ℓ` such that `g ζ` is the Teichmüller root of unity of `i`. Assume:
-* `hU`, `hU'`: at each letter the jumps from `U` and `U'` lie in the union of `[-η, η]` and the far
-  windows `-s i · [a, a + W]` and `s i · [a, a + W]`, where `a = b + δ` if `T i` holds and
-  `a = G + δ` otherwise;
+* `hU`: at each letter the jumps from `U` and `U'` lie in the union of `[-η, η]` and the far
+  windows `-s i · [a, a + W]` and `s i · [a, a + W]` (`FitsOppositeWindows`), where `a = b + δ`
+  if `T i` holds and `a = G + δ` otherwise;
 * `h_jumps`: either the negative members of all `U g` and `U' g` are at most `-h / 2` and at most
   `μ` jumps of `L` at each `g` lie in `[-η, η]`, or every `U' g` lies in `[-η, 0]`;
 * `2 v < (K + 1) Q`;
@@ -566,10 +560,8 @@ lemma New.Selmer.normLength_dualDefect_le_of_isGenericWindow {Q m h μ G b δ η
     (h_index : k.f = Γ.overGp.toGp.range.index) (ζ : k.LetterRoot O)
     (h_open : Topology.IsOpenEmbedding Γ.overGp.toGp) (hL : InClass ⊤ ⊥ U' L)
     {T : k.Letter → Prop} [DecidablePred T] {s : k.Letter → ℤˣ}
-    (hU : ∀ i : k.Letter,
-      FitsWindows η (-s i) (if T i then b + δ else G + δ) W (k.letterJumps ζ U i))
-    (hU' : ∀ i : k.Letter,
-      FitsWindows η (s i) (if T i then b + δ else G + δ) W (k.letterJumps ζ U' i))
+    (hU : ∀ i : k.Letter, FitsOppositeWindows η (s i) (if T i then b + δ else G + δ) W
+      (k.letterJumps ζ U i) (k.letterJumps ζ U' i))
     (h_jumps : HasFewLowJumps L h μ η U U' ∨ ∀ g : O →ₐ[ℤ_[ℓ]] ℂ_[ℓ], U' g ⊆ Icc (-η : ℤ) 0)
     (hK : 2 * v < K * Q + Q)
     (h_win : ∀ i : k.Letter, IsGenericWindow ℓ (2 * (v + 1)) η W (if T i then b + δ else G + δ))
@@ -582,7 +574,7 @@ lemma New.Selmer.normLength_dualDefect_le_of_isGenericWindow {Q m h μ G b δ η
   -- the length of `O / ℓ`.
   obtain ⟨h_zero, h_defect_le⟩ :=
     k.dualDefect_eq_zero_and_dualDefect_le ζ h_open h_un (by omega)
-      h_win (by omega) hL hU hU'
+      h_win (by omega) hL hU
   by_cases h_few : h / 5 ≤ v ∧ HasFewLowJumps L h μ η U U'
   · -- At most `μ` low jumps, and `⌊h / 5⌋ ≤ v`: the bound `h_defect_le` is at most
     -- `f (33 μ v + 3 rank L · K)` times the length of `O / ℓ`, and `f` is the index.
@@ -610,8 +602,9 @@ embedding `g` of `O` into `ℂ_ℓ` is thick (`th g`) or thin, has a sign `ε g`
 whose jumps at each `g` lie in `U g`. Assume:
 * `h_sizes`: `Q² ≪ h`, `h³ ≪ G`, `h³ G ≪ b`, `Q η ≪ h³`, `2 log (4 b) < m` and `δ < η`, in the
   explicit form of `CrystallineSizes`;
-* `hU`, `hU'`: with `a = b + δ` at thick `g` and `a = G + δ` at thin `g`, the set `U g` lies in
-  `[-η, η] ∪ -ε g · [a, a + W]` and `U' g` lies in `[-η, η] ∪ ε g · [a, a + W]`;
+* `hU`: with `a = b + δ` at thick `g` and `a = G + δ` at thin `g`, the set `U g` lies in
+  `[-η, η] ∪ -ε g · [a, a + W]` and `U' g` lies in `[-η, η] ∪ ε g · [a, a + W]`
+  (`FitsOppositeWindows`);
 * `hL`: `L` is crystalline with jumps in `U'`;
 * `h_jumps`: either the negative members of all `U g` and `U' g` are at most `-h / 2` and at most
   `μ` jumps of `L` at each `g` lie in `[-η, η]`, or every `U' g` lies in `[-η, 0]`;
@@ -630,8 +623,8 @@ Normalised so that `O / ℓ` has length `1`, it is at most `[G_ℓ : Γ] · y`. 
 lemma New.Selmer.normLength_dualDefect_le_of_crystallineSizes (Q m h μ : ℕ) {G b δ η W : ℕ}
     {th : (O →ₐ[ℤ_[ℓ]] ℂ_[ℓ]) → Prop} {ε : (O →ₐ[ℤ_[ℓ]] ℂ_[ℓ]) → ℤˣ}
     {U U' : (O →ₐ[ℤ_[ℓ]] ℂ_[ℓ]) → Finset ℤ} (h_sizes : CrystallineSizes Q m h G b δ η W)
-    (hU : ∀ g : O →ₐ[ℤ_[ℓ]] ℂ_[ℓ], FitsWindows η (-ε g) ((if th g then b else G) + δ) W (U g))
-    (hU' : ∀ g : O →ₐ[ℤ_[ℓ]] ℂ_[ℓ], FitsWindows η (ε g) ((if th g then b else G) + δ) W (U' g))
+    (hU : ∀ g : O →ₐ[ℤ_[ℓ]] ℂ_[ℓ],
+      FitsOppositeWindows η (ε g) ((if th g then b else G) + δ) W (U g) (U' g))
     (hL : InClass ⊤ ⊥ U' L)
     (h_jumps : HasFewLowJumps L h μ η U U' ∨ ∀ g : O →ₐ[ℤ_[ℓ]] ℂ_[ℓ], U' g ⊆ Icc (-η : ℤ) 0)
     {v K : ℕ} (h_loss : 2 * b < ℓ * (v + 1)) (hK : 2 * v < K * Q + Q)
@@ -652,15 +645,13 @@ lemma New.Selmer.normLength_dualDefect_le_of_crystallineSizes (Q m h μ : ℕ) {
   have hη_le : η ≤ G := by omega
   have hW_le : δ + W ≤ G := by omega
   -- The windows in terms of the letters.
-  have h_winU (i : k.Letter) :
-      FitsWindows (if ℓ ≤ Q then 2 * G else η) (-s (theta (k.letterTeich i)))
-        (if T (theta (k.letterTeich i)) then b + δ else G + δ) W (k.letterJumps ζ U i) :=
-    fitsWindows_letterJumps (s := fun z ↦ -s z) h_chart.thick_iff
-      (fun g hg ↦ congrArg Neg.neg (h_chart.sign_eq g hg)) hU hη_le hW_le i
-  have h_winU' (i : k.Letter) :
-      FitsWindows (if ℓ ≤ Q then 2 * G else η) (s (theta (k.letterTeich i)))
-        (if T (theta (k.letterTeich i)) then b + δ else G + δ) W (k.letterJumps ζ U' i) :=
-    fitsWindows_letterJumps h_chart.thick_iff h_chart.sign_eq hU' hη_le hW_le i
+  have h_windows (i : k.Letter) :
+      FitsOppositeWindows (if ℓ ≤ Q then 2 * G else η) (s (theta (k.letterTeich i)))
+        (if T (theta (k.letterTeich i)) then b + δ else G + δ) W (k.letterJumps ζ U i)
+        (k.letterJumps ζ U' i) :=
+    ⟨fitsWindows_letterJumps (s := fun z ↦ -s z) h_chart.thick_iff
+      (fun g hg ↦ congrArg Neg.neg (h_chart.sign_eq g hg)) (fun g ↦ (hU g).1) hη_le hW_le i,
+      fitsWindows_letterJumps h_chart.thick_iff h_chart.sign_eq (fun g ↦ (hU g).2) hη_le hW_le i⟩
   -- An exponent `1600 K x` with `x ≤ m` is small enough for the bound.
   have h_exp {x : ℕ} (hx : x ≤ m) : finrank O L * (2 * (1600 * (K * x) : ℕ)) ≤ y := by
     refine hy.trans' (mod_cast ?_)
@@ -669,21 +660,21 @@ lemma New.Selmer.normLength_dualDefect_le_of_crystallineSizes (Q m h μ : ℕ) {
     omega
   by_cases hℓ : ℓ ≤ Q
   · -- For small `ℓ` the thick letters are sparse.
-    simp only [hℓ, ite_true] at h_winU h_winU'
+    simp only [hℓ, ite_true] at h_windows
     have hbK : 2 * (b + δ) < h ^ 2 * K := by
       have h_add : h + δ ≤ b := by omega
       nlinarith only [hK, h_loss, hℓ, hQ, h.le_mul_self, h_add]
     have h_log : ℓ.log (h ^ 3) < m := natLog_lt_of_two_mul_log_lt h_sizes.log_lt (by omega)
     exact normLength_dualDefect_le_of_hasCupExponent hL.isPotentiallyCrystalline (h_exp h_log)
-      (h_chart.hasCupExponent_of_le h_sizes hℓ hbK ζ h_open hL h_winU h_winU')
+      (h_chart.hasCupExponent_of_le h_sizes hℓ hbK ζ h_open hL h_windows)
   -- From now on `ℓ > Q`, so the chart is unramified and `ℓ ≥ 7`.
-  simp only [hℓ, ite_false] at h_winU h_winU'
+  simp only [hℓ, ite_false] at h_windows
   obtain ⟨h_un, h_seven⟩ : k.IsUnramified ∧ 7 ≤ ℓ :=
     h_chart.isUnramified_or_sign_eq.resolve_right fun ⟨h_le, _⟩ ↦ hℓ h_le
   by_cases hv : h ^ 3 ≤ v
   · exact normLength_dualDefect_le_of_hasCupExponent hL.isPotentiallyCrystalline (h_exp le_rfl)
-      (h_sizes.hasCupExponent_of_cube_le h_un h_seven (not_le.1 hℓ) ζ h_open hL h_winU h_winU'
-        h_loss hv hK)
+      (h_sizes.hasCupExponent_of_cube_le h_un h_seven (not_le.1 hℓ) ζ h_open hL h_windows h_loss
+        hv hK)
   have h_win (z : ℂ_[ℓ]) :
       IsGenericWindow ℓ (2 * (v + 1)) η W (if T z then b + δ else G + δ) :=
     h_sizes.isGenericWindow h_loss (not_le.1 hv) (fun u hu h_dvd ↦ hv (h_cube hu h_dvd))
@@ -692,6 +683,6 @@ lemma New.Selmer.normLength_dualDefect_le_of_crystallineSizes (Q m h μ : ℕ) {
     obtain ⟨-, he_one : k.e = 1, -⟩ := h_un
     rw [← h_chart.e_mul_f_eq_index, he_one, one_mul]
   exact normLength_dualDefect_le_of_isGenericWindow h_sizes h_un h_seven h_index ζ h_open hL
-    h_winU h_winU' h_jumps hK (fun i ↦ h_win (theta (k.letterTeich i))) hy
+    h_windows h_jumps hK (fun i ↦ h_win (theta (k.letterTeich i))) hy
 
 end CrystallineBound

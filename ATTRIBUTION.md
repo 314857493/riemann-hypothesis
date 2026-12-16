@@ -37,7 +37,6 @@ Each declaration below adapts or closely follows, in whole or in part and with c
 | `src/Lib/GaloisRep/KillingPolynomials.lean` | `New.powMinor_diagonal_X_mul_eq_zero` | `Matrix.charpoly.optionEquivLeft_symm_univ_isHomogeneous` | `Mathlib/LinearAlgebra/Matrix/Charpoly/Univ.lean` |
 | `src/Lib/GaloisRep/Pseudocharacter/SemisimpleRepresentations.lean` | `New.blockDiagonalAlgHom` | `Matrix.blockDiagonal'RingHom` | `Mathlib/Data/Matrix/Block.lean` |
 | `src/Lib/GaloisRep/Pseudocharacter/SemisimpleRepresentations.lean` | `New.trace_of_idempotent` | `LinearMap.IsIdempotentElem.trace_eq_zero_iff` | `Mathlib/LinearAlgebra/Trace.lean` |
-| `src/Lib/General/Algebra/ComplexEmbeddings.lean` | `New.exists_ringEquiv_extend` | `TauCeti.Complex.nonempty_algEquiv` | `TauCeti/Analysis/Complex/FieldEmbedding.lean` |
 | `src/Lib/General/Algebra/FittingIdealsAndLengths.lean` | `New.exists_matrix_addVal_det_le_length` | `Submodule.finiteQuotient_iff` | `Mathlib/LinearAlgebra/FreeModule/Finite/Quotient.lean` |
 | `src/Lib/General/Algebra/IntegralPowerSeries.lean` | `New.jet_subst_linearSeries` | `MvPowerSeries.constantCoeff_subst_eq_zero` | `Mathlib/RingTheory/MvPowerSeries/Substitution.lean` |
 | `src/Lib/General/Algebra/LongExactSequences.lean` | `New.Variety.H.sigma_bijective` | `CategoryTheory.Functor.mapExt_bijective_of_preservesInjectiveObjects`, `CategoryTheory.hasExt_of_enoughInjectives` | `Mathlib/Algebra/Homology/DerivedCategory/Ext/EnoughInjectives.lean`, `Mathlib/Algebra/Homology/DerivedCategory/Ext/MapBijective.lean` |
@@ -67,7 +66,6 @@ Each declaration below adapts or closely follows, in whole or in part and with c
 | `src/Lib/General/NumberTheory/ImaginaryQuadraticField.lean` | `totient_mul_totient_le_finrank` | `IsPrimitiveRoot.lcm_totient_le_finrank` | `Mathlib/NumberTheory/Cyclotomic/PrimitiveRoots.lean` |
 | `src/Lib/General/NumberTheory/LatticeCovolumes.lean` | `New.exists_isAddFundamentalDomain_of_integral` | `IsZLattice.basis` | `Mathlib/Algebra/Module/ZLattice/Basic.lean` |
 | `src/Lib/General/NumberTheory/SUnitsAndClassNumber.lean` | `New.SUnit.dirichlet_unit_theorem` | `IsDedekindDomain.selmerGroup.valuation_ker_eq` | `Mathlib/RingTheory/DedekindDomain/SelmerGroup.lean` |
-| `src/Lib/LocalGL/Green/HallAlgebra.lean` | `New.Hall.charpoly_endOnSub_mul_endOnQuot` | `LinearMap.det_eq_det_mul_det` | `Mathlib/LinearAlgebra/Determinant.lean` |
 | `src/Lib/PadicComparison/Completion.lean` | `New.Variety.IsSMulDivisible` | `IsSMulRegular` | `Mathlib/Algebra/Regular/SMul.lean` |
 | `src/Lib/PadicComparison/Descent/TestCategory.lean` | `New.Variety.isSMulRegular_tensor_of_flat_mod` | `Module.Flat.trans`, `IsSMulRegular.lTensor` | `Mathlib/RingTheory/Regular/IsSMulRegular.lean`, `Mathlib/RingTheory/Flat/Stability.lean` |
 | `src/Lib/PadicComparison/HodgeTate/GenericFibre.lean` | `New.Variety.PadicTest.thetaGeneric` | `fontaineThetaInvertP` | `Mathlib/RingTheory/Perfectoid/BDeRham.lean` |

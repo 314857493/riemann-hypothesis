@@ -343,8 +343,8 @@ private lemma exists_star_eq_scale {g β γ : Aˣ} (hg : g.val ∈ integers)
       α.val * g⁻¹.val ∈ integers ∧
       P.modulus α = P.modulus g * (P.modulus β * P.modulus γ) ^ 2 := by
   have h_star : (star (β * γ)).val ∈ integers := isAdelic.toIsStarStable.star_mem (mul_mem hβ hγ)
-  let α : Aˣ := g * star (β * γ) * β * γ
-  have hα_mem : α.val ∈ integers := mul_mem (mul_mem (mul_mem hg h_star) hβ) hγ
+  let α : Aˣ := g * (star (β * γ) * (β * γ))
+  have hα_mem : α.val ∈ integers := mul_mem hg (mul_mem h_star (mul_mem hβ hγ))
   have hα_star : star α.val = α.val := by
     simp [α, hg_star, mul_comm, mul_left_comm, mul_assoc]
   -- A unit that divides `β` or `γ` divides `α`, and so does `g`.
@@ -352,18 +352,15 @@ private lemma exists_star_eq_scale {g β γ : Aˣ} (hg : g.val ∈ integers)
       (hw : w.val ∈ integers) (hu : (v / u).val ∈ integers) :
       α.val * u⁻¹.val ∈ integers := by
     have h_quot : α * u⁻¹ = g * star (β * γ) * w * (v / u) := by
-      rw [show α = g * star (β * γ) * (β * γ) by simp [α, mul_assoc], hvw]
-      simp [div_eq_mul_inv, mul_assoc, mul_left_comm]
+      simp [α, hvw, div_eq_mul_inv, mul_assoc, mul_left_comm]
     rw [← Units.val_mul, h_quot]
     exact mul_mem (mul_mem (mul_mem hg h_star) hw) hu
   have h_dvd_left (u : Aˣ) := h_dvd β γ u rfl hγ
   have h_dvd_right (u : Aˣ) := h_dvd γ β u (mul_comm β γ) hβ
   have h_dvd_g : α.val * g⁻¹.val ∈ integers := by
-    have h_quot : α * g⁻¹ = star (β * γ) * β * γ := by
-      rw [mul_comm]
-      simp only [α, mul_assoc, inv_mul_cancel_left]
+    have h_quot : α * g⁻¹ = star (β * γ) * (β * γ) := by rw [mul_comm, inv_mul_cancel_left]
     rw [← Units.val_mul, h_quot]
-    exact mul_mem (mul_mem h_star hβ) hγ
+    exact mul_mem h_star (mul_mem hβ hγ)
   -- The involution keeps the modulus.
   have h_modulus : P.modulus α = P.modulus g * (P.modulus β * P.modulus γ) ^ 2 := by
     simp only [α, Units.val_mul, Units.coe_star, map_mul, modulus_star, sq, mul_assoc]

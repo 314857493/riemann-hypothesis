@@ -9,7 +9,7 @@ import Mathlib.Algebra.Module.StablyFree.Basic
 import Mathlib.LinearAlgebra.Eigenspace.Zero
 import TauCeti.LinearAlgebra.Charpoly.Aeval.Comp
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Card
-import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Torus
+import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Torus.Basic
 import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Semisimple
 import Mathlib.RingTheory.Artinian.Instances
 import Mathlib.RingTheory.Coalgebra.CoassocSimps
@@ -238,9 +238,7 @@ over 0 ≤ i < n, as an identity in any commutative ring. -/
 lemma card_GL_eq_prod {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R] :
     Nat.card (GL n k) =
       ∏ i ∈ range (Fintype.card n), (Nat.card k ^ i * (Nat.card k ^ (i + 1) - 1) : R) := by
-  have h_card : Nat.card (GL n k) = Nat.card (GL (Fin (card n)) k) :=
-    Nat.card_congr (Units.mapEquiv (reindexRingEquiv k (equivFin n)).toMulEquiv).toEquiv
-  rw [h_card, TauCeti.natCard_GL_fin k]
+  rw [TauCeti.natCard_GL k]
   push_cast [Nat.cast_sub (Nat.one_le_pow _ _ (Nat.card_pos (α := k)))]
   rw [prod_mul_distrib, prod_pow_eq_pow_sum, sum_range_id, Nat.choose_two_right]
 
@@ -325,11 +323,9 @@ lemma rankInner_greenCuspidal_mulMoebius {L : Type*} [Field L] [Finite L] [Algeb
   let := Classical.decEq k; let := Fintype.ofFinite k
   have h := TauCeti.HallAlgebra.rankInner_greenCuspidal_fun_mul_moebius η φ (hallEquiv B)
   rw [Hall.rankInner_eq_tauCeti, Hall.hallEquiv_greenCuspidal]
-  rw [Hall.hallEquiv_mulMoebius, h, finMean_eq, Fintype.expect_eq_sum_div_card]
-  refine congrArg₂ (· / ·)
-    (Finset.sum_congr (congrArg (@Finset.univ Lˣ) (Subsingleton.elim _ _)) fun z _ ↦ ?_)
-    (congrArg Nat.cast (Fintype.card_congr (.refl _)))
-  rw [hallEquiv_apply, simClassEquiv_symm_ofEnd,
+  rw [Hall.hallEquiv_mulMoebius, h, finMean_eq, ← Fintype.expect_eq_sum_div_card]
+  refine Fintype.expect_equiv (.refl Lˣ) _ _ fun z ↦ ?_
+  rw [Equiv.refl_apply, hallEquiv_apply, simClassEquiv_symm_ofEnd,
     show Algebra.lmul k L z.val = mulLeft k z.val from LinearMap.ext fun _ ↦ rfl]
 
 /-- The characteristic of a finite field is prime. -/

@@ -79,8 +79,6 @@ abbrev place : PadicPlace ι.prime := ⟨complexToCp ι.iso⟩
 abbrev valuationSubring : ValuationSubring ℂ :=
   (NormedField.valuation.comap ι.place.ιₚ).valuationSubring
 
-lemma bar_snd_apply (z : ℂ) : ι.bar.iso z = ι.iso (starRingEnd ℂ z) := rfl
-
 /-- The embedding `ℂ → ℂ_l` given by `ι ∣ l` induces the same absolute value on `ℂ` as `ι`. -/
 lemma norm_place (x : ℂ) : ‖ι.place.ιₚ x‖ = ‖ι.iso x‖ := norm_algebraMap' ℂ_[ι.prime] (ι.iso x)
 
@@ -391,14 +389,17 @@ lemma norm_pow_mul_det_gram_le {n n' : ℕ} {y : Fin n → V}
   have hW : (ι.prime : ℝ) ^ (-a) ≤ ‖ι.iso W.det‖ := by
     have hdet : W.det = (u.det : ℂ) := (ι.valuationSubring.subtype.map_det u).symm
     simpa [hdet] using hu.le_norm_det
-  have hleft : ∀ i, ∑ k, U i k • L.lift ξ (y k) ∈ L.lattice ξ ι.bar := by
-    intro i
-    simpa [U, ← ValuationSubring.algebraMap_apply] using
-      mem_integralVectors.1 (hu'.sum_smul_mem i) ξ hξ
-  have hright : ∀ i, ∑ k, W i k • L.lift ξ (y k) ∈ L.lattice ξ ι := by
-    intro i
-    simpa [W, ← ValuationSubring.algebraMap_apply] using
-      mem_integralVectors.1 (hu.sum_smul_mem i) ξ hξ
+  -- A row carrying the family into the integral vectors stays integral under the allowed lift.
+  have h_integralRow (κ : PrimePadicIso) (hκ : L.IsAllowed κ.prime ξ)
+      {C : Matrix (Fin n) (Fin n) κ.valuationSubring}
+      (hC : κ.Carries C y (L.integralVectors κ) a) (i : Fin n) :
+      ∑ k, (C i k : ℂ) • L.lift ξ (y k) ∈ L.lattice ξ κ := by
+    simpa [← ValuationSubring.algebraMap_apply] using
+      mem_integralVectors.1 (hC.sum_smul_mem i) ξ hκ
+  have hleft : ∀ i, ∑ k, U i k • L.lift ξ (y k) ∈ L.lattice ξ ι.bar :=
+    h_integralRow ι.bar hξ hu'
+  have hright : ∀ i, ∑ k, W i k • L.lift ξ (y k) ∈ L.lattice ξ ι :=
+    h_integralRow ι hξ hu
   -- Pairings of the corrected vectors and the scaled new vectors are integral in all four cases.
   have h_bound := ι.norm_map_scaled_det_gram_le (L.lift ξ ∘ y) (L.lift ξ ∘ z) γ U W hU hW (by
     rintro (i | i) (j | j)

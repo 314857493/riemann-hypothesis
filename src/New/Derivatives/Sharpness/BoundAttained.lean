@@ -37,6 +37,7 @@ Notions from other files:
 * `α` is the finite idele of the Weil data of `D.E`, `𝔞₀ = E ∩ α Ô` its lattice, `finVec x` the
   adelic vector `(0, α x)` with zero part at infinity, and `D.f` the number of infinite places
   of `D.E`.
+* `Space.IsIntegralValued ιₚ F` says that the values `F (finVec x)` are integral at `ιₚ`.
 
 ## Relation to the literature
 
@@ -225,7 +226,7 @@ private lemma map_prod_subst_monomialSection_eq {P : Parameters} {p : ℕ} [Fact
             (linearSeries (P.resolutionForms (p := p) D.towerExp w i))) :=
     map_subst_linearSeries_copy f (fun τ ↦ P.periodFactor D.towerExp * conj (New.Φ τ (w i))) b
   have h_subst (x : J × Fin 12 × Unit) : PowerSeries.HasSubst (linearSeries (copyForm x)) :=
-    .of_constantCoeff_zero (constantCoeff_linearSeries _)
+    hasSubst_linearSeries _
   rw [map_prod, prod_prod_type_right, prod_prod_type_right, Fintype.prod_unique,
     PUnit.default_eq_unit]
   refine prod_congr rfl fun b _ ↦ ?_
@@ -258,14 +259,14 @@ lemma exists_integral_isThetaFunction_twelveTaylor_eq {P : Parameters} {p : ℕ}
       ((∏ i : J, (taylorVia ιₚ P.cmCurve.translatedY).subst
         (linearSeries (P.resolutionForms (p := p) D.towerExp w i)) ^ e b i) *
         P.cmCurve.thetaProd (P.resolutionForms D.towerExp w) c) ∧
-    (∀ x : Fin 12 × Unit → 𝔸f D.E, ‖(ιₚ (F (finVec x)) : ℂ_[p])‖ ≤ 1) ∧
+    Space.IsIntegralValued ιₚ F ∧
     IsThetaFunction (star (algebraMap P.K D.E D.piMBar) • idealLattice D.E (Fin 12 × Unit))
       (Space.entireTheta F) := by
   -- `y ^ e θ ^ c = (y θ ^ 3) ^ e θ ^ (c - 3 e)` is a monomial section of degree `c`.
   let monomialDegrees (x : J × Fin 12 × Unit) : ℕ × ℕ × ℕ :=
     (c x.1 - e x.2.1 x.1 * 3, 0, e x.2.1 x.1)
   obtain ⟨F, hF, hF_int, h_periods⟩ := exists_isResolutionProduct_of_isTightFrame D.twelveSpace
-    D.piMBar (NeZero.ne D.M) D.piMBar_mul_conj hw monomialDegrees
+    D.piMBar D.piMBar_mul_conj hw monomialDegrees
     (fun x ↦ Nat.sub_add_cancel (he x.2.1 x.1)) cmPeriod_mem_cmCurve_lattice
     (by rw [P.cmCurve_area, div_mul_cancel₀ _ (Nat.cast_ne_zero.2 (NeZero.ne D.M))])
   refine ⟨F, ?_, hF_int p, h_periods⟩
@@ -275,17 +276,16 @@ lemma exists_integral_isThetaFunction_twelveTaylor_eq {P : Parameters} {p : ℕ}
 /-- Expanding a periodic vector `F ∈ 𝒮 D.twelveSpace` with integral finite values by Fourier
 inversion and decomposing each translate of the vacuum into indicator data modulo `𝔪 = (D.piM)`
 writes `D.M ^ (D.f * 12) • F` as a finite combination of `D.indicatorDatum 𝔪 y₀` with coefficients
-`selfDualAddChar (z i y₀) * c i` where `‖ιₚ (c i * vac(finVec y))‖ ≤ 1` for every `y`. -/
+`selfDualAddChar (z i y₀) * c i` where the values of `c i • vac` are integral at `ιₚ`. -/
 private lemma exists_smul_eq_sum_indicatorDatum {P : Parameters} {p : ℕ} [Fact p.Prime]
     [PadicPlace p] (D : Data P) {F : 𝒮 D.twelveSpace}
-    (hF_int : ∀ x : Fin 12 × Unit → 𝔸f D.E, ‖(ιₚ (F (finVec x)) : ℂ_[p])‖ ≤ 1)
+    (hF_int : Space.IsIntegralValued ιₚ F)
     (h_periods : IsThetaFunction
       (star (algebraMap P.K D.E D.piMBar) • idealLattice D.E (Fin 12 × Unit)) (Space.entireTheta F))
     {𝔪 : Modulus D.E} (h𝔪 : 𝔪.ideal = .span {D.piM}) :
     ∃ (Y : Type) (_ : Fintype Y) (c : Y → ℂ)
       (z : Y → Matrix (Fin 12) Unit 𝔪.ResidueRing → 𝔸f D.E),
-      (∀ (i : Y) (y : Fin 12 × Unit → 𝔸f D.E),
-        ‖(ιₚ (c i * D.twelveSpace.vacElem (finVec y)) : ℂ_[p])‖ ≤ 1) ∧
+      (∀ i : Y, Space.IsIntegralValued ιₚ (c i • D.twelveSpace.vacElem)) ∧
       (D.M : ℂ) ^ (D.f * 12) • F =
         ∑ x : Y × Matrix (Fin 12) Unit 𝔪.ResidueRing,
           (stdLattice.selfDualAddChar D.E (z x.1 x.2) * c x.1) • D.indicatorDatum 𝔪 x.2 := by
@@ -294,9 +294,7 @@ private lemma exists_smul_eq_sum_indicatorDatum {P : Parameters} {p : ℕ} [Fact
   have h_integral : algebraMap D.E (𝔸f D.E) (algebraMap P.K D.E D.piMBar) ∈ Ô D.E :=
     coe_mem_Ô (algebraMap (NumberField.RingOfIntegers P.K) _ D.piMBar)
   have h_norm : algebraMap P.K D.E D.piMBar * star (algebraMap P.K D.E D.piMBar) = D.M := by
-    apply (New.Φ 1).injective
-    rw [map_mul, map_star_complex, phi_algebraMap, map_natCast]
-    exact D.piMBar_mul_conj
+    simpa [piM, mul_comm] using! congrArg (algebraMap _ D.E) D.piM_mul_star
   obtain ⟨Y, Γ, _, _, u, γ, c, hu, -, -, h_average, h_inversion⟩ :=
     D.twelveSpace.exists_fourier_coefficients h_integral (NeZero.ne D.M) h_norm h_periods
   -- Each translate of the vacuum is a sum of indicator data times roots of unity.
@@ -310,7 +308,7 @@ private lemma exists_smul_eq_sum_indicatorDatum {P : Parameters} {p : ℕ} [Fact
     exact hk
   choose z hz using h_translate
   refine ⟨Y, inferInstance, c, z,
-    fun i y ↦ D.twelveSpace.norm_mul_vacElem_le_one_of_eq_sum hF_int (h_average i) y, ?_⟩
+    fun i ↦ D.twelveSpace.isIntegralValued_smul_vacElem_of_eq_sum hF_int (h_average i), ?_⟩
   calc (D.M : ℂ) ^ (D.f * 12) • F
       = (D.M : ℂ) ^ card (D.Φ × Fin 12 × Unit) • F := by
         rw [Fintype.card_prod, Fintype.card_prod, Fintype.card_fin,
@@ -335,7 +333,7 @@ every vector `y` over `𝔸f E` there is a class `y₀` modulo `𝔪` such that 
 `finVec y`. -/
 lemma exists_norm_le_norm_indicatorDatum {P : Parameters} {p : ℕ} [Fact p.Prime] [PadicPlace p]
     (D : Data P) {F : 𝒮 D.twelveSpace}
-    (hF_int : ∀ x : Fin 12 × Unit → 𝔸f D.E, ‖(ιₚ (F (finVec x)) : ℂ_[p])‖ ≤ 1)
+    (hF_int : Space.IsIntegralValued ιₚ F)
     (h_periods : IsThetaFunction
       (star (algebraMap P.K D.E D.piMBar) • idealLattice D.E (Fin 12 × Unit)) (Space.entireTheta F))
     {𝔪 : Modulus D.E} (h𝔪 : 𝔪.ideal = .span {D.piM}) (L : 𝒮 D.twelveSpace →ₗ[ℂ] ℂ)
@@ -359,6 +357,7 @@ lemma exists_norm_le_norm_indicatorDatum {P : Parameters} {p : ℕ} [Fact p.Prim
   rw [h_sum, map_sum ιₚ]
   refine norm_sum_le_of_forall_le_of_nonneg (norm_nonneg _) fun x _ ↦ ?_
   rw [map_mul, map_mul, norm_mul, norm_mul, norm_map_selfDualAddChar, one_mul]
+  rw [← Space.smul_apply]
   exact (mul_le_mul_of_nonneg_right (hc x.1 y) (norm_nonneg _)).trans
     (by rw [one_mul]; exact h_max x.2)
 
@@ -500,7 +499,7 @@ private lemma rpow_neg_le_norm_div_mul_prod {ι : Type} [Fintype ι] (p : ℕ) [
       (∏ i : ι, F i : ℕ) * b) : ℂ_[p])‖ := by
   -- Multiply by `∏ i, F i` and divide by `(m₀ ^ k * ∏ i, L i ^ 2) * c₀`.
   let valLoss : ℝ := ∑ i : ι, (padicValNat p (L i) : ℝ)
-  let valFactorial : ℝ := ∑ i : ι, (padicValNat p (F i) : ℝ)
+  let valSum : ℝ := ∑ i : ι, (padicValNat p (F i) : ℝ)
   set scaledVac : ℂ := (m₀ : ℂ) ^ k * c₀ with h_scaledVac
   have hp_pos : (0 : ℝ) < p := mod_cast hp.out.pos
   have h_normVac : 0 < ‖(ιₚ scaledVac : ℂ_[p])‖ := by
@@ -512,13 +511,13 @@ private lemma rpow_neg_le_norm_div_mul_prod {ι : Type} [Fintype ι] (p : ℕ) [
     ring
   have h_normLoss : ‖(ιₚ (∏ i : ι, L i : ℕ) : ℂ_[p])‖ = p ^ (-valLoss) :=
     norm_natCast_prod_eq_rpow_neg_sum hL
-  have h_normFactorial : ‖(ιₚ (∏ i : ι, F i : ℕ) : ℂ_[p])‖ = p ^ (-valFactorial) :=
+  have h_normFactorial : ‖(ιₚ (∏ i : ι, F i : ℕ) : ℂ_[p])‖ = p ^ (-valSum) :=
     norm_natCast_prod_eq_rpow_neg_sum hF
   calc (p : ℝ) ^ (-S)
-      = (‖(ιₚ scaledVac : ℂ_[p])‖ * (p ^ (-valLoss)) ^ 2)⁻¹ * p ^ (-valFactorial) *
-          (p ^ (-(S + 2 * valLoss - valFactorial)) * ‖(ιₚ scaledVac : ℂ_[p])‖) :=
+      = (‖(ιₚ scaledVac : ℂ_[p])‖ * (p ^ (-valLoss)) ^ 2)⁻¹ * p ^ (-valSum) *
+          (p ^ (-(S + 2 * valLoss - valSum)) * ‖(ιₚ scaledVac : ℂ_[p])‖) :=
         rpow_neg_eq_inv_mul_rpow hp_pos h_normVac.ne'
-    _ ≤ (‖(ιₚ scaledVac : ℂ_[p])‖ * (p ^ (-valLoss)) ^ 2)⁻¹ * p ^ (-valFactorial) *
+    _ ≤ (‖(ιₚ scaledVac : ℂ_[p])‖ * (p ^ (-valLoss)) ^ 2)⁻¹ * p ^ (-valSum) *
           ‖(ιₚ (a * b) : ℂ_[p])‖ := by
         gcongr
     _ = _ := by
@@ -561,21 +560,23 @@ theorem exists_rpow_neg_localPrimeSumTotal_le_norm_coeff {P : Parameters} (D : D
   obtain ⟨ν, rfl⟩ : ∃ ν : D.Φ × Unit →₀ ℕ, (fun τ ↦ ν (τ, ())) = l :=
     ⟨equivFunOnFinite.symm fun x ↦ l x.1, rfl⟩
   obtain ⟨i₀, hi₀⟩ := h_unit p
+  have h_near : D.IsNearWeights ν := ⟨fun τ ↦ (hl τ).1, fun τ ↦ (hl τ).2⟩
   have h_degree (i : J) : ν.degree * 3 ≤ c i := by
     have h_sum : (ν.degree : ℝ) ≤ D.f * (2 * D.b) := by
-      rw [degree_eq_sum, cast_sum, sum_prod_type_right, Fintype.sum_unique, PUnit.default_eq_unit]
-      refine (Finset.sum_le_sum (g := fun _ ↦ 2 * D.b) fun τ _ ↦
-        (hl τ).2.trans (weight_add_x_pow_le_two_mul_b D τ)).trans ?_
-      rw [sum_const, Finset.card_univ, nsmul_eq_mul]
+      simpa [degree_eq_sum, nsmul_eq_mul] using
+        sum_le_card_nsmul univ (fun x ↦ (ν x : ℝ)) _ fun x _ ↦ D.le_two_mul_b h_near x
     rify
     linarith [hc i]
   let valLoss : ℝ := ∑ τ : D.Φ, (padicValNat p (D.lossProduct (ν (τ, ()))) : ℝ)
-  let valFactorial : ℝ := ∑ τ : D.Φ, (padicValNat p (ν (τ, ()))! : ℝ)
   have h_leastVal : P.cmCurve.LeastValLE (p := p) (P.resolutionForms D.towerExp w) c 12 ν
-      (D.localPrimeSumTotal p + 2 * valLoss - valFactorial) := by
+      (D.localPrimeSumTotal p + 2 * valLoss - valFactorial p ν) := by
     simpa only [sum_prod_type, Fintype.sum_unique, PUnit.default_eq_unit] using
-      D.leastValLE_twelve ⟨fun τ ↦ (hl τ).1, fun τ ↦ (hl τ).2⟩ hw (i₀ := i₀) fun x ↦ hi₀ x.1
+      D.leastValLE_twelve h_near hw (i₀ := i₀) fun x ↦ hi₀ x.1
   obtain ⟨γ, y₀, hγ, h_coeff⟩ := D.exists_le_norm_coeff_indicatorDatum hw h_degree h_leastVal h𝔪 y
+  -- `v(ν!)` as a sum over the infinite places, as `rpow_neg_le_norm_div_mul_prod` takes it.
+  have h_valFactorial : valFactorial p ν = ∑ τ : D.Φ, (padicValNat p (ν (τ, ()))! : ℝ) := by
+    simp only [valFactorial, sum_prod_type, Fintype.sum_unique, PUnit.default_eq_unit]
+  rw [h_valFactorial] at h_coeff
   exact ⟨γ, y₀, hγ, rpow_neg_le_norm_div_mul_prod p (NeZero.ne D.M) hy
     (fun τ ↦ D.lossProduct_ne_zero _) (fun τ ↦ factorial_ne_zero _) h_coeff⟩
 

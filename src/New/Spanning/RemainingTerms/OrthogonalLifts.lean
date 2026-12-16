@@ -311,21 +311,21 @@ variable {k : S.GFin} {σ μ : Type} [Fintype σ] [Fintype μ] [DecidableEq μ]
   {ι : Matrix 𝔰.BesselIndex σ (𝔸f E)} {B : Matrix 𝔰.BesselIndex μ (𝔸f E)}
   {q : Matrix μ 𝔰.BesselIndex (𝔸f E)}
 
-/-- Let `M` and `P` be matrices over the finite adeles `𝔸f E`, and call a vector integral if its
-entries lie in the ring `Ô E` of integral finite adeles. Suppose that the columns of `P` lie in the
-`𝔸f E`-span of those of `M`. Then the index of the `Ô E`-span `colLattice M` of the columns of `M`
-in the integral vectors of the span of `P` divides the index of the integral vectors in the module
-`preimageLattice M` of the `y` with `M y` integral. -/
-lemma submoduleIndex_colLattice_dvd_preimageLattice {μ : Type}
-    {α β : Type} [Fintype α] [Fintype β]
-    {M : Matrix μ α (𝔸f E)} {P : Matrix μ β (𝔸f E)}
+/-- Let `O` be a subring of `R`, and call a vector integral if its entries lie in `O`. Suppose that
+the columns of `P` lie in the `R`-span of those of `M`. Then the index of the `O`-span of the
+columns of `M` in the integral vectors of the span of `P` divides the index of the integral vectors
+in the module `preimageLattice O M` of the `y` with `M y` integral. -/
+lemma submoduleIndex_colLattice_dvd_preimageLattice {R : Type*} [CommRing R] (O : Subring R)
+    {μ α β : Type}
+    [Fintype α] [Fintype β]
+    {M : Matrix μ α R} {P : Matrix μ β R}
     (h_span : ∀ x : β, P.col x ∈ colSpan M) :
-    submoduleIndex (colLattice (Ô E) M)
-        (intVectors (Ô E) μ ⊓ (colSpan P).restrictScalars (Ô E)) ∣
-      submoduleIndex (intVectors (Ô E) α) (preimageLattice (Ô E) M) := by
+    submoduleIndex (colLattice O M)
+        (intVectors O μ ⊓ (colSpan P).restrictScalars O) ∣
+      submoduleIndex (intVectors O α) (preimageLattice O M) := by
   have h_le : colSpan P ≤ colSpan M := by
     rwa [colSpan, range_mulVecLin, span_le, Set.range_subset_iff]
-  refine submoduleIndex_dvd_of_le (M.mulVecLin.restrictScalars (Ô E)) (fun x hx ↦ ⟨x, hx, rfl⟩) ?_
+  refine submoduleIndex_dvd_of_le (M.mulVecLin.restrictScalars O) (fun x hx ↦ ⟨x, hx, rfl⟩) ?_
   rintro x ⟨hx, hxP⟩
   obtain ⟨y, rfl⟩ := h_le hxP
   exact mem_sup_left ⟨y, hx, rfl⟩
@@ -397,22 +397,79 @@ lemma torsionIndex_dvd_submoduleIndex
     rw [← mulVec_mulVec]
     exact hq.isIntMatrix_coord.mulVec hx
 
-/-- If a matrix `φ` maps the columns of `A` into `colLattice (Ô E) C` and sends columns of `B`
-onto all columns of `D`, then the index of `colLattice (Ô E) C` in `colLattice (Ô E) D` divides
-that of `colLattice (Ô E) A` in `colLattice (Ô E) B`. -/
-private lemma submoduleIndex_colLattice_dvd_of_mulVec {m n α β γ δ : Type}
+/-- If a matrix `φ` maps the columns of `A` into `colLattice O C` and sends columns of `B`
+onto all columns of `D`, then the index of `colLattice O C` in `colLattice O D` divides
+that of `colLattice O A` in `colLattice O B`. -/
+private lemma submoduleIndex_colLattice_dvd_of_mulVec {R : Type*} [CommRing R] (O : Subring R)
+    {m n α β γ δ : Type}
     [Fintype n] [Fintype α] [Fintype β] [Fintype γ] [Fintype δ]
-    (φ : Matrix m n (𝔸f E)) {A : Matrix n α (𝔸f E)} {B : Matrix n β (𝔸f E)}
-    {C : Matrix m γ (𝔸f E)} {D : Matrix m δ (𝔸f E)}
-    (hA : ∀ i, ∃ v ∈ colLattice (Ô E) C, φ *ᵥ A.col i = v)
+    (φ : Matrix m n R) {A : Matrix n α R} {B : Matrix n β R}
+    {C : Matrix m γ R} {D : Matrix m δ R}
+    (hA : ∀ i, φ *ᵥ A.col i ∈ colLattice O C)
     (hD : ∀ i, ∃ j, φ *ᵥ B.col j = D.col i) :
-    submoduleIndex (colLattice (Ô E) C) (colLattice (Ô E) D) ∣
-      submoduleIndex (colLattice (Ô E) A) (colLattice (Ô E) B) :=
+    submoduleIndex (colLattice O C) (colLattice O D) ∣
+      submoduleIndex (colLattice O A) (colLattice O B) :=
   submoduleIndex_dvd_of_le (mulVecBilin ℕ _ φ)
-    (colLattice_le fun i ↦ by obtain ⟨v, hv, h⟩ := hA i; simpa [h] using hv)
+    (colLattice_le hA)
     (colLattice_le fun i ↦ by
       obtain ⟨j, hj⟩ := hD i
       exact mem_sup_left ⟨B.col j, col_mem_colLattice j, hj⟩)
+
+omit [DecidableEq μ] in
+/-- The first step of the chain in `isotropicRowsIndex_mul_dvd_submoduleIndex`: it adds the classes
+of the `e_a` with `a ≥ j` to those of the `e_a` and `k e_a` with `a < j`. Taking products with the
+frame `k e₁, …, k e_ϱ, k z` is defined on classes (`h_products`). It sends the class of `e_a` to the
+products of `e_a` with that frame, and it kills the classes of the `k e_a`, which are orthogonal to
+it. So the index of the step is a multiple of the index of the products of the `e_a` with `a < j`
+among those of all `e_a`, which is `S.isotropicRowsIndex j k`. -/
+private lemma isotropicRowsIndex_dvd_submoduleIndex_first
+    (h_products : (framePair k)ᴴ * (S.latticeMiddle (𝔸f E)).splitGram * B *
+      (q * isotropicFramePair k) =
+      (framePair k)ᴴ * (S.latticeMiddle (𝔸f E)).splitGram * isotropicFramePair k) :
+    S.isotropicRowsIndex j k ∣
+      submoduleIndex (colLattice (Ô E) (q * listPair j k))
+        (colLattice (Ô E) ((q * isotropicFramePair k).submatrix id
+          (.map id (Subtype.val : IndexBelow j → Fin 𝔰.ϱ)))) := by
+  let φ : Matrix (Fin (𝔰.ϱ + 1)) μ (𝔸f E) :=
+    ((framePair k)ᴴ * (S.latticeMiddle (𝔸f E)).splitGram * B).toRows₂
+  let D := (isotropicRows ((S.latticeMiddle (𝔸f E)).frameGram k))ᴴ
+  have h_image : φ * (q * isotropicFramePair k) = fromCols D 0 :=
+    (congrArg toRows₂ h_products).trans (toRows₂_gram_framePair_isotropicFramePair k)
+  have h_col (x : Fin 𝔰.ϱ ⊕ Fin 𝔰.ϱ) : φ *ᵥ (q * isotropicFramePair k).col x =
+      (fromCols D 0).col x :=
+    congrArg (Matrix.col · x) h_image
+  exact submoduleIndex_colLattice_dvd_of_mulVec (Ô E) φ
+    (Sum.rec (fun a ↦ Set.mem_of_eq_of_mem (h_col (inl a.val)) (col_mem_colLattice a))
+      fun a ↦ Set.mem_of_eq_of_mem (h_col (inr a.val)) (zero_mem _))
+    fun a ↦ ⟨inl a, h_col (inl a)⟩
+
+omit [DecidableEq μ] in
+/-- The second step of the chain in `isotropicRowsIndex_mul_dvd_submoduleIndex`: it adds the
+classes of the `k e_a` with `a ≥ j`. Taking products with the frame `e₁, …, e_ϱ, z` is defined on
+classes. It kills the classes of the `e_a`, which are orthogonal to that frame, and it sends the
+class of `k e_a` to its products with the frame, which are the products of `e_a` with the frame of
+`k⁻¹`. So the index of the step is a multiple of `S.isotropicRowsIndex j k⁻¹`. -/
+private lemma isotropicRowsIndex_dvd_submoduleIndex_second
+    (h_products : (framePair k)ᴴ * (S.latticeMiddle (𝔸f E)).splitGram * B *
+      (q * isotropicFramePair k) =
+      (framePair k)ᴴ * (S.latticeMiddle (𝔸f E)).splitGram * isotropicFramePair k) :
+    S.isotropicRowsIndex j k⁻¹ ∣
+      submoduleIndex
+        (colLattice (Ô E) ((q * isotropicFramePair k).submatrix id
+          (.map id (Subtype.val : IndexBelow j → Fin 𝔰.ϱ))))
+        (colLattice (Ô E) (q * isotropicFramePair k)) := by
+  let φ : Matrix (Fin (𝔰.ϱ + 1)) μ (𝔸f E) :=
+    ((framePair k)ᴴ * (S.latticeMiddle (𝔸f E)).splitGram * B).toRows₁
+  let D := (isotropicRows ((S.latticeMiddle (𝔸f E)).frameGram k⁻¹.val.val))ᴴ
+  have h_frame : φ * (q * isotropicFramePair k) = fromCols 0 D :=
+    (congrArg toRows₁ h_products).trans (toRows₁_gram_framePair_isotropicFramePair k)
+  have h_col (x : Fin 𝔰.ϱ ⊕ Fin 𝔰.ϱ) : φ *ᵥ (q * isotropicFramePair k).col x =
+      (fromCols 0 D).col x :=
+    congrArg (Matrix.col · x) h_frame
+  exact submoduleIndex_colLattice_dvd_of_mulVec (Ô E) φ
+    (Sum.rec (fun a ↦ Set.mem_of_eq_of_mem (h_col (inl a)) (zero_mem _))
+      fun a ↦ Set.mem_of_eq_of_mem (h_col (inr a.val)) (col_mem_colLattice a))
+    fun a ↦ ⟨inr a, h_col (inr a)⟩
 
 /-- Let `k` be a finite-adelic element such that the frame `e₁, …, e_ϱ, z` and its image under `k`
 (`framePair k`) are integral. Let `Λ` be the standard lattice of integral vectors and `I` the span
@@ -450,29 +507,10 @@ lemma isotropicRowsIndex_mul_dvd_submoduleIndex
   -- The products with the two frames are defined on classes.
   have h_products : (framePair k)ᴴ * J * B * P = (framePair k)ᴴ * J * isotropicFramePair k :=
     hq.mul_basis_mul_coord (orthogonal_symm h_herm h_orth) h_pair
-  have h_first : S.isotropicRowsIndex j k ∣ submoduleIndex L₁ L₂ := by
-    let φ : Matrix (Fin (𝔰.ϱ + 1)) μ (𝔸f E) := ((framePair k)ᴴ * J * B).toRows₂
-    have h_image : φ * P = fromCols (isotropicRows ((S.latticeMiddle (𝔸f E)).frameGram k))ᴴ 0 :=
-      (congrArg toRows₂ h_products).trans (toRows₂_gram_framePair_isotropicFramePair k)
-    have h_col (x : Fin 𝔰.ϱ ⊕ Fin 𝔰.ϱ) : φ *ᵥ P.col x =
-        (fromCols (isotropicRows ((S.latticeMiddle (𝔸f E)).frameGram k))ᴴ 0).col x :=
-      congrArg (Matrix.col · x) h_image
-    exact submoduleIndex_colLattice_dvd_of_mulVec φ
-      (Sum.rec (fun a ↦ ⟨_, col_mem_colLattice a, h_col (inl a.val)⟩)
-        fun a ↦ ⟨_, zero_mem _, h_col (inr a.val)⟩)
-      fun a ↦ ⟨inl a, h_col (inl a)⟩
-  have h_second : S.isotropicRowsIndex j k⁻¹ ∣ submoduleIndex L₂ L₃ := by
-    let φ : Matrix (Fin (𝔰.ϱ + 1)) μ (𝔸f E) := ((framePair k)ᴴ * J * B).toRows₁
-    have h_frame : φ * P =
-        fromCols 0 (isotropicRows ((S.latticeMiddle (𝔸f E)).frameGram k⁻¹.val.val))ᴴ :=
-      (congrArg toRows₁ h_products).trans (toRows₁_gram_framePair_isotropicFramePair k)
-    have h_col (x : Fin 𝔰.ϱ ⊕ Fin 𝔰.ϱ) : φ *ᵥ P.col x =
-        (fromCols 0 (isotropicRows ((S.latticeMiddle (𝔸f E)).frameGram k⁻¹.val.val))ᴴ).col x :=
-      congrArg (Matrix.col · x) h_frame
-    exact submoduleIndex_colLattice_dvd_of_mulVec φ
-      (Sum.rec (fun a ↦ ⟨_, zero_mem _, h_col (inl a)⟩)
-        fun a ↦ ⟨_, col_mem_colLattice a, h_col (inr a.val)⟩)
-      fun a ↦ ⟨inr a, h_col (inr a)⟩
+  have h_first : S.isotropicRowsIndex j k ∣ submoduleIndex L₁ L₂ :=
+    isotropicRowsIndex_dvd_submoduleIndex_first h_products
+  have h_second : S.isotropicRowsIndex j k⁻¹ ∣ submoduleIndex L₂ L₃ :=
+    isotropicRowsIndex_dvd_submoduleIndex_second h_products
   have hk' : IsIntMatrix (Ô E) (isotropicFramePair k) := fun a b ↦ hk a _
   have h_torsion : S.torsionIndex k ∣ submoduleIndex L₃ L₄ :=
     torsionIndex_dvd_submoduleIndex hq hk' h_pair hι
@@ -488,7 +526,7 @@ lemma isotropicRowsIndex_mul_dvd_submoduleIndex
     rw [AddSubgroup.relIndex_mul_relIndex _ _ _ h₁₂ h₂₃,
       AddSubgroup.relIndex_mul_relIndex _ _ _ (h₁₂.trans h₂₃) h₃₄]
   exact (mul_dvd_mul (mul_dvd_mul h_first h_second) h_torsion).trans
-    (h_chain.dvd.trans (submoduleIndex_colLattice_dvd_preimageLattice h_span))
+    (h_chain.dvd.trans (submoduleIndex_colLattice_dvd_preimageLattice (Ô E) h_span))
 
 end Index
 

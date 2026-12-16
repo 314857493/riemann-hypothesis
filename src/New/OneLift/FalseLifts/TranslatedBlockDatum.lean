@@ -7,9 +7,9 @@ public import New.UpperBound.Objects.AuxiliaryPair
 # Level translates and the translated block datum
 
 Helper lemmas for `New.OneLift.FalseLifts.BottomOfTower` on a descent pair `O`:
-* Local matrix coordinates `DescentPair.matrixAt` and the finite adelic left action
-  `DescentPair.leftMul` of `U(V)` on `n × r` matrices, with local-to-global lifting to
-  `stdLevel` and `O.levelGroup`.
+* Local matrix coordinates `DescentPair.matrixAt`, the finite adelic right multiplication
+  `DescentPair.rightMul` by `U(W)`, and the left action `DescentPair.leftMul` of `U(V)` on `n × r`
+  matrices, with local-to-global lifting to `stdLevel` and `O.levelGroup`.
 * The right-translated block datum `O.translatedBlockFn A` (`Ψ_bl(· A)`), its equivariance under
   `O.levelGroup` (`translatedBlockFn_leftMul`), and the orbit description of its support
   (`exists_leftMul_eq_of_translatedBlockFn_ne_zero`).
@@ -39,9 +39,15 @@ def matrixAt (w : FinPlace E) (x : n × r → 𝔸f E) : Matrix n r (LocField w)
 lemma matrixAt_apply (w : FinPlace E) (x : n × r → 𝔸f E) (a : n) (b : r) :
     matrixAt w x a b = x (a, b) w := rfl
 
-/-- The component of `x A` at `w` is the product of the components of `x` and `A`. -/
+/-- Right multiplication `x ↦ x A` of a finite adelic `n × r` matrix by an element `A` of `Gf E r`,
+acting on the vectorized coordinates `n × r → 𝔸f E` (companion to `leftMul`). -/
+abbrev rightMul [Fintype r] [DecidableEq r] (x : n × r → 𝔸f E) (A : Gf E r) : n × r → 𝔸f E :=
+  matrixToVec (vecToMatrix x * (A : Matrix r r (𝔸f E)))
+
+/-- The component of `x A` (`rightMul x A`) at `w` is the product of the components of `x` and
+`A`. -/
 lemma matrixAt_mul [Fintype r] [DecidableEq r] (w : FinPlace E) (x : n × r → 𝔸f E) (A : Gf E r) :
-    matrixAt w (matrixToVec (vecToMatrix x * (A : Matrix r r (𝔸f E)))) =
+    matrixAt w (rightMul x A) =
       matrixAt w x * (A.atPlace w).val := Matrix.map_mul
 
 variable [DecidableEq n]
@@ -50,7 +56,7 @@ variable [DecidableEq n]
 the identity block. -/
 lemma matrixAt_inclMatrix_mul [Fintype r] [DecidableEq r]
     (w : FinPlace E) (ι : r ↪ n) (A : Gf E r) :
-    matrixAt w (matrixToVec (inclMatrix (𝔸f E) ι * (A : Matrix r r (𝔸f E)))) =
+    matrixAt w (rightMul (matrixToVec (inclMatrix (𝔸f E) ι)) A) =
       inclMatrix (LocField w) ι * (A.atPlace w).val := by
   rw [← map_inclMatrix (evalAt w)]
   exact Matrix.map_mul
@@ -114,41 +120,6 @@ lemma cosetIndicator_leftMul_inv_of_fixed {S : Set (FinPlace E)} (t : (𝔸f E)�
 
 variable [Fintype r] [DecidableEq r] {O : DescentPair E r n}
 
-omit [DecidableEq n] in
-/-- Let `O` be a descent pair, with two families of split finite places: the chosen places, indexed
-by `O.ChosenIndex`, and the places of a second set `Q`, indexed by `O.TwistIndex`. Invertible
-matrices `g j` at these places are the components of a finite adelic point `k` of the unitary group
-that is `1` away from them and their conjugates. -/
-lemma exists_atPlace_eq {m : Type*} [Fintype m] [DecidableEq m]
-    (g : ∀ j : O.ChosenIndex ⊕ O.TwistIndex, GL m (LocField (O.placeAt j))) :
-    ∃ k ∈ supportedOn m O.places,
-      ∀ j : O.ChosenIndex ⊕ O.TwistIndex, k.atPlace (O.placeAt j) = g j := by
-  classical
-  suffices h_mem : g ∈ (supportedOn m O.places).map (.pi fun j ↦ atPlace (O.placeAt j)) by
-    simpa [funext_iff] using h_mem
-  -- It suffices to reach the tuples with one non-trivial entry `g i`; these come from
-  -- `ofSplitPlace`.
-  refine Subgroup.pi_mem_of_mulSingle_mem g fun i ↦ ?_
-  let k : Gf E m := ofSplitPlace (O.apart.star_ne i i) (g i)
-  have hk_on : k ∈ supportedOn m O.places :=
-    supportedOn_mono (Set.singleton_subset_iff.2 (Set.mem_range_self i))
-      (ofSplitPlace_mem_supportedOn _ (g i))
-  -- The other places `O.placeAt j` differ from `O.placeAt i` and from its conjugate.
-  have hk_other (j) (hj : j ≠ i) : k.atPlace (O.placeAt j) = 1 :=
-    atPlace_ofSplitPlace_of_ne _ (g i) (O.apart.injective.ne hj) (O.apart.star_ne j i)
-  exact ⟨k, hk_on, Function.eq_update_iff.2 ⟨atPlace_ofSplitPlace _ (g i), hk_other⟩⟩
-
-/-- Matrices `τ j` that are invertible over the local integers at the places `O.placeAt j` of `O`
-are the components of an element of the maximal level `stdLevel E n`. -/
-lemma exists_stdLevel_atPlace_eq (τ : ∀ j : O.ChosenIndex ⊕ O.TwistIndex,
-  GL n (LocInt (O.placeAt j))) :
-    ∃ k : stdLevel E n, ∀ j : O.ChosenIndex ⊕ O.TwistIndex, k.val.atPlace (O.placeAt j) =
-      GeneralLinearGroup.map (LocInt (O.placeAt j)).subtype (τ j) := by
-  obtain ⟨k, hk_on, hk_at⟩ := exists_atPlace_eq (O := O) fun j ↦
-    GeneralLinearGroup.map (LocInt (O.placeAt j)).subtype (τ j)
-  have hk_int (j) : k.atPlace (O.placeAt j) ∈ localIntGL n (O.placeAt j) := ⟨τ j, (hk_at j).symm⟩
-  exact ⟨⟨k, (mem_stdLevel_iff_of_supportedOn hk_on).2 (Set.forall_mem_range.2 hk_int)⟩, hk_at⟩
-
 /-- An element `k` of the maximal level `stdLevel E n` lies in `O.levelGroup` if its reductions fix
 `inclMatrix O.incl = (1, 0)ᵀ` at the chosen places `O.placeAt (.inl i)`, and at the places
 `O.placeAt (.inr i)` of `Q` have zero entries in rows `O.incl` outside the columns `O.incl`. -/
@@ -166,7 +137,7 @@ lemma mem_levelGroup_of_reduceAt {k : stdLevel E n}
 /-- The function `Ψ_bl(· A)`: the block datum of `O` as a function of an adelic `n × r` matrix,
 translated on the right by `A`. -/
 def translatedBlockFn (O : DescentPair E r n) (A : Gf E r) (x : n × r → 𝔸f E) : ℂ :=
-  residueDatum O.placeAt O.residueBlockDatum (matrixToVec (vecToMatrix x * (A : Matrix r r (𝔸f E))))
+  residueDatum O.placeAt O.residueBlockDatum (rightMul x A)
 
 /-- The function `residueDatum O.placeAt O.residueBlockDatum`, the block datum Ψ_bl read on finite
 adelic matrices through their reductions at the places `O.placeAt`, is Schwartz–Bruhat above
@@ -253,22 +224,16 @@ lemma residueDatum_of_notMem {x : n × r → 𝔸f E}
 
 end
 
-/-- Let `Ψ = O.translatedBlockFn A`, that is `Ψ(x) = Ψ_bl(x A)`. For `h` in `O.levelGroup` we have
-`Ψ(h x) = c Ψ(x)`, where `leftMul` is the action `x ↦ h x` and `c` is the conjugate of
-`O.levelChar h = ∏_{w ∈ Q} χ_w(det h')⁻¹`, with `h'` the block of the rows and columns `O.incl` of
-the reduction of `h` at `w`. -/
-lemma translatedBlockFn_leftMul (A : Gf E r) (h : O.levelGroup) (x : n × r → 𝔸f E) :
-    O.translatedBlockFn A (leftMul E r n h x) = star (O.levelChar h) * O.translatedBlockFn A x := by
-  -- Both sides vanish unless `u = x A` is integral at the places of `O`; then the rule holds for
-  -- the reductions.
+/-- On an integral matrix `u`, left multiplication by `h ∈ O.levelGroup` multiplies
+`residueDatum O.placeAt O.residueBlockDatum u` by `star (O.levelChar h)`: at each place of `O`,
+`h` lifts to an integral invertible matrix `τ`, so the reduction of `h u` is the reduction of `τ`
+times that of `u`, and the reduced block of `τ` contributes `χ_w(det h')⁻¹`, whose product over
+the places is `star (O.levelChar h)`. -/
+private lemma residueDatum_residueBlockDatum_leftMul_of_mem_integralBox (h : O.levelGroup)
+    {u : n × r → 𝔸f E} (hu : u ∈ integralBox (n × r) O.places) :
+    residueDatum O.placeAt O.residueBlockDatum (leftMul E r n h u) =
+      star (O.levelChar h) * residueDatum O.placeAt O.residueBlockDatum u := by
   let k : stdLevel E n := ⟨h, levelOf_le_stdLevel h.prop⟩
-  let u : n × r → 𝔸f E := matrixToVec (vecToMatrix x * (A : Matrix r r (𝔸f E)))
-  have h_assoc : matrixToVec (vecToMatrix (leftMul E r n h x) * (A : Matrix r r (𝔸f E))) =
-      leftMul E r n k u := congrArg matrixToVec (Matrix.mul_assoc _ (vecToMatrix x) _)
-  rw [translatedBlockFn, translatedBlockFn, h_assoc]
-  by_cases! hu : u ∉ integralBox (n × r) O.places
-  · rw [residueDatum_of_notMem _ hu, mul_zero,
-      residueDatum_of_notMem _ ((leftMul_mem_integralBox_iff k).not.2 hu)]
   obtain ⟨Z, hZ⟩ := exists_eq_map_of_mem_integralBox hu
   have h_int (j) : ∃ τ : GL n (LocInt (O.placeAt j)),
       GeneralLinearGroup.map (LocInt (O.placeAt j)).subtype τ = k.val.atPlace (O.placeAt j) :=
@@ -289,6 +254,24 @@ lemma translatedBlockFn_leftMul (A : Gf E r) (h : O.levelGroup) (x : n × r → 
   rw [residueDatum_of_eq_map _ Z hZ, residueDatum_of_eq_map _ _ h_mul, funext h_red, h_char]
   exact residueBlockDatum_mul τ₀ _
 
+/-- Let `Ψ = O.translatedBlockFn A`, that is `Ψ(x) = Ψ_bl(x A)`. For `h` in `O.levelGroup` we have
+`Ψ(h x) = c Ψ(x)`, where `leftMul` is the action `x ↦ h x` and `c` is the conjugate of
+`O.levelChar h = ∏_{w ∈ Q} χ_w(det h')⁻¹`, with `h'` the block of the rows and columns `O.incl` of
+the reduction of `h` at `w`. -/
+lemma translatedBlockFn_leftMul (A : Gf E r) (h : O.levelGroup) (x : n × r → 𝔸f E) :
+    O.translatedBlockFn A (leftMul E r n h x) = star (O.levelChar h) * O.translatedBlockFn A x := by
+  -- Both sides vanish unless `u = x A` is integral at the places of `O`; then the rule holds for
+  -- the reductions.
+  let u : n × r → 𝔸f E := rightMul x A
+  have h_assoc : rightMul (leftMul E r n h x) A = leftMul E r n h u :=
+    congrArg matrixToVec (Matrix.mul_assoc _ (vecToMatrix x) _)
+  rw [translatedBlockFn, translatedBlockFn, h_assoc]
+  by_cases! hu : u ∉ integralBox (n × r) O.places
+  · rw [residueDatum_of_notMem _ hu, mul_zero,
+      residueDatum_of_notMem _
+        ((leftMul_mem_integralBox_iff ⟨h, levelOf_le_stdLevel h.prop⟩).not.2 hu)]
+  · exact residueDatum_residueBlockDatum_leftMul_of_mem_integralBox h hu
+
 /-- Let `u j` be integral `n × r` matrices at the places of `O` that reduce to `(1, 0)ᵀ` at the
 chosen places and whose completions `completeColumns O.incl (u j) = (u' 0; u'' 1)` are
 invertible. Then some element of the level group of `O` has these completions as its components
@@ -300,10 +283,8 @@ private lemma exists_mem_levelGroup_atPlace_eq_completeColumns
     ∃ h : stdLevel E n, h.val ∈ O.levelGroup ∧ ∀ j : O.ChosenIndex ⊕ O.TwistIndex,
       h.val.atPlace (O.placeAt j) = GeneralLinearGroup.map (LocInt (O.placeAt j)).subtype
         (.mk'' (completeColumns O.incl (u j)) (h_unit j)) := by
-  obtain ⟨h, h_at⟩ : ∃ h : stdLevel E n, ∀ j : O.ChosenIndex ⊕ O.TwistIndex,
-      h.val.atPlace (O.placeAt j) = GeneralLinearGroup.map (LocInt (O.placeAt j)).subtype
-        (.mk'' (completeColumns O.incl (u j)) (h_unit j)) :=
-    exists_stdLevel_atPlace_eq _
+  obtain ⟨h, -, h_at⟩ := exists_stdLevel_atPlace_eq (w := O.placeAt) fun j ↦
+    .mk'' (completeColumns O.incl (u j)) (h_unit j)
   have h_red (j) :
       (stdLevel.reduceAt (O.placeAt j) h).val =
         completeColumns O.incl ((u j).map (residue _)) := by
@@ -322,12 +303,12 @@ multiplication by `idem O.places` keeps only the components at the places of `O`
 lemma exists_leftMul_eq_of_translatedBlockFn_ne_zero {A : Gf E r} {x : n × r → 𝔸f E}
     (hx : O.translatedBlockFn A x ≠ 0) :
     ∃ h : O.levelGroup, idem O.places • x = idem O.places • leftMul E r n h
-      (matrixToVec (inclMatrix (𝔸f E) O.incl * ((A⁻¹ : Gf E r) : Matrix r r (𝔸f E)))) := by
+      (rightMul (matrixToVec (inclMatrix (𝔸f E) O.incl)) A⁻¹) := by
   classical
   -- The point `x A` of the support of the block datum has integral components `u j` at the places
   -- of `O`. They are `≡ (1, 0)ᵀ` at the chosen places, and their upper block `u'` is invertible
   -- modulo the places of `Q`.
-  let xA : n × r → 𝔸f E := matrixToVec (vecToMatrix x * (A : Matrix r r (𝔸f E)))
+  let xA : n × r → 𝔸f E := rightMul x A
   have h_int : xA ∈ integralBox (n × r) O.places :=
     by_contra fun h ↦ hx (residueDatum_of_notMem O.residueBlockDatum h)
   obtain ⟨u, hu⟩ : ∃ u : ∀ j : O.ChosenIndex ⊕ O.TwistIndex, Matrix n r (LocInt (O.placeAt j)),
@@ -406,8 +387,7 @@ lemma eq_smul_translatedBlockFn {A : Gf E r} {Ψ : (n × r → 𝔸f E) → ℂ}
   -- Both functions read only the components at the places of `O`. There the orbit of
   -- `base = (1, 0)ᵀ A⁻¹` contains the support of `Ψ₀`, and both functions follow the same rule
   -- on it.
-  let base : n × r → 𝔸f E :=
-    matrixToVec (inclMatrix (𝔸f E) O.incl * ((A⁻¹ : Gf E r) : Matrix r r (𝔸f E)))
+  let base : n × r → 𝔸f E := rightMul (matrixToVec (inclMatrix (𝔸f E) O.incl)) A⁻¹
   have h_orbit (x : n × r → 𝔸f E) (hx : O.translatedBlockFn A x ≠ 0) :
       ∃ c : ℂ, Ψ x = c * Ψ base ∧ O.translatedBlockFn A x = c * O.translatedBlockFn A base := by
     obtain ⟨h, h_eq⟩ := exists_leftMul_eq_of_translatedBlockFn_ne_zero hx
@@ -446,7 +426,7 @@ lemma translatedBlockFn_eq_one_of_hasIntegralBlockRatio {A : Gf E r} {z : n × r
       simp [h_entry, ite_mem]
     · exact (hz j).valuation_le_one a ha b
   let u (j) : Matrix n r (LocInt (O.placeAt j)) := .of fun a b ↦ ⟨y j a b, h_int j a b⟩
-  have hu (j) : matrixAt (O.placeAt j) (matrixToVec (vecToMatrix z * (A : Matrix r r (𝔸f E)))) =
+  have hu (j) : matrixAt (O.placeAt j) (rightMul z A) =
       (u j).map (LocInt (O.placeAt j)).subtype := by
     rw [matrixAt_mul, hA j]
     rfl

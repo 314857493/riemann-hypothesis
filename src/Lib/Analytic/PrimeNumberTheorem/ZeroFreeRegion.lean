@@ -204,6 +204,7 @@ lemma norm_logDeriv_regularL_le :
     _ = l ^ 25 / 4 := by field
     _ ≤ l ^ 25 := div_le_self (by positivity) (by norm_num)
 
+open scoped Classical in
 /-- Let `χ` be a Dirichlet character mod `N ≥ 1`, `l ≥ 10¹⁰` and `N ≤ e^l`. If `χ²` is principal,
 assume `|regularL χ z| ≥ 1 / l` whenever `|z - 1| ≤ 1 / l`, where `regularL χ` is `L(s, χ)` times
 `(s - 1) / s` if `χ` is principal and `L(s, χ)` otherwise. Then for `re s ≥ 1 - l⁻²⁵` and

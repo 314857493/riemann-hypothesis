@@ -20,8 +20,8 @@ Let `δ` be integral with `δ δ̄` a nonzero natural number and let `r` be the 
 * `New.Space.fourier_inversion`: if the theta function of `φ` is one for `δ̄ 𝔞₀ⁿ` and `y` runs over
   `δ⁻¹ 𝔞₀ⁿ⧸𝔞₀ⁿ`, the signed sums of translates of `ρ(-y) φ` over `𝔞₀ⁿ⧸δ̄ 𝔞₀ⁿ` are multiples
   `c_y vac` of the vacuum, and `∑ c_y ρ(y) vac = (δ δ̄) ^ r φ`, with `ρ` the finite translation.
-* `New.Space.norm_mul_vacElem_le_one_of_eq_sum`: if the values of `φ` at the vectors `finVec x` are
-  integral at a prime, then so are those of such a multiple `c_y vac`.
+* `New.Space.isIntegralValued_smul_vacElem_of_eq_sum`: if the values of `φ` at the vectors
+  `finVec x` are integral at a prime, then so are those of such a multiple `c_y vac`.
 
 Here `φ` lies in `𝒮 V`. In the first two results the space `V` is standard (`V.IsStd`: all signs are
 `+1` and the point is the identity); the third holds for every space. The theta functions of these
@@ -502,12 +502,12 @@ integral at `p`, that is, of norm at most `1` under the embedding `ιₚ : ℂ �
 instance `PadicPlace p`. If a multiple `c • vac` of the vacuum `V.vacElem` is a sum of signed
 translates `V.finHeisenbergOp (a j)` of the translate `V.ϱ (finVec b) φ`, then the values of
 `c • vac` at these points are integral too. -/
-lemma Space.norm_mul_vacElem_le_one_of_eq_sum {ε : n → ℤˣ} (V : Space E n ε) {p : ℕ}
-    [Fact p.Prime] [PadicPlace p] {φ : 𝒮 V} (hφ : ∀ x : n → 𝔸f E, ‖ιₚ (φ (finVec x))‖ ≤ 1)
+lemma Space.isIntegralValued_smul_vacElem_of_eq_sum {ε : n → ℤˣ} (V : Space E n ε) {p : ℕ}
+    [Fact p.Prime] [PadicPlace p] {φ : 𝒮 V} (hφ : Space.IsIntegralValued ιₚ φ)
     {c : ℂ} {J : Type} [Fintype J] {a : J → n → 𝔸f E} {b : n → 𝔸f E}
-    (hc : c • V.vacElem = ∑ j : J, V.finHeisenbergOp (a j) (V.ϱ (finVec b) φ)) (x : n → 𝔸f E) :
-    ‖ιₚ (c * V.vacElem (finVec x))‖ ≤ 1 := by
-  rw [V.mul_vacElem_finVec_of_eq_sum hc, map_sum]
+    (hc : c • V.vacElem = ∑ j : J, V.finHeisenbergOp (a j) (V.ϱ (finVec b) φ)) :
+    Space.IsIntegralValued ιₚ (c • V.vacElem) := fun x ↦ by
+  rw [V.smul_apply, V.mul_vacElem_finVec_of_eq_sum hc, map_sum]
   exact IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg zero_le_one fun j _ ↦
     (V.norm_map_finHeisenbergOp_rho_finVec_apply ιₚ (a j) b x φ).le.trans (hφ _)
 

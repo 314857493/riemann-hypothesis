@@ -8,6 +8,8 @@ import Mathlib.RingTheory.SimpleRing.Principal
 import Mathlib.Topology.Algebra.Group.Units
 import Mathlib.Topology.Separation.CompletelyRegular
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Gram.Section
+import TauCeti.LinearAlgebra.Determinant.Prod
+import TauCeti.LinearAlgebra.Matrix.Kronecker.MulLeftMulRight
 import TauCeti.LinearAlgebra.Prod
 import TauCeti.MeasureTheory.Measure.Haar.Matrix.Complex
 import TauCeti.Topology.Instances.Matrix
@@ -80,13 +82,11 @@ theorem measurePreserving_U_mul (g : U J) :
 
 /-- Almost every element `g` of `U(J)`, for its Haar measure, has no eigenvalue `-1`. -/
 theorem ae_isUnit_add_one : ∀ᵐ g : U J, IsUnit ((g : Matrix ι ι ℂ) + 1) := by
-  have h_chart : ∀ᵐ g : U J, ∃ y, (cayleyDenom J y).det ≠ 0 ∧ cayleyChart J y = g :=
-    measurableEmbedding_cayleyChart.ae_map_iff.2 (.of_forall fun ⟨y, hy⟩ ↦ ⟨y, hy, rfl⟩)
-  filter_upwards [h_chart]
-  rintro _ ⟨y, hy, rfl⟩
+  -- It suffices to check the claim on the domain of the Cayley chart.
+  refine measurableEmbedding_cayleyChart.ae_map_iff.2 (.of_forall fun ⟨y, hy⟩ ↦ ?_)
   have h_eq : (cayleyChart J y : Matrix ι ι ℂ) + 1 = (2 : ℂ) • (cayleyDenom J y)⁻¹ :=
     sub_add_cancel _ _
-  simp [h_eq, isUnit_iff_isUnit_det, hy]
+  simpa [h_eq, isUnit_iff_isUnit_det] using hy
 
 variable (J) in
 /-- The map `σ` is a differentiable section of the Gram map over the open set `V` of real
@@ -159,15 +159,8 @@ theorem abs_det_skewAddHerm_mulLeft_comp (P : Matrix ι ι ℂ)
     (D : Matrix ι ι ℝ × Matrix ι ι ℝ →ₗ[ℝ] Matrix ι ι ℂ) :
     |(skewAddHerm.symm.toLinearMap ∘ₗ LinearMap.mulLeft ℝ P ∘ₗ D).det| =
       ‖P.det‖ ^ (2 * card ι) * |(skewAddHerm.symm.toLinearMap ∘ₗ D).det| := by
-  let L : Matrix ι ι ℂ →ₗ[ℝ] Matrix ι ι ℂ := mulRightLinearMap ι ℝ 1 ∘ₗ mulLeftLinearMap ι ℝ P
-  have h_factor : skewAddHerm.symm.toLinearMap ∘ₗ LinearMap.mulLeft ℝ P ∘ₗ D =
-      (skewAddHerm.symm.toLinearMap ∘ₗ L ∘ₗ skewAddHerm.toLinearMap) *
-        (skewAddHerm.symm.toLinearMap ∘ₗ D) :=
-    LinearMap.ext fun p ↦ by simp [L]
-  have h_conj : (skewAddHerm.symm.toLinearMap ∘ₗ L ∘ₗ skewAddHerm.toLinearMap).det = L.det :=
-    LinearMap.det_conj L skewAddHerm.symm
-  rw [h_factor, map_mul, h_conj, det_mulLeft_mulRight_real]
-  simp
+  rw [det_equiv_comp_end, abs_mul, Matrix.det_mulLeft_complex]
+  simp [Complex.normSq_eq_norm_sq, ← pow_mul]
 
 variable [IsHermitianInvolution J]
 

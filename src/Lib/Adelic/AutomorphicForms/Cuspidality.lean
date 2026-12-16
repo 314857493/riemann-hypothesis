@@ -4,6 +4,7 @@ import Mathlib.Algebra.Order.Star.Int
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.MeasureTheory.Integral.CompactlySupported
 import Mathlib.RingTheory.PicardGroup
+import TauCeti.Analysis.Matrix.EntrywiseOpNorm
 import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
@@ -16,7 +17,6 @@ import Lib.Adelic.Reduction.DefiniteClassSums
 import Lib.Adelic.Unitary.RationalPoints
 import Lib.Adelic.Unitary.WeakApproximation
 import Lib.DiscreteSeries.FlenstedJensen.PsiKTypes
-import Lib.General.Analysis.GaussianIntegral
 import Lib.General.Analysis.MeanValueAndTaylor
 
 /-!
@@ -92,13 +92,13 @@ open NumberField MeasureTheory Matrix Norms.L2Operator Finset Fintype Submodule 
 
 open Reduction (IsIntBounded radicalElem exists_radicalElem_mul_eq)
 
-/-- The constant `κ = 8 f n · rd + 48 n⁶ f² N + 1` in the bound
+/-- The constant `κ = 8 f n · rd + 48 n³ f² N + 1` in the bound
 `New.Space.IsForm.norm_le_of_firstMinimum_lt`, where `f` is the number of infinite places, `rd` the
 root discriminant of `E`, and `N` a natural number (in the bound, a nonzero natural number in the
 different of `E`). -/
 noncomputable def cuspConst (E n : Type) [Field E] [CMType E] [Fintype n] (N : ℕ) : ℝ :=
   8 * (Core.numInfPlaces E * Fintype.card n) * rootDiscr E +
-    (48 * Fintype.card n ^ 6 * Core.numInfPlaces E ^ 2 * N + 1)
+    (48 * Fintype.card n ^ 3 * Core.numInfPlaces E ^ 2 * N + 1)
 
 /-- The cuspidality constant `cuspConst E n N` is at least `1`. -/
 lemma one_le_cuspConst (E n : Type) [Field E] [CMType E] [Fintype n] (N : ℕ) :
@@ -189,10 +189,10 @@ lemma adelicCoords_evalInf_ne_zero (hX : X ≠ 0) (w : InfinitePlace E) :
     (funext fun i ↦ congrFun₂ h_zero i j))
 
 /-- If the columns of `X` are lattice vectors of length at most `l`, the adelic coordinates of `X`
-are integral at the finite places and of operator norm at most `n² l` at the infinite ones. -/
+are integral at the finite places and of operator norm at most `n l` at the infinite ones. -/
 lemma isIntBounded_adelicCoords {l : ℝ} (hX : ∀ j : n, X.col j ∈ W.latticeBall l) :
-    IsIntBounded (Fintype.card n * Fintype.card n * l) (W.adelicCoords X) :=
-  ⟨fun i j ↦ (hX j).1 i, fun w ↦ l2_opNorm_le_of_apply fun i j ↦
+    IsIntBounded (Fintype.card n * l) (W.adelicCoords X) :=
+  ⟨fun i j ↦ (hX j).1 i, fun w ↦ Matrix.l2_opNorm_le_card_mul_of_norm_apply_le fun i j ↦
     (PiLp.norm_apply_le (W.archCoords (X.col j)) (w, i)).trans (hX j).2⟩
 
 /-- Moving the point of `V` by `g` conjugates the embedding of the rational points by `g`. -/
@@ -392,18 +392,19 @@ lemma dist_le_and_mem_principalLevel_of_adeleMatrix_eq {M : ℕ} (hM : M ≠ 0) 
 
 /-- Every adelic matrix is near a rational matrix. If `N ≠ 0` lies in the different of `E`, there is
 a rounding map `f : 𝔸 E → E` such that every matrix `c` differs from its entrywise rounding by a
-matrix that is integral at the finite places and of operator norm at most `n² (2 r)² N` at the
+matrix that is integral at the finite places and of operator norm at most `n (2 r)² N` at the
 infinite ones, `r` being the number of infinite places. -/
 lemma exists_isIntBounded_sub_map {N : ℕ} [NeZero N]
     (hN_diff : (N : 𝓞 E) ∈ differentIdeal ℤ (𝓞 E)) :
     ∃ f : 𝔸 E → E, ∀ c : Matrix n n (𝔸 E), IsIntBounded
-      (card n * card n * ((2 * Core.numInfPlaces E) ^ 2 * N)) (c - c.map (toAdele ∘ f)) := by
+      (card n * ((2 * Core.numInfPlaces E) ^ 2 * N)) (c - c.map (toAdele ∘ f)) := by
   have h_near (c : 𝔸 E) : ∃ a : E, c.2 - algebraMap E (𝔸f E) a ∈ Ô E ∧ ∀ w : InfinitePlace E,
       ‖c.1 w - Φ w a‖ ≤ (2 * Core.numInfPlaces E) ^ 2 * ‖Φ w (N : 𝓞 E)‖ :=
     exists_principal_near_of_mem_differentIdeal NeZero.out hN_diff c.1 c.2
   choose f f_int f_near using h_near
   exact ⟨f, fun c ↦ ⟨fun i j ↦ f_int (c i j),
-    fun w ↦ l2_opNorm_le_of_apply fun i j ↦ by simpa using f_near (c i j) w⟩⟩
+    fun w ↦ Matrix.l2_opNorm_le_card_mul_of_norm_apply_le fun i j ↦ by
+      simpa using f_near (c i j) w⟩⟩
 
 namespace Space
 
@@ -517,7 +518,7 @@ theorem Space.isCocompact_radical (W : Space E n s) {X : Matrix n n E} (hX : X�
   exact ⟨⟨γ, hγ_rad⟩, hγ_rat, _, ⟨hr c, hr d⟩, h_prod⟩
 
 /-- Reduction in the radical of a cusp. Let `N ≠ 0` lie in the different of `E`, let `M ≠ 0` and
-`0 < δ ≤ 1`, and let `κ = New.cuspConst E n N = 8 f n · rd + 48 n⁶ f² N + 1` (`f` the number of
+`0 < δ ≤ 1`, and let `κ = New.cuspConst E n N = 8 f n · rd + 48 n³ f² N + 1` (`f` the number of
 infinite places, `rd` the root discriminant of `E`). Let `A` be a cusp of `W` of size `δ / (M κ)`: a
 nonzero rational isotropic subspace, spanned by the columns of `A.isotropicCols`, with `A` spanned
 by lattice vectors of length at most `x` and `A^⊥` spanned by lattice vectors of length at most `y`,
@@ -543,19 +544,20 @@ lemma Space.CuspFrame.radicalCovered {W : Space E n s} {N : ℕ} [NeZero N]
     (IsUnit.map _ (by simpa)).dvd
   obtain ⟨c, d, γ, hγ, hγu⟩ :=
     W.exists_mem_Gamma_adeleMatrix_mul_eq_radicalElem hX hXY h_spans (fun c ↦ c.map round) hu
-  -- The remainder is small because `lenX * lenY` is: this uses the second summand of `cuspConst`.
+  -- Each term has two frame matrices and one rounding error. Passing from entry bounds
+  -- to operator norms costs a factor of `card n` for each, giving the cubic term in `cuspConst`.
   have T_small : IsIntBounded (δ / 6 / M) ((W.adelicCoords Y * (c - c.map (toAdele ∘ round)) -
       W.adelicCoords X * (d - d.map (toAdele ∘ round))) * (W.adelicCoords X)ᴴ) := by
-    have X_small : IsIntBounded (card n * card n * lenX) (W.adelicCoords X) :=
+    have X_small : IsIntBounded (card n * lenX) (W.adelicCoords X) :=
       Space.isIntBounded_adelicCoords hX_col
-    have Y_small : IsIntBounded (card n * card n * lenY) (W.adelicCoords Y) :=
+    have Y_small : IsIntBounded (card n * lenY) (W.adelicCoords Y) :=
       Space.isIntBounded_adelicCoords hY_col
     refine (((Y_small.mul (h_approx c)).sub (X_small.mul (h_approx d))).mul X_small.star).mono ?_
-    have h_const : 48 * card n ^ 6 * Core.numInfPlaces E ^ 2 * N ≤ cuspConst E n N :=
+    have h_const : 48 * card n ^ 3 * Core.numInfPlaces E ^ 2 * N ≤ cuspConst E n N :=
       le_add_of_nonneg_of_le (by positivity [rootDiscr_pos E]) (le_add_of_nonneg_right zero_le_one)
-    calc _ = 4 * card n ^ 6 * Core.numInfPlaces E ^ 2 * N * ((lenY + lenX) * lenX) := by ring
-      _ ≤ 4 * card n ^ 6 * Core.numInfPlaces E ^ 2 * N * ((lenY + lenY) * lenX) := by gcongr
-      _ = 48 * card n ^ 6 * Core.numInfPlaces E ^ 2 * N / 6 * (lenX * lenY) := by ring
+    calc _ = 4 * card n ^ 3 * Core.numInfPlaces E ^ 2 * N * ((lenY + lenX) * lenX) := by ring
+      _ ≤ 4 * card n ^ 3 * Core.numInfPlaces E ^ 2 * N * ((lenY + lenY) * lenX) := by gcongr
+      _ = 48 * card n ^ 3 * Core.numInfPlaces E ^ 2 * N / 6 * (lenX * lenY) := by ring
       _ ≤ cuspConst E n N / 6 * (δ / (M * cuspConst E n N)) := by gcongr
       _ = δ / 6 / M := by field_simp
   exact ⟨γ, hγ, dist_le_and_mem_principalLevel_of_adeleMatrix_eq hM hδ_pos hδ_le T_small hγu⟩
@@ -729,11 +731,11 @@ lemma dist_conj_one_le [Nonempty n] (z x : GInf E s) :
       gcongr
       exacts [(le_prod_opNorm z).2 w, dist_le_pi_dist x 1 w]
 
-/-- The product over the infinite places of the operator norms is submultiplicative. -/
-lemma prod_opNorm_mul_le (z v : GInf E s) :
-    ∏ w : InfinitePlace E, ‖((z * v) w : Matrix n n ℂ)‖ ≤
-      (∏ w : InfinitePlace E, ‖(z w : Matrix n n ℂ)‖) *
-        ∏ w : InfinitePlace E, ‖(v w : Matrix n n ℂ)‖ := by
+/-- The product of operator norms is submultiplicative on a finite family of unitary groups. -/
+lemma prod_opNorm_mul_le {ι : Type} [Fintype ι] (z v : ι → USign s) :
+    ∏ w : ι, ‖((z * v) w : Matrix n n ℂ)‖ ≤
+      (∏ w : ι, ‖(z w : Matrix n n ℂ)‖) *
+        ∏ w : ι, ‖(v w : Matrix n n ℂ)‖ := by
   rw [← Finset.prod_mul_distrib]
   gcongr with w
   exact norm_mul_le _ _
@@ -768,7 +770,8 @@ lemma exists_norm_sub_le_half (he : IsCuspKernel B e) (j : ℕ) : ∃ δ₀ : �
     · exact ⟨1, Metric.mem_closedBall_self zero_le_one, v, subset_closure h_right, one_mul v⟩
   calc ‖f (g * (u, 1)) - f g‖ = ‖realConv α f (g * (u, 1)) - realConv α f g‖ := by rw [h_fix_α]
     _ ≤ (∫ x : GInf E s, ‖α (u⁻¹ * x) - α x‖) * (C * c ^ j) :=
-        norm_realConv_mul_sub_le (.of_continuous ⟨T, h_bound⟩ h_cont) α.integrable g u h_le
+        norm_realConv_mul_sub_le (.of_continuous ⟨T, h_bound⟩ h_cont) α.integrable g u
+          (.of_forall h_le)
     _ ≤ (c ^ j)⁻¹ / 2 * (C * c ^ j) := by grw [h_translate (h_near.trans inf_le_left)]
     _ = C / 2 := by field_simp
 

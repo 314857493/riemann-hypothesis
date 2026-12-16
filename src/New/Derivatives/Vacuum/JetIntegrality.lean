@@ -306,9 +306,7 @@ lemma omega_finHeisenbergOp_intVacuum (g : Gf (P.E s) n) (x : n → 𝔸f (P.E s
       (finMultiplier g⁻¹)⁻¹ • V.finHeisenbergOp (M *ᵥ x)
         (∑ᶠ y : stdLattice (P.E s) n ⧸ stdLattice.keptBy g,
           V.finHeisenbergOp (M *ᵥ y.out.val) (intVacuum V)) := by
-  have h_coeff : finMultiplier g / (‖finMultiplier g‖ : ℂ) ^ 2 = (finMultiplier g⁻¹)⁻¹ := by
-    rw [finMultiplier_inv, ← mul_conj', div_mul_cancel_left₀ (finMultiplier_ne_zero g)]
-  simp [← h_coeff, intVacuum, omega_vacElem_sum, ← smul_finsum,
+  simp [← finMultiplier_div_norm_sq, intVacuum, omega_vacElem_sum, ← smul_finsum,
     smul_comm (P.vacuumScale s ^ Fintype.card n)]
 
 /-- Standard data of level `δ` are stable under the Weil operator `ω(1, g)` of a finite unitary

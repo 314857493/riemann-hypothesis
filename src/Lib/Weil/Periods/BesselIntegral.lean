@@ -118,6 +118,9 @@ private lemma exists_unitriangular_mul_map_mem_matrix (w : ι → ℤ) {A : Set 
   obtain ⟨Z, hZ⟩ := exists_matrix_eq_ite_of_sub_one_lowers w q hn
   have Z_tri (i k : ι) (h : w k ≤ w i) : Z i k = (1 : Matrix ι ι E) i k :=
     (hZ i k).trans (ite_eq_left h)
+  have h_tri : Matrix.BlockTriangular Z w := by
+    intro a b hba
+    rw [Z_tri a b hba.le, Matrix.one_apply_ne (ne_of_apply_ne w hba.ne')]
   have Z_det : IsUnit Z.det := by
     rw [det_eq_one_of_unitriangular Z_tri]
     exact isUnit_one
@@ -129,12 +132,9 @@ private lemma exists_unitriangular_mul_map_mem_matrix (w : ι → ℤ) {A : Set 
   rw [h_entry_eq, hZ i k]
   split_ifs with h
   · -- On and below the diagonal blocks `(n - 1) * r` vanishes, and `n * r` has the entries of `1`.
-    have h_sub_one_mul_eq_zero : ((n - 1) * (r : Matrix ι ι E).map toAdele) i k = 0 := by
-      simp only [Matrix.mul_apply, Matrix.map_apply]
-      refine Finset.sum_eq_zero fun l _ ↦ ?_
-      by_cases hl : w i < w l
-      · simp [Z_tri l k (h.trans hl.le), Matrix.one_apply_ne (show l ≠ k by lia)]
-      · simp [hn i l hl]
+    have h_sub_one_mul_eq_zero : ((n - 1) * (r : Matrix ι ι E).map toAdele) i k = 0 :=
+      Matrix.StrictBlockTriangular.mul_blockTriangular (fun a b hab ↦ hn a b hab.not_gt)
+        (h_tri.map toAdele) h
     simp [h_sub_one_mul_eq_zero, apply_ite, Matrix.one_apply]
   · exact Set.mem_insert_of_mem _ (Set.mem_insert_of_mem _ (hq _))
 
@@ -220,15 +220,16 @@ lemma isCocompact_ratBessel : (Y.ratBessel.subgroupOf Y.besselGroup).IsCocompact
   rw [Set.mem_preimage, h_factor]
   exact Set.mul_mem_mul β_mem (Set.mem_image_of_mem Y.inclX (δ_mem (p g)))
 
-/-- Let `x` be supported in grades above `max 0 k` and `y` in grade `-k`. For every `ς`, the
-Eichler map of `x`, `y` and `ς` for the Gram matrix of `V` over the adeles, minus `1`, raises
-grades by at least `1`. -/
-private lemma hasDegreeGe_eichlerMap_sub_one (x y : ι → 𝔸 E) (k : ℤ)
-    (hx : ∀ p : ι, Y.gradeOf p ≤ 0 ⊔ k → x p = 0)
+/-- Suppose `y` is supported in grade `-k`. If every grade `a` supporting `x` satisfies
+`a - k ≥ d` and `2 * a ≥ d`, the Eichler map minus the identity raises grades by at least `d`.
+The two bounds come from pairing `x` with `y` and with itself, respectively. -/
+private lemma hasDegreeGe_eichlerMap_sub_one (x y : ι → 𝔸 E) (k d : ℤ)
+    (hx : ∀ p : ι, Y.gradeOf p < d + k ∨ 2 * Y.gradeOf p < d → x p = 0)
     (hy : ∀ q : ι, Y.gradeOf q ≠ -k → y q = 0) (ς : 𝔸 E) :
-    HasDegreeGe Y.gradeOf Y.gradeOf 1 (eichlerMap (V.J.map toAdele) x y ς - 1) := by
+    HasDegreeGe Y.gradeOf Y.gradeOf d (eichlerMap (V.J.map toAdele) x y ς - 1) := by
   -- `u - 1 = x (y* J) - (y + ς x) (x* J)`. Its entry `(i, l)` needs `x i ≠ 0` and
-  -- `y (σ l) ≠ 0`, or `(y + ς x) i ≠ 0` and `x (σ l) ≠ 0`; either forces `grade i > grade l`.
+  -- `y (σ l) ≠ 0`, or `(y + ς x) i ≠ 0` and `x (σ l) ≠ 0`. Either forces
+  -- `grade i ≥ grade l + d`.
   have h_sub : eichlerMap (V.J.map toAdele) x y ς - 1 =
       vecMulVec x (star y ᵥ* V.J.map toAdele) -
         vecMulVec (y + ς • x) (star x ᵥ* V.J.map toAdele) := by
@@ -238,11 +239,11 @@ private lemma hasDegreeGe_eichlerMap_sub_one (x y : ι → 𝔸 E) (k : ℤ)
   intro i l _
   have dual_grade : Y.gradeOf (Y.stringReversal l) = -Y.gradeOf l := Y.gradeOf_stringReversal l
   have first_term : x i * (star y ᵥ* V.J.map toAdele) l = 0 := by
-    by_cases hi : Y.gradeOf i ≤ 0 ⊔ k
+    by_cases hi : Y.gradeOf i < d + k ∨ 2 * Y.gradeOf i < d
     · rw [hx i hi, zero_mul]
     · rw [Y.vecMul_J_apply, Pi.star_apply, hy _ (by omega), star_zero, zero_mul, mul_zero]
   have second_term : (y + ς • x) i * (star x ᵥ* V.J.map toAdele) l = 0 := by
-    by_cases hl : Y.gradeOf (Y.stringReversal l) ≤ 0 ⊔ k
+    by_cases hl : Y.gradeOf (Y.stringReversal l) < d + k ∨ 2 * Y.gradeOf (Y.stringReversal l) < d
     · rw [Y.vecMul_J_apply, Pi.star_apply, hx _ hl, star_zero, zero_mul, mul_zero]
     · rw [Pi.add_apply, Pi.smul_apply, hy i (by omega), hx i (by omega), smul_zero, add_zero,
         zero_mul]
@@ -287,7 +288,7 @@ lemma exists_ratCoordMatrix_eq_eichlerMap (x y : ι → 𝔸 E) (k : ℤ)
     V.toRatCoords.surjective.exists.mp (New.exists_unitary_eq_eichlerMap herm h_iso h_orth half)
   refine ⟨u, ?_, hu⟩
   rw [Y.mem_unipotent, hu]
-  exact Y.hasDegreeGe_eichlerMap_sub_one x y k hx hy _
+  exact Y.hasDegreeGe_eichlerMap_sub_one x y k 1 (fun p _ ↦ hx p (by omega)) hy _
 
 /-- The measure on the Bessel (Fourier–Jacobi) subgroup B of Y that computes integrals over the
 quotient of B by its rational points: Haar measure times a chosen cutoff. -/
@@ -618,22 +619,22 @@ private lemma homBicharacter_mul_eichlerMap (V : Space E ι ε) (V' : Space E ι
   ring
 
 omit [WeilData E] [Fintype ι'] [DecidableEq ι'] in
-/-- Under the weight-support assumptions of `formAdjoint_mul_self_mulVec_apply_eq_of_survives`, the
-Eichler map `u` built from `v` and `x = Pi.single (Y.stringReversal k) c` satisfies that `u - 1` has
-degree at least `2` and `w * (u - 1)` has degree at least `1` for target weights `D`. -/
-private lemma hasDegreeGe_eichlerMap_sub_one_and_mul (w : Matrix ι' ι (𝔸 E)) (D : ι' → ℤ)
+/-- Under the weight-support assumptions of `formAdjoint_mul_self_mulVec_apply_eq_of_survives`,
+let `u` be the Eichler map of `v` and `Pi.single (Y.stringReversal k) c`. Then `w * (u - 1)` has
+degree at least `1` for the target weights `D`. -/
+private lemma hasDegreeGe_mul_eichlerMap_sub_one (w : Matrix ι' ι (𝔸 E)) (D : ι' → ℤ)
     (v : ι → 𝔸 E) (k : ι) (c : 𝔸 E)
     (hv : ∀ p : ι, Y.gradeOf p < 1 ⊔ (2 + Y.gradeOf k) → v p = 0)
     (hwv : ∀ p : ι', D p ≤ Y.gradeOf k ⊔ -1 → (w *ᵥ v) p = 0)
     (hw_col : ∀ (p : ι') (q : ι), D p + Y.gradeOf q ≤ 0 → w p (Y.stringReversal k) = 0 ∨ v q = 0) :
     let x : ι → 𝔸 E := Pi.single (Y.stringReversal k) c
     let u := eichlerMap (V.J.map toAdele) v x (toAdele 2⁻¹ * star x ⬝ᵥ V.J.map toAdele *ᵥ x)
-    HasDegreeGe Y.gradeOf Y.gradeOf 2 (u - 1) ∧ HasDegreeGe D Y.gradeOf 1 (w * (u - 1)) := by
-  intro x u
+    HasDegreeGe D Y.gradeOf 1 (w * (u - 1)) := by
   -- The entries are terms in `v`, `x` and `w *ᵥ v` at weights that `hv`, `hwv` and `hw_col`
   -- exclude.
+  intro x u
   simp [u, Y.vecMul_J_apply, vecMulVec_apply, x, -single_vecMul, Pi.single_apply,
-    Matrix.one_apply, sub_eq_zero, Matrix.mulVec_add, Matrix.mulVec_smul, Matrix.mul_sub,
+    sub_eq_zero, Matrix.mulVec_add, Matrix.mulVec_smul, Matrix.mul_sub,
     Matrix.mul_add, HasDegreeGe, eichlerMap, mul_vecMulVec]
   -- The `x` terms need `σ a = σ k`, so `a` has the weight of `k`; the `star v` terms need
   -- `v (σ a) ≠ 0`, so `a` has weight at most `-max 1 (2 + weight k)`.
@@ -645,21 +646,13 @@ private lemma hasDegreeGe_eichlerMap_sub_one_and_mul (w : Matrix ι' ι (𝔸 E)
     have := mt (hv _) h
     rw [gradeOf_stringReversal] at this
     omega
-  have h_rev {b : ι} (h : Y.gradeOf b ≠ -Y.gradeOf k) : b ≠ Y.stringReversal k := by
-    rintro rfl
-    exact h (gradeOf_stringReversal _ _)
-  refine ⟨fun b a hba ↦ ?_, fun b a hba ↦ ?_⟩
-  · rcases eq_or_ne (v (Y.stringReversal a)) 0 with hva | hva
-    · simp only [hva, star_zero, zero_mul, mul_zero, sub_zero, add_eq_left, ite_eq_right_iff]
-      exact fun h ↦ by rw [hv b (by have := h_dual h; omega), zero_mul]
-    · have ha := h_va hva
-      simp [h_rev (b := b) (by omega), hv b (by omega)]
-  · rcases eq_or_ne (v (Y.stringReversal a)) 0 with hva | hva
-    · simp only [hva, star_zero, zero_mul, mul_zero, sub_zero, add_eq_left, ite_eq_right_iff]
-      exact fun h ↦ by rw [hwv b (by have := h_dual h; omega), zero_mul]
-    · have ha := h_va hva
-      have hwbk := (hw_col b _ (by rw [gradeOf_stringReversal]; omega)).resolve_right hva
-      simp [hwv b (by omega), hwbk]
+  intro b a hba
+  rcases eq_or_ne (v (Y.stringReversal a)) 0 with hva | hva
+  · simp only [hva, star_zero, zero_mul, mul_zero, sub_zero, add_eq_left, ite_eq_right_iff]
+    exact fun h ↦ by rw [hwv b (by have := h_dual h; omega), zero_mul]
+  · have ha := h_va hva
+    have hwbk := (hw_col b _ (by rw [gradeOf_stringReversal]; omega)).resolve_right hva
+    simp [hwv b (by omega), hwbk]
 
 omit [Fintype X'] in
 /-- Let `T` be `Y.stringMap Y'`, the rational map V → V' that kills `X` and the last string vector
@@ -693,7 +686,9 @@ lemma formAdjoint_mul_self_mulVec_apply_eq_of_survives {w : Matrix ι' ι (𝔸 
       HasDegreeGe Y.gradeOf Y.gradeOf 2 (V.ratCoordMatrix u - 1) ∧
       HasDegreeGe D Y.gradeOf 1 (w * (V.ratCoordMatrix u - 1)) := by
     rw [u_mat]
-    exact Y.hasDegreeGe_eichlerMap_sub_one_and_mul w D v k c hv hwv hw_col
+    exact ⟨Y.hasDegreeGe_eichlerMap_sub_one v x (Y.gradeOf k) 2
+      (fun p _ ↦ hv p (by omega)) x_supp _,
+      Y.hasDegreeGe_mul_eichlerMap_sub_one w D v k c hv hwv hw_col⟩
   have h_phase : V.homBicharacter V' (Y.stringMap Y' * V.ratCoordMatrix u) (Y.stringMap Y') =
       V.homBicharacter V' (w * V.ratCoordMatrix u) w :=
     survives u u_mem u_deg
@@ -787,6 +782,11 @@ lemma agreesWithStringMap_mul_iff {w : Matrix ι' ι (𝔸 E)} {γ : G E ε} (h�
   simp only [Matrix.sub_apply, Matrix.one_mul, hδ b a ha_pos hba, agrees b a ha_pos hba, sub_self]
 
 omit [Fintype X'] in
+/-- Let `T = Y.stringMap Y'` and write `*` for the form adjoint. Suppose that `w` survives,
+that the grade of `i` is at least `1` and at least `2 + Y.gradeOf k`, that `w p i = 0` whenever
+`D p ≤ max (Y.gradeOf k) (-1)`, and that `w p (Y.stringReversal k) = 0` whenever
+`D p + Y.gradeOf i ≤ 0`. Then the `(k, i)` entries of `T* T` and `w* w` agree: this is
+`formAdjoint_mul_self_mulVec_apply_eq_of_survives` applied to the `i`-th basis vector. -/
 private lemma formAdjoint_mul_self_entry_eq_of_survives {w : Matrix ι' ι (𝔸 E)} {D : ι' → ℤ}
     (survives : Y.Survives Y' D w) (i k : ι) (hi : 1 ⊔ (2 + Y.gradeOf k) ≤ Y.gradeOf i)
     (hcol : ∀ p, D p ≤ Y.gradeOf k ⊔ -1 → w p i = 0)
@@ -971,7 +971,7 @@ lemma exists_agreesWithStringMap (w : Matrix ι' ι (𝔸 E)) (hw : w ∈ ratMat
   have h_gram : (w.submatrix id incl)ᴴ * V'.J * w.submatrix id incl =
       (T₀.submatrix id incl)ᴴ * V'.J * T₀.submatrix id incl :=
     ext fun k i ↦ toAdele.injective <| by
-      simpa [← hT₀, Matrix.mul_apply, incl] using Y.gram_entry_eq_of_survives Y' survives
+      simpa [← hT₀, ← Matrix.map_mul] using! Y.gram_entry_eq_of_survives Y' survives
         (mem_filter.mp k.property).2 (mem_filter.mp i.property).2
   -- `T₀` survives trivially, as the two phases are the same.
   have hT₀_survives : Y.Survives Y' 0 (T₀.map toAdele) := fun u _ _ ↦ by rw [hT₀]
@@ -981,9 +981,8 @@ lemma exists_agreesWithStringMap (w : Matrix ι' ι (𝔸 E)) (hw : w ∈ ratMat
       (Y.hasLeftInv_submatrix_of_survives Y' hT₀_survives) h_gram
   refine ⟨V'.ratEmbed g, ⟨g, rfl⟩, fun b a a_pos _ ↦ ?_⟩
   have ha_mem : a ∈ A := by simpa [A] using a_pos
-  have h_entry : toAdele (((g : Matrix ι' ι' E) * w.submatrix id incl) b ⟨a, ha_mem⟩) =
-      toAdele (T₀.submatrix id incl b ⟨a, ha_mem⟩) := by rw [hg]
-  simpa [Matrix.mul_apply, ratCoordMatrix, ratEmbed, ← hT₀, incl, U.map] using h_entry
+  have h_entry : toAdele ((g.1.1 * w) b a) = toAdele (T₀ b a) := congr(toAdele ($hg b ⟨a, ha_mem⟩))
+  simpa [ratCoordMatrix, ratEmbed, ← hT₀, U.map, ← Matrix.map_mul] using! h_entry
 
 end New.Grading
 

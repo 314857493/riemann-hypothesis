@@ -246,8 +246,7 @@ lemma schrodingerOpAt_directDatum_mem_raises (x : D.Translations) {j : ℕ} (hj 
     (D.smul_schrodingerOpAt_directDatum_mem_standardData x j hδ_mem)) ?_
   -- The exponent `2 f n_{j+1} n_j` is at most `2 f n_m² ≤ f b`.
   unfold c
-  grw [norm_star_piMBar_le_one, ← hδ_norm, absNorm_span_natCast, RingOfIntegers.rank,
-    finrank_eq_two_mul_card_infinitePlace, ← pow_mul]
+  grw [norm_star_piMBar_le_one, ← hδ_norm, absNorm_span_natCast_eq_pow_numInfPlaces, ← pow_mul]
   suffices 2 * (D.f : ℝ) * (D.n (j + 1) * D.n j) ≤ D.f * D.b by
     -- `↓card_X` counts the rows and columns before `simp` unfolds their index types.
     simpa [norm_p_eq_inv, ← rpow_natCast, ↓card_X, D.N_prime.one_lt]
@@ -555,10 +554,8 @@ lemma omega_schrodingerOpAtN_directDatum (ϑ : D.TameChar) (j : ℕ) (v : (D.hom
     pairWeilFinite_apply_apply_coe, smul_left_cancel_iff]
   dsimp [schrodingerOpAt, comp_def]
   -- The integral pair `(a, b)` passes through the operator and acts on its function.
-  have h_int {i : ℕ} (k : D.levelX i) : k.val ∈ stdLevel D.E (D.X i) :=
-    levelOf_le_stdLevel (D.mem_levelX.1 k.property).1
-  rw [pairWeil_schrodingerOp_of_mem isConjDisjoint (hΨ := isSchwartzBruhat_liftFn_mul ..) (h_int a)
-    (h_int b)]
+  rw [pairWeil_schrodingerOp_of_mem isConjDisjoint (hΨ := isSchwartzBruhat_liftFn_mul ..)
+    (D.isLevel_levelX.le a.property) (D.isLevel_levelX.le b.property)]
   refine congrArg (Space.schrodingerOp _ _ · _)
     (funext fun x ↦ .trans (congrArg directDatum ?_) (h_fix _))
   have h_left : (b.val.val.val)⁻¹.map (evalPlaces D.nonInducedPlaces) =

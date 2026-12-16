@@ -121,11 +121,10 @@ lemma stringMapFin_stringProj (y : ι → 𝔸f E) :
   simp [stringMapFin, mulVec, dotProduct, reindex_equiv Y.indexEquiv, stringProj_apply_inr, h_inl]
 
 /-- The finite part `Y.stringMapFin Y'` of the shift between the strings takes its values in the
-span `X'^⊥` of the string of `V'`, so they are fixed by the projection `Y'.stringProj` to it. -/
-lemma stringProj_stringMapFin (y : ι → 𝔸f E) :
-    Y'.stringProj (Y.stringMapFin Y' y) = Y.stringMapFin Y' y := by
+span `X'^⊥` of the string of `V'`. -/
+lemma stringMapFin_mem_stringSpace (y : ι → 𝔸f E) : Y.stringMapFin Y' y ∈ Y'.stringSpace := by
   let : Fintype X := Y.gradeZeroFintype
-  simp [stringProj_eq_self_iff, stringMapFin, stringMap, mulVec, dotProduct,
+  simp [mem_stringSpace_iff_apply_inl_eq_zero, stringMapFin, stringMap, mulVec, dotProduct,
     reindex_equiv Y.indexEquiv]
 
 /-- Let `r` be a finite point of the Bessel group of the grading `Y` of `V`, that is, `r` fixes each
@@ -217,14 +216,14 @@ lemma zeroTermFin_finHeisenbergOp_stringMap_ne_zero {μ : (n : Type) → [Fintyp
 /-- Let `M` be an adelic matrix and `l` a finite vector. Subtract `c g l`, where `g` is the finite
 part of `(x, x')` acting on `Hom (V, V')`, from the finite coordinates of the point of
 `Hom (V, V')` given by `M`. In rational coordinates the difference is the finite part of `M`
-divided by the idele `α` of the Weil data, less `c` times the product of `V'.xFin x'.2`, the matrix
-of `l` and the inverse of `V.xFin x.2`. -/
+divided by the idele `α` of the Weil data, less `c` times the product of the frame
+`V'.frameFin x'.2`, the matrix of `l` and the inverse of the frame `V.frameFin x.2`. -/
 lemma xFin_mulVec_finCoord_homAtPoint_sub {x : G E ε} {x' : G E ε'} (M : Matrix ι' ι (𝔸 E))
     (l : ι' × ι → 𝔸f E) (c : 𝔸f E) :
     (V.hom V').xFin.val *ᵥ (finCoord (V.homAtPoint V' M) -
         (c • ((G.onHom (x, x')).2 : Matrix (ι' × ι) (ι' × ι) (𝔸f E))) *ᵥ l) =
       matrixToVec ((α : (𝔸f E)ˣ)⁻¹.val • M.map Prod.snd -
-        c • ((V'.xFin * x'.2.val).val * vecToMatrix l * (V.xFin * x.2.val)⁻¹.val)) := by
+        c • ((V'.frameFin x'.2).val * vecToMatrix l * (V.frameFin x.2)⁻¹.val)) := by
   have h_xFin : (V.hom V').xFin.val = V'.xFin.val ⊗ₖ V.xFin⁻¹.valᵀ := rfl
   have h_cancel (A : Matrix ι' ι (𝔸f E)) : V'.xFin.val * (V'.xFin⁻¹.val * A) = A := by
     rw [← Matrix.mul_assoc, Units.mul_inv, Matrix.one_mul]
@@ -232,7 +231,7 @@ lemma xFin_mulVec_finCoord_homAtPoint_sub {x : G E ε} {x' : G E ε'} (M : Matri
   simp only [kronecker_mulVec_eq_matrixToVec, vecToMatrix_matrixToVec]
   funext pq
   -- `coe_units_inv` would turn the inverse units into matrix inverses and hide the cancellations.
-  simp [matrixToVec, Matrix.mul_assoc, -coe_units_inv, h_cancel]
+  simp [matrixToVec, Space.frameFin, Matrix.mul_assoc, -coe_units_inv, h_cancel]
 
 /-- The finite component of `(x, x')` acting on `Hom (V, V')`. -/
 private abbrev onHomFin (x : G E ε) (x' : G E ε') : Gf E (ι' × ι) :=
@@ -243,11 +242,11 @@ private abbrev stringMapFinCoord (Y : Grading V N X s) (Y' : Grading V' N X' (s 
     ι' × ι → 𝔸f E :=
   finCoord (V.homAtPoint V' (Y.stringMap Y'))
 
-/-- The finite adelic matrix `(V'.xFin * x'.2) * vecToMatrix l * (V.xFin * x.2)⁻¹` corresponding to
-a coordinate vector `l : ι' × ι → 𝔸f E` in the lattice bases at `(x, x')`. -/
+/-- The finite adelic matrix `V'.frameFin x'.2 * vecToMatrix l * (V.frameFin x.2)⁻¹`
+corresponding to a coordinate vector `l : ι' × ι → 𝔸f E` in the lattice bases at `(x, x')`. -/
 private abbrev latticeMatrix (V : Space E ι ε) (V' : Space E ι' ε') (x : G E ε) (x' : G E ε')
     (l : ι' × ι → 𝔸f E) : Matrix ι' ι (𝔸f E) :=
-  (V'.xFin * x'.2.val).val * vecToMatrix l * (V.xFin * x.2.val)⁻¹.val
+  (V'.frameFin x'.2).val * vecToMatrix l * (V.frameFin x.2)⁻¹.val
 
 /-- Given a Witt splitting `D` of `Hom (V, V')` whose adjoint projection `J⁻¹ * D.k * D.kᴴ * J`
 picks out the entries of negative degree, if `stringMapFinCoord Y Y'` differs from
@@ -305,7 +304,8 @@ private lemma exists_sub_orthogonal_of_zeroTermFin_omega_ne_zero
       congrArg ((V.hom V').ω (1, g)) (hf y hy)
   have h_unitary : (b.val • g.val.val) * (star b⁻¹.val • g.val.val)ᴴ = 1 := by
     simp [← U.inv_val_eq_conjTranspose, smul_smul]
-  exact exists_sub_orthogonal_of_zeroTermFin_ne_zero D _ _ h_zeroTerm h_unitary h_period
+  exact exists_sub_orthogonal_of_zeroTermFin_ne_zero D (b.val • g.val.val) _ h_zeroTerm
+    (by rw [h_unitary, Matrix.one_mul]) h_period
 
 section StringMapShift
 
@@ -339,7 +339,7 @@ lemma exists_mapsTo_lattice_hasDegreeGe_sub_smul_stringMap :
           diagonal (fun r : ι' × ι ↦ if Y.mapDegree Y'.gradeOf r < 0 then 1 else 0) ∧
         ∀ (F : 𝒮 (V.hom V')) (w : Matrix ι' ι (𝔸 E)),
           Y.constTerm Y'.gradeOf F w = V₀.θ (D.zeroTerm (homHeisenbergOp w F)) :=
-    Y.exists_splitting_constTerm Y'.gradeOf_stringReversal
+    Y.exists_splitting_constTerm Y'.isOddWeight_gradeOf
   -- The finite coordinates `z` of `sh` are, up to the orthogonal of `D.k`, a vector `b̄⁻¹ g l` of
   -- the dual lattice. In rational coordinates `l` becomes `latticeMatrix`.
   let g : Gf E (ι' × ι) := onHomFin x x'
@@ -401,8 +401,9 @@ lemma smul_map_stringMapFin_latticePlus_le {r : Gf E ι} (hr : r ∈ Y.besselFin
   change c • Y.stringMapFin Y' (Y.stringProj y) ∈ Y'.latticeMinus (r' * x'.2)
   have h_mem : (c • (Y.stringMap Y').map Prod.snd) *ᵥ y ∈ V'.lattice (r' * x'.2) :=
     h_graded.mulVec_mem_of_homogeneous h_graded' hW₀_mem h_part hy
-  rw [stringMapFin_stringProj, mem_latticeMinus, map_smul, stringProj_stringMapFin]
-  exact ⟨by simpa [stringMapFin, smul_mulVec] using h_mem, rfl⟩
+  rw [stringMapFin_stringProj, mem_latticeMinus]
+  exact ⟨by simpa [stringMapFin, smul_mulVec] using h_mem,
+    Submodule.smul_mem _ _ (stringMapFin_mem_stringSpace y)⟩
 
 end StringMapShift
 

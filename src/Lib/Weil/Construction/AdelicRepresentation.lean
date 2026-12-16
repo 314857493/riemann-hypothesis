@@ -19,6 +19,7 @@ import Lib.Adelic.Unitary.GramMatrix
 import Lib.Adelic.Unitary.RationalPoints
 import Lib.Base
 public import Lib.Weil.Construction.FiniteCocycle -- shake: keep (needed public by an exposed definition)
+public import Mathlib.Topology.Baire.CompleteMetrizable
 
 /-!
 # The adelic Weil representation on 𝒮(V) and its theta functional
@@ -52,6 +53,8 @@ model that is invariant under the rational vectors `New.Space.ratVectors` and no
   exists, and every invariant functional is a multiple of it.
 * `New.Space.dataInner_eq_quotMean`, `New.Space.hasSum_dataInner`: the inner product as a mean of
   theta functions, and the product of two theta values as a sum of inner products.
+* `New.Space.IsIntegralValued ι f`: the values of `f` at the finite points `New.finVec x` are
+  integral at a place `ι` of `ℂ`.
 
 Notions from other files:
 * `New.adelicHeisenberg`: the Heisenberg datum on adelic n-space with bicharacter β(x,y)=ψ(½ȷ
@@ -715,6 +718,31 @@ private lemma isRatInvariant_ratSum (V : Space E n s) (u : Model (adelicHeisenbe
   simpa [ratSum_apply, beta_vecAtPoint_eq_one, Rep.mul] using
     (Equiv.addRight γ).tsum_eq fun δ ↦ modelInner u (heisenbergOp (V.vecAtPoint δ) f)
 
+/-- A nonzero rationally invariant bounded linear functional `ℓ` on `Model (adelicHeisenberg E s)`
+can be rescaled to a theta functional for `V`. Indeed, the mean of `|ℓ (ρ(x) vac)|²` over
+`V.ratVectors` is nonnegative, hence equals `r * star r`; if `r = 0`, the summation formula forces
+`ℓ u = 0`, and otherwise `r⁻¹ • ℓ` has mean `1`. -/
+private lemma exists_isThetaFunctional_of_isRatInvariant_ne_zero
+    {ℓ : Model (adelicHeisenberg E s) →L[ℂ] ℂ} (hℓ : V.IsRatInvariant ℓ)
+    {u : Model (adelicHeisenberg E s)} (hu : ℓ u ≠ 0) :
+    ∃ θ : Model (adelicHeisenberg E s) →L[ℂ] ℂ, V.IsThetaFunctional θ := by
+  -- The mean that normalises `ℓ` is nonnegative, so it is `r * star r` for some `r`.
+  have h_mean_nonneg : 0 ≤ quotMean V.ratVectors
+      (fun x : n → 𝔸 E ↦ ℓ (heisenbergOp x IsVacuum.vacElem) * conj
+        (ℓ (heisenbergOp x IsVacuum.vacElem))) :=
+    integral_nonneg fun q ↦ mul_star_self_nonneg (ℓ (heisenbergOp q.out IsVacuum.vacElem))
+  obtain ⟨r, hr⟩ := CStarAlgebra.nonneg_iff_eq_mul_star_self.mp h_mean_nonneg
+  by_cases hr0 : r = 0
+  · -- By the summation formula with constant `0`, `ℓ u * conj (ℓ u) = 0`.
+    exact absurd (by simpa [hr0] using ((hℓ.hasSum_modelInner hℓ hr u u).tsum_eq).symm) hu
+  · -- Otherwise `r⁻¹ • ℓ` is a theta functional.
+    have h_mean_scaled :
+        quotMean V.ratVectors (fun x : n → 𝔸 E ↦
+          (r⁻¹ • ℓ) (heisenbergOp x IsVacuum.vacElem) *
+            conj ((r⁻¹ • ℓ) (heisenbergOp x IsVacuum.vacElem))) = 1 := by
+      simpa [mul_mul_mul_comm r⁻¹, hr, field] using hr0
+    exact ⟨r⁻¹ • ℓ, fun γ hγ f ↦ by simp [hℓ γ hγ f], h_mean_scaled⟩
+
 /-- Every space V has a theta functional: a bounded functional θ on `Model (adelicHeisenberg E s)`,
 invariant under the rational Heisenberg operators, with |θ(ρ(x)vac)|² of mean 1 over 𝔸^n modulo the
 rational points. -/
@@ -726,22 +754,9 @@ lemma exists_isThetaFunctional : ∃ θ : Model (adelicHeisenberg E s) →L[ℂ]
   by_contra! h_none
   have h_zero (ℓ : Model (adelicHeisenberg E s) →L[ℂ] ℂ) (hℓ : V.IsRatInvariant ℓ)
       (u : Model (adelicHeisenberg E s)) : ℓ u = 0 := by
-    -- The mean that normalises `ℓ` is nonnegative, so it is `r * star r` for some `r`.
-    have h_mean_nonneg : 0 ≤ quotMean V.ratVectors
-        (fun x : n → 𝔸 E ↦ ℓ (heisenbergOp x IsVacuum.vacElem) * conj
-          (ℓ (heisenbergOp x IsVacuum.vacElem))) :=
-      integral_nonneg fun q ↦ mul_star_self_nonneg (ℓ (heisenbergOp q.out IsVacuum.vacElem))
-    obtain ⟨r, hr⟩ := CStarAlgebra.nonneg_iff_eq_mul_star_self.mp h_mean_nonneg
-    by_cases hr0 : r = 0
-    · -- By the summation formula with constant `0`, `ℓ u * conj (ℓ u) = 0`.
-      simpa [hr0] using ((hℓ.hasSum_modelInner hℓ hr u u).tsum_eq).symm
-    · -- Otherwise `r⁻¹ • ℓ` is a theta functional.
-      have h_mean_scaled :
-          quotMean V.ratVectors (fun x : n → 𝔸 E ↦
-            (r⁻¹ • ℓ) (heisenbergOp x IsVacuum.vacElem) *
-              conj ((r⁻¹ • ℓ) (heisenbergOp x IsVacuum.vacElem))) = 1 := by
-        simpa [mul_mul_mul_comm r⁻¹, hr, field] using hr0
-      exact (h_none (r⁻¹ • ℓ) ⟨fun γ hγ f ↦ by simp [hℓ γ hγ f], h_mean_scaled⟩).elim
+    by_contra hu
+    obtain ⟨θ, hθ⟩ := exists_isThetaFunctional_of_isRatInvariant_ne_zero (V := V) hℓ hu
+    exact h_none θ hθ
   -- `c γ` is the coefficient of the vacuum on its translate by the rational point `γ`.
   let c (γ : n → E) : ℂ :=
     modelInner (H := adelicHeisenberg E s) IsVacuum.vacElem
@@ -1023,6 +1038,12 @@ def integrated : Model (realHeisenberg (realSigns E s)) →L[ℂ] 𝒮 V →L[�
 idele of the Weil data, where c₀ = `traceOneAdele` is integral with c₀ + c̄₀ = 1. The scalar is
 `semichar x`; with it these operators represent the lattice Ô^n. -/
 def finHeisenbergOp (x : n → 𝔸f E) : 𝒮 V →L[ℂ] 𝒮 V := stdLattice.semichar x • V.ϱ (finVec x)
+
+variable {V} in
+/-- The values of `f` at the points `finVec x`, the adelic vectors with finite part `α x` and zero
+archimedean part, are integral at a place `ι : ℂ →+* R`: they have norm at most `1` under `ι`. -/
+def IsIntegralValued {R : Type*} [NormedRing R] (ι : ℂ →+* R) (f : 𝒮 V) : Prop :=
+  ∀ x : n → 𝔸f E, ‖ι (f (finVec x))‖ ≤ 1
 
 /-- For a set S of finite places, the operator P^S on 𝒮(V): the mean over y in Ô^n of
 `New.Space.finHeisenbergOp` at the part of y above S ∪ S̄. -/

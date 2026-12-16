@@ -80,22 +80,6 @@ section
 
 variable [Fintype n] [IsHermitianInvolution J]
 
-/-- For complex square matrices P of size m and Q of size n, the real-linear map X ↦ PXQ on
-complex m×n matrices has determinant |det P|^(2n)·|det Q|^(2m). -/
-theorem det_mulLeft_mulRight_real {m : Type _} [Fintype m] [DecidableEq m] (P : Matrix m m ℂ)
-    (Q : Matrix n n ℂ) :
-    (mulRightLinearMap m ℝ Q ∘ₗ mulLeftLinearMap n ℝ P).det =
-      ‖det P‖ ^ (2 * card n) * ‖(det Q : ℂ)‖ ^ (2 * card m) := by
-  -- Over `ℂ` the map has matrix `P ⊗ Qᵀ` in the standard basis; its real determinant is the
-  -- norm `|·|²` of the complex one.
-  set T : Matrix m n ℂ →ₗ[ℂ] Matrix m n ℂ :=
-    mulRightLinearMap m ℂ Q ∘ₗ mulLeftLinearMap n ℂ P
-  have h_matrix : toMatrix (stdBasis ℂ m n) (stdBasis ℂ m n) T = kronecker P Qᵀ := by
-    simp [T, ← ext_iff, toMatrix_apply, stdBasis, Matrix.mul_apply, Pi.single_apply, ite_apply]
-  have h_det : T.det = P.det ^ card n * Q.det ^ card m := by
-    rw [← det_toMatrix (stdBasis ℂ m n), h_matrix, kronecker, det_kronecker, det_transpose]
-  exact T.det_restrictScalars.trans (by simp [h_det, norm_complex_eq, pow_mul, Complex.sq_norm])
-
 /-- Let J be a hermitian involution. Every matrix x with xᴴ J x = J is the matrix of an element
 of U(J). -/
 theorem exists_U_coe_eq (h_form : xᴴ * J * x = J) : ∃ g : U J, g = x :=
@@ -216,6 +200,17 @@ theorem det_skew_congruence {ι : Type*} [Fintype ι] [DecidableEq ι] (C : Matr
       Complex.val_mk0_I_mem_skewAdjoint]
   simp [Algebra.norm_complex_apply, Complex.normSq_eq_norm_sq, pow_mul]
 
+/-- Factor `e ∘ T ∘ L` as `(e ∘ T ∘ e⁻¹) ∘ (e ∘ L)`. Conjugation by `e` preserves the
+determinant of `T`, so inserting `T` multiplies the Jacobian by `det T`. -/
+lemma det_equiv_comp_end {A B : Type*} [AddCommGroup A] [Module ℝ A] [AddCommGroup B] [Module ℝ B]
+    (e : A ≃ₗ[ℝ] B) (T : A →ₗ[ℝ] A) (L : B →ₗ[ℝ] A) :
+    (e.toLinearMap ∘ₗ T ∘ₗ L).det = T.det * (e.toLinearMap ∘ₗ L).det := by
+  have h_factor : e.toLinearMap ∘ₗ T ∘ₗ L =
+      (e.toLinearMap ∘ₗ T ∘ₗ e.symm.toLinearMap) * (e.toLinearMap ∘ₗ L) := by
+    ext x
+    simp
+  rw [h_factor, map_mul, LinearMap.det_conj]
+
 /-- Read real `n × n` matrices as skew-hermitian ones through `New.skewOfReal` and
 `New.skewCoords`. Let `e` identify them with `V`, and let `L` be a linear map from `V` to them.
 Following `L` by the congruence `S ↦ Cᴴ * S * C` multiplies `|det (e ∘ L)|` by `‖det C‖ ^ (2 n)`. -/
@@ -224,11 +219,9 @@ theorem abs_det_skew_congruence (e : Matrix n n ℝ ≃ₗ[ℝ] V) (C : Matrix n
     |(e.toLinearMap ∘ₗ skewCoords ∘ₗ mulLeftRight ℝ (Cᴴ, C) ∘ₗ skewOfReal (n := n) ∘ₗ L).det| =
       ‖C.det‖ ^ (2 * card n) * |(e.toLinearMap ∘ₗ L).det| := by
   let T := skewCoords ∘ₗ mulLeftRight ℝ (Cᴴ, C) ∘ₗ skewOfReal
-  have h_factor : e.toLinearMap ∘ₗ skewCoords ∘ₗ mulLeftRight ℝ (Cᴴ, C) ∘ₗ skewOfReal ∘ₗ L =
-      (e.toLinearMap ∘ₗ T ∘ₗ e.symm.toLinearMap) * (e.toLinearMap ∘ₗ L) := by
-    simp [T, DFunLike.ext_iff]
-  rw [h_factor, map_mul, abs_mul, LinearMap.det_conj T e, det_skew_congruence]
-  simp
+  change |(e.toLinearMap ∘ₗ T ∘ₗ L).det| = _
+  rw [det_equiv_comp_end, abs_mul]
+  simp [T, det_skew_congruence]
 
 variable [FiniteDimensional ℝ V]
 
@@ -503,6 +496,10 @@ theorem measurableEmbedding_cayleyChart :
       ({y : Matrix n n ℝ | (cayleyDenom J y).det ≠ 0}.domRestrict (cayleyChart J)) := by
   have := (measurableSet_det_cayleyDenom_ne_zero (J := J)).standardBorel
   have : SecondCountableTopology (U J) := inferInstance
+  have : MeasurableSpace.CountablyGenerated (U J) := inferInstance
+  have : MeasurableSpace.SeparatesPoints (U J) := inferInstance
+  have : MeasurableSpace.CountablySeparated (U J) :=
+    MeasurableSpace.countablySeparated_of_separatesPoints
   exact (measurable_cayleyChart.comp measurable_subtypeVal).measurableEmbedding
     cayleyChart_injOn.injective
 
@@ -788,10 +785,10 @@ private theorem haarU_eq_smul_cayleyMeasure (J : Matrix n n ℂ) [IsHermitianInv
     change ENNReal.ofReal (Complex.normSq (cayleyDenom J y).det ^ card n)⁻¹ = _
     rw [Complex.normSq_eq_norm_sq]
     simp [cayleyDensity, hnorm]
-  refine ext_of_lintegral _ fun f hf ↦ ?_
+  refine ext_of_lintegral _ fun f _ ↦ ?_
   change (∫⁻ g : U J, f g) = _
   rw [lintegral_eq_cayleyChart, lintegral_smul_measure,
-    unitaryGroupOf.lintegral_cayleyMeasure _ isHermitian hf, he.lintegral_map, smul_eq_mul,
+    unitaryGroupOf.lintegral_cayleyMeasure _ isHermitian f, he.lintegral_map, smul_eq_mul,
     ← lintegral_const_mul' _ _ (ENNReal.inv_ne_top.2 (ENNReal.ofReal_pos.2 (volU_pos _)).ne'),
     ← lintegral_indicator measurableSet_det_cayleyDenom_ne_zero]
   refine lintegral_congr fun y ↦ ?_

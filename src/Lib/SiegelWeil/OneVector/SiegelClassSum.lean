@@ -1001,9 +1001,11 @@ lemma New.norm_sub_one_le_of_normDensity_eq {n : Type} [Fintype n] {u : ℕ}
       _ ≤ .ofReal (1 + 2⁻¹ ^ (u + 1)) * volÔ E ^ Fintype.card n := by
         grw [gauss, ← zeta, pow_one]
   rw [main, h_compl] at h_bound
-  have rd_pos : 0 < rootDiscr E := rootDiscr_pos E
-  simpa (disch := finiteness) [rd_pos, abs_of_pos, volÔ_eq, ← ENNReal.toReal_le_toReal,
-    ENNReal.toReal_add, add_mul] using h_bound
+  have h_real := ENNReal.toReal_mono (by finiteness) h_bound
+  simp (disch := finiteness) [ENNReal.toReal_add] at h_real
+  have hV : (0 : ℝ) < (volÔ E : ℝ) ^ Fintype.card n :=
+    pow_pos (NNReal.coe_pos.2 (pos_iff_ne_zero.2 volÔ_ne_zero)) _
+  exact le_of_mul_le_mul_right (by linarith) hV
 
 /-- **Masses.** The logarithm of `mass_{j+1} / mass_j`, the ratio of the masses of the genera of
 `O_E^(j+1)` and `O_E^j`, is `f log (rd_E^(j+1/2) j! / (2π)^(j+1))` up to `2 / 2^u`, for

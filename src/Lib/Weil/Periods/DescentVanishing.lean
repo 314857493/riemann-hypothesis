@@ -261,10 +261,9 @@ lemma thetaTerm_mul_ratEmbed_mul (hΓ : V.Γ.FixesLeft y) (γ : U V.J) (x : Matr
 /-- For `y` left invariant under the rational points `V.Γ`, the term of the frame `x` in the theta
 kernel, times `y`, is left invariant under the rational stabiliser of `x`. -/
 lemma fixesLeft_thetaTerm_mul (hΓ : V.Γ.FixesLeft y) (x : Matrix m p E) :
-    (V.ratStabilizer x).FixesLeft fun h : G E t ↦ D.thetaTerm V a b f g x h * y h := by
-  intro k hk h
-  obtain ⟨γ, hγ, rfl⟩ := mem_ratStabilizer.mp hk
-  simpa only [hγ] using D.thetaTerm_mul_ratEmbed_mul hΓ γ x h
+    (V.ratStabilizer x).FixesLeft fun h : G E t ↦ D.thetaTerm V a b f g x h * y h :=
+  fixesLeft_map_stabilizer (k := fun z h ↦ D.thetaTerm V a b f g z h * y h)
+    (D.thetaTerm_mul_ratEmbed_mul hΓ) rfl
 
 /-- The term `D.thetaTerm V a b f g x h` of the theta kernel varies continuously with `h`. -/
 @[fun_prop]

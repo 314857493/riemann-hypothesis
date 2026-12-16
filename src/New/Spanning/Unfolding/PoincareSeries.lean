@@ -104,6 +104,28 @@ def stdPrincipalLevel (S : Filling E 𝔰) : OpenSubgroup (Gf E 𝔰.BesselIndex
 
 namespace Fits
 
+/-- Let S be filling data, K = `S.latticeStabilizer` the integral points of its finite adelic
+unitary group, and K(M) = `S.principalLevel` the elements of K whose reduction at the chosen places
+is 1. Let c, c' be classes with representatives h_c = `S.classRep c` and h_c', let x be a finite
+adelic point with h_c⁻¹ x ∈ K(M), and let k ∈ K have reduction s. For a rational point γ with finite
+part γ_f = `S.ratToFin γ`, the element h_c'⁻¹ γ_f⁻¹ x k lies in K(M) if and only if γ is a term over
+(c, s, c'). -/
+theorem mem_principalLevel_iff_mem_termsOver {S : Filling E 𝔰} {c : S.Classes} (c' : S.Classes)
+    {s : S.ResidueGL} {x : S.GFin} (hx : (S.classRep c)⁻¹ * x ∈ S.principalLevel)
+    {k : S.latticeStabilizer} (hk : S.reduction k = s) (γ : S.G E) :
+    (S.classRep c')⁻¹ * ((S.ratToFin γ)⁻¹ * (x * (k : S.GFin))) ∈ S.principalLevel ↔
+      γ ∈ S.termsOver c s c' := by
+  -- With `m = h_c⁻¹ x` in K of reduction 1, the element in question is `(h_c⁻¹ γ_f h_c')⁻¹ m k`.
+  obtain ⟨m, hm_red, hm⟩ : ∃ m : S.latticeStabilizer,
+      S.reduction m = 1 ∧ (m : S.GFin) = (S.classRep c)⁻¹ * x := mem_map.1 hx
+  have h_elem : (S.classRep c')⁻¹ * ((S.ratToFin γ)⁻¹ * (x * (k : S.GFin))) =
+      (S.translateByClassReps c c' γ)⁻¹ * (m * k : S.latticeStabilizer) := by
+    simp [hm, translateByClassReps, mul_assoc]
+  have h_red : S.reduction (m * k) = s := by rw [map_mul, hm_red, hk, one_mul]
+  -- The two coset tests differ by inversion in the principal level subgroup.
+  rw [h_elem, ← h_red, mem_termsOver_reduction_iff, ← S.principalLevel.inv_mem_iff,
+    _root_.mul_inv_rev, inv_inv]
+
 section Series
 
 variable {S : Filling E 𝔰} {V : Space E 𝔰.BesselIndex ε}
@@ -163,6 +185,11 @@ def realHomeomorph : (NumberField.InfinitePlace E → USign ε) ≃ₜ
           (S.conjTranspose_basisScaleGL_mul_splitGram_mul v))
           (X.gram_map_evalInf_point v))
         (gram_inv_of_gram_eq p.gram_eq)⟩
+
+/-- At each place `X.realHomeomorph` is `frameEquiv.symm` followed by a fixed left translation. -/
+theorem realHomeomorph_mul_right (x z : GInf E ε) (v : NumberField.InfinitePlace E) :
+    X.realHomeomorph (x * z) v = X.realHomeomorph x v * DiscreteSeries.frameEquiv.symm (z v) := by
+  simp [realHomeomorph, mul_assoc]
 
 /-- The homeomorphism `X.realHomeomorph` turns left translation by g into left translation by the
 infinite part of `X.adelicEquiv g`. -/
@@ -384,17 +411,9 @@ theorem exists_tsum_enorm_cutBessel_le :
   · simp [h_zero _ (not_exists.1 h_none _)]
   -- If `γ⁻¹ * δ` satisfies the condition too, then `γ` lies in `T`.
   have h_over (γ : S.G E) (hγ : InLevel (γ⁻¹ * δ)) : γ ∈ T := by
-    have h_mem : S.translateByClassReps a.1 a.1 γ ∈ S.principalLevel := by
-      have h_eq : ((S.classRep a.1)⁻¹ * (S.ratToFin δ * (S.inclHFin η * X.finiteEquiv g.2))) *
-          ((S.classRep a.1)⁻¹ *
-            (S.ratToFin (γ⁻¹ * δ) * (S.inclHFin η * X.finiteEquiv g.2)))⁻¹ =
-          S.translateByClassReps a.1 a.1 γ := by
-        rw [translateByClassReps, S.ratToFin.map_mul, S.ratToFin.map_inv]
-        group
-      exact h_eq ▸ mul_mem hδ (inv_mem hγ)
-    obtain ⟨k, hk, hk_eq⟩ := Subgroup.mem_map.1 h_mem
-    rw [Subgroup.coe_subtype] at hk_eq
-    exact ⟨trivial, k, hk, hk_eq⟩
+    refine ⟨trivial, (mem_principalLevel_iff_mem_termsOver a.1 (c := a.1) hδ
+      (S.reduction.map_one) γ).mp ?_⟩
+    simpa only [InLevel, map_mul, map_inv, mul_assoc, Subgroup.coe_one, mul_one] using hγ
   calc ∑' γ : S.G E, ‖X.cutBessel a (X.ratEquiv γ * g)‖ₑ
       = ∑' γ : S.G E, ‖X.cutBessel a (X.ratEquiv (γ⁻¹ * δ) * g)‖ₑ :=
         ((Equiv.divLeft δ).symm.tsum_eq _).symm
@@ -470,17 +489,13 @@ Bessel function, read on G_∞ through `X.realHomeomorph`. -/
 theorem integral_typeKernel_mul_besselFn (x : GInf E ε) (i : S.BesselCoord) :
     ∫ z : GInf E ε, typeKernel l ε z * S.besselFn .full (X.realHomeomorph (x * z)) i =
       S.besselFn .full (X.realHomeomorph x) i := by
-  -- `X.realHomeomorph` is `frameEquiv.symm` at each place, followed by a left translation.
-  have h_homeo (z : GInf E ε) (v : NumberField.InfinitePlace E) :
-      X.realHomeomorph (x * z) v = X.realHomeomorph x v * DiscreteSeries.frameEquiv.symm (z v) := by
-    simp [realHomeomorph, mul_assoc]
-    rfl
   -- The integrand is a product over the places, and the kernel at `v` fixes the local function.
   let F (v : NumberField.InfinitePlace E) (z : USign ε) : ℂ := (l v).dsKernel z *
     (S.besselSystem v).besselFn .full (X.realHomeomorph x v * DiscreteSeries.frameEquiv.symm z)
       (i v)
   calc ∫ z : GInf E ε, typeKernel l ε z * S.besselFn .full (X.realHomeomorph (x * z)) i
-      = ∫ z : GInf E ε, ∏ v, F v (z v) := by simp only [F, besselFn, h_homeo, prod_mul_distrib]
+      = ∫ z : GInf E ε, ∏ v, F v (z v) := by
+        simp only [F, besselFn, X.realHomeomorph_mul_right, prod_mul_distrib]
     _ = ∏ v, ∫ z : USign ε, F v z := integral_fintype_prod_volume_eq_prod F
     _ = S.besselFn .full (X.realHomeomorph x) i :=
         prod_congr rfl fun v _ ↦ (X.isDiscreteSeriesBessel v).integral_dsKernel_mul
@@ -662,28 +677,6 @@ theorem hasLevel_mul_right {S : Filling E 𝔰} {z : New.G E ε → ℂ}
   have h_swap : g * (1, u.val) * (1, k.val) = g * (1, k.val) * (1, (k⁻¹ * u * k).val) := by
     simp [mul_assoc]
   exact (congrArg z h_swap).trans (hz _ h_conj (g * (1, k.val)))
-
-/-- Let S be filling data, K = `S.latticeStabilizer` the integral points of its finite adelic
-unitary group, and K(M) = `S.principalLevel` the elements of K whose reduction at the chosen places
-is 1. Let c, c' be classes with representatives h_c = `S.classRep c` and h_c', let x be a finite
-adelic point with h_c⁻¹ x ∈ K(M), and let k ∈ K have reduction s. For a rational point γ with finite
-part γ_f = `S.ratToFin γ`, the element h_c'⁻¹ γ_f⁻¹ x k lies in K(M) if and only if γ is a term over
-(c, s, c'). -/
-theorem mem_principalLevel_iff_mem_termsOver {S : Filling E 𝔰} {c : S.Classes} (c' : S.Classes)
-    {s : S.ResidueGL} {x : S.GFin} (hx : (S.classRep c)⁻¹ * x ∈ S.principalLevel)
-    {k : S.latticeStabilizer} (hk : S.reduction k = s) (γ : S.G E) :
-    (S.classRep c')⁻¹ * ((S.ratToFin γ)⁻¹ * (x * (k : S.GFin))) ∈ S.principalLevel ↔
-      γ ∈ S.termsOver c s c' := by
-  -- With `m = h_c⁻¹ x` in K of reduction 1, the element in question is `(h_c⁻¹ γ_f h_c')⁻¹ m k`.
-  obtain ⟨m, hm_red, hm⟩ : ∃ m : S.latticeStabilizer,
-      S.reduction m = 1 ∧ (m : S.GFin) = (S.classRep c)⁻¹ * x := mem_map.1 hx
-  have h_elem : (S.classRep c')⁻¹ * ((S.ratToFin γ)⁻¹ * (x * (k : S.GFin))) =
-      (S.translateByClassReps c c' γ)⁻¹ * (m * k : S.latticeStabilizer) := by
-    simp [hm, translateByClassReps, mul_assoc]
-  have h_red : S.reduction (m * k) = s := by rw [map_mul, hm_red, hk, one_mul]
-  -- The two coset tests differ by inversion in the principal level subgroup.
-  rw [h_elem, ← h_red, mem_termsOver_reduction_iff, ← S.principalLevel.inv_mem_iff,
-    _root_.mul_inv_rev, inv_inv]
 
 /-- Let the filling data S be admissible, let T be a set of rational points, c and c' classes with
 representatives h_c and h_c', and s a family of matrices over the residue fields of the chosen

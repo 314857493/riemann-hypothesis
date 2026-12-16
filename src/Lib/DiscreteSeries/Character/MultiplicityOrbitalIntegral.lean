@@ -482,8 +482,7 @@ lemma New.Orbital.sq_norm_mul_norm_prod_sub_le [Nonempty n] (u : USign ε) (t : 
       grw [sq_le_norm_det_blockDiagPart, norm_det_blockDiagPart 1, φ_eq, principalMinor_mul,
         principalMinor_mul, U.principalMinor_coe_inv]
       · -- the minor of T is the product of the t_a - t_b
-        simp [principalMinor_eq_det (x := diagonal _), oppositePairs, prod_product,
-          ← diagonal_one, sub_ite, sq, mul_right_comm, prod_ite]
+        simp [oppositePairs, prod_product, sq, mul_right_comm, prod_ite]
       · -- T is diagonal
         exact fun _ j k _ _ _ ↦ .inr (diagonal_apply_ne _ (by grind))
       · -- the columns of u⁻¹ T of sign - vanish
@@ -543,9 +542,8 @@ lemma New.Orbital.integrable_mul_dsCoeff_conj [Nonempty n] (hg : l.HasLargeGap (
     (.of_forall fun x ↦ (norm_le_of_nonempty _).2 fun k ↦ ?_)
   obtain ⟨y, t, rfl⟩ := exists_conj_diagTorusK k
   let u : USign ε := y⁻¹ * x
-  have norm_u : ‖u.val.val‖ = ‖x.val.val‖ := by
-    simp [u, norm_mem_unitary_mul, Unitary.mem_iff, star, ← maxCompactU.coe_inv,
-      conjTranspose_nonsing_inv]
+  have norm_u : ‖u.val.val‖ = ‖x.val.val‖ :=
+    norm_mem_unitary_mul x.val.val (maxCompactU.mem_unitaryGroup y⁻¹)
   have g_eq : x.val.val⁻¹ * (y.val.val.val * (diagTorus ε t).val.val * y.val.val.val⁻¹) *
       x.val.val = (u⁻¹ * diagTorus ε t * u).val.val := by simp [u, mul_assoc]
   have key : ‖∏ p ∈ oppositePairs ε, (t p.1 - t p.2 : ℂ)‖ ^ N *
@@ -679,10 +677,8 @@ lemma linearCombination_rootProd_mul_apply_conj (hl : l.Injective)
       ∑ w : {w : Perm n // ε ∘ w = ε}, torusEval (x ∘ w.val) p := by
   simp_rw [torusEval_comp_perm, ← map_sum]
   refine hXY.linearCombination_apply_conj (fun x ↦ ?_) y x
-  have denominator_comp (w : {w : Perm n // ε ∘ w = ε}) :
-      torusEval (x ∘ w.val) (alternant ε (l.lowerCount Eq)) =
-        w.val.sign * torusEval x (alternant ε (l.lowerCount Eq)) :=
-    (torusEval_comp_eq_mul_iff _).2 (isWeylAntisymm_alternant _ w.property) x
+  have denominator_comp (w : {w : Perm n // ε ∘ w = ε}) :=
+    torusEval_alternant_comp (ν := l.lowerCount Eq) w.val w.property x
   simp [weyl_denominator hl, ← torusEval_comp_perm, ← mul_assoc, ← cast_mul, denominator_comp,
     mul_sum]
 

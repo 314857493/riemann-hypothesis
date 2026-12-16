@@ -320,13 +320,11 @@ private lemma exists_lattice_vecs_dotProduct_ne_zero {x : G E s} {δ : ℝ}
       star y' ⬝ᵥ V.J *ᵥ (((γ : GL n E) : Matrix n n E) *ᵥ y) ≠ 0 := by
   -- As `γ A ⊄ A = (A^⊥)^⊥`, some `⟨y', γ y⟩` is not zero, for a column `y` of `A.isotropicCols`
   -- and a column `y'` of `A.perpCols`.
-  obtain ⟨i, j, hij⟩ : ∃ i j : n,
-      star (A.perpCols.col i) ⬝ᵥ V.J *ᵥ (((γ : GL n E) : Matrix n n E) *ᵥ A.isotropicCols.col j) ≠
-        0 := by
-    by_contra! h_zero
-    have h_prod : A.perpColsᴴ * (V.J * (((γ : GL n E) : Matrix n n E) * A.isotropicCols)) = 0 :=
-      Matrix.ext h_zero
-    exact hγ (A.isIsotropicFrame.mem_spanStabilizer_iff.2 h_prod)
+  have h_ne : A.perpColsᴴ * (V.J * (((γ : GL n E) : Matrix n n E) * A.isotropicCols)) ≠ 0 :=
+    mt A.isIsotropicFrame.mem_spanStabilizer_iff.2 hγ
+  rw [ne_eq, ← Matrix.ext_iff] at h_ne
+  push Not at h_ne
+  obtain ⟨i, j, hij⟩ := h_ne
   obtain ⟨hX_mem, hX_short⟩ := A.col_isotropicCols_mem j
   obtain ⟨hY_mem, hY_short⟩ := A.col_perpCols_mem i
   have h_short : ‖(V.move x).archCoords (A.isotropicCols.col j)‖ * ‖(V.move x).archCoords

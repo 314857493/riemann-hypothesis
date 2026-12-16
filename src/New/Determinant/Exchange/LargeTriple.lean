@@ -212,14 +212,13 @@ lemma namedVector_det_fromCols_eq_boxProd (ε : ℂ) {x : GL b (𝔸f E)} (hx : 
         Space.boxProd (homSigns_sum_target signs_comp_refl) (W₁.hom V').vacElem
           (namedVector W₁ W₁ (stdColDatum 𝔠.semilocalChar 1) 𝔠.readsAt) := by
   -- the determinant is block triangular and `invOnUnits 𝔠.semilocalChar` is multiplicative on `O`
+  let π := evalPlaces 𝔠.ramifiedPlaces
   have h_det (y : Matrix (b ⊕ n) n (LocProd 𝔠.ramifiedPlaces)) (hy : IsIntMatrix O y.toRows₂) :
-      invOnUnits 𝔠.semilocalChar (fromCols ((fromRows x.val 0).map (evalPlaces 𝔠.ramifiedPlaces))
-        y).det =
-        invOnUnits 𝔠.semilocalChar (evalPlaces 𝔠.ramifiedPlaces x.val.det) * invOnUnits
-          𝔠.semilocalChar y.toRows₂.det := by
-    have h_blocks : fromCols ((fromRows x.val 0).map (evalPlaces 𝔠.ramifiedPlaces)) y =
-        fromBlocks (x.val.map (evalPlaces 𝔠.ramifiedPlaces)) y.toRows₁ 0 y.toRows₂ := by
-      ext (i | i) (j | j) <;> simp
+      invOnUnits 𝔠.semilocalChar (fromCols ((fromRows x.val 0).map π) y).det =
+        invOnUnits 𝔠.semilocalChar (π x.val.det) * invOnUnits 𝔠.semilocalChar y.toRows₂.det := by
+    have h_blocks : fromCols ((fromRows x.val 0).map π) y =
+        fromBlocks (x.val.map π) y.toRows₁ 0 y.toRows₂ := by
+      simp [fromRows_map, ← fromCols_fromRows_eq_fromBlocks]
     rw [h_blocks, det_fromBlocks_zero₂₁, ← invOnUnits_mul (evalPlaces_mem_O _ hx.det_mem)
       hy.det_mem, RingHom.map_det, RingHom.mapMatrix_apply]
   rw [← (W₁.hom V').projOn_vacElem, ← schrodingerOp_boxIndicator 𝔠.readsAt.disjoint_star,

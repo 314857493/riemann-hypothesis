@@ -102,14 +102,21 @@ lemma conj_mem_range_radicalHom (hε : IsIdempotentElem ε) {h u : GL n k}
   exact TauCeti.mul_mem_upperBlocks_right (h_keeps hh)
     (TauCeti.mul_mem_upperBlocks_left (h_keeps (inv_mem hh)) ((mem_range_radicalHom hε).1 hu))
 
+/-- `u - 1` maps into the image of `ε` and vanishes there, so its square is zero. -/
+private lemma radical_identities {hε : IsIdempotentElem ε} {u : GL n k}
+    (hu : u ∈ (radicalHom hε).range) :
+    ε * (u.val - 1) = u.val - 1 ∧ u.val * ε = ε ∧ (u.val - 1) * (u.val - 1) = 0 := by
+  have hz := (mem_range_radicalHom hε).1 hu
+  obtain ⟨hl, hr⟩ := TauCeti.mem_upperBlocks_iff.mp hz
+  exact ⟨hl, by simpa [sub_mul, sub_eq_zero] using hr, TauCeti.mul_eq_zero_of_mem_upperBlocks hz hl⟩
+
 /-- For `h` block diagonal and `u` in the radical of the idempotent `ε`, the two diagonal blocks of
 `h u` add up to `h`. -/
 lemma diagonal_blocks_mul_radical (hε : IsIdempotentElem ε) {h u : GL n k}
     (hh : h ∈ blockDiagonalGroup ε) (hu : u ∈ (radicalHom hε).range) :
     ε * (h * u).val * ε + (1 - ε) * (h * u).val * (1 - ε) = h.val := by
-  obtain ⟨h_left, h_right⟩ := TauCeti.mem_upperBlocks_iff.mp ((mem_range_radicalHom hε).1 hu)
+  obtain ⟨h_left, h_fix, -⟩ := radical_identities hu
   have h_comm : h.val * ε = ε * h.val := mem_blockDiagonalGroup.1 hh
-  have h_fix : u.val * ε = ε := by linear_combination (norm := noncomm_ring) h_right
   have h_first : ε * (h.val * u.val) * ε = h.val * ε := by
     rw [mul_assoc, mul_assoc, h_fix, h_comm, ← mul_assoc, hε.eq]
   have h_second : (1 - ε) * (h.val * u.val) = h.val * (1 - ε) := by
@@ -178,9 +185,7 @@ lemma semiconjBy_radicalHom_sub (hε : IsIdempotentElem ε) {e : Matrix n n k}
 lemma radicalHom_sub_eq (hε : IsIdempotentElem ε) {u : GL n k} (hu : u ∈ (radicalHom hε).range)
     {e : Matrix n n k} (he : SemiconjBy u.val ε e) : radicalHom hε (ofAdd (ε - e)) = u := by
   have h_mem : u.val - 1 ∈ TauCeti.upperBlocks k ε := (mem_range_radicalHom hε).1 hu
-  obtain ⟨h_left, h_right⟩ := TauCeti.mem_upperBlocks_iff.mp h_mem
-  have h_fix : u.val * ε = ε := by linear_combination (norm := noncomm_ring) h_right
-  have h_sq : (u.1 - 1) * (u.1 - 1) = 0 := TauCeti.mul_eq_zero_of_mem_upperBlocks h_mem h_left
+  obtain ⟨h_left, h_fix, h_sq⟩ := radical_identities hu
   have h_sub : ε - e = u.val - 1 := u.isUnit.mul_right_cancel <| by
     linear_combination (norm := noncomm_ring) he.eq - h_fix + h_left - h_sq
   exact Units.ext (by rw [h_sub, coe_radicalHom_of_mem hε h_mem, add_sub_cancel])
@@ -236,12 +241,10 @@ lemma isConj_mul_self_of_mem_range_radicalHom [NeZero (2 : F)] {ε : Matrix n n 
   have h_inv : (1 + ε) * (1 - (2⁻¹ : F) • ε) = 1 := by
     simp [mul_sub, add_mul, hε.eq, ← two_smul F, smul_smul,
       inv_mul_cancel₀ (NeZero.ne (2 : F))]
-  have h_mem : m.val - 1 ∈ TauCeti.upperBlocks F ε := (mem_range_radicalHom hε).1 hm
-  obtain ⟨h_left, h_right⟩ := TauCeti.mem_upperBlocks_iff.mp h_mem
-  have h_sq : (m.1 - 1) * (m.1 - 1) = 0 := TauCeti.mul_eq_zero_of_mem_upperBlocks h_mem h_left
+  obtain ⟨h_left, h_fix, h_sq⟩ := radical_identities hm
   -- With `m = 1 + z`, both sides equal `1 + ε + 2 z`.
   have h_semiconj : (1 + ε) * m.val = m.val * m.val * (1 + ε) := by
-    linear_combination (norm := noncomm_ring) h_left - h_sq - (m.val + 1) * h_right
+    linear_combination (norm := noncomm_ring) h_left - h_sq - (m.val + 1) * h_fix
   exact isConj_iff.2 ⟨⟨1 + ε, 1 - (2⁻¹ : F) • ε, h_inv, mul_eq_one_comm.1 h_inv⟩,
     mul_inv_eq_iff_eq_mul.2 (Units.ext h_semiconj)⟩
 

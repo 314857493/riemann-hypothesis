@@ -177,8 +177,8 @@ private lemma IsSqZeroExt.existsUnique_lift_of_etale (hψ : IsSqZeroExt ψ) {R :
     ∃! ρ : D ⟶ C, ρ ≫ ψ = ξ ∧ ρ.hom.comp g = α := by
   algebraize [g, α, ψ.hom.comp α]
   have h_nil : IsNilpotent (ker ψ.hom) := hψ.isNilpotent_ker
-  let ξ_alg : D →ₐ[R] C' := ⟨ξ.hom, RingHom.congr_fun hξ⟩
-  let ψ_alg : C →ₐ[R] C' := ⟨ψ.hom, fun _ ↦ rfl⟩
+  let ξ_alg : D →ₐ[R] C' := { toRingHom := ξ.hom, commutes' := RingHom.congr_fun hξ }
+  let ψ_alg : C →ₐ[R] C' := { toRingHom := ψ.hom, commutes' := fun _ ↦ rfl }
   have : FormallyEtale R D := h_etale.formallyEtale
   obtain ⟨ρ, hρ, h_unique⟩ :=
     New.Variety.existsUnique_algHom_lift ξ_alg ψ_alg hψ.coe_surjective h_nil
@@ -186,7 +186,7 @@ private lemma IsSqZeroExt.existsUnique_lift_of_etale (hψ : IsSqZeroExt ψ) {R :
     ext a
     exact AlgHom.congr_fun hρ a
   refine ⟨ofHom ρ.toRingHom, ⟨h_lift, RingHom.ext ρ.commutes⟩, fun ρ' ⟨h_red, h_alg⟩ ↦ ?_⟩
-  have h_eq : ⟨ρ'.hom, RingHom.congr_fun h_alg⟩ = ρ :=
+  have h_eq : ({ toRingHom := ρ'.hom, commutes' := RingHom.congr_fun h_alg } : D →ₐ[R] C) = ρ :=
     h_unique _ (AlgHom.ext fun a ↦ ConcreteCategory.congr_hom h_red a)
   exact hom_ext (RingHom.ext fun a ↦ AlgHom.congr_fun h_eq a)
 
@@ -304,6 +304,18 @@ lemma IsInfinitesimal.precomp (hy : IsInfinitesimal ψ y) {χ : C ⟶ D} {t' : S
   ext
   simpa [ha_left, h_comm, Hom.zero_def, ← show a.left ≫ t = t' from a.w, ← map_comp_assoc,
     -map_comp] using h_red
+
+/-- Under a group base change `h : IsGroupBaseChange b p`, a `C`-point `u` of `B` is infinitesimal
+for `ψ : C ⟶ C'` if and only if its image `h.pointEquiv u` in `A` is infinitesimal for `ψ`, since
+`h.pointEquiv` is a linear equivalence compatible with precomposition. -/
+lemma IsGroupBaseChange.isInfinitesimal_pointEquiv_iff {S' : Scheme} {b : S' ⟶ S} {B : Over S'}
+    [AddObj B] [ModuleObj O B] {p : (Over.map b).obj B ⟶ A} (h : IsGroupBaseChange b p)
+    {t : Spec C ⟶ S'} {u : Over.mk t ⟶ B} :
+    IsInfinitesimal ψ (h.pointEquiv u) ↔ IsInfinitesimal ψ u := by
+  change (Over.map b).map (homMk (Spec.map ψ) : Over.mk (Spec.map ψ ≫ t) ⟶ Over.mk t) ≫
+      h.pointEquiv u = 0 ↔ _
+  rw [← h.pointEquiv_precomp]
+  exact h.pointEquiv.map_eq_zero_iff
 
 namespace IsEtaleChart
 

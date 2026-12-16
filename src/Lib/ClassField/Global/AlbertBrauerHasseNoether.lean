@@ -388,23 +388,22 @@ open Ideal NumberField Cohomology Units NeZero Algebra QZChar
 variable {Γ K L : Type} [Group Γ] [TopologicalSpace Γ] [Field K] [NumberField K] [Field L]
   [NumberField L] [Algebra K L]
 
-/-- The adelic norm `New.adeleNorm K L` takes the principal idele of `x` in `Lˣ` to the principal
-idele of the norm of `x`. -/
+/-- The adelic norm sends the principal idele of `x` to the principal idele of its norm. -/
 @[local simp]
 lemma map_adeleNorm_principalIdele (x : Lˣ) :
-    (principalIdele x).map (adeleNorm K L) = principalIdele (x.map (Algebra.norm K)) := by
-  aesop
+    (principalIdele x).map (adeleNorm K L) = principalIdele (x.map (Algebra.norm K)) :=
+  Units.ext (adeleNorm_algebraMap K L x.val)
 
 /-- For a finite adele `y` of `L` and a finite place `v` of `K`, the `v`-component of the adelic
 norm of `y` is a limit, in the completion of `K` at `v`, of norms of elements of `L`. -/
 lemma adeleNorm_mem_closure {y : 𝔸f L} {v : IsDedekindDomain.HeightOneSpectrum (𝓞 K)} :
     adeleNorm K L y v ∈
       closure (Set.range fun x : L ↦ algebraMap K (v.adicCompletion K) (Algebra.norm K x)) := by
-  -- `y ↦ adeleNorm K L y v` is continuous, `L` is dense in the finite adeles, and on `L` it is the
-  -- norm.
-  have h_cont : Continuous fun y ↦ adeleNorm K L y v := (continuous_evalAt v).comp (by fun_prop)
-  have h_on_L (x : L) : adeleNorm K L (algebraMap L (𝔸f L) x) v =
-      algebraMap K (v.adicCompletion K) (Algebra.norm K x) := by aesop
+  -- The norm at `v` is continuous and agrees with the field norm on the dense image of `L`.
+  have h_cont : Continuous fun y ↦ adeleNorm K L y v :=
+    (continuous_evalAt v).comp (continuous_adeleNorm K L)
+  have h_on_L (x : L) : adeleNorm K L x v = (Algebra.norm K x : 𝔸f K) v :=
+    by rw [adeleNorm_algebraMap]
   exact map_mem_closure h_cont (denseRange_algebraMap_finAdele y)
     (Set.mapsTo_range_iff.mpr fun x ↦ ⟨x, (h_on_L x).symm⟩)
 
@@ -552,6 +551,7 @@ private lemma albert_brauer_hasse_noether_of_normal_prime (α : (unitsModule Γ)
   -- `U` is the kernel of a character `χ`, so `α` is a symbol `(χ, x)` (`cyclicClass_spec`). The
   -- local symbols of `x` are trivial, so `x` is a norm.
   obtain ⟨U, hU_open⟩ := U
+  have : Finite (Γ ⧸ U) := U.quotient_finite_of_isOpen hU_open
   obtain ⟨χ, rfl⟩ : ∃ χ : QZChar Γ, ker χ = U :=
     exists_ker_eq_of_isCyclic ⟨U, hU_open⟩ (isCyclic_of_prime_card (hp := ⟨h_prime⟩) rfl)
   obtain ⟨x, rfl⟩ : ∃ x : Kˣ, α = cyclicClass unitsRep χ (DiscreteUnits.ofBase Γ Ω (.ofMul x)) :=
