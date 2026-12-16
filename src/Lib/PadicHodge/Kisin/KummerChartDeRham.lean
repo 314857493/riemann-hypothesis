@@ -495,17 +495,16 @@ private lemma exists_pow_smul_sub_phiInvToBdR_mem_hodgeFil {x : BdR} (hx : x ∈
   obtain ⟨e, r, hr⟩ : ∃ e : ℕ, ∃ r : Ainf,
       algebraMap Ainf BdRPlus xi ^ 1 ∣ p ^ e * y - algebraMap Ainf BdRPlus r :=
     y.exists_Ainf_approx 1
-  -- Read this as a relation with coefficients `1`, `φ ^ a • r` between `p ^ e • x` and `-1`, and
-  -- apply the retraction `k.coord₀ : Ainf → S` to the coefficients: `r` is replaced by `φ^{-a} s`.
+  -- Apply the retraction `k.coord₀ : Ainf → S` to `φ ^ a • r`: `r` is replaced by `φ^{-a} s`.
   let s : k.S := k.coord₀ (φ ^ a • r)
-  have h_rel : ∑ l : Fin 2, phiInvToBdR a (![1, φ ^ a • r] l) * ![p ^ e • x, -1] l ∈
-      hodgeFil 1 := by
-    simpa [phiInvToBdR, ← hy, sub_eq_add_neg, IsScalarTower.algebraMap_apply Ainf BdRPlus BdR] using
-      algebraMap_mem_hodgeFil_iff_xi_pow_dvd.mpr hr
+  have h_rel : phiInvToBdR a (φ ^ a • r) - p ^ e • x ∈ hodgeFil 1 := by
+    simpa [phiInvToBdR, ← hy, IsScalarTower.algebraMap_apply Ainf BdRPlus BdR] using
+      neg_mem (algebraMap_mem_hodgeFil_iff_xi_pow_dvd.mpr hr)
   refine ⟨e, s, ?_⟩
-  simpa [← sub_eq_add_neg] using sum_phiInvToBdR_map_mul_mem_of_mem_valueField k.coord₀
-    ![p ^ e • x, -1]
-    ![1, φ ^ a • r] (Fin.forall_fin_two.mpr ⟨nsmul_mem hx (p ^ e), neg_mem (one_mem _)⟩) h_rel
+  have h_retract := sum_phiInvToBdR_coord₀_mul_sub_mem_of_mem_valueField
+    (fun _ : Unit ↦ 1) (fun _ ↦ φ ^ a • r) (fun _ ↦ one_mem _) (nsmul_mem hx (p ^ e))
+    (by simpa using h_rel)
+  simpa using neg_mem h_retract
 
 /-- Let `g` and `t 0, …, t (m - 1)` be elements of the Galois monoid of the chart, that is, elements
 (0, γ) of ℤ × Γ with γ in the subgroup Γ', each acting through γ. Let `x` be an element of `𝒦_a`
