@@ -1,7 +1,7 @@
 module
 
 import TauCeti.RingTheory.PowerSeries.Exp.Padic.Integrality
-import TauCeti.RingTheory.PowerSeries.Log
+import TauCeti.RingTheory.PowerSeries.Log.Basic
 public import Mathlib.RingTheory.PowerSeries.Log
 import Mathlib.RingTheory.Valuation.ValuationSubring
 import TauCeti.RingTheory.PowerSeries.Substitution

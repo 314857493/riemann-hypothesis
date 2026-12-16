@@ -89,13 +89,14 @@ noncomputable def bumpProduct (α : NumberField.InfinitePlace E → DiscreteSeri
     obtain ⟨w, hw⟩ := not_forall.1 fun h ↦ hx (Set.mem_univ_pi.2 h)
     exact prod_eq_zero (mem_univ w) (image_eq_zero_of_notMem_tsupport hw))
 
-/-- For `n` nonempty and `g` in G_∞, the product over the infinite places of the operator norms
-‖g_w‖ is at least 1 and at least each of its factors. -/
-theorem le_prod_opNorm [Nonempty n] (g : GInf E s) :
-    1 ≤ ∏ w : NumberField.InfinitePlace E, ‖(g w).val.val‖ ∧
-    ∀ w : NumberField.InfinitePlace E,
-      ‖(g w).val.val‖ ≤ ∏ v : NumberField.InfinitePlace E, ‖(g v).val.val‖ := by
-  have h_one (v : NumberField.InfinitePlace E) : 1 ≤ ‖(g v).val.val‖ := U.one_le_norm (g v)
+/-- For a finite family in `U(diag s)` with `n` nonempty, the product of the operator norms is
+at least one and at least each of its factors. -/
+theorem le_prod_opNorm [Nonempty n] {ι : Type*} [Fintype ι] (g : ι → USign s) :
+    1 ≤ ∏ w : ι, ‖(g w).val.val‖ ∧
+    ∀ w : ι,
+      ‖(g w).val.val‖ ≤ ∏ v : ι, ‖(g v).val.val‖ := by
+  have h_one (v : ι) : 1 ≤ ‖(g v).val.val‖ := U.one_le_norm (g v)
+  classical
   refine ⟨one_le_prod₀ fun v _ ↦ h_one v, fun w ↦ ?_⟩
   rw [← mul_prod_erase univ _ (mem_univ w)]
   exact le_mul_of_one_le_right (norm_nonneg _) (one_le_prod₀ fun v _ ↦ h_one v)
@@ -219,11 +220,11 @@ lemma hasLevel_realConv (K : OpenSubgroup (Gf E n)) (h_level : HasLevel F K) :
 
 /-- The oscillation of an average is bounded by that of the kernel in L¹. Let α be integrable on
 G_∞, F bounded and measurable on G, u a real point, real points sitting in G as x ↦ (x, 1), and
-R(α)F(g) = ∫_{G_∞} α(x)F(gx) dx (`realConv`). If |F(gx)| ≤ C for all real x with
+R(α)F(g) = ∫_{G_∞} α(x)F(gx) dx (`realConv`). If |F(gx)| ≤ C for almost every real x with
 α(u⁻¹x) ≠ α(x), then |R(α)F(gu) − R(α)F(g)| ≤ ‖α(u⁻¹ ·) − α‖₁ C. -/
 lemma norm_realConv_mul_sub_le (hF : IsBoundedMeasurable F) (hα : Integrable α) (g : G E s)
     (u : GInf E s) {C : ℝ}
-    (hC : ∀ x : GInf E s, α (u⁻¹ * x) ≠ α x → ‖F (g * (x, 1))‖ ≤ C) :
+    (hC : ∀ᵐ x : GInf E s, α (u⁻¹ * x) ≠ α x → ‖F (g * (x, 1))‖ ≤ C) :
     ‖realConv α F (g * (u, 1)) - realConv α F g‖ ≤
       (∫ x : GInf E s, ‖α (u⁻¹ * x) - α x‖) * C := by
   -- The difference of the averages is ∫ (α(u⁻¹x) - α(x)) F(gx) dx.
@@ -238,14 +239,15 @@ lemma norm_realConv_mul_sub_le (hF : IsBoundedMeasurable F) (hα : Integrable α
     rw [h_shift, realConv, ← integral_sub (h_int (hα.comp_mul_left u⁻¹)) (h_int hα)]
     simp only [sub_mul]
   -- Where the first factor does not vanish, the second has norm at most `C`.
-  have h_le (x : GInf E s) :
+  have h_le : ∀ᵐ x : GInf E s,
       ‖(α (u⁻¹ * x) - α x) * F (g * (x, 1))‖ ≤ ‖α (u⁻¹ * x) - α x‖ * C := by
+    filter_upwards [hC] with x h_bound
     by_cases hx : α (u⁻¹ * x) = α x
     · simp [hx]
-    · exact norm_mul_le_of_le le_rfl (hC x hx)
+    · exact norm_mul_le_of_le le_rfl (h_bound hx)
   rw [h_eq, ← integral_mul_const]
   exact norm_integral_le_of_norm_le (((hα.comp_mul_left u⁻¹).sub hα).norm.mul_const C)
-    (.of_forall h_le)
+    h_le
 
 /-- Uniform continuity of averages. Let α be integrable on G_∞, K an open subgroup of G_f and ε > 0.
 Let z be close enough to 1, with real part z_∞. If (a) F is measurable, bounded and right
@@ -268,7 +270,7 @@ lemma eventually_norm_realConv_sub_le (K : OpenSubgroup (Gf E n)) (hα : Integra
       = ‖realConv α F (g * (u, 1)) - realConv α F g‖ := by
         rw [h_split, hasLevel_realConv K h_level a ha]
     _ ≤ (∫ x : GInf E s, ‖α (u⁻¹ * x) - α x‖) * ‖C‖ :=
-        norm_realConv_mul_sub_le hF hα g u fun x hx ↦
+        norm_realConv_mul_sub_le hF hα g u <| .of_forall fun x hx ↦
           (hC x hx).trans C.le_norm_self
     _ ≤ ε * ‖C‖ := mul_le_mul_of_nonneg_right (le_of_lt hu) (norm_nonneg C)
 
@@ -476,25 +478,28 @@ theorem conj_petersson : conj (V.petersson F F') = V.petersson F' F := by
 
 /-! ### Forms of type `e` -/
 
+/-- Convolution in the first argument of the Petersson product conjugates the kernel. -/
+private theorem petersson_realConv_left {α : GInf E s → ℂ} (hF : IsBoundedMeasurable F)
+    (hα : Integrable α) (hF' : IsBoundedMeasurable F') :
+    V.petersson (realConv α F) F' = ∫ x, conj (α x) * V.petersson (fun g ↦ F (g * (x, 1))) F' := by
+  rw [← conj_petersson, petersson_realConv_right hF hα hF']
+  simp [← integral_conj]
+
 /-- Right convolution with an idempotent kernel `e` is self-adjoint for the Petersson product on
 bounded automorphic functions, because `e y⁻¹ = conj (e y)`. -/
 theorem petersson_realConv_comm (he : IsIdempotentKernel e) (hF_aut : V.IsAutomorphic F)
     (hF_bdd : IsBoundedMeasurable F) (hF'_aut : V.IsAutomorphic F')
     (hF'_bdd : IsBoundedMeasurable F') :
     V.petersson F (realConv e F') = V.petersson (realConv e F) F' := by
-  -- Move the translation by `y` across the product, use `e y⁻¹ = conj (e y)`, and invert the
-  -- variable.
+  -- Invert the variable, then move the translation across the product using `e y⁻¹ = conj (e y)`.
   calc
-    _ = ∫ y : GInf E s, e y * V.petersson F fun g : G E s ↦ F' (g * (y, 1)) :=
+    _ = ∫ y : GInf E s, e y * V.petersson F fun g ↦ F' (g * (y, 1)) :=
       petersson_realConv_right hF'_bdd he.integrable hF_bdd
-    _ = ∫ y : GInf E s, e y * V.petersson (fun g : G E s ↦ F (g * (y⁻¹, 1))) F' := by
-      simp [hF_aut.petersson_comp_mul_right hF'_aut]
-    _ = conj (∫ y : GInf E s, e y⁻¹ * V.petersson F' fun g : G E s ↦ F (g * (y⁻¹, 1))) := by
-      simp [he.apply_inv, ← integral_conj]
-    _ = conj (∫ y : GInf E s, e y * V.petersson F' fun g : G E s ↦ F (g * (y, 1))) := by
-      rw [integral_inv_eq_self (fun y ↦ e y * V.petersson F' fun g ↦ F (g * (y, 1))) volume]
-    _ = V.petersson (realConv e F) F' := by
-      rw [← petersson_realConv_right hF_bdd he.integrable hF'_bdd, conj_petersson]
+    _ = ∫ y : GInf E s, e y⁻¹ * V.petersson F fun g ↦ F' (g * (y⁻¹, 1)) :=
+      (integral_inv_eq_self (fun y ↦ e y * V.petersson F fun g ↦ F' (g * (y, 1))) volume).symm
+    _ = ∫ y : GInf E s, conj (e y) * V.petersson (fun g ↦ F (g * (y, 1))) F' := by
+      simp [he.apply_inv, hF_aut.petersson_comp_mul_right hF'_aut]
+    _ = V.petersson (realConv e F) F' := (petersson_realConv_left hF_bdd he.integrable hF'_bdd).symm
 
 /-- Let `e` be an idempotent kernel, `F` a form of type `e` and `T` a bounded automorphic function.
 Replacing `T` by its right convolution `realConv e T` does not change the Petersson product of `F`
@@ -568,13 +573,8 @@ theorem IsForm.petersson_realConv_realConv (he : IsCuspKernel B e) (h : V.IsForm
         ∫ y : GInf E s, β y * (conj (e (x⁻¹ * y)) / e 1 * V.petersson F F') := by
     simp only [petersson_realConv_right h'.isBoundedMeasurable hβ
       (h.isBoundedMeasurable.comp (measurable_mul_const (x, 1))), h_translates]
-  -- Conjugate symmetry moves the convolution with `α` to the right argument and back.
-  calc
-    _ = conj (∫ x, α x * V.petersson (realConv β F') fun g ↦ F (g * (x, 1))) := by
-      rw [← conj_petersson, petersson_realConv_right h.isBoundedMeasurable hα hβ_bdd]
-    _ = ∫ x, conj (α x) * V.petersson (fun g ↦ F (g * (x, 1))) (realConv β F') := by
-      simp [← integral_conj]
-    _ = _ := by simp [h_right, mul_assoc, ← integral_const_mul, ← integral_mul_const]
+  simp only [petersson_realConv_left h.isBoundedMeasurable hα hβ_bdd, h_right, mul_assoc,
+    ← integral_const_mul, ← integral_mul_const]
 
 end New.Space
 

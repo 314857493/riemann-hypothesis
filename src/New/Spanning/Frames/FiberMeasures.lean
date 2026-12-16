@@ -113,11 +113,9 @@ lemma measurePreserving_append_last {Z : Type} [MeasurableSpace Z] (ζ : Measure
       ((P.modulus u • volume).prod (volume.prod ζ)) (volume.prod ζ) := by
   let ν : Measure A := P.modulus u • volume
   have h_scale : MeasurePreserving (fun t : A ↦ u * t) ν volume := by
-    refine ⟨by fun_prop, ?_⟩
-    calc
-      ν.map (fun t : A ↦ u * t) = P.modulus u • (P.modulus u)⁻¹ • volume := by
-        simp [ν, (measurable_const_mul (u : A)).aemeasurable, P.map_mul_volume]
-      _ = volume := by simp [smul_smul, ENNReal.mul_inv_cancel]
+    simpa [smul_smul, ENNReal.mul_inv_cancel] using
+      (show MeasurePreserving (u.val * ·) volume ((P.modulus u)⁻¹ • volume) from
+        ⟨by fun_prop, P.map_mul_volume u⟩).smul_measure (P.modulus u)
   have h_last : MeasurePreserving (fun (t : A) (_ : Unit) ↦ u * t) ν volume :=
     (volume_preserving_funUnique Unit A).symm.comp h_scale
   have h_join : MeasurePreserving (fun p : (κ → A) × A ↦ p.1 ⊕ᵥ fun _ : Unit ↦ u * p.2)
@@ -167,6 +165,15 @@ variable (𝔰 π) in
 def middleBasisMatrix : Matrix 𝔰.MiddleIndex (𝔰.κ ⊕ Unit) A :=
   (middleInclusionMatrix 𝔰 π).fromCols (fromRows 0 (scalar Unit (↑π⁻¹ : A)))
 
+/-- Scale `z` by `π⁻¹` in the middle block, then express it in lattice coordinates. -/
+private lemma incl_mul_middleBasisMatrix :
+    inclMatrix A (inr ∘ inl : 𝔰.MiddleIndex → 𝔰.BesselIndex) * middleBasisMatrix 𝔰 π =
+      (besselLatticeBasis 𝔰 π)⁻¹.val *
+        (inclMatrix A (inr ∘ inl : 𝔰.MiddleIndex → 𝔰.BesselIndex) *
+          fromBlocks 1 0 0 (scalar Unit (↑π⁻¹ : A))) := by
+  ext (a | (k | ⟨⟩) | a) (j | ⟨⟩) <;>
+    simp [middleBasisMatrix, besselLatticeBasis, inclMatrix, Matrix.mul_apply, Matrix.one_apply]
+
 /-- Let `X₀`, of index set `𝔰.κ`, have the orthonormal basis `x_i`, let `z` be orthogonal to `X₀` of
 norm `-N`, where `π π̄ = N`, and let `k₀ = 𝔰.k₀` be the marked index. The form
 `latticeMiddleGram 𝔰 N` of `X₀ ⊕ A z` is written in the lattice basis `x_i` (`i ≠ k₀`),
@@ -175,19 +182,14 @@ its Gram matrix is `diag(1, …, 1, -1)`. -/
 lemma gram_middleBasisMatrix {N : A} (hN : π * star (π : A) = N) :
     (middleBasisMatrix 𝔰 π)ᴴ * latticeMiddleGram 𝔰 N * middleBasisMatrix 𝔰 π = fromBlocks 1 0 0
       (-1) := by
-  -- Change to the standard basis via `(besselLatticeBasis 𝔰 π)⁻¹`, then scale `z` by `π⁻¹`.
   let ι₀ : Matrix 𝔰.BesselIndex 𝔰.MiddleIndex A := inclMatrix A (inr ∘ inl)
   let D : Matrix 𝔰.MiddleIndex 𝔰.MiddleIndex A := fromBlocks 1 0 0 (scalar Unit (↑π⁻¹ : A))
-  have h_factor : ι₀ * middleBasisMatrix 𝔰 π = (besselLatticeBasis 𝔰 π)⁻¹.val * (ι₀ * D) := by
-    ext (a | (k | ⟨⟩) | a) (j | ⟨⟩) <;>
-      simp [ι₀, D, middleBasisMatrix, besselLatticeBasis, inclMatrix, Matrix.mul_apply,
-        Matrix.one_apply]
   calc (middleBasisMatrix 𝔰 π)ᴴ * latticeMiddleGram 𝔰 N * middleBasisMatrix 𝔰 π
       = (ι₀ * middleBasisMatrix 𝔰 π)ᴴ * (latticeMiddleGram 𝔰 N).splitGram *
           (ι₀ * middleBasisMatrix 𝔰 π) := by
         rw [gram_mul, conjTranspose_inclMatrix_mul_mul_inclMatrix]; rfl
     _ = Dᴴ * 𝔰.middleGram N * D := by
-        rw [h_factor, ← gram_besselLatticeBasis π N hN, ← gram_mul,
+        rw [incl_mul_middleBasisMatrix, ← gram_besselLatticeBasis π N hN, ← gram_mul,
           ← Matrix.mul_assoc (besselLatticeBasis 𝔰 π).val, Units.mul_inv, Matrix.one_mul,
           gram_mul, conjTranspose_inclMatrix_mul_mul_inclMatrix]; rfl
     _ = fromBlocks 1 0 0 (-1) := by
@@ -204,15 +206,10 @@ lemma vectorOfLastEntry_eq_mulVec (x : 𝔰.κ → A) :
     vectorOfLastEntry π t x =
       inclMatrix A (inr ∘ inl : 𝔰.MiddleIndex → 𝔰.BesselIndex) *ᵥ middleBasisMatrix 𝔰 π *ᵥ
         (x ⊕ᵥ fun _ : Unit ↦ (-(star π)⁻¹ : Aˣ) * t) := by
-  -- One case for each kind of index: the `e_a`, the basis of `X₀`, the vector `z`, the `e*_a`.
-  ext (a | (k | ⟨⟩) | a)
-  · simp [vectorOfLastEntry, besselLatticeBasis, inclMatrix, mulVec, dotProduct, Matrix.one_apply]
-  · simp [middleBasisMatrix, vectorOfLastEntry, besselLatticeBasis, inclMatrix, mulVec, dotProduct,
-    Matrix.one_apply]
-  · simp [middleBasisMatrix, vectorOfLastEntry, besselLatticeBasis, inclMatrix, mulVec, dotProduct,
-    Matrix.one_apply,
-      mul_assoc, mul_left_comm]
-  · simp [vectorOfLastEntry, besselLatticeBasis, inclMatrix, mulVec, dotProduct, Matrix.one_apply]
+  rw [vectorOfLastEntry, mulVec_mulVec, incl_mul_middleBasisMatrix, ← mulVec_mulVec]
+  congr 1
+  ext (a | (k | ⟨⟩) | a) <;> simp [inclMatrix, mulVec, dotProduct, Matrix.one_apply,
+    Matrix.mul_apply, mul_assoc, mul_left_comm]
 
 variable (π) in
 /-- The basis `B` of `X₀` followed by `π⁻¹ z`, with the columns regrouped as a hyperbolic pair
@@ -368,10 +365,8 @@ lemma HyperbolicBasis.measurePreserving_inclMatrix_flatChart {T : 𝔰.Form A}
     F.isDisintegration_floorVolume 𝔰.top map_inclMatrix_middle_eq_floorVolume
   rw [h_floor.unique h_chart]
   -- The chart is followed by the basis map `E` and the inclusion `ι₀`.
-  refine ⟨by fun_prop, ?_⟩
-  rw [quadricMeasure, Measure.map_map (by fun_prop) (by fun_prop),
-    Measure.map_map (by fun_prop) (by fun_prop)]
-  rfl
+  exact .comp (g := (ι₀ *ᵥ ·)) ⟨by fun_prop, rfl⟩
+    (.comp (g := (E *ᵥ ·)) ⟨by fun_prop, rfl⟩ ⟨by fun_prop, rfl⟩)
 
 /-- Let `π π̄ = N` and `b = -δ N`, where `δ = P.skewUnit`. The form `fromBlocks 1 0 0 (-1)` is an
 orthonormal part on `κ` plus a vector of norm `-1`, and its `flatChart` parametrises the quadric of
@@ -526,9 +521,7 @@ theorem integral_floorQuadricMeasure_top {f : (𝔰.BesselIndex → A) → ℂ} 
     exact integral_map h_chart_meas (by fun_prop)
   have G_int : Integrable G := by
     have h_smul : Integrable G ((P.modulus π)⁻¹ • volume) := h_int.integral_prod_left
-    have h_ne_zero : (P.modulus π)⁻¹ ≠ 0 := by simp
-    have h_ne_top : (P.modulus π)⁻¹ ≠ ∞ := by simp
-    exact (integrable_smul_measure h_ne_zero h_ne_top).1 h_smul
+    exact (integrable_inv_smul_measure (P.modulus_ne_zero π) (P.modulus_ne_top π)).1 h_smul
   simp only [h_sphere]
   refine ⟨G_int.const_mul _, ?_⟩
   rw [integral_const_mul, ← Complex.real_smul, ← integral_smul_measure]

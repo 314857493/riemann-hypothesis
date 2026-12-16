@@ -46,7 +46,11 @@ namespace New.Filling
 
 open NumberField Matrix Module Fintype ENNReal Pointwise
 
-variable {E : Type} [Field E] [CMType E]
+variable {E : Type} [Field E]
+
+section
+
+variable [NumberField E]
 
 /-! ## Matrices and lattices over the finite adeles -/
 
@@ -113,12 +117,18 @@ lemma exists_mul_eq_of_finAdeleMatrix_mul_eq {m n ι : Type} [Fintype m] [Fintyp
   · rwa [finAdeleMatrix_add, finAdeleMatrix_mul]
   · rw [Matrix.mul_add, ← Matrix.mul_assoc, h_ker, Matrix.zero_mul, zero_add, h_special]
 
-/-- Scaling a matrix by an idele scales the lattice spanned by its columns. -/
-lemma colLattice_smul {σ ι : Type} [Fintype ι] (a : (𝔸f E)ˣ) (M : Matrix σ ι (𝔸f E)) :
-    colLattice (Ô E) (a • M) = a • colLattice (Ô E) M := by
+end
+
+variable [CMType E]
+
+/-- Scaling a matrix by a unit scales the lattice spanned by its columns over any subring. -/
+lemma colLattice_smul {R : Type} [CommRing R] {O : Subring R} {σ ι : Type} [Fintype ι]
+    (a : Rˣ) (M : Matrix σ ι R) : colLattice O (a • M) = a • colLattice O M := by
   ext w
   simp [colLattice, Submodule.mem_smul_pointwise_iff_exists, Units.smul_def]
 
+omit [CMType E] in
+variable [NumberField E] in
 /-- If the finite adelic image of a rational vector lies in `d • L`, dividing the vector by
 the nonzero rational number represented by `d` puts its image in `L`. -/
 lemma inv_smul_mem_of_finAdele_mem_smul {ι : Type} {v : ι → E}
@@ -131,6 +141,8 @@ lemma inv_smul_mem_of_finAdele_mem_smul {ι : Type} {v : ι → E}
   change ((δ⁻¹ * v i : E) : 𝔸f E) = x i
   rw [map_mul, ← hi, hd, ← mul_assoc, ← map_mul, inv_mul_cancel₀ hδ, map_one, one_mul]
 
+omit [CMType E] in
+variable [NumberField E] in
 /-- Let the idele `d` be the nonzero number `δ`. If the columns of the rational matrix `v` lie in
 `d` times the lattice of the vectors that `H` makes integral, then `H` makes `δ⁻¹ v` integral. -/
 lemma isIntMatrix_mul_finAdeleMatrix_inv_smul {σ κ n : Type} [Fintype κ] {H : Matrix σ κ (𝔸f E)}
@@ -183,29 +195,29 @@ section Saturated
 variable {κ P : Type} [Fintype κ] [DecidableEq κ] [Fintype P] {H' : Matrix κ P (𝔸f E)}
   {H : Matrix P κ (𝔸f E)}
 
-omit [HasEnoughRootsOfUnity E 5040] in
 /-- Let the adelic matrix `H` have a left inverse. A rational vector of the subspace `V` that `H`
 makes integral lies in the saturated lattice of `V`, the lattice of the vectors in the adelic span
 of `V` that `H` makes integral. -/
-lemma coe_mem_saturatedLattice (h_inv : H' * H = 1) {V : Submodule E (κ → E)} {v : κ → E}
-    (hv : v ∈ V) (hv_int : ((↑) : E → 𝔸f E) ∘ v ∈ preimageLattice (Ô E) H) :
-    ((↑) : E → 𝔸f E) ∘ v ∈ saturatedLattice h_inv V := by
+lemma coe_mem_saturatedLattice {F : Type} [Field F] [NumberField F]
+    {H' : Matrix κ P (𝔸f F)} {H : Matrix P κ (𝔸f F)} (h_inv : H' * H = 1)
+    {V : Submodule F (κ → F)} {v : κ → F}
+    (hv : v ∈ V) (hv_int : ((↑) : F → 𝔸f F) ∘ v ∈ preimageLattice (Ô F) H) :
+    ((↑) : F → 𝔸f F) ∘ v ∈ saturatedLattice h_inv V := by
   -- The vector has coordinates `s` in the basis `m` of the saturated lattice. They are integral,
-  -- since `H m` has an integral left inverse `p`.
-  let m : Matrix κ (Fin (finrank E V)) (𝔸f E) := (sublatticeBasis h_inv V).val
-  obtain ⟨⟨-, p, hp_int, hp⟩, y, a, -, hy, hm⟩ : IsPrimitiveMatrix (Ô E) (H * m) ∧
-      ∃ y : Matrix κ (Fin (finrank E V)) E, ∃ a : GL (Fin (finrank E V)) (𝔸f E),
+  -- since `H m` is primitive and thus reflects integrality.
+  let m : Matrix κ (Fin (finrank F V)) (𝔸f F) := (sublatticeBasis h_inv V).val
+  obtain ⟨hprim, y, a, -, hy, hm⟩ : IsPrimitiveMatrix (Ô F) (H * m) ∧
+      ∃ y : Matrix κ (Fin (finrank F V)) F, ∃ a : GL (Fin (finrank F V)) (𝔸f F),
         HasLeftInv y ∧ colSpan y = V ∧ m = finAdeleMatrix y * a.val :=
     (sublatticeBasis h_inv V).property
-  obtain ⟨t, rfl⟩ : ∃ t : Fin (finrank E V) → E, y *ᵥ t = v := hy.ge hv
-  obtain ⟨s, hs⟩ : ∃ s : Fin (finrank E V) → 𝔸f E, m *ᵥ s = ((↑) : E → 𝔸f E) ∘ (y *ᵥ t) :=
-    ⟨a⁻¹.val *ᵥ (((↑) : E → 𝔸f E) ∘ t), funext fun _ ↦ by
-      simp [hm, Matrix.mul_assoc, (algebraMap E (𝔸f E)).map_mulVec]⟩
-  have hs_int : p *ᵥ H *ᵥ m *ᵥ s ∈ intVectors (Ô E) (Fin (finrank E V)) := by
-    rw [hs]
-    exact hp_int.mulVec hv_int
-  rw [mulVec_mulVec, mulVec_mulVec, Matrix.mul_assoc, hp, one_mulVec] at hs_int
-  exact ⟨s, hs_int, hs⟩
+  obtain ⟨t, rfl⟩ : ∃ t : Fin (finrank F V) → F, y *ᵥ t = v := hy.ge hv
+  obtain ⟨s, hs⟩ : ∃ s : Fin (finrank F V) → 𝔸f F, m *ᵥ s = ((↑) : F → 𝔸f F) ∘ (y *ᵥ t) :=
+    ⟨a⁻¹.val *ᵥ (((↑) : F → 𝔸f F) ∘ t), funext fun _ ↦ by
+      simp [hm, Matrix.mul_assoc, (algebraMap F (𝔸f F)).map_mulVec]⟩
+  refine ⟨s, ?_, hs⟩
+  rw [← hprim.preimageLattice_eq_intVectors]
+  change (H * m) *ᵥ s ∈ intVectors (Ô F) P
+  rwa [← mulVec_mulVec, hs]
 
 /-- Let the adelic matrix `H` have the left inverse `H'`, and let `Λ` be the saturated lattice of
 the subspace `V`, the lattice of the vectors in the adelic span of `V` that `H` makes integral. For

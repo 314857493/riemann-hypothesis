@@ -409,18 +409,17 @@ private lemma exists_shift_pd_line_factor (E : CrysTest A) [Algebra B E] [IsScal
   have hG : m ∘ₗ (q • t • κ) - q • v • (1 : End B E) = S ∘ₗ G := by
     refine h_bij.injective (funext fun (a, n) ↦ ?_)
     -- for `a = 0` the identity uses the recurrence from `hy`; for `a ≠ 0` it is a ring identity
-    rcases n with _ | n <;> simp +zetaDelta [hF, hκ, apply_ite (F _)] <;> split_ifs with ha
-    · have h_rec := mul_eq_sub_succ_mul_of_sub_pow_eq_factorial hy 0
-      simp only [smul_def', ha, hb, hu_zero, hy_zero, Finsupp.single_eq_same, map_one, one_mul,
-        mul_one, Nat.cast_zero, zero_add] at h_rec ⊢
-      linear_combination -algebraMap A E q * h_rec
-    · simp [smul_def', hη a, ha, hb, hy_zero]
-      ring
-    · have h_rec := mul_eq_sub_succ_mul_of_sub_pow_eq_factorial hy (n + 1)
-      simp only [smul_def', ha, hb, hu_zero, one_mul, map_add, map_natCast, map_one, Nat.cast_add,
-        Nat.cast_one] at h_rec ⊢
-      linear_combination -algebraMap A E q * h_rec
-    · simp [smul_def', hη a, ha, hb]
+    by_cases ha : a = 0
+    · have h_rec := mul_eq_sub_succ_mul_of_sub_pow_eq_factorial hy n
+      rcases n with _ | n <;> simp +zetaDelta [hF, hκ, ha]
+      · simp only [smul_def', hb, hu_zero, hy_zero, one_mul, mul_one, Nat.cast_zero,
+          zero_add] at h_rec ⊢
+        linear_combination -algebraMap A E q * h_rec
+      · simp only [smul_def', hb, hu_zero, one_mul, map_add, map_natCast, map_one, Nat.cast_add,
+          Nat.cast_one] at h_rec ⊢
+        linear_combination -algebraMap A E q * h_rec
+    · simp +zetaDelta [hF, hκ, ha]
+      simp [smul_def', hη a, ha, hb]
       ring
   exact ⟨hy_zero, h_bij, κ, S, G, hκ_comp, hS_zero, hS_ne, hG⟩
 
@@ -455,16 +454,16 @@ private lemma exists_shift_pd_line (E : CrysTest A) [Algebra B E] [IsScalarTower
   -- Checked on the basis using `hw`, and `q = p * η a * c a` for `a ≠ 0`.
   have hS : γ.toLinearMap ∘ₗ S - S = q • v • (1 - (p : B) • W) := by
     refine h_bij.injective (funext fun (a, n) ↦ ?_)
-    -- four cases, `n = 0` or not and `a = 0` or not, each an identity in the ring `E`
-    rcases n with _ | n <;> by_cases ha : a = 0 <;> simp [ha, congrFun hW, hS_zero, hS_ne]
-    · simp [smul_def', hw, hd, hy_zero, hb, hu_zero]
+    -- Only the nonzero rows involve the predecessor of `n`.
+    by_cases ha : a = 0
+    · simp [ha, congrFun hW, hS_zero]
+      simp [smul_def', hw, hd, hb, hu_zero]
       ring
-    · simp [smul_def', hη a, hb, hy_zero, hγv, ha, hγu]
-      ring
-    · simp [smul_def', hw, hd, hb, hu_zero]
-      ring
-    · simp [smul_def', hη a, hb, hγv, ha, hγu, hw]
-      ring
+    · rcases n with _ | n <;> simp [ha, congrFun hW, hS_ne]
+      · simp [smul_def', hη a, hb, hy_zero, hγv, ha, hγu]
+        ring
+      · simp [smul_def', hη a, hb, hγv, ha, hγu, hw]
+        ring
   exact ⟨κ, S, W, G, hκ_comp, hS, hG⟩
 
 /-- Let `B → E` be `p`-torsion-free, `p`-complete `A`-algebras, where `E` has the topological

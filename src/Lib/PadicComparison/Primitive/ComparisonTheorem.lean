@@ -98,35 +98,31 @@ private lemma PadicTest.injective_pi_toCellFrac (c : PadicTest) :
   apply IsFractionRing.injective (c.Cell i) (FractionRing (c.Cell i))
   simpa [PadicTest.toCellFrac, IsLocalization.Away.lift_eq] using congrFun h i
 
-/-- The valuative criterion in a p-adic test `c`. Its ring `c.ProdRing` is the product of a
-non-empty family of valuation rings (cells) with a ring map from O_C, and
-`c.GenericRing = c.ProdRing[1/p]`. Let `Y` be proper over `R`, and make `Spec c.ProdRing` and
-`Spec c.GenericRing` schemes over `R` by `a : Spec c.ProdRing ⟶ Spec R` and
-`b : Spec c.GenericRing ⟶ Spec R`. The map `Spec c.GenericRing → Spec c.ProdRing` is a map over `R`:
-`w` says that `b` is the restriction of `a`, and `r` is the trivial map of the one-point base of
-`Over`, so `w` is `Spec.map (algebraMap c.ProdRing c.GenericRing) ≫ a = b ≫ 𝟙 _`. Then restriction
-`Y(c.ProdRing) → Y(c.GenericRing)` of points over `R` is bijective. -/
-lemma PadicTest.bijective_generic_points {Y : Over (Spec R)} [IsProper Y.hom] (c : PadicTest)
-    {a b r w} :
-    Bijective
-      ((uliftYoneda.{1} Y).map
-        (.op (X := .mk b) (Y := .mk a)
-          ⟨Spec.map (ofHom (algebraMap c.ProdRing c.GenericRing)), r, w⟩)) := by
+/-- A proper scheme `Y` over `R` is separated: two `C`-points of `Y` agree if they agree after a
+jointly injective family of ring maps `f : ∀ j, C ⟶ K j`. -/
+private lemma ext_of_jointly_injective_proper {Y : Over (Spec R)}
+    [IsProper Y.hom] {C : CommRingCat.{0}} {J : Type} {K : J → CommRingCat.{0}}
+    (f : ∀ j, C ⟶ K j) (hf : ∀ t : C, (∀ j, f j t = 0) → t = 0) {x y : Spec C ⟶ Y.left}
+    (h : ∀ j, Spec.map (f j) ≫ x = Spec.map (f j) ≫ y) : x = y :=
+  up.inj ((isProperOver_pointsToBase Y.hom).ext_of_jointly_injective f hf fun j ↦
+    congrArg up (h j))
+
+/-- The existence half of the valuative criterion in a p-adic test `c`: for a proper scheme `Y`
+over `R`, every `c.GenericRing`-point `z` of `Y` over `b` extends to a `c.ProdRing`-point `x` over
+`a`. As `p ≠ 0` in each cell, `z` gives a point over the fraction field of each cell, and the
+valuative criterion extends it to the cell. As `Y` is quasi-compact, these points of the cells come
+from one point `x` of the product `c.ProdRing`. It restricts to `z`, as `Y` is separated and the
+maps from `c.GenericRing` to the fraction fields of the cells are jointly injective. -/
+private lemma PadicTest.exists_lift_generic_point {Y : Over (Spec R)}
+    [IsProper Y.hom] (c : PadicTest) {a : Spec (CommRingCat.of c.ProdRing) ⟶ Spec R}
+    {b : Spec (CommRingCat.of c.GenericRing) ⟶ Spec R}
+    (w : Spec.map (ofHom (algebraMap c.ProdRing c.GenericRing)) ≫ a = b)
+    {z : Spec (CommRingCat.of c.GenericRing) ⟶ Y.left} (hz : z ≫ Y.hom = b) :
+    ∃ x : Spec (CommRingCat.of c.ProdRing) ⟶ Y.left,
+      x ≫ Y.hom = a ∧ Spec.map (ofHom (algebraMap c.ProdRing c.GenericRing)) ≫ x = z := by
   have hY_compact : CompactSpace Y.left := QuasiCompact.compactSpace_of_compactSpace Y.hom
-  -- `Y` is separated: two points agree if they do after a jointly injective family of ring maps.
-  have h_sep {C : CommRingCat} {J : Type} {K : J → CommRingCat} (f : ∀ j, C ⟶ K j)
-      (hf : ∀ t : C, (∀ j, f j t = 0) → t = 0) {x y : Spec C ⟶ Y.left}
-      (h : ∀ j, Spec.map (f j) ≫ x = Spec.map (f j) ≫ y) : x = y :=
-    up.inj ((isProperOver_pointsToBase Y.hom).ext_of_jointly_injective f hf fun j ↦
-      congrArg up (h j))
-  refine ⟨fun x y h ↦ ?_, fun z ↦ ?_⟩
-  · -- Injectivity: `c.ProdRing → c.GenericRing` is itself injective.
-    have h_left : x.down.left = y.down.left :=
-      h_sep (fun _ : Unit ↦ ofHom (algebraMap c.ProdRing c.GenericRing))
-        (fun t ht ↦ c.eq_zero_of_algebraMap_genericRing t (ht ())) fun _ ↦ congrArg (·.down.left) h
-    exact down_injective (OverMorphism.ext h_left)
-  -- Surjectivity. As `p ≠ 0` in the cell `c.Cell i`, the projection extends to `c.toCellFrac i`
-  -- from `c.GenericRing` to the fraction field of the cell.
+  -- As `p ≠ 0` in the cell `c.Cell i`, the projection extends to `c.toCellFrac i` from
+  -- `c.GenericRing` to the fraction field of the cell.
   let π (i : c.Index) : CommRingCat.of c.ProdRing ⟶ CommRingCat.of (c.Cell i) :=
     CommRingCat.ofHom (Pi.evalRingHom c.Cell i)
   let j (i : c.Index) : CommRingCat.of (c.Cell i) ⟶ CommRingCat.of (FractionRing (c.Cell i)) :=
@@ -136,7 +132,7 @@ lemma PadicTest.bijective_generic_points {Y : Over (Spec R)} [IsProper Y.hom] (c
     ⟨by simp [← Spec.map_comp, ← ofHom_comp, PadicTest.toCellFrac, π, j]⟩
   -- The valuative criterion extends the point `z` over `Frac (c.Cell i)` to the cell `c.Cell i`.
   have lift (i : c.Index) : ∃ l : Spec (CommRingCat.of (c.Cell i)) ⟶ Y.left,
-      Spec.map (j i) ≫ l = Spec.map (ofHom (c.toCellFrac i)) ≫ z.down.left ∧
+      Spec.map (j i) ≫ l = Spec.map (ofHom (c.toCellFrac i)) ≫ z ∧
         l ≫ Y.hom = Spec.map (π i) ≫ a := by
     have h_val : ValuativeCriterion.Existence Y.hom :=
       (UniversallyClosed.eq_valuativeCriterion.le _ _ _ inferInstance).1
@@ -144,8 +140,8 @@ lemma PadicTest.bijective_generic_points {Y : Over (Spec R)} [IsProper Y.hom] (c
     -- the cell
     let S : ValuativeCommSq Y.hom :=
       { R := c.Cell i, K := FractionRing (c.Cell i)
-        i₁ := Spec.map (ofHom (c.toCellFrac i)) ≫ z.down.left, i₂ := Spec.map (π i) ≫ a
-        commSq := (sq i).horiz_comp ⟨z.down.w.trans w.symm⟩ }
+        i₁ := Spec.map (ofHom (c.toCellFrac i)) ≫ z, i₂ := Spec.map (π i) ≫ a
+        commSq := (sq i).horiz_comp ⟨hz.trans w.symm⟩ }
     obtain ⟨⟨l⟩⟩ : S.commSq.HasLift := h_val S
     exact ⟨l.l, l.fac_left, l.fac_right⟩
   choose l hl_left hl_right using lift
@@ -160,16 +156,37 @@ lemma PadicTest.bijective_generic_points {Y : Over (Spec R)} [IsProper Y.hom] (c
     change Spec.map (π i) ≫ x ≫ Y.hom = Spec.map (π i) ≫ a
     rw [← Category.assoc, hx_eq, hl_right]
   -- The restriction of `x` to `c.GenericRing` and `z` agree after each `c.toCellFrac i`.
-  refine ⟨⟨homMk x hx_over⟩,
-    down_injective (OverMorphism.ext
-      (h_sep (fun i ↦ ofHom (c.toCellFrac i)) (fun t ht ↦ ?_) fun i ↦ ?_))⟩
+  refine ⟨x, hx_over,
+    ext_of_jointly_injective_proper (fun i ↦ ofHom (c.toCellFrac i)) (fun t ht ↦ ?_) fun i ↦ ?_⟩
   · exact c.injective_pi_toCellFrac (funext fun i ↦ by simpa using ht i)
   · -- after `Spec (c.toCellFrac i)`, the restriction of `x` to `c.GenericRing` is `x` on the cell,
     -- that is `l i`, which extends `z`
-    change Spec.map (ofHom (c.toCellFrac i)) ≫
-        Spec.map (ofHom (algebraMap c.ProdRing c.GenericRing)) ≫ x =
-      Spec.map (ofHom (c.toCellFrac i)) ≫ z.down.left
     rw [(sq i).w_assoc, hx_eq, hl_left]
+
+/-- The valuative criterion in a p-adic test `c`. Its ring `c.ProdRing` is the product of a
+non-empty family of valuation rings (cells) with a ring map from O_C, and
+`c.GenericRing = c.ProdRing[1/p]`. Let `Y` be proper over `R`, and make `Spec c.ProdRing` and
+`Spec c.GenericRing` schemes over `R` by `a : Spec c.ProdRing ⟶ Spec R` and
+`b : Spec c.GenericRing ⟶ Spec R`. The map `Spec c.GenericRing → Spec c.ProdRing` is a map over `R`:
+`w` says that `b` is the restriction of `a`, and `r` is the trivial map of the one-point base of
+`Over`, so `w` is `Spec.map (algebraMap c.ProdRing c.GenericRing) ≫ a = b ≫ 𝟙 _`. Then restriction
+`Y(c.ProdRing) → Y(c.GenericRing)` of points over `R` is bijective. -/
+lemma PadicTest.bijective_generic_points {Y : Over (Spec R)} [IsProper Y.hom] (c : PadicTest)
+    {a b r w} :
+    Bijective
+      ((uliftYoneda.{1} Y).map
+        (.op (X := .mk b) (Y := .mk a)
+          ⟨Spec.map (ofHom (algebraMap c.ProdRing c.GenericRing)), r, w⟩)) := by
+  refine ⟨fun x y h ↦ ?_, fun z ↦ ?_⟩
+  · -- Injectivity: `c.ProdRing → c.GenericRing` is itself injective.
+    have h_left : x.down.left = y.down.left :=
+      ext_of_jointly_injective_proper (fun _ : Unit ↦ ofHom (algebraMap c.ProdRing c.GenericRing))
+        (fun t ht ↦ c.eq_zero_of_algebraMap_genericRing t (ht ())) fun _ ↦ congrArg (·.down.left) h
+    exact down_injective (OverMorphism.ext h_left)
+  · -- Surjectivity: the valuative criterion, cell by cell.
+    obtain ⟨x, hx_over, hx_eq⟩ := c.exists_lift_generic_point (w.trans (Category.comp_id b))
+      (z.down.w.trans (Category.comp_id b))
+    exact ⟨⟨homMk x hx_over⟩, down_injective (OverMorphism.ext hx_eq)⟩
 
 /-- For a scheme Y over R, the map Y(S) → Y(S[1/p]), natural in the p-adic test S; `he` says that
 R → Ω → ℂ_p agrees with R → O_C → ℂ_p. -/

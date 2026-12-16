@@ -14,6 +14,7 @@ import Lib.DiscreteSeries.Holomorphic.HighestVectorExtension
 import Lib.General.Analysis.GaussianIntegral
 import Lib.General.Analysis.HolomorphicIntegrals
 import Lib.General.LinearAlgebra.Eigenvalues
+import TauCeti.Analysis.InnerProductSpace.SesquilinearForm
 
 /-!
 # K-highest vectors, norm bounds, Casimir growth on the filtration, and analytic vectors
@@ -72,6 +73,7 @@ vectors, Ann. of Math. 70 (1959) 572-615.
 @[expose] public section
 
 open Finset Submodule
+open scoped WithCStarModule
 
 namespace New
 
@@ -331,10 +333,9 @@ theorem IsKInvariantForm.mul_E (hρ : IsUnitaryCasimirGe l ρ) (hJ : IsKInvarian
   obtain ⟨D, hD_comm, hD_form⟩ := hJ
   refine ⟨∑ c, ∑ d, ((ε c : ℂ) * ε d) • (ρ.E c d * D * ρ.E d c),
     fun a b hab ↦ ρ.commute_E_sum_E_mul_mul_E (· * ·) hab (hD_comm a b hab), fun u v ↦ ?_⟩
-  suffices ∑ p : n, ∑ q : n, ⟪ρ.E q p u, D (ρ.E q p v)⟫_ℂ =
-      ⟪u, (∑ c, ∑ d, ((ε c : ℂ) * ε d) • (ρ.E c d * D * ρ.E d c)) v⟫_ℂ by
-    simpa only [mul_apply_eq_comp, sum_prod_type, LinearMap.coe_sum, LinearMap.coe_smul,
-      Finset.sum_apply, Pi.smul_apply, inner_sum, inner_smul_right, ← hD_form]
+  simp only [sum_prod_type, mul_apply_eq_comp, hD_form]
+  show ∑ p : n, ∑ q : n, ⟪ρ.E q p u, D (ρ.E q p v)⟫_ℂ =
+      ⟪u, (∑ c, ∑ d, ((ε c : ℂ) * ε d) • (ρ.E c d * D * ρ.E d c)) v⟫_ℂ
   simp only [hρ.inner_E_left, mul_comm, Units.val_mul, cast_mul, LinearMap.coe_sum,
     LinearMap.coe_smul, Finset.sum_apply, Pi.smul_apply, mul_apply_eq_comp, inner_sum,
     inner_smul_right]
@@ -381,14 +382,17 @@ theorem HCParam.IsKHighest.casimirK_bound_of_highest (hx : l.IsKHighest ρ ν x)
   let T : End ℂ H := α • D * ρ.casimirK ε - β • D
   let B : End ℂ U := U.orthogonalProjectionOnto.toLinearMap ∘ₗ T.domRestrict U
   have hB_symm : B.IsSymmetric :=
-    fun _ ↦ by simp [B, T, ← inner_conj_symm (D _), ← hD_form, hJ.sum_inner_casimirK hρ]
+    fun _ ↦ by simp [B, T, ← inner_conj_symm (D _), ← hD_form, hJ.sum_inner_casimirK hρ,
+      inner_sub_left, inner_sub_right, inner_smul_left_eq_star_smul, inner_smul_right_eq_smul,
+      -Submodule.coe_orthogonalProjectionOnto_apply]
   suffices h_nonneg : ∀ e : ℝ, HasEigenvalue B e → 0 ≤ e by
     -- In an eigenvector basis `B` is a diagonal matrix with nonnegative entries.
     have hB_pos : B.IsPositive := by
       simpa [← B.posSemidef_toMatrix_iff (hB_symm.eigenvectorBasis rfl),
         hB_symm.toMatrix_eigenvectorBasis] using
         fun t ↦ h_nonneg _ (hB_symm.hasEigenvalue_eigenvalues rfl t)
-    simpa [B, T, ← hD_form, sq] using hB_pos.re_inner_nonneg_right ⟨y, hy⟩
+    simpa [B, T, ← hD_form, sq, inner_sub_right, inner_smul_right_eq_smul] using
+      hB_pos.re_inner_nonneg_right ⟨y, hy⟩
   intro e h_eigenvalue
   -- The eigenspace `W` of `B` for `e`: the `z ∈ U` with `T z - e z` orthogonal to `U`.
   let W : Submodule ℂ H := U ⊓ Uᗮ.comap (T - (e : ℂ) • 1)
@@ -1064,16 +1068,14 @@ theorem IsUnitaryRep.exists_innerProductSpace (hp : IsUnitaryRep A ϖ B) :
     ∃ (H : type_of% X) (_ : NormedAddCommGroup H) (_ : InnerProductSpace ℂ H) (j : X ≃ₗ[ℂ] H),
       (∀ x y : X, ⟪j x, j y⟫_ℂ = B x y) ∧ ∀ (g : USign ε) (x : X), ‖j (ϖ g x)‖ = ‖j x‖ := by
   -- Take `X` itself, with the norm and the inner product defined by `B`, and `j = 1`.
-  let core : InnerProductSpace.Core ℂ X :=
-    { inner x y := B x y
-      conj_inner_symm x y := hp.conj_symm y x
-      re_inner_nonneg x := by by_cases hx : x = 0 <;> simp [hx, hp.pos, le_of_lt]
-      add_left := by simp
-      smul_left := by simp
-      definite x hx := by_contra fun h_ne ↦ by simpa [hx] using hp.pos x h_ne }
-  refine ⟨X, Core.toNormedAddCommGroup (cd := core), .ofCore _, 1, fun x y ↦ rfl, fun g x ↦ ?_⟩
-  -- the new norm is `√(B x x).re`, and `B` is invariant
-  exact congrArg Real.sqrt (congrArg Complex.re (hp.invariant g x x))
+  let form : X →ₗ⋆[ℂ] X →ₗ[ℂ] ℂ := (ContinuousLinearMap.coeLM ℂ).comp B.toLinearMap
+  have h_symm : form.IsSymm := ⟨hp.conj_symm⟩
+  let core := h_symm.innerProductCore hp.pos
+  have h_inner : ∀ x y, core.inner x y = B x y := h_symm.innerProductCore_inner hp.pos
+  refine ⟨X, core.toNormedAddCommGroup, .ofCore core.toCore, 1, h_inner, fun g x ↦ ?_⟩
+  -- The new norm is `√(B x x).re`, and `B` is invariant.
+  change Real.sqrt (core.inner (ϖ g x) (ϖ g x)).re = Real.sqrt (core.inner x x).re
+  rw [h_inner, h_inner, hp.invariant g x x]
 
 /-- For a form `B` invariant under `ϖ` (`New.IsUnitaryRep A ϖ B`; only the invariance is used), the
 adjoint of `ϖ g` is `ϖ g⁻¹`. -/

@@ -263,19 +263,12 @@ lemma testToPdReduction_theta (c : PadicTest) (x : WittVector p (PreTilt c.ProdR
   have h_cancel : thetaIso.inv c (fontaineTheta c.ProdRing p x) = 1 ⊗ₜ x :=
     (congrArg (thetaIso.inv c) (thetaIso_hom_one_tmul c x).symm).trans
       ((thetaIso.app c).hom_inv_id_apply _)
-  let toAm :=
-    baseChangeTranspose wittFunctor (periodAlg Amax)
-      (wittFunctor.whiskerLeft ((algBaseChange Amax).whiskerLeft (algCompletion.of Amax p)))
-  let β : tilt ⋙ wittFunctor ⋙ algBaseChange OC ⟶
-      crysThickening ⋙ pdReduction integersToPdQuotient :=
-    (baseChangeTranspose ..).invFun
-      (tilt.whiskerLeft toAm ≫ by exact crysThickening.whiskerLeft toPdReduction)
-  have h_comp : testToPdReduction = thetaIso.inv ≫ β := by
-    unfold testToPdReduction
-    rfl
-  rw [h_comp]
-  change β c (thetaIso.inv c (fontaineTheta c.ProdRing p x)) = _
-  exact (congrArg (β c) h_cancel).trans rfl
+  have h_comp (β : tilt ⋙ wittFunctor ⋙ algBaseChange OC ⟶
+      crysThickening ⋙ pdReduction integersToPdQuotient) :
+      (thetaIso.inv ≫ β) c (fontaineTheta c.ProdRing p x) = β c (1 ⊗ₜ x) :=
+    congrArg (β c) h_cancel
+  unfold testToPdReduction
+  exact (h_comp _).trans rfl
 
 /-- For a functor P from O_C-algebras to types, `HasCrysComparison P` says that restriction along
 `New.Variety.crysThickening` and `New.Variety.testToPdReduction` is bijective in every degree. It
@@ -425,11 +418,8 @@ private lemma isCompletionBijective_witt_tensor (G : Type) [AddCommMonoid.{0} G]
         IsPushout.cancelBaseChangeAlg Ainf OFlat W OFlat[G] T
       apply cancelBaseChange.symm.injective
       simpa [cancelBaseChange, ← AddMonoidAlgebra.one_def] using h_one_tmul
-    -- The first clause of `isReductionMod_constantCoeff_and_isCompleteTorsionFree`, with `S` left
-    -- to unification: naming `S` and the clause makes the unification of the two linear maps time
-    -- out.
     obtain ⟨-, h_exact⟩ : IsReductionMod p ((Algebra.linearMap Ainf OFlat).lTensor T) :=
-      (isReductionMod_constantCoeff_and_isCompleteTorsionFree OFlat _).1.lTensor _
+      (isReductionMod_constantCoeff OFlat _).lTensor _
     obtain ⟨y, hy⟩ : ∃ y : T ⊗[Ainf] Ainf, p • y = t ⊗ₜ 1 :=
       (h_exact (t ⊗ₜ 1)).mp ((TensorProduct.comm ..).injective h_zero)
     exact ⟨TensorProduct.rid Ainf T y,
@@ -437,8 +427,7 @@ private lemma isCompletionBijective_witt_tensor (G : Type) [AddCommMonoid.{0} G]
   -- As `W(b)` is `p`-torsion-free, injectivity modulo `p` passes to all powers of `p`.
   have h_map_mul (t : T) : k.hom ((p : T) * t) = (p : wittFunctor.obj b) * k.hom t := by simp
   have h_p_mem : (p : WittVector p b) ∈ nonZeroDivisors (WittVector p b) :=
-    mem_nonZeroDivisors_iff_left.mpr fun x _ ↦
-      h_ct.regular.right_eq_zero_of_smul (by rwa [nsmul_eq_mul])
+    isRegular_iff_mem_nonZeroDivisors.mp (isRegular_natCast.mpr h_ct.regular)
   exact .of_dvd_sub_of_pow_dvd _ h_surj fun n t ↦ pow_dvd_of_map h_map_mul h_p_mem h_dvd
 
 omit h in
@@ -475,14 +464,15 @@ private lemma exists_isCompletionBijective_witt_tensor (G : Type) [AddCommMonoid
     ext <;> simp [b, W, wittMap, wittCoeff, wittTeich, algebraMap_toAlgebra,
       ← AddMonoidAlgebra.one_def, ← Algebra.TensorProduct.one_def]
   let coeff₀ : WittVector p b →ₐ[W] b :=
-    ⟨constantCoeff, fun a ↦ RingHom.congr_fun h_constantCoeff_comp a⟩
+    { toRingHom := constantCoeff, commutes' := fun a ↦ RingHom.congr_fun h_constantCoeff_comp a }
   obtain ⟨h_constantCoeff_surj, -⟩ := h_mod
-  let e : (WittVector p b ⧸ ker coeff₀) ≃ₐ[W] b :=
+  let e : (WittVector p b ⧸ ker (coeff₀ : WittVector p b →+* b)) ≃ₐ[W] b :=
     quotientKerAlgEquivOfSurjective h_constantCoeff_surj
-  have h_complete : IsAdicComplete (ker coeff₀) (WittVector p b) :=
+  have h_complete : IsAdicComplete (ker (coeff₀ : WittVector p b →+* b)) (WittVector p b) :=
     h_ker.symm ▸ h_ct.complete
   obtain ⟨κ, hκ⟩ : ∃ κ : T →ₐ[W] WittVector p b,
-      (Ideal.Quotient.mkₐ W (ker coeff₀)).comp κ = e.symm.toAlgHom.comp includeRight :=
+      (Ideal.Quotient.mkₐ W (ker (coeff₀ : WittVector p b →+* b))).comp κ =
+        e.symm.toAlgHom.comp includeRight :=
     FormallySmooth.exists_mkₐ_comp_eq_of_isAdicComplete (e.symm.toAlgHom.comp includeRight)
   have hκ_coeff (t : T) : constantCoeff (κ t) = (1 ⊗ₜ t : b) :=
     e.eq_symm_apply.mp (AlgHom.congr_fun hκ t)
@@ -704,7 +694,9 @@ lemma compatibleRootsAreLines_crysTest [h : CrysPeriodAlgebra] :
   -- `γ` fixes the image of `A`
   have hγ_i : i ≫ γ = i := congrArg ULift.down hγ_maps
   have hγ_fix : (i ≫ γ).hom.hom = i.hom.hom := by rw [hγ_i]
-  let γ' : E →ₐ[A] E := ⟨γ.hom.hom, fun c ↦ DFunLike.congr_fun hγ_fix c⟩
+  let γ' : E →ₐ[A] E := { toRingHom := γ.hom.hom, commutes' := fun c ↦ DFunLike.congr_fun hγ_fix c }
+  have hγ_pow (a : ℚ≥0) : γ' (v (.ofAdd a)) =
+      algebraMap Amax E (e (.ofAdd a)) * v (.ofAdd a) := DFunLike.congr_fun hγ_v _
   -- the basis `v ^ a * y n` of the uncompleted envelope, with `z ^ n = n ! * y n`
   obtain ⟨y, b, hb, hz⟩ : ∃ (y : ℕ → preEnvelope {z})
       (b : Module.Basis (Set.Ico (0 : ℚ≥0) 1 × ℕ) A (preEnvelope {z})),
@@ -728,14 +720,9 @@ lemma compatibleRootsAreLines_crysTest [h : CrysPeriodAlgebra] :
     have hz_E : algebraMap A[ℚ≥0] E z = algebraMap A E t - v (.ofAdd 1) := map_sub ..
     simpa [← hz_E] using! congrArg (algebraMap (preEnvelope {z}) E) (hz n)
   · -- `hγv`: `γ v = (μ + 1) • v`, as `[ε] = μ + 1`
-    have h_one : γ' (v (.ofAdd 1)) = algebraMap Amax E (e (.ofAdd 1)) * v (.ofAdd 1) :=
-      DFunLike.congr_fun hγ_v _
-    simpa [e, ← epsPow_one, mu_eq, Algebra.smul_def] using h_one
+    simpa [e, ← epsPow_one, mu_eq, Algebra.smul_def] using hγ_pow 1
   · -- `hγu`: `γ (v ^ a) = (η + 1) • v ^ a` with `η = [ε ^ a] - 1`
-    have h_a : γ' (v (.ofAdd (a : ℚ≥0))) =
-        algebraMap Amax E (e (.ofAdd (a : ℚ≥0))) * v (.ofAdd (a : ℚ≥0)) :=
-      DFunLike.congr_fun hγ_v _
-    simpa [Algebra.smul_def] using h_a
+    simpa [Algebra.smul_def] using hγ_pow a
   · -- `hγu`: `p * η` divides `μ`, as `a` lies strictly between `0` and `1` and is not an
     -- integer
     obtain ⟨-, h_lt_one⟩ : 0 ≤ (a : ℚ≥0) ∧ (a : ℚ≥0) < 1 := a.property

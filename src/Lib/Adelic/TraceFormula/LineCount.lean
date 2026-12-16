@@ -229,6 +229,7 @@ lemma KeepsLine.mul (hM : KeepsLine i M) (hN : KeepsLine i N) : KeepsLine i (M *
     have hM_tri : M.BlockTriangular (OrderDual.toDual ∘ (· = i)) := fun a b hab ↦ by
       obtain ⟨ha, rfl⟩ := prop_lt_iff_not_and.1 (OrderDual.toDual_lt_toDual.1 hab)
       exact hM.col_eq_zero a ha
+    change ((M * N).toBlock (· ≠ i) (· ≠ i)).det ≠ 0
     rw [hM_tri.toSquareBlockProp_mul_of_toDual (fun _ _ h ha hb ↦ ha (h hb)) N, det_mul]
     exact mul_ne_zero hM.block_det_ne_zero hN.block_det_ne_zero
 

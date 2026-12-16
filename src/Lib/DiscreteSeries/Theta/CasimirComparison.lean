@@ -305,7 +305,8 @@ private theorem rename_oscillator_operators (x : R × C) :
   · change rename T.varEquiv
       (TauCeti.oscLower ℂ (TauCeti.IsEvenPair T.rowParity (columnParity ε')) x
         ((renameEquiv ℂ T.varEquiv).symm P)) = _
-    rw [TauCeti.rename_oscLower (q := fun i ↦ T.indexSign i = 1) T.varEquiv.injective h_even,
+    rw [TauCeti.rename_oscLower (q := fun i ↦ T.indexSign i = 1) x (h_even x)
+        fun _ _ h ↦ T.varEquiv.injective h,
       ← renameEquiv_apply, AlgEquiv.apply_symm_apply]
     by_cases hx : T.varSign x = 1 <;> simp [lowerOp, hx]
 

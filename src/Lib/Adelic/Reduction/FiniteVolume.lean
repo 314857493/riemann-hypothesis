@@ -426,10 +426,9 @@ open NumberField Matrix MeasureTheory New.Core Set ENNReal Finset Fintype Functi
 
 section
 
-variable {E n : Type*} [Field E] [CMType E] {s : n → ℤˣ}
-
 /-- If `θ - star θ` is invertible, then `S + θ • T` determines the hermitian matrices `S`, `T`. -/
-lemma Core.eq_of_add_smul_eq_of_hermitian {θ : E} (hθ : IsUnit (θ - star θ))
+lemma Core.eq_of_add_smul_eq_of_hermitian {E n : Type*} [CommRing E] [StarRing E]
+    {θ : E} (hθ : IsUnit (θ - star θ))
     {S T S' T' : Matrix n n E} (hS : Sᴴ = S) (hT : Tᴴ = T) (hS' : S'ᴴ = S') (hT' : T'ᴴ = T')
     (h_eq : S + θ • T = S' + θ • T') : (S, T) = (S', T') := by
   -- Subtract the conjugate transpose of the equation and cancel `θ - star θ`.
@@ -440,6 +439,7 @@ lemma Core.eq_of_add_smul_eq_of_hermitian {θ : E} (hθ : IsUnit (θ - star θ))
   obtain rfl : T = T' := hθ.smul_left_cancel.1 h_sub
   rw [add_right_cancel h_eq]
 
+variable {E n : Type*} [Field E] [CMType E] {s : n → ℤˣ}
 variable [Fintype n] [DecidableEq n] (V : Space E n s)
 
 omit [DecidableEq n] in
@@ -767,31 +767,31 @@ private lemma tsum_mul_div_lt_top {q A : ℝ≥0∞} (hq : 1 < q) (hA : A < ∞)
     _ < ∞ := by simp [mul_lt_top_iff, hA, ENNReal.pow_lt_top h_geometric]
 
 omit [DecidableEq n] in
-/-- Exponential form of `Core.sum_toNat_neg_add_le` in base `q` with `q ^ 2 = 2 ^ numInfPlaces E`:
+/-- Exponential form of `Core.sum_toNat_neg_add_le` in base `q` with `q ^ 2 = 2 ^ f`:
 under the rank bound `2 * card t < card n` and pairing `|x (σ i) + x i| ≤ B`, the product of the
 upper-bound factor `ν`, the Gram-matrix count `P x`, and `q ^ ∑ |x i|` is bounded by
-`2 ^ (numInfPlaces E * (3 * ((card n + 1) ^ 2 * B)))` times the basis-count lower bound `T`. -/
-private lemma profile_pow_mul_le {t : Type*} [Fintype t] {q : ℝ≥0∞}
-    (hq : q ^ (2 : ℝ) = 2 ^ numInfPlaces E) (one_lt_q : 1 < q) {B : ℕ}
+`2 ^ (f * (3 * ((card n + 1) ^ 2 * B)))` times the basis-count lower bound `T`. -/
+private lemma profile_pow_mul_le {t : Type*} [Fintype t] {f : ℕ} {q : ℝ≥0∞}
+    (hq : q ^ (2 : ℝ) = 2 ^ f) (one_lt_q : 1 < q) {B : ℕ}
     (h_rank : Nonempty n → 2 * card t < card n) {x : n → ℤ} {σ : Equiv.Perm n}
     (hσ : ∀ i : n, (x (σ i) + x i).natAbs ≤ B) :
-    (2 ^ (numInfPlaces E * ∑ p : t × n, (-x p.2).toNat)) ^ 2 *
-        2 ^ (numInfPlaces E * ∑ i : n, ∑ j : n, (x i + x j).toNat) *
+    (2 ^ (f * ∑ p : t × n, (-x p.2).toNat)) ^ 2 *
+        2 ^ (f * ∑ i : n, ∑ j : n, (x i + x j).toNat) *
         q ^ ∑ i : n, (x i).natAbs ≤
-      2 ^ (numInfPlaces E * (3 * ((card n + 1) ^ 2 * B))) *
-        (2 ^ (numInfPlaces E * ∑ p : n × n, (x p.1 - x p.2).toNat)) ^ 2 := by
-  -- Compare exponents of `q`, where `q ^ 2 = 2 ^ numInfPlaces E`.
+      2 ^ (f * (3 * ((card n + 1) ^ 2 * B))) *
+        (2 ^ (f * ∑ p : n × n, (x p.1 - x p.2).toNat)) ^ 2 := by
+  -- Compare exponents of `q`, where `q ^ 2 = 2 ^ f`.
   calc
     _ = q ^ (4 * (card t * ∑ i : n, (-x i).toNat) + 2 * ∑ i : n, ∑ j : n, (x i + x j).toNat +
           ∑ i : n, (x i).natAbs) := by
-      simp [pow_mul _ (numInfPlaces E), ← hq, sum_prod_type]
+      simp [pow_mul _ f, ← hq, sum_prod_type]
       ring
     _ ≤ q ^ (4 * ∑ i : n, ∑ j : n, (x i - x j).toNat + 6 * ((card n + 1) ^ 2 * B)) := by
       grw [sum_toNat_neg_add_le h_rank hσ]
       exact one_lt_q.le
-    _ = 2 ^ (numInfPlaces E * (3 * ((card n + 1) ^ 2 * B))) *
-          (2 ^ (numInfPlaces E * ∑ p : n × n, (x p.1 - x p.2).toNat)) ^ 2 := by
-      simp [pow_mul _ (numInfPlaces E), ← hq, sum_prod_type]
+    _ = 2 ^ (f * (3 * ((card n + 1) ^ 2 * B))) *
+          (2 ^ (f * ∑ p : n × n, (x p.1 - x p.2).toNat)) ^ 2 := by
+      simp [pow_mul _ f, ← hq, sum_prod_type]
       ring
 
 open Pointwise in
@@ -830,7 +830,7 @@ lemma Space.lintegral_encard_ne_top {t : Type*} [Fintype t] {Ω : Set (Matrix n 
     two_pow_sq_le_encard_profileBases hY
   have exponents : C₁ * ν * P x * q ^ ∑ i, (x i).natAbs ≤ C₂ * T := by
     rw [mul_assoc C₁, mul_assoc C₁]
-    exact (mul_le_mul_of_nonneg_left (profile_pow_mul_le (E := E) hq one_lt_q h_rank hσ)
+    exact (mul_le_mul_of_nonneg_left (profile_pow_mul_le hq one_lt_q h_rank hσ)
       zero_le).trans_eq (by simp only [C₂, T, mul_assoc])
   refine ⟨x, ?_⟩
   calc

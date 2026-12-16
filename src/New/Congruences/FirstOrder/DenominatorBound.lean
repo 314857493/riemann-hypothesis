@@ -371,8 +371,7 @@ lemma typeProjection_sub_starProjection_mem {r n : Type} [Fintype r] [DecidableE
     [DecidableEq n] {O : DescentPair D.E r n}
     {c : ∀ i : O.ChosenIndex, (ResField (O.chosenPlace i))[X]}
     {E : MonoidAlgebra ℂ (O.ChosenGL r)} {Z M : Submodule ℂ O.FormV} {y : O.FormV}
-    (hZ_hecke : ∀ (w : FinPlace D.E) (hw : star w ≠ w) (hS : w ∉ O.places.conjClosure) (ξ : ℂ),
-      Z ∈ (O.heckePolyOnForms (w := w) hw hS ξ).invtSubmodule)
+    (hZ_hecke : O.IsHeckeStable Z)
     (hZ_type : Z ∈ (typeProjection O c).invtSubmodule)
     (h_le : (typeProjection O c).range ≤ (O.groupAlgAction E).range)
     (hy : O.IsOrthogonalToFalseLifts E Zᗮ y)
@@ -385,12 +384,10 @@ lemma typeProjection_sub_starProjection_mem {r n : Type} [Fintype r] [DecidableE
   -- polynomial kills, which are false lifts. Then `U ⊓ Kᗮ ≤ M`, and the form lies in `U ⊓ Kᗮ`.
   let U : Submodule ℂ O.FormV := (typeProjection O c).range ⊓ Zᗮ
   let K : Submodule ℂ O.FormV := U ⊓ (O.heckePolyOnForms hw hS (O.liftHeckeRoot w)).ker
-  have hU (u : FinPlace D.E) (hu : star u ≠ u) (hu_off : u ∉ O.places.conjClosure) (ξ : ℂ) :
-      U ∈ (O.heckePolyOnForms hu hu_off ξ).invtSubmodule :=
-    Sublattice.inf_mem (range_typeProjection_mem_invtSubmodule hu hu_off ξ)
+  have hU : O.IsHeckeStable U := fun u hu hu_off ξ ↦
+    Sublattice.inf_mem (range_typeProjection_mem_invtSubmodule u hu hu_off ξ)
       (orthogonal_mem_invtSubmodule_heckePolyOnForms hZ_hecke u hu hu_off ξ)
-  have hK (u : FinPlace D.E) (hu : star u ≠ u) (hu_off : u ∉ O.places.conjClosure) (ξ : ℂ) :
-      K ∈ (O.heckePolyOnForms hu hu_off ξ).invtSubmodule := by
+  have hK : O.IsHeckeStable K := fun u hu hu_off ξ ↦ by
     refine Sublattice.inf_mem (hU u hu hu_off ξ) fun v ↦ ?_
     -- The operators at `u` and `w` commute.
     simp +contextual [O.heckePolyOnForms_comm hw]
@@ -447,12 +444,12 @@ lemma IsLiftGenerator.mono {ϑ : D.Twist} {r n : Type} [Fintype r] [DecidableEq 
 
 /-- A lift (`O.HasLiftHeckePolynomial`: a form whose Hecke polynomials are those of the lift of some
 eigenvalues `z`) is an eigenvector of every Hecke polynomial operator, so the span of a set of lifts
-is stable under these operators. -/
+is Hecke-stable (`IsHeckeStable`). -/
 lemma span_mem_invtSubmodule_heckePolyOnForms {r n : Type} [Fintype r] [DecidableEq r] [Fintype n]
     [DecidableEq n] {O : DescentPair D.E r n}
-    {S : Set O.FormV} (hS : ∀ y ∈ S, ∃ z : FinPlace D.E → ℕ → ℂ, O.HasLiftHeckePolynomial y z)
-    (w : FinPlace D.E) (hw : star w ≠ w) (hw_off : w ∉ O.places.conjClosure) (ξ : ℂ) :
-    span ℂ S ∈ (O.heckePolyOnForms (w := w) hw hw_off ξ).invtSubmodule := by
+    {S : Set O.FormV} (hS : ∀ y ∈ S, ∃ z : FinPlace D.E → ℕ → ℂ, O.HasLiftHeckePolynomial y z) :
+    O.IsHeckeStable (span ℂ S) := by
+  intro w hw hw_off ξ
   refine span_le.2 fun y hy ↦ ?_
   obtain ⟨z, hz⟩ : ∃ z : FinPlace D.E → ℕ → ℂ, O.HasLiftHeckePolynomial y z := hS y hy
   change O.heckePolyOnForms hw hw_off ξ y ∈ span ℂ S
@@ -526,19 +523,16 @@ lemma IsLiftGenerator.exists_isMainSummandLike {ϑ : D.Twist} {r n : Type} [Fint
   have hR_O : IsMainSummandLike D O.rankDiff τ R := hR
   exact ⟨τ, R, hR_O, h_lift, γ, h_sel⟩
 
-/-- Let `w` be a split place such that neither `w` nor its conjugate lies in `O.places`, the places
-of the level of the pair `O`, and let `ξ` be any complex number. The Hecke polynomial operator at
-`w`, evaluated at `ξ`, preserves the span of the lift generators (`IsLiftGenerator`): the forms in
-`Z`, of a type compatible with the twist `ϑ` (a lift setting) whose forms all lie in the image of
-`E`, that lift Hecke eigenvalues of a rank-`r` main summand whose twist has a Selmer group of length
-at most `sel`. -/
+/-- The span of the lift generators (`IsLiftGenerator`) is Hecke-stable (`IsHeckeStable`): the
+Hecke polynomial operators at the split places `w` such that neither `w` nor its conjugate lies in
+`O.places` preserve it. The lift generators are the forms in `Z`, of a type compatible with the
+twist `ϑ` (a lift setting) whose forms all lie in the image of `E`, that lift Hecke eigenvalues of a
+rank-`r` main summand whose twist has a Selmer group of length at most `sel`. -/
 lemma span_isLiftGenerator_mem_invtSubmodule_heckePolyOnForms {ϑ : D.Twist} {r n : Type}
     [Fintype r] [DecidableEq r] [Fintype n] [DecidableEq n] {O : DescentPair D.E r n}
-    {E : MonoidAlgebra ℂ (O.ChosenGL r)} {Z : Submodule ℂ O.FormV} {sel : ENNReal}
-    (w : FinPlace D.E) (hw : star w ≠ w) (hw_off : w ∉ O.places.conjClosure) (ξ : ℂ) :
-    span ℂ {y : O.FormV | IsLiftGenerator ϑ O E Z sel y} ∈
-      (O.heckePolyOnForms (w := w) hw hw_off ξ).invtSubmodule := by
-  refine span_mem_invtSubmodule_heckePolyOnForms (fun y hy ↦ ?_) w hw hw_off ξ
+    {E : MonoidAlgebra ℂ (O.ChosenGL r)} {Z : Submodule ℂ O.FormV} {sel : ENNReal} :
+    O.IsHeckeStable (span ℂ {y : O.FormV | IsLiftGenerator ϑ O E Z sel y}) := by
+  refine span_mem_invtSubmodule_heckePolyOnForms fun y hy ↦ ?_
   obtain ⟨z, hz, -⟩ := IsLiftGenerator.exists_hasLiftHeckePolynomial hy
   exact ⟨z, hz⟩
 
@@ -562,17 +556,15 @@ lemma span_isLiftGenerator_mem_invtSubmodule_typeProjection {ϑ : D.Twist} {r n 
 /-- Consider the span of the lift generators (`IsLiftGenerator`): the forms in `Z`, of a type
 compatible with the twist `ϑ` (a lift setting) whose forms all lie in the image of `E`, that lift
 Hecke eigenvalues of a rank-`r` main summand whose twist has a Selmer group of length at most
-`sel`. It is stable under the Hecke polynomial operators `O.heckePolyOnForms`, at every value `ξ`
-and every split place `w` (`star w ≠ w`) such that neither `w` nor its conjugate lies in
+`sel`. It is Hecke-stable (`IsHeckeStable`): the Hecke polynomial operators `O.heckePolyOnForms`
+preserve it at every value and every split place `w` such that neither `w` nor its conjugate lies in
 `O.places`, the places of the level. It is also stable under `typeProjection O c`, the action on
 forms of the idempotent of the tuple of types `c`. -/
 lemma span_isLiftGenerator_mem_invtSubmodule {ϑ : D.Twist} {r n : Type} [Fintype r]
     [DecidableEq r] [Fintype n] [DecidableEq n] {O : DescentPair D.E r n}
     {E : MonoidAlgebra ℂ (O.ChosenGL r)} {Z : Submodule ℂ O.FormV} {sel : ENNReal}
     (c : ∀ i : O.ChosenIndex, (ResField (O.chosenPlace i))[X]) :
-    (∀ (w : FinPlace D.E) (hw : star w ≠ w) (hS : w ∉ O.places.conjClosure) (ξ : ℂ),
-      span ℂ {y : O.FormV | IsLiftGenerator ϑ O E Z sel y} ∈
-        (O.heckePolyOnForms (w := w) hw hS ξ).invtSubmodule) ∧
+    O.IsHeckeStable (span ℂ {y : O.FormV | IsLiftGenerator ϑ O E Z sel y}) ∧
     span ℂ {y : O.FormV | IsLiftGenerator ϑ O E Z sel y} ∈ (typeProjection O c).invtSubmodule :=
   ⟨span_isLiftGenerator_mem_invtSubmodule_heckePolyOnForms,
     span_isLiftGenerator_mem_invtSubmodule_typeProjection c⟩
@@ -588,8 +580,7 @@ lemma typeProjection_sub_starProjection_mem_of_isOrthogonalToFalseLifts (ϑ : D.
     {r n : Type} [Fintype r] [DecidableEq r] [Fintype n] [DecidableEq n] {O : DescentPair D.E r n}
     {c : ∀ i : O.ChosenIndex, (ResField (O.chosenPlace i))[X]} (hc : IsLiftSetting O c ϑ)
     {E : MonoidAlgebra ℂ (O.ChosenGL r)} {Z M : Submodule ℂ O.FormV} {y : O.FormV}
-    (hZ_hecke : ∀ (w : FinPlace D.E) (hw : star w ≠ w) (hS : w ∉ O.places.conjClosure) (ξ : ℂ),
-      Z ∈ (O.heckePolyOnForms (w := w) hw hS ξ).invtSubmodule)
+    (hZ_hecke : O.IsHeckeStable Z)
     (hZ_type : Z ∈ (typeProjection O c).invtSubmodule)
     (h_le : (typeProjection O c).range ≤ (O.groupAlgAction E).range)
     (hy : O.IsOrthogonalToFalseLifts E Zᗮ y)
@@ -897,7 +888,8 @@ theorem exists_operator_det_clearingBound {P : Parameters} {D : Data P} {ℓ : �
   · have h_bot : Z ≤ ⊥ := h_span.trans (span_eq_bot.2 h_gen).le
     have h_rank : finrank ℂ Z = 0 := Submodule.finrank_eq_zero.2 (eq_bot_iff.2 h_bot)
     have h_zero (z : Z) : (z : O.FormV) = 0 := (mem_bot ℂ).1 (h_bot z.prop)
-    refine ⟨1, by simp [h_rank], fun y' _ _ ↦ ?_, fun y y' _ _ _ ↦ ?_⟩ <;> simp [h_zero]
+    refine ⟨1, by simp [h_rank], fun y' _ _ ↦ ?_, fun y y' _ _ _ ↦ ?_⟩ <;>
+      simp [h_zero, -Valuation.valuationSubring_comap]
   obtain ⟨v, hv, -⟩ := h_gen
   obtain ⟨c, -, hc, -⟩ := IsLiftGenerator.exists_type hv
   have h_rank_pos : 1 ≤ card r := hc.odd.1.pos

@@ -297,11 +297,10 @@ private lemma star_unitary_mul_inv_star_mul_inv [StarRing R] (π : Rˣ) (u : uni
     star (u : R) * (((star π)⁻¹ : Rˣ).val * (π⁻¹ : Rˣ).val) *
       -((π : R) * star (π : R)) * (u : R) = -1 := by
   have hu : star (u : R) * u = 1 := Unitary.coe_star_mul_self u
-  have hπ1 : ((star π)⁻¹ : Rˣ).val * star (π : R) = 1 := (star π).inv_mul
-  have hπ2 : (π⁻¹ : Rˣ).val * (π : R) = 1 := π.inv_mul
-  calc _ = -(star (u : R) * (u : R)) *
-        (((star π)⁻¹ : Rˣ).val * star (π : R)) * ((π⁻¹ : Rˣ).val * (π : R)) := by ring
-    _ = -1 := by rw [hu, hπ1, hπ2]; ring
+  have hπ : ((star π)⁻¹ : Rˣ).val * (π⁻¹ : Rˣ).val * ((π : R) * star (π : R)) = 1 :=
+    (π * star π).inv_mul
+  calc _ = -(star (u : R) * (u : R)) := by rw [mul_neg, mul_assoc, hπ, mul_one, neg_mul]
+    _ = -1 := by rw [hu]
 
 /-- The `(X ⊕ Unit) × (X ⊕ Unit)` block of `Bᴴ J B` for `New.gradedLatticeBasis`: the identity on
 `X`, and on `Unit` it is `0` for odd `s` (by `N = π π̄`) and `1` for even `s`. -/
@@ -670,18 +669,13 @@ lemma exists_conjTranspose_mul_gradedGram_mul_eq_signMatrix (e : (X ⊕ Unit) �
     exists_equiv_comp_eq_of_negCount_eq (card_congr e.symm) (hε.trans h_card.symm)
   refine ⟨gradedBlocks e f.symm 1 (stringFrame s N), ?_, fun hN1 ↦ ?_⟩
   · rw [map_gradedGram, map_natCast, gradedGram]
-    simp only [conjTranspose_submatrix, fromBlocks_conjTranspose, conjTranspose_one,
-      conjTranspose_zero, Equiv.symm_symm, submatrix_mul_equiv, fromBlocks_multiply, mul_one,
-      Matrix.mul_zero, add_zero, Matrix.zero_mul, Matrix.mul_one, zero_add,
-      gram_stringFrame_eq_signMatrix hN, signMatrix]
-    rw [← Matrix.diagonal_one, Matrix.fromBlocks_diagonal, Matrix.submatrix_diagonal_equiv]
-    congr 1
-    funext i
-    cases h : f i <;> simp [σ, Function.comp_apply, h]
-  · simp only [hN1, conjTranspose_submatrix, fromBlocks_conjTranspose, conjTranspose_one,
-      conjTranspose_zero, Equiv.symm_symm, submatrix_mul_equiv, fromBlocks_multiply, mul_one,
-      Matrix.mul_zero, add_zero, Matrix.zero_mul, Matrix.mul_one,
-      conjTranspose_stringFrame_one_mul_self, zero_add, fromBlocks_one, submatrix_one_equiv]
+    have h_sign : signMatrix (σ ∘ f) = (signMatrix σ).submatrix f f :=
+      (Matrix.submatrix_diagonal_equiv (fun i ↦ (σ i : ℂ)) f).symm
+    rw [h_sign, ← signMatrix_sum, signMatrix_one]
+    simp [conjTranspose_submatrix, submatrix_mul_equiv, fromBlocks_conjTranspose,
+      fromBlocks_multiply, gram_stringFrame_eq_signMatrix hN]
+  · simp [hN1, conjTranspose_submatrix, submatrix_mul_equiv, fromBlocks_conjTranspose,
+      fromBlocks_multiply, conjTranspose_stringFrame_one_mul_self]
 
 end New.Seesaw
 

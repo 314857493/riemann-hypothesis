@@ -93,12 +93,14 @@ private lemma fockMatrixCoeff_heisenbergDeriv_single (u : USign ε) (P Q : MvPol
   simpa only [ContinuousLinearMap.comp_apply, h_move] using
     ((hasDerivAt_realHeisenbergOp ..).map_clm (fockInner (realWeil u P))).star
 
+/-- Evaluating the Heisenberg derivative identity at `1` and `I` separates the `ℂ`-linear and
+conjugate-linear terms, simultaneously yielding the adjoint formulas for `raiseOp` and `lowerOp`
+under `realWeil u`. -/
 private lemma fockMatrixCoeff_raise_lower (u : USign ε) (P Q : MvPolynomial ι ℂ) (j : ι) :
     fockMatrixCoeff u Q (raiseOp ε j P) =
       ∑ i : ι, u.val i j * ε i * fockMatrixCoeff u (lowerOp ε i Q) P ∧
     ε j * fockMatrixCoeff u Q (lowerOp ε j P) =
       ∑ i : ι, conj (u.val i j) * fockMatrixCoeff u (raiseOp ε i Q) P := by
-  -- Evaluating the derivative at 1 and I separates the raising and lowering coefficients.
   have h_deriv := fockMatrixCoeff_heisenbergDeriv_single u P Q j
   simp_all [heisenbergDeriv, conj_modelInner, apply_ite, mul_assoc, ← mul_sum, Pi.single_apply,
     sum_add_distrib]

@@ -297,6 +297,14 @@ lemma pairWeil_rho_shiftMatrix (a b : AutChar E) (g : G E s) (X : Matrix m m (�
     simp [Matrix.mul_assoc]
   simp [pairWeil, omega_rho, ← h_vec]
 
+/-- The two blocks of an isotropic frame induce equal Gram matrices. -/
+private lemma gram_blocks_mul {p : Type} [Fintype p] [DecidableEq p]
+    {D : CompleteSplitting (S.sum S.neg) p} {K K' : Matrix n p E} (hk : D.k = fromRows K K')
+    (c : Matrix p n E) : (K * c)ᴴ * (S.J * (K * c)) = (K' * c)ᴴ * (S.J * (K' * c)) := by
+  simpa [hk, Matrix.add_mul, Matrix.mul_add, add_neg_eq_zero, Matrix.mul_assoc,
+    fromBlocks_mul_fromRows, conjTranspose_fromRows_eq_fromCols_conjTranspose,
+    fromCols_mul_fromRows] using congrArg (fun M ↦ cᴴ * (M * c)) D.gram_kk
+
 /-- Let `f` be a clean datum (`IsClean`), and let the isotropic frame of a complete splitting `D` of
 `S ⊕ S⁻` have blocks `K` (in `S`) and `K'` (in `S⁻`). If the zero term along the Lagrangian of `D`
 is not zero at the doubled datum of `f'` and `ω(g, 1) f`, where `ω = pairWeil S T a b`, then the
@@ -308,11 +316,8 @@ lemma mul_eq_zero_of_zeroTerm_ne_zero {p : Type} [Fintype p] [DecidableEq p] {a 
     K * c = 0 := by
   obtain hs | ⟨A, Ψ, w, f₀, hA, hΨ, hΨ_inj, rfl⟩ := hf
   · -- All signs agree: the columns of `K * c` are isotropic in an anisotropic space.
-    have h_form : (K * c)ᴴ * (S.J * (K * c)) = 0 := calc
-      _ = cᴴ * (D.kᴴ * (S.sum S.neg).J * D.k) * c := by
-        simp [hk, hc, Matrix.add_mul, Matrix.mul_add, Matrix.mul_assoc, fromBlocks_mul_fromRows,
-          conjTranspose_fromRows_eq_fromCols_conjTranspose, fromCols_mul_fromRows]
-      _ = 0 := by rw [D.gram_kk, Matrix.mul_zero, Matrix.zero_mul]
+    have h_form : (K * c)ᴴ * (S.J * (K * c)) = 0 := by
+      simpa [hc] using gram_blocks_mul hk c
     exact ext_col fun j ↦ S.eq_zero_of_isotropic_of_definite hs _ (congrFun₂ h_form j j)
   · -- Otherwise the term is a bounded functional `ℓ` of the datum that is invariant under the
     -- translations attached to `K * c ≠ 0`. No point of the support of `Ψ` is orthogonal to all
@@ -341,9 +346,6 @@ lemma exists_graph_eq_of_zeroTerm_ne_zero {a b : AutChar E} {f : 𝒮 (S.hom T)}
   obtain ⟨⟨r, D⟩, rfl⟩ := L.completeSplitting
   obtain ⟨K, K', hk⟩ : ∃ K K' : Matrix n (Fin r) E, D.k = fromRows K K' :=
     ⟨D.k.toRows₁, D.k.toRows₂, D.k.fromRows_toRows.symm⟩
-  have h_iso : Kᴴ * S.J * K = K'ᴴ * S.J * K' := by
-    simpa [hk, add_neg_eq_zero, Matrix.mul_assoc, fromBlocks_mul_fromRows,
-      conjTranspose_fromRows_eq_fromCols_conjTranspose, fromCols_mul_fromRows] using D.gram_kk
   obtain rfl : card n = r := by simpa [← two_mul] using D.card_eq
   -- As the frame `D.k` has the left inverse `D.lᴴ * J`, multiplication by `K'` is injective, hence
   -- surjective by counting dimensions.
@@ -354,10 +356,8 @@ lemma exists_graph_eq_of_zeroTerm_ne_zero {a b : AutChar E} {f : 𝒮 (S.hom T)}
   obtain ⟨B, hB⟩ : ∃ B : Matrix (Fin (card n)) n E, K' * B = 1 :=
     ((mulLeftLinearMap n E K').linearEquivOfInjective h_inj
       (by simp [Module.finrank_matrix])).surjective 1
-  have h_unitary : (-K * B)ᴴ * S.J * (-K * B) = S.J := calc
-    _ = Bᴴ * (Kᴴ * S.J * K) * B := by simp [Matrix.mul_assoc]
-    _ = (K' * B)ᴴ * S.J * (K' * B) := by simp only [h_iso, conjTranspose_mul, Matrix.mul_assoc]
-    _ = S.J := by simp [hB]
+  have h_unitary : (-K * B)ᴴ * S.J * (-K * B) = S.J := by
+    simpa [hB, Matrix.mul_assoc] using gram_blocks_mul hk B
   -- The graph lies in `L`, since its vector at `y` is `D.k *ᵥ (-B *ᵥ y)`; Lagrangians are maximal.
   refine ⟨(U.of (by simp) (-K * B) h_unitary)⁻¹, eq_of_le ?_⟩
   rintro _ ⟨y, rfl⟩

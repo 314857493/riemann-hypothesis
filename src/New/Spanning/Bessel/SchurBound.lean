@@ -298,12 +298,9 @@ private lemma integral_inner_translate_eq_dsCoeffInFrame_mul
     (F_conv : convolve F (fun g : 𝔰.G₁ ↦ l.formalDegree * l.dsCoeffInFrame g) = F) (g : 𝔰.G₁) :
     ∫ y : 𝔰.G₁, ⟪F y, F (y * g)⟫_ℂ ∂besselQuotMeasure =
       l.dsCoeffInFrame g * (∫ y : 𝔰.G₁, ‖F y‖ ^ 2 ∂besselQuotMeasure : ℝ) := by
-  have h_inner : ∫ y, ⟪F (y * 1), F (y * g)⟫_ℂ ∂besselQuotMeasure =
-      l.formalDegree * l.dsCoeffInFrame (1⁻¹ * g) / l.formalDegree *
-        (∫ y, ‖F y‖ ^ 2 ∂besselQuotMeasure : ℝ) :=
-    hF.integral_inner_translate rfl (by simp) hF.map_unipotent_mul F_int
+  simpa [(formalDegree_pos h_gap).ne'] using
+    hF.integral_inner_translate (d := l.formalDegree) rfl (by simp) hF.map_unipotent_mul F_int
       (isIdempotentKernel_dsCoeffInFrame h_gap) (by simp [HCParam.dsCoeffInFrame]) F_conv 1 g
-  simpa [(formalDegree_pos h_gap).ne'] using h_inner
 
 /-- Let `l = 2λ` satisfy `l.HasLargeGap A` (gap `500 r³ + A`), with coefficient `c_λ` on `G₁` and
 formal degree `deg`. Let `rep` be a unitary representation of `U(κ)` on `ℂ^I`. Let `F` be a Bessel

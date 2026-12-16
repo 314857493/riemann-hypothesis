@@ -437,18 +437,16 @@ theorem Gauge.formMajorant_zero_sq_le_of_hasDeepVector (hk : F.IsCut W) (hx : x 
     F.formMajorant 0 1 1 W x ^ 2 ≤ (σ ^ F.volumeExponent) ^ 2 * Γ.weightedSquareProduct 0 1 1 W
       x := by
   let k : T.G → T.G → ℂ := frameCorrelation W 1
-  -- At floor `0` every point is near as soon as the box is nonempty.
-  have h_near {y z : T.G} (hy : W y ≠ 0) : F.IsNear 0 z :=
-    let ⟨u, _, hu⟩ := hk.exists_mul_mem_box hy
-    ⟨u * y * z⁻¹, by simp, by simpa using hu⟩
   -- The gain for one pivot; the weight of length `0` is `1`.
   have h_pivot_le : F.pivotL1Norm 0 k 1 x ^ 2 ≤
       σ ^ F.volumeExponent * Γ.floorsConst * F.weightedSquareSum k x 0 1 := by
     simpa [depthWeight] using Γ.pivotL1Norm_sq_le_of_deep (l := 0) (g := 1)
       (Γ.isPairingKernel_frameCorrelation_one hk 0) hx fun y _ hy ↦ by
         have h_pair : ⟪W y, W (y * x)⟫_ℂ ≠ 0 := by simpa [k] using hy
-        have h_ne : W y ≠ 0 := fun h ↦ h_pair (by simp [h])
-        simpa using h_deep y ⟨h_pair, h_near h_ne, h_near h_ne⟩
+        have h_left : W y ≠ 0 := fun h ↦ h_pair (by simp [h])
+        have h_right : W (y * x) ≠ 0 := fun h ↦ h_pair (by simp [h])
+        simpa using h_deep y ⟨h_pair, by simpa using hk.isNear_of_ne_zero (j := 0) h_left,
+          by simpa using hk.isNear_of_ne_zero (j := 0) h_right⟩
   have h_norm : Γ.weightedSquareProduct 0 1 1 W x =
       Γ.floorsConst ^ 3 * F.weightedSquareSum k x 0 1 ^ 2 := by
     simp [k, descConv, weylRatio, Gauge.weightedSquareProduct, PlaceData.weightedSquareIntegral,

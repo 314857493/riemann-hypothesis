@@ -2,8 +2,8 @@ module
 
 import Mathlib.Algebra.Order.Ring.Opposite
 import Mathlib.Algebra.Order.Star.Rat
-import all TauCeti.Algebra.Category.Ring.ProjectiveLine
-public import TauCeti.Algebra.Category.Ring.ProjectiveLine
+import all TauCeti.Algebra.Category.Ring.Projective.Line
+public import TauCeti.Algebra.Category.Ring.Projective.Line
 public import Lib.Cohomology.TorsionTheories
 public import Lib.Cohomology.LerayHirsch
 public import Lib.PadicComparison.HodgeTate.ExtCocycles
@@ -821,9 +821,8 @@ lemma etaTensorClass_of_hasFlatValues [HasFlatValues S] :
   have h_restrict : (etaTensorClass g S).toTotalH =
       map (abTensor S) (map (restrictAlong g) (etaClass (𝟭 (TestOver A))).toTotalH) :=
     TorsionCoeff.isTensorClass_etaTensor.eq_of_flat C g S
-  rw [h_restrict, map_restrictAlong_etaClass]
   -- `g ⋙ 𝟭 _` is `g` by definition
-  rfl
+  rwa [map_restrictAlong_etaClass] at h_restrict
 
 /-- If the cocycle of `O(1)`, pulled back along `b`, is the coboundary of a family of units `u`,
 then `η` pulls back to zero along `b`. -/

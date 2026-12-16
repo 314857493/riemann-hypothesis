@@ -138,18 +138,16 @@ lemma integral_integral_sum_eq {A : Space E n' s'} {U₁ : Space E n₁ s₁} {U
       ∂(U₁.quotMeasure.prod U₂.quotMeasure).prod A.quotMeasure = r i) :
     ∫ g : G E s₁ × G E s₂, ∫ h : G E s', ∑ i : ι, c i • F i (g, h) ∂A.quotMeasure
         ∂U₁.quotMeasure.prod U₂.quotMeasure = ∑ i : ι, c i • r i := by
-  set μ : Measure (G E s₁ × G E s₂) := U₁.quotMeasure.prod U₂.quotMeasure
+  let μ := (U₁.quotMeasure.prod U₂.quotMeasure).prod A.quotMeasure
   -- a term with `c i = 0` vanishes, whether or not `F i` is integrable
-  have h_int (i : ι) : Integrable (fun q ↦ c i • F i q) (μ.prod A.quotMeasure) := by
+  have h_int (i : ι) : Integrable (fun q ↦ c i • F i q) μ ∧
+      ∫ q, c i • F i q ∂μ = c i • r i := by
     by_cases hc : c i = 0
     · simp [hc]
-    · exact (hF_int i hc).const_mul (c i)
-  rw [integral_integral (integrable_finsetSum _ fun i _ ↦ h_int i),
-    integral_finsetSum _ fun i _ ↦ h_int i]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  by_cases hc : c i = 0
-  · simp [hc]
-  · simp [integral_const_mul, hF_val i hc]
+    · exact ⟨(hF_int i hc).const_mul _, by rw [integral_smul, hF_val i hc]⟩
+  rw [integral_integral (integrable_finsetSum _ fun i _ ↦ (h_int i).1),
+    integral_finsetSum _ fun i _ ↦ (h_int i).1]
+  exact Finset.sum_congr rfl fun i _ ↦ (h_int i).2
 
 omit [WeilData E] in
 /-- The height on an orthogonal sum is at most the product of the heights of the two summands,
@@ -913,10 +911,10 @@ private lemma sum_rowLift_eq_div_smul_sum_columnLift
       hκ h_part h_theta f₁ z
   calc
     inner ℂ z ((∑ y, Ψ' y • Θ' i y) f₁) = ∑ y, Ψ' y * inner ℂ z (Θ' i y f₁) := by
-      simp
+      simp [inner_sum, inner_smul_right]
     _ = κ / c * ∑ x, Ψ x * inner ℂ z (Θ i x f₁) := by
       rw [div_mul_eq_mul_div, h_scalar, mul_div_cancel_left₀ _ hc]
-    _ = inner ℂ z (((κ / c) • ∑ x, Ψ x • Θ i x) f₁) := by simp
+    _ = inner ℂ z (((κ / c) • ∑ x, Ψ x • Θ i x) f₁) := by simp [inner_sum, inner_smul_right]
 
 /-- On matched functions, a transposed lift followed by a lift is a multiple, possibly zero, of a
 lift followed by a transposed lift.

@@ -335,15 +335,18 @@ lemma wittVector_map_algebraMap [CharP S p] (f : R →+* S) (a : ℤ_[p]) :
   simp [← h_comp]
 
 instance [MulSemiringAction M R] : SMulCommClass M ℤ_[p] (WittVector p R) :=
-  ⟨fun _ ↦ map_smul (AlgHom.mk _ (wittVector_map_algebraMap _))⟩
+  ⟨fun _ ↦ map_smul ({ toRingHom := _, commutes' := wittVector_map_algebraMap _ } :
+    WittVector p R →ₐ[ℤ_[p]] WittVector p R)⟩
 
 instance [MulSemiringAction M Ainf] [MulSemiringAction M S] [Algebra ℤ_[p] S] [Algebra Ainf S]
     [IsScalarTower ℤ_[p] Ainf S] [SMulCommClass M ℤ_[p] Ainf] [SMulDistribClass M Ainf S] :
     SMulCommClass M ℤ_[p] S where
-  smul_comm := by simp [← algebraMap_smul Ainf, smul_distrib_smul]
+  smul_comm m n a := by
+    rw [← algebraMap_smul Ainf n a, ← algebraMap_smul Ainf n (m • a), smul_distrib_smul,
+      smul_algebraMap]
 
 instance [CharP S p] [Algebra R S] : IsScalarTower ℤ_[p] (WittVector p R) (WittVector p S) :=
-  .of_algHom ⟨_, wittVector_map_algebraMap _⟩
+  .of_algHom { toRingHom := _, commutes' := wittVector_map_algebraMap _ }
 
 /-- On `O^♭` the Frobenius `φ`, written `frobEnd`, is `x ↦ x ^ p`. -/
 lemma OFlat.frobEnd_apply : frobEnd x = x ^ p := by
@@ -391,16 +394,11 @@ variable {p : ℕ} [ThePrime p]
 /-- The ℤ_p-algebra homomorphism A_inf = W(O^♭) → W(k), for k the residue field of O^♭, that
 applies the residue map O^♭ → k to each Witt coordinate. -/
 noncomputable def toWittResidue : Ainf →ₐ[ℤ_[p]] WittVector p (ResidueField OFlat) :=
-  ⟨map (residue OFlat), wittVector_map_algebraMap (residue OFlat)⟩
+  { toRingHom := map (residue OFlat), commutes' := wittVector_map_algebraMap (residue OFlat) }
 
 variable {k : Type*} [CommRing k] [CharP k p] {a c : WittVector p k}
 
 /-! ### Witt vectors over a perfect ring: lifting from the reduction modulo `p` -/
-
-/-- A Witt vector `a` in W(k), for `k` of characteristic `p`, is a unit if and only if its zeroth
-coordinate is a unit in k. -/
-lemma Ainf.isUnit_iff_isUnit_constantCoeff : IsUnit a ↔ IsUnit (constantCoeff a) :=
-  ⟨fun h ↦ h.map constantCoeff, fun h ↦ ⟨mkUnit h.unit_spec.symm, rfl⟩⟩
 
 variable [PerfectRing k p]
 
@@ -505,7 +503,7 @@ lemma constantCoeff_iterate_frobEnd (n : ℕ) :
 
 variable {c a δ y : Ainf}
 
-open Ainf Multiplicative
+open Multiplicative
 
 /-- If `a ∈ A_inf` divides its translates by both `g` and `g⁻¹`, then `g • a` is associated to
 `a`. -/
@@ -548,7 +546,7 @@ lemma isUnit_algebraMap_wittCFlat_of_not_p_dvd (h : ¬↑p ∣ a) :
   -- The constant coefficient `a₀` of `a` is not zero, so it is a unit of the field `C^♭`; and a
   -- Witt vector over a perfect field is a unit when its constant coefficient is.
   have h_ne : constantCoeff a ≠ 0 := mt p_dvd_iff.mpr h
-  simp_all [WittCFlat, algebraMap_toAlgebra, isUnit_iff_isUnit_constantCoeff]
+  simp_all [WittCFlat, algebraMap_toAlgebra, isUnit_iff_isUnit_coeff_zero, ← constantCoeff_apply]
 
 /-- A Witt vector over a domain of characteristic `p` whose coordinates are fixed by `x ↦ x ^ p` is
 a `p`-adic integer. -/
@@ -599,7 +597,7 @@ lemma theta_xi : theta xi = 0 := by
 private lemma isUnit_teichmuller_sub_of_residue_ne {x y : OFlat}
     (h : residue OFlat x ≠ residue OFlat y) :
     IsUnit (teichmuller p x - teichmuller p y) := by
-  rw [isUnit_iff_isUnit_constantCoeff, map_sub]
+  rw [isUnit_iff_isUnit_coeff_zero, sub_coeff_zero, teichmuller_coeff_zero, teichmuller_coeff_zero]
   exact (residue_ne_zero_iff_isUnit _).mp (by rwa [map_sub, sub_ne_zero])
 
 /-- `τ` reduces to zero in the Witt vectors of the residue field of `O^♭`. -/
@@ -645,8 +643,8 @@ lemma toWittResidue_smul_of_isFrob {n : ℕ} (h_isFrob : IsFrob (intQpBar p) (p 
   -- so its image under `θ` has norm at least `1`, against `h_frob` at the point `y₀ = g • x^♯`
   let y₀ : ℂ_[p] := ((g • x.untilt : OC) : ℂ_[p])
   have h_norm_ge : 1 ≤ dist (g⁻¹ • y₀ - y₀ ^ p ^ n) 0 := by
-    simpa [y₀, norm_sub_rev, untilt_frobGal_smul, valRingCp.dvd_iff_norm_le,
-      isUnit_iff_dvd_one] using hx.map theta
+    simpa [y₀, norm_sub_rev, untilt_frobGal_smul] using
+      (isUnit_integer_iff_norm_eq_one.1 (hx.map theta)).ge
   exact (h_frob y₀ (by simp [y₀, ← mem_valRingCp])).not_ge h_norm_ge
 
 /-- `p` does not divide `τ`: otherwise the reduction `ε^{1/p} - 1` of `τ` modulo `p` is zero, so
@@ -742,7 +740,7 @@ lemma tau_dvd_of_theta_frobEnd (h_theta : ∀ j : ℕ, theta (frobEnd^[j + 1] a)
 
 /-- `p` is a prime element of `A_inf`, because `A_inf / p = O^♭` is a domain. -/
 lemma Ainf.prime_p : Prime (p : Ainf) :=
-  WittVector.prime_p
+  WittVector.prime_p_iff_isDomain.2 inferInstance
 
 /-- If `p` does not divide `δ`, every non-unit of `A_inf` lies in the radical of `(p, δ)`. -/
 lemma Ainf.mem_radical_of_not_isUnit (h : ¬IsUnit a) (hδ : ¬↑p ∣ δ) :
@@ -797,7 +795,7 @@ lemma dvd_of_forall_exists_sub_mem_span_pow (ha : ¬IsUnit a) (hc : ¬IsUnit c) 
     have h_rad : radical (span {↑p, δ}) ≤ radical (span {↑(p ^ m), δ}) :=
       radical_le_radical_iff.mpr (span_le.mpr (pair_subset hp_mem_rad hδ_mem_rad))
     have h_ac : span {a, c} ≤ radical (span {↑(p ^ m), δ}) := span_le.mpr <| pair_subset
-      (h_rad (mem_radical_of_not_isUnit ha hδ)) (h_rad (mem_radical_of_not_isUnit hc hδ))
+      (h_rad (Ainf.mem_radical_of_not_isUnit ha hδ)) (h_rad (Ainf.mem_radical_of_not_isUnit hc hδ))
     obtain ⟨N, hN⟩ : ∃ N : ℕ, span {a, c} ^ N ≤ span {↑(p ^ m), δ} :=
       exists_pow_le_of_le_radical_of_fg h_ac (Submodule.fg_span (by simp))
     obtain ⟨x, hx⟩ := h_approx N
@@ -844,7 +842,7 @@ lemma Ainf.isAdicComplete_span_singleton (h : ¬IsUnit a) : IsAdicComplete (span
 
 /-- `A_inf` is complete and separated for the `(p, ξ)`-adic topology. -/
 instance : IsAdicComplete (span {↑p, xi}) Ainf :=
-  Ainf.isAdicComplete_span_pair Ainf.prime_p.not_isUnit prime_xi.not_isUnit
+  Ainf.isAdicComplete_span_pair Ainf.prime_p.not_isUnit Ainf.prime_xi.not_isUnit
 
 end ThetaKernel
 

@@ -115,7 +115,8 @@ lemma cmConj_algebraMap (x : E) : cmConj (algebraMap E Ω x) = algebraMap E Ω (
 /-- The endomorphism `g ↦ c g c` of `Gal(Ω/E)`, where `c` is the chosen complex conjugation
 `New.cmConj`. -/
 def conjGal : Gal(Ω/E) →* Gal(Ω/E) :=
-  MonoidHom.mk' (fun g ↦ { cmConj * g.restrictScalars ℚ * cmConj with commutes' := by simp })
+  MonoidHom.mk' (fun g ↦ .ofCommutes (cmConj * g.restrictScalars ℚ * cmConj).toRingEquiv
+    fun _ ↦ by simp)
     (by aesop)
 
 /-! ### Characters that come from the norm-one torus -/

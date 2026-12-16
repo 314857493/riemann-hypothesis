@@ -55,9 +55,8 @@ private lemma sum_classes_le_of_sum_translates_le_real {A : Type} [Fintype A] [N
   let δ (g : Gf E 𝔰.κ) : ℝ := b - f ⟦g⟧
   have δ_inv : ∀ γ ∈ stdRatPoints, ∀ k ∈ S.sourceLevel, ∀ g : Gf E 𝔰.κ, δ (γ * g * k) = δ g := by
     intro γ hγ k hk g
-    have same_class : (⟦g⟧ : S.Classes) = ⟦γ * g * k⟧ :=
-      Quotient.sound (DoubleCoset.rel_iff.mpr ⟨γ, hγ, k, hk, rfl⟩)
-    simp only [δ, same_class]
+    have same_class : (⟦g⟧ : S.Classes) = ⟦γ * g * k⟧ := DoubleCoset.eq.mpr ⟨γ, hγ, k, hk, rfl⟩
+    exact congrArg (fun q ↦ b - f q) same_class.symm
   have δ_fixed : S.sourceLevel ≤ rightStabilizer δ := fun k hk g ↦ by
     simpa using δ_inv 1 (one_mem _) k hk g
   have δ_smooth : δ ∈ smoothInvariants stdRatPoints :=
@@ -149,6 +148,11 @@ section CrudeLattices
 open NumberField Matrix Module Fintype ENNReal Pointwise
 
 variable {E : Type} [Field E] [CMType E] {𝔰 : Shape}
+
+/-- The discriminant bound `S.discriminantBound = b ^ (n ^ 3 f)` is nonnegative, as the size
+parameter `b` is positive. Here `n = ϱ + 1` and `f` is the number of infinite places of `E`. -/
+lemma discriminantBound_nonneg (S : Filling E 𝔰) : 0 ≤ S.discriminantBound :=
+  pow_nonneg S.b_pos.le _
 
 section Forms
 
@@ -283,9 +287,8 @@ lemma exists_mk_out_eq_embFin_mul [S.IsAdmissible] (u : Gf E 𝔰.κ) (φ : S.La
     ∃ (η : U (stdSpace E 𝔰.κ).J) (y : stdLevel E 𝔰.κ),
       (y : S.LatticeStabilizerCoset) = φ ∧
       (⟦u * φ.out⟧ : S.Classes).out = (stdSpace E 𝔰.κ).embFin η * u * y := by
-  obtain ⟨_, ⟨η, rfl⟩, g, hg, h_out⟩ : ∃ γ ∈ stdRatPoints (E := E), ∃ g ∈ S.sourceLevel,
-      (⟦u * φ.out⟧ : S.Classes).out = γ * (u * φ.out : Gf E 𝔰.κ) * g :=
-    (DoubleCoset.eq ..).1 (DoubleCoset.out_eq' ..).symm
+  obtain ⟨_, ⟨η, rfl⟩, g, hg, h_out⟩ :=
+    DoubleCoset.mk_out_eq_mul stdRatPoints S.sourceLevel (u * φ.out)
   have hg_level : S.inclHFin g ∈ S.principalLevel := IsAdmissible.sourceLevel_eq.le hg
   have hg_stab : S.inclHFin g ∈ S.latticeStabilizer :=
     (S.principalLevel_eq_unitaryLevel.le hg_level).1
@@ -294,31 +297,35 @@ lemma exists_mk_out_eq_embFin_mul [S.IsAdmissible] (u : Gf E 𝔰.κ) (φ : S.La
 
 /-! ### Forms and sublattices -/
 
-/-- A vector lies in `d Ô ^ ι` if and only if its multiple by `d⁻¹` is integral. -/
-lemma mem_smul_intVectors_iff {ι : Type} {d : (𝔸f E)ˣ} {v : ι → 𝔸f E} :
-    v ∈ d • intVectors (Ô E) ι ↔ d⁻¹ • v ∈ intVectors (Ô E) ι :=
-  Set.mem_smul_set_iff_inv_smul_mem (a := d) (x := v) (A := (intVectors (Ô E) ι : Set _))
+section
+
+variable {R : Type} [CommRing R] {O : Subring R}
+
+/-- A vector lies in `d O ^ ι` if and only if its multiple by `d⁻¹` is integral. -/
+lemma mem_smul_intVectors_iff {ι : Type} {d : Rˣ} {v : ι → R} :
+    v ∈ d • intVectors O ι ↔ d⁻¹ • v ∈ intVectors O ι :=
+  Set.mem_smul_set_iff_inv_smul_mem (a := d) (x := v) (A := (intVectors O ι : Set _))
 
 /-- Let `U` be invertible with `U` and `U⁻¹` integral, and let `m` be its first `r` columns
 `firstCols e U`. Two forms `v`, `w` are congruent modulo `d` if their values on the other columns
 of `U` are, and if their values on `m A`, divided by `d`, differ by a combination of the rows of
 `A` with integral coefficients. -/
 lemma sub_mem_smul_intVectors_of_values {π : Type} [Fintype π] [DecidableEq π] {r l : ℕ}
-    {e : Fin r ⊕ Fin l ≃ π} {U : GL π (𝔸f E)} (hU : U ∈ intGL π (Ô E))
-    {A : GL (Fin r) (𝔸f E)} {d : (𝔸f E)ˣ} {v w : π → 𝔸f E}
+    {e : Fin r ⊕ Fin l ≃ π} {U : GL π R} (hU : U ∈ intGL π O)
+    {A : GL (Fin r) R} {d : Rˣ} {v w : π → R}
     (h_rows : d⁻¹ • v ᵥ* (firstCols e U * A.val) - d⁻¹ • w ᵥ* (firstCols e U * A.val) ∈
-      colLattice (Ô E) A.valᵀ)
+      colLattice O A.valᵀ)
     (h_rest : (fun i : Fin l ↦ (v ᵥ* U.val) (e (.inr i)) - (w ᵥ* U.val) (e (.inr i))) ∈
-      d • intVectors (Ô E) (Fin l)) :
-    v - w ∈ d • intVectors (Ô E) π := by
+      d • intVectors O (Fin l)) :
+    v - w ∈ d • intVectors O π := by
   obtain ⟨s, hs_int, hs : A.valᵀ *ᵥ s =
     d⁻¹ • v ᵥ* (firstCols e U * A.val) - d⁻¹ • w ᵥ* (firstCols e U * A.val)⟩ := h_rows
-  let z : π → 𝔸f E := d⁻¹ • (v - w)
+  let z : π → R := d⁻¹ • (v - w)
   have h_first : z ᵥ* firstCols e U = s := by
     refine vecMul_injective_of_isUnit A.isUnit ?_
     change (z ᵥ* firstCols e U) ᵥ* A.val = s ᵥ* A.val
     rw [← mulVec_transpose A.val s, hs, vecMul_vecMul, smul_vecMul, sub_vecMul, smul_sub]
-  have h_values : z ᵥ* U.val ∈ intVectors (Ô E) π := by
+  have h_values : z ᵥ* U.val ∈ intVectors O π := by
     intro p
     obtain ⟨i | i, rfl⟩ := e.surjective p
     · rw [show (z ᵥ* U.val) (e (.inl i)) = s i from congrFun h_first i]
@@ -326,6 +333,8 @@ lemma sub_mem_smul_intVectors_of_values {π : Type} [Fintype π] [DecidableEq π
     · simpa only [z, smul_vecMul, sub_vecMul, Pi.smul_apply, Pi.sub_apply] using
         mem_smul_intVectors_iff.1 h_rest i
   exact mem_smul_intVectors_iff.2 ((vecMul_mem_intVectors_iff hU).1 h_values)
+
+end
 
 section
 
@@ -553,8 +562,7 @@ lemma exists_sum_discWeightIfRowVanishes_le [HasEnoughRootsOfUnity E 5040]
   have h_exponents : i * ((d * i) ^ 𝔰.k)⁻¹ ≤
       S.discriminantBound ^ (μ + 2) * ((d ^ (𝔰.k + 1))⁻¹ * (i : ℝ)⁻¹ ^ (finrank E V + μ)) :=
     mul_inv_pow_le_of_mul_le hd hi h_di (Nat.le.intro h_rank) μ
-  have discriminantBound_nonneg : 0 ≤ S.discriminantBound :=
-    (hL.discriminant_pos.trans_le h_small).le
+  have h_disc_nonneg : 0 ≤ S.discriminantBound := S.discriminantBound_nonneg
   calc ∑ φ : S.LatticeStabilizerCoset, S.discWeightIfRowVanishes u (y φ) (finrank E V) L
     _ = {φ : S.LatticeStabilizerCoset | S.RowVanishesModPiN u (y φ) L}.encard *
           ENNReal.ofReal ((d * i) ^ 𝔰.k)⁻¹ := by
@@ -683,7 +691,7 @@ of `S`, `k = #κ`, `f` is the number of infinite places of `E`, and
 lemma pow_mul_discriminantBound_pow_le (S : Filling E 𝔰) :
     S.b ^ numInfPlaces E * S.discriminantBound ^ (2 * 𝔰.ϱ + 4 + 2) * 2 ^ 𝔰.k ≤ S.tailScale := by
   have hb : 2 ≤ S.b := two_le_b
-  have discriminantBound_nonneg : 0 ≤ S.discriminantBound := pow_nonneg (zero_le_two.trans hb) _
+  have h_disc_nonneg : 0 ≤ S.discriminantBound := S.discriminantBound_nonneg
   have h_two : (2 : ℝ) ^ 𝔰.k ≤ S.b ^ numInfPlaces E :=
     (by gcongr : (2 : ℝ) ^ 𝔰.k ≤ S.b ^ 𝔰.k).trans (pow_le_pow_right₀ S.one_le_b S.k_le_f)
   have h_exponent : 1 + 𝔰.n ^ 3 * (2 * 𝔰.ϱ + 4 + 2) + 1 ≤ 10 ^ 5 * 𝔰.n ^ 9 :=
@@ -771,7 +779,7 @@ theorem sum_discriminant_inv_le [HasEnoughRootsOfUnity E 5040] {S : Filling E �
   have hb : 0 < S.b := b_pos
   have hN : (0 : ℝ) < S.N := by linarith [S.five_le_N]
   have hτ : 0 ≤ S.tailScale := S.tailScale_nonneg
-  have discriminantBound_nonneg : 0 ≤ S.discriminantBound := pow_nonneg hb.le _
+  have h_disc_nonneg : 0 ≤ S.discriminantBound := S.discriminantBound_nonneg
   have h_rd : 0 < rootDiscr E := rootDiscr_pos E
   have h_card : (S.N ^ 𝔰.k / S.b) ^ numInfPlaces E ≤ (Nat.card S.LatticeStabilizerCoset : ℝ) :=
     IsAdmissible.le_relIndex

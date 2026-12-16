@@ -536,6 +536,82 @@ private lemma exists_point_of_relations_eq_zero {V : (Spec (CommRingCat.of ℂ))
   · -- Its `i`-th coordinate is `p i`: the generator `X i` evaluates to `p i`.
     simpa [Algebra.Generators.algebraMap_apply, ev] using h_lift (X i)
 
+/-- The `ℂ^ι`-valued coordinates of a complex point of `A` given by evaluating a family of
+sections `u` over an open `U`. -/
+private noncomputable abbrev sectionCoords {U : A.left.Opens} {ι : Type} (u : ι → Γ(A.left, U))
+    (y : ComplexPoint A) (i : ι) : ℂ :=
+  PointFn.ofSection (u i) (CommRingCat.of ℂ) y.left
+
+/-- Transport an analytic chart `(c, g)` for a subset `Z ⊆ ℂ^ι` back to a holomorphic chart on
+`ComplexPoint A` near `x`, via a finite family of coordinate sections `u` on an affine open
+`U ∋ x`. Once every section on `U` is an analytic function of these coordinates, `U` maps into
+`Z`, and every point of `Z` arises from a point of `U`, the composite `φ = c ∘ sectionCoords u` and
+local inverse `ψ ∘ g` inherit the chart properties: points of the affine open `U` are determined by
+their sections (left inverse), regular sections are continuous in the classical topology (continuity
+of `φ`), and pullbacks of sections along `ψ ∘ g` or any holomorphic family are analytic
+(holomorphicity of `ψ ∘ g` and the chain-rule derivative property). -/
+private lemma exists_holomorphic_chart_of_sectionCoords {U : A.left.Opens} (hU : IsAffineOpen U)
+    {x : ComplexPoint A} (hx : LandsIn x.left U) {ι : Type} [Finite ι]
+    (u : ι → Γ(A.left, U))
+    (hu_an : ∀ s : Γ(A.left, U), ∃ E : (ι → ℂ) → ℂ, (∀ p : ι → ℂ, AnalyticAt ℂ E p) ∧
+      ∀ y : ComplexPoint A, LandsIn y.left U →
+        PointFn.ofSection s (CommRingCat.of ℂ) y.left = E (sectionCoords u y))
+    {Z : Set (ι → ℂ)}
+    (hZ : ∀ {y : ComplexPoint A}, LandsIn y.left U → sectionCoords u y ∈ Z)
+    (h_pt : ∀ p ∈ Z, ∃ y : ComplexPoint A, LandsIn y.left U ∧ sectionCoords u y = p)
+    {c : (ι → ℂ) → Fin d → ℂ} {g : (Fin d → ℂ) → ι → ℂ}
+    (hc : ∀ p : ι → ℂ, AnalyticAt ℂ c p) (hc0 : c (sectionCoords u x) = 0)
+    (hg_an : AnalyticAt ℂ g 0)
+    (hg : ∀ᶠ z : Fin d → ℂ in 𝓝 0, g z ∈ Z ∧ c (g z) = z)
+    (h_inv : ∀ᶠ p : ι → ℂ in 𝓝 (sectionCoords u x), p ∈ Z → g (c p) = p) :
+    ∃ φ : ComplexPoint A → Fin d → ℂ, ∃ ψ : (Fin d → ℂ) → ComplexPoint A,
+      φ x = 0 ∧
+      (∀ᶠ y : ComplexPoint A in 𝓝 x, ψ (φ y) = y ∧ ContinuousAt φ y) ∧
+      φ ∘ ψ =ᶠ[𝓝 0] id ∧
+      HolomorphicAt (fun z : Fin d → ℂ ↦ (ψ z).left) 0 ∧
+      ∀ {P : Type} [FinComplexSpace P] {γ : P → ComplexPoint A} {w : P}, γ w = x →
+        HolomorphicAt (fun z : P ↦ (γ z).1) w →
+        AnalyticAt ℂ (φ ∘ γ) w ∧
+        ∀ v : P, IsFirstOrderConst (fun z : P ↦ (γ z).1) w v → fderiv ℂ (φ ∘ γ) w v = 0 := by
+  have : Nonempty (ComplexPoint A) := ⟨x⟩
+  choose! ψ hψ using h_pt
+  -- `U` is a neighbourhood of its points, and sections over `U` (so the coordinates) are
+  -- continuous.
+  have h_near (y : ComplexPoint A) (s : Γ(A.left, U)) (hy : LandsIn y.left U) :
+      (∀ᶠ t : ComplexPoint A in 𝓝 y, LandsIn t.left U) ∧
+        ContinuousAt (fun t : ComplexPoint A ↦ ofSection s (CommRingCat.of ℂ) t.left) y :=
+    continuousAt_complexPoint_iff.mp (continuousAt_id' y) (isRegularOn_ofSection s) hy
+  have ha (y : ComplexPoint A) (hy : LandsIn y.left U) : ContinuousAt (sectionCoords u) y :=
+    continuousAt_pi' (f := sectionCoords u) fun i ↦ (h_near y (u i) hy).right
+  refine ⟨c ∘ sectionCoords u, ψ ∘ g, hc0, ?_, ?_, ?_,
+    fun {Q} [FinComplexSpace Q] {γ'} {w} hγ h_hol ↦ ?_⟩
+  · -- Left inverse: a point of `U` near `x` is determined by its coordinates, and
+    -- `g (c (sectionCoords u y)) = sectionCoords u y`.
+    filter_upwards [(h_near x 0 hx).left, (ha x hx).eventually h_inv] with y hy h_inv
+    obtain ⟨h_in, h_a⟩ := hψ (sectionCoords u y) (hZ hy)
+    refine ⟨?_, (hc _).continuousAt.comp (ha y hy)⟩
+    simp only [Function.comp_apply, h_inv (hZ hy)]
+    refine OverMorphism.ext (point_eq_of_ofSection_eq hU h_in hy fun s ↦ ?_)
+    obtain ⟨E, -, hE⟩ := hu_an s
+    rw [hE _ h_in, hE _ hy, h_a]
+  · -- Right inverse: `ψ (g z)` has coordinates `g z`, and `c (g z) = z`.
+    filter_upwards [hg] with z ⟨hFz, hcz⟩
+    simp [(hψ (g z) hFz).2, hcz]
+  · -- The inverse is holomorphic: its coordinates `g` are analytic.
+    refine .of_affine hU (hg.mono fun z hz ↦ (hψ _ hz.left).left) fun s ↦ ?_
+    obtain ⟨E, hE, hE_eq⟩ := hu_an s
+    refine ((hE _).comp hg_an).congr (hg.mono fun z hz ↦ ?_)
+    simp [hE_eq, hψ _ hz.left]
+  · -- The coordinates of a holomorphic family are analytic; then use the chain rule.
+    have h_lands : LandsIn (γ' w).left U := by rwa [hγ]
+    have h_an (i : ι) :
+        AnalyticAt ℂ (fun z : Q ↦ ofSection (u i) (CommRingCat.of ℂ) (γ' z).left) w :=
+      (h_hol (isRegularOn_ofSection (u i)) h_lands).right
+    refine ⟨(hc _).comp (pi h_an), fun v hv ↦ ?_⟩
+    rw [show (c ∘ sectionCoords u) ∘ γ' = c ∘ fun z i ↦ ofSection (u i) _ (γ' z).left from rfl,
+      fderiv_comp w (hc _).differentiableAt (pi h_an).differentiableAt]
+    simp [isFirstOrderConst_iff.mp hv, ← Pi.zero_def, fderiv_pi, differentiableAt, h_an, h_lands]
+
 /-- A scheme smooth of relative dimension `d` over ℂ has a holomorphic chart at every complex point
 `x`: maps `φ` to ℂᵈ and `ψ` back with `φ x = 0`, such that `ψ` inverts `φ` near `x` and near `0`,
 `φ` is continuous near `x`, `ψ` is a holomorphic family at `0`, and along every holomorphic family
@@ -563,7 +639,6 @@ lemma exists_holomorphic_chart (hd : SmoothOfRelativeDimension d A.hom) (x : Com
   -- with variables ι, relations σ and #ι - #σ = d; the two `_` are the finiteness instances.
   obtain ⟨V, hV, U, hU, hxU, e, ι, σ, _, _, P, (h_dim : Nat.card ι - Nat.card σ = d)⟩ :=
     hd.exists_isStandardSmoothOfRelativeDimension (x.left (closedPoint ℂ))
-  have h_nonempty : Nonempty (ComplexPoint A) := ⟨x⟩
   have hx : LandsIn x.left U := landsIn_iff_mem.mpr hxU
   have hV1 : LandsIn (𝟙 _) V := by simpa using hx.mono e
   algebraize [(A.hom.appLE V U e).hom]
@@ -572,7 +647,7 @@ lemma exists_holomorphic_chart (hd : SmoothOfRelativeDimension d A.hom) (x : Com
   let E (q : P.Ring) (p : ι → ℂ) : ℂ :=
     (MvPolynomial.eval p).comp (MvPolynomial.map (evalSection _ hV1).hom) q
   have hE {p : ι → ℂ} {q : P.Ring} : AnalyticAt ℂ (E q) p := AnalyticOnNhd.eval_mvPolynomial _ _ ⟨⟩
-  let a (y : ComplexPoint A) (i : ι) : ℂ := PointFn.ofSection (P.val i) _ y.left
+  let a := sectionCoords P.val
   have ev_aeval (y : ComplexPoint A) (hy : LandsIn y.left U) (q : P.Ring) :
       PointFn.ofSection (aeval P.val q) _ y.left = E q (a y) :=
     ofSection_aeval_eq_eval e (RingHom.algebraMap_toAlgebra _) P hV1 y hy q
@@ -589,42 +664,11 @@ lemma exists_holomorphic_chart (hd : SmoothOfRelativeDimension d A.hom) (x : Com
   have h_pt (p : ι → ℂ) (hp : F p = 0) : ∃ y : ComplexPoint A, LandsIn y.left U ∧ a y = p :=
     exists_point_of_relations_eq_zero hV hU e (RingHom.algebraMap_toAlgebra _) P hV1 p
       (fun j ↦ congrFun hp j)
-  choose! ψ hψ using h_pt
-  -- `U` is a neighbourhood of its points, and sections over `U` (so the coordinates) are
-  -- continuous.
-  have h_near (y : ComplexPoint A) (s : Γ(A.left, U)) (hy : LandsIn y.left U) :
-      (∀ᶠ t : ComplexPoint A in 𝓝 y, LandsIn t.left U) ∧
-        ContinuousAt (fun t : ComplexPoint A ↦ ofSection s (CommRingCat.of ℂ) t.left) y :=
-    continuousAt_complexPoint_iff.mp (continuousAt_id' y) (isRegularOn_ofSection s) hy
-  have ha (y : ComplexPoint A) (hy : LandsIn y.left U) : ContinuousAt a y :=
-    continuousAt_pi' (f := a) fun i ↦ (h_near y (P.val i) hy).right
-  refine ⟨c ∘ a, ψ ∘ g, hc0, ?_, ?_, ?_, fun {Q} [FinComplexSpace Q] {γ'} {w} hγ h_hol ↦ ?_⟩
-  · -- Left inverse: a point of `U` near `x` is determined by its coordinates, and
-    -- `g (c (a y)) = a y`.
-    filter_upwards [(h_near x 0 hx).left, (ha x hx).eventually h_inv] with y hy h_inv
-    obtain ⟨h_in, h_a⟩ := hψ (a y) (hF hy)
-    refine ⟨?_, (hc _).continuousAt.comp (ha y hy)⟩
-    simp only [Function.comp_apply, h_inv (hF hy)]
-    refine OverMorphism.ext (point_eq_of_ofSection_eq hU h_in hy fun s ↦ ?_)
-    obtain ⟨q, rfl⟩ := P.aeval_val_surjective s
-    rw [ev_aeval _ h_in, ev_aeval _ hy, h_a]
-  · -- Right inverse: `ψ (g z)` has coordinates `g z`, and `c (g z) = z`.
-    filter_upwards [hg] with z ⟨hFz, hcz⟩
-    simp [(hψ (g z) hFz).2, hcz]
-  · -- The inverse is holomorphic: its coordinates `g` are analytic.
-    refine .of_affine hU (hg.mono fun z hz ↦ (hψ _ hz.left).left) fun s ↦ ?_
-    obtain ⟨q, rfl⟩ := P.aeval_val_surjective s
-    refine ((hE (q := q)).comp hg_an).congr (hg.mono fun z hz ↦ ?_)
-    simp [ev_aeval, hψ _ hz.left]
-  · -- The coordinates of a holomorphic family are analytic; then use the chain rule.
-    have h_lands : LandsIn (γ' w).left U := by rwa [hγ]
-    have h_an (i : ι) :
-        AnalyticAt ℂ (fun z : Q ↦ ofSection (P.val i) (CommRingCat.of ℂ) (γ' z).left) w :=
-      (h_hol (isRegularOn_ofSection (P.val i)) h_lands).right
-    refine ⟨(hc _).comp (pi h_an), fun v hv ↦ ?_⟩
-    rw [show (c ∘ a) ∘ γ' = c ∘ fun z i ↦ ofSection (P.val i) _ (γ' z).left from rfl,
-      fderiv_comp w (hc _).differentiableAt (pi h_an).differentiableAt]
-    simp [isFirstOrderConst_iff.mp hv, ← Pi.zero_def, fderiv_pi, differentiableAt, h_an, h_lands]
+  exact exists_holomorphic_chart_of_sectionCoords hU hx P.val
+    (fun s ↦ by
+      obtain ⟨q, rfl⟩ := P.aeval_val_surjective s
+      exact ⟨E q, fun _ ↦ hE, fun y hy ↦ ev_aeval y hy q⟩)
+    (Z := {p : ι → ℂ | F p = 0}) hF h_pt hc hc0 hg_an hg h_inv
 
 /-- Each unit vector `c` in `ℂ^ι` gives a complex point `t c` of `ProjSpace ι × Spec ℂ` with
 homogeneous coordinates `c`, varying continuously with `c`. -/

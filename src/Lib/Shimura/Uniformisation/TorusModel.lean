@@ -137,6 +137,65 @@ structure ThetaObject.TorusModel where
   /-- The kernel of the uniformisation is the period lattice. -/
   lattice_eq : uniformisation.lattice = Y.periodLattice
 
+/-- Pulling back the theta coordinates `θ` of `M` along `F` and normalising by the Gaussian factor
+`exp ((Y.automorphyForm z z - B'.pullForm F z z) / 2)` produces global sections `σ a` of `N` that
+glue along the dense family `e` into a section of `N ⊗ M⁻¹`. -/
+private lemma ThetaTori.PeriodMap.exists_isSection_mul_inv {A : Over (Spec (CommRingCat.of ℂ))}
+    {W : Type} {N M : LineBundle A.left D.dualTorsion} {χ : W → ℂ} {θ : W → D.dualTorsion → ℂ}
+    [IsAbelianScheme A] [FinComplexSpace W] {e : V →+ ComplexPoint A}
+    (h_sep : IsSeparatingFamily (atGeneric e))
+    (hY : HasThetaCoords Y.periodLattice (atGeneric e) N Y.automorphyForm Y.multiplier
+      (flip Y.thetaCoord))
+    {u : Uniformisation A W} {B' : LatticeForm u.lattice} {F : V →L[ℂ] W}
+    (h_riem : RealComplexForm.riemannForm (B'.pullForm F) = Y.automorphyForm.riemannForm)
+    (hM_pull : HasThetaCoords Y.periodLattice (fun z : V ↦ (e z).left) M (B'.pullForm F) (χ ∘ F)
+      (θ ∘ F))
+    (hχ : ∀ l ∈ Y.periodLattice, χ (F l) = Y.multiplier l) :
+    ∃ σ : D.dualTorsion → N.H0 ℂ,
+      (∀ (a i : D.dualTorsion) (z : V), Y.thetaCoord i z ≠ 0 →
+        (σ a).val i (CommRingCat.of ℂ) (e z).left =
+          exp ((Y.automorphyForm z z - B'.pullForm F z z) / 2) * θ (F z) a / Y.thetaCoord i z) ∧
+      (N.mul M.inv).IsSection fun p : D.dualTorsion × D.dualTorsion ↦ (σ p.2).val p.1 := by
+  -- Evaluation along `e` sends sections of `N` to functions on `V`, and the coordinates to
+  -- `Y.thetaCoord`.
+  obtain ⟨ev, h_ev, h_ev_coord, -⟩ := exists_theta_evaluation hY
+  -- The range of `ev` contains the translates of `Y.thetaCoord 0` by the dual lattice
+  -- (`Y.thetaShift_thetaCoord`), so by irreducibility it contains every theta function of type
+  -- `(Y.automorphyForm, Y.multiplier)`.
+  have h_range : Y.automorphyForm.thetaSpace Y.multiplier ≤ ev.range := by
+    refine Y.isAppellHumbert_periodLattice.thetaSpace_le_of_thetaShift_mem
+      (Y.thetaCoord_mem_thetaSpace 0) (Y.thetaCoord_ne_zero 0) ev.range ?_
+    rw [Y.dualLattice_periodLattice]
+    rintro _ ⟨w, hw, rfl⟩
+    change Y.automorphyForm.thetaShift (Y.periodPoint w) (Y.thetaCoord 0) ∈ ev.range
+    rw [Y.thetaShift_thetaCoord (s := ⟨_, hw⟩) rfl 0]
+    exact ev.range.smul_mem _ ⟨_, h_ev_coord _⟩
+  -- The normalised pull-backs of the coordinates of `M` are such theta functions, so they come
+  -- from sections `σ a` of `N`.
+  let q (z : V) : ℂ := exp ((Y.automorphyForm z z - B'.pullForm F z z) / 2)
+  have h_mem_range (a : D.dualTorsion) : (fun z : V ↦ q z * (θ ∘ F) z a) ∈ ev.range :=
+    h_range <| hM_pull.isAppellHumbert.exp_mul_mem_thetaSpace Y.isAppellHumbert_periodLattice
+      h_riem hχ (hM_pull.mem_thetaSpace a)
+  choose σ hσ using h_mem_range
+  have hσ_val (a i : D.dualTorsion) (z : V) (hz : Y.thetaCoord i z ≠ 0) :
+      (σ a).val i (CommRingCat.of ℂ) (e z).left = q z * θ (F z) a / Y.thetaCoord i z :=
+    (h_ev (σ a) _).mp (hσ a) i z hz
+  -- By density of the points `e z`, the `σ a` transform in `a` by the cocycle of `M`; so they
+  -- glue to a section of `N ⊗ M⁻¹`.
+  have h_reg (p : D.dualTorsion × D.dualTorsion) :
+      PointFn.IsRegularOn ((σ p.2).val p.1) ((N.mul M.inv).opens p) :=
+    -- The components of a section are regular on their charts.
+    ((σ p.2).prop.left.left p.1).mono inf_le_left
+  have h_lifts (z : V) : N.IsHomogeneousCoords (e z).left fun i : D.dualTorsion ↦
+      Y.thetaCoord i z :=
+    hY.hasFieldCoords z
+  have h_sec : (N.mul M.inv).IsSection fun p : D.dualTorsion × D.dualTorsion ↦ (σ p.2).val p.1 := by
+    refine ⟨h_reg, fun p p' R x hp hp' ↦ h_sep.pointFn_ext ((h_reg p).mono (by order))
+      (.mul (regular ..) (h_reg p')) ?_ R x (landsIn_inf.mpr ⟨landsIn_inf.mpr ⟨hp, hp'⟩, hp'⟩)⟩
+    -- At the points `e z` both sides are computed from `hσ_val` and the coordinates of `N`, `M`.
+    simp +contextual [h_lifts .., hσ_val, hM_pull.hasFieldCoords .., field]
+  exact ⟨σ, hσ_val, h_sec⟩
+
 /-- Let `A` be an abelian scheme over `ℂ` embedded in projective space by `N`, and let
 `e : V → A(ℂ)` be additive with image dense in the reduced scheme `A`, killing `Y.periodLattice`,
 along which `N` has theta coordinates `Y.thetaCoord` of type `(Y.automorphyForm, Y.multiplier)`. Let
@@ -173,42 +232,7 @@ lemma ThetaTori.PeriodMap.multiplier_eq_of_pullback {A : Over (Spec (CommRingCat
       rw [Category.comp_id, atGeneric_eq]; exact congrArg Over.Hom.left (hF z))
       fun l hl ↦ by rw [u.eq_zero_iff, hF, h_kill l hl]
     rwa [LineBundle.pull_id] at h
-  -- Evaluation along `e` sends sections of `N` to functions on `V`, and the coordinates to
-  -- `Y.thetaCoord`.
-  obtain ⟨ev, h_ev, h_ev_coord, -⟩ := exists_theta_evaluation hY
-  -- The range of `ev` contains the translates of `Y.thetaCoord 0` by the dual lattice
-  -- (`Y.thetaShift_thetaCoord`), so by irreducibility it contains every theta function of type
-  -- `(Y.automorphyForm, Y.multiplier)`.
-  have h_range : Y.automorphyForm.thetaSpace Y.multiplier ≤ ev.range := by
-    refine Y.isAppellHumbert_periodLattice.thetaSpace_le_of_thetaShift_mem
-      (Y.thetaCoord_mem_thetaSpace 0) (Y.thetaCoord_ne_zero 0) ev.range ?_
-    rw [Y.dualLattice_periodLattice]
-    rintro _ ⟨w, hw, rfl⟩
-    change Y.automorphyForm.thetaShift (Y.periodPoint w) (Y.thetaCoord 0) ∈ ev.range
-    rw [Y.thetaShift_thetaCoord (s := ⟨_, hw⟩) rfl 0]
-    exact ev.range.smul_mem _ ⟨_, h_ev_coord _⟩
-  -- The normalised pull-backs of the coordinates of `M` are such theta functions, so they come
-  -- from sections `σ a` of `N`.
-  let q (z : V) : ℂ := exp ((Y.automorphyForm z z - B'.pullForm F z z) / 2)
-  have h_mem_range (a : D.dualTorsion) : (fun z : V ↦ q z * (θ ∘ F) z a) ∈ ev.range :=
-    h_range <| (h_pull hM).isAppellHumbert.exp_mul_mem_thetaSpace Y.isAppellHumbert_periodLattice
-      h_riem
-      hχ ((h_pull hM).mem_thetaSpace a)
-  choose σ hσ using h_mem_range
-  have hσ_val (a i : D.dualTorsion) (z : V) (hz : Y.thetaCoord i z ≠ 0) :
-      (σ a).val i (CommRingCat.of ℂ) (e z).left = q z * θ (F z) a / Y.thetaCoord i z :=
-    (h_ev (σ a) _).mp (hσ a) i z hz
-  -- By density of the points `e z`, the `σ a` transform in `a` by the cocycle of `M`; so they
-  -- glue to a section of `N ⊗ M⁻¹`, given on `u` by a theta function `G` of type `(0, χ' / χ)`.
-  have h_reg (p : D.dualTorsion × D.dualTorsion) :
-    PointFn.IsRegularOn ((σ p.2).val p.1) ((N.mul M.inv).opens p) :=
-    -- The components of a section are regular on their charts.
-    ((σ p.2).prop.left.left p.1).mono inf_le_left
-  have h_sec : (N.mul M.inv).IsSection fun p : D.dualTorsion × D.dualTorsion ↦ (σ p.2).val p.1 := by
-    refine ⟨h_reg, fun p p' R x hp hp' ↦ h_sep.pointFn_ext ((h_reg p).mono (by order))
-      (.mul (regular ..) (h_reg p')) ?_ R x (landsIn_inf.mpr ⟨landsIn_inf.mpr ⟨hp, hp'⟩, hp'⟩)⟩
-    -- At the points `e z` both sides are computed from `hσ_val` and the coordinates of `N`, `M`.
-    simp +contextual [h_lifts .., hσ_val, (h_pull hM).hasFieldCoords .., field]
+  obtain ⟨σ, hσ_val, h_sec⟩ := Y.exists_isSection_mul_inv h_sep hY h_riem (h_pull hM) hχ
   obtain ⟨G, hG, hG_val⟩ := hu.exists_theta_of_isSection hM h_sec (hu.holomorphicAt hN)
     fun l hl z p ↦ by rw [u.atGeneric_add_of_mem l hl z]
   -- `G` has no zero on the image of `F`: where `Y.thetaCoord i z` and `θ (F z) a` are nonzero, the
@@ -224,7 +248,7 @@ lemma ThetaTori.PeriodMap.multiplier_eq_of_pullback {A : Over (Spec (CommRingCat
       exact (h_lands_iff'.mp (h_lands_iff.mpr hi.isUnit)).ne_zero
     intro h_zero
     apply ha
-    simpa [h_zero, hσ_val, hF, hi, q] using hG_val i a (F z) hi'
+    simpa [h_zero, hσ_val, hF, hi] using hG_val i a (F z) hi'
   -- The form `B' - B'` of `G` is zero, so `G` is constant on lines through `0`; its functional
   -- equation at `0` then forces the multiplier `χ' l / χ l` to be `1`.
   have hG_const : G l = G 0 := by
@@ -234,6 +258,50 @@ lemma ThetaTori.PeriodMap.multiplier_eq_of_pullback {A : Over (Spec (CommRingCat
   obtain ⟨-, hG_shift⟩ : Differentiable ℂ G ∧ ∀ l ∈ u.lattice, ∀ z : W,
       G (z + l) = (χ' * χ⁻¹) l * Complex.exp ((B' + -B') l z + (B' + -B') l l / 2) * G z := hG
   simpa [hG_const, hG_zero, hM.isAppellHumbert.ne_zero hl, field, eq_comm] using hG_shift l hl 0
+
+/-- Along `e`, the line bundle `N` has two systems of theta coordinates, `Y.thetaCoord` and the
+pull-back along the lift `F` of the coordinates `θ'` of `u`. As `N ⊗ N⁻¹` has a frame, they have
+the same Riemann form, and the same multiplier on `Y.periodLattice`. For a vector `b`, the
+translate of `N` by `u.expMap b` has multiplier `l ↦ χ' l * B'.riemannPhase l b`. If the phase is
+`1` on `F Y.periodLattice`, this multiplier pulls back to `Y.multiplier`, so by
+`multiplier_eq_of_pullback` it equals `χ'` on `u.lattice`, and the phase is `1` there too. -/
+private lemma ThetaTori.PeriodMap.riemannForm_eq_and_riemannPhase_eq_one_of_pullback
+    {A : Over (Spec (CommRingCat.of ℂ))} {W : Type} {N : LineBundle A.left D.dualTorsion}
+    {χ' : W → ℂ} {θ' : W → D.dualTorsion → ℂ} [IsAbelianScheme A] [FinComplexSpace W]
+    (hN : IsProjEmbedding N A.hom) {e : V →+ ComplexPoint A}
+    (h_sep : IsSeparatingFamily (atGeneric e))
+    (hY : HasThetaCoords Y.periodLattice (atGeneric e) N Y.automorphyForm Y.multiplier
+      (flip Y.thetaCoord))
+    (h_kill : ∀ l ∈ Y.periodLattice, e l = 0)
+    {u : Uniformisation A W} {B' : LatticeForm u.lattice}
+    (hu : HasThetaCoords u.lattice (atGeneric u.expMap) N B' χ' θ')
+    {F : V →L[ℂ] W} (hF : ∀ z : V, u.expMap (F z) = e z) :
+    RealComplexForm.riemannForm (B'.pullForm F) = Y.automorphyForm.riemannForm ∧
+      ∀ b : W, (∀ l ∈ Y.periodLattice, B'.riemannPhase (F l) b = 1) →
+        ∀ l ∈ u.lattice, B'.riemannPhase l b = 1 := by
+  -- Along `e`, `N` now has two systems of theta coordinates; so their Riemann forms agree
+  -- (`h_riem`), and so do their multipliers on `Y.periodLattice` (`hχ'`).
+  have hF_mem : ∀ l ∈ Y.periodLattice, F l ∈ u.lattice := fun l hl ↦ by
+    rw [u.eq_zero_iff, hF, h_kill l hl]
+  have h_pull :
+      HasThetaCoords Y.periodLattice (atGeneric e) N (B'.pullForm F) (χ' ∘ F) (θ' ∘ F) := by
+    -- `atGeneric_eq`, `comp_id` and `pull_id` are rewritten: the kernel is slow to unfold them.
+    have h := hu.pull F (f := 𝟙 _) (e' := atGeneric e) (fun z ↦ by
+      rw [Category.comp_id, atGeneric_eq, atGeneric_eq]; exact congrArg Over.Hom.left (hF z)) hF_mem
+    rwa [LineBundle.pull_id] at h
+  -- `N ⊗ N⁻¹` has a frame, as the class of `N` is equal to itself.
+  obtain ⟨w, h_frame⟩ := picClass_eq_iff.mp (rfl : N.picClass = N.picClass)
+  obtain ⟨h_riem, hχ', -⟩ := h_pull.riemannForm_eq_of_isFrame hY h_frame (hY.holomorphicAt hN)
+    fun l hl ↦ atGeneric_add_of_map_eq_zero e (h_kill l hl)
+  -- The translate of `N` by `u.expMap b` has multiplier `χ' l * B'.riemannPhase l b`, so by
+  -- `multiplier_eq_of_pullback` a vector dual to `F Y.periodLattice` is dual to `u.lattice`.
+  have h_dual (b : W) (hb : ∀ l ∈ Y.periodLattice, B'.riemannPhase (F l) b = 1)
+      (l : W) (hl : l ∈ u.lattice) : B'.riemannPhase l b = 1 := by
+    have h := Y.multiplier_eq_of_pullback hN h_sep hY h_kill hu hF h_riem
+      (hu.pull_translate (u.atGeneric_add b))
+      (fun l' hl' ↦ by rw [hb l' hl', mul_one]; exact hχ' l' hl') l hl
+    exact mul_left_cancel₀ (hu.isAppellHumbert.ne_zero hl) (h.trans (mul_one _).symm)
+  exact ⟨h_riem, h_dual⟩
 
 /-- Let `A` be an abelian scheme over `ℂ`, smooth of relative dimension `d`, embedded in projective
 space by `N` whose class satisfies the parallelogram law. Let the homomorphism `e : V → A(ℂ)` have
@@ -267,28 +335,8 @@ lemma ThetaTori.PeriodMap.exists_uniformisation_of_isSeparatingFamily
     .mk hN.isLinearSystem Y.isAppellHumbert_periodLattice Y.thetaCoord_mem_thetaSpace h_lifts
   obtain ⟨B', χ', θ', hu, h_pos⟩ := u.appell_humbert hN h_par
   obtain ⟨F, hF⟩ := u.universal e (hY.holomorphicAt hN 0)
-  -- Along `e`, `N` now has two systems of theta coordinates; so their Riemann forms agree
-  -- (`h_riem`), and so do their multipliers on `Y.periodLattice` (`hχ'`).
-  have hF_mem : ∀ l ∈ Y.periodLattice, F l ∈ u.lattice := fun l hl ↦ by
-    rw [u.eq_zero_iff, hF, h_kill l hl]
-  have h_pull :
-      HasThetaCoords Y.periodLattice (atGeneric e) N (B'.pullForm F) (χ' ∘ F) (θ' ∘ F) := by
-    -- `atGeneric_eq`, `comp_id` and `pull_id` are rewritten: the kernel is slow to unfold them.
-    have h := hu.pull F (f := 𝟙 _) (e' := atGeneric e) (fun z ↦ by
-      rw [Category.comp_id, atGeneric_eq, atGeneric_eq]; exact congrArg Over.Hom.left (hF z)) hF_mem
-    rwa [LineBundle.pull_id] at h
-  -- `N ⊗ N⁻¹` has a frame, as the class of `N` is equal to itself.
-  obtain ⟨w, h_frame⟩ := picClass_eq_iff.mp (rfl : N.picClass = N.picClass)
-  obtain ⟨h_riem, hχ', -⟩ := h_pull.riemannForm_eq_of_isFrame hY h_frame (hY.holomorphicAt hN)
-    fun l hl ↦ atGeneric_add_of_map_eq_zero e (h_kill l hl)
-  -- Main step: the translate of `N` by `u.expMap b` has multiplier `χ' l * B'.riemannPhase l b`, so
-  -- by `multiplier_eq_of_pullback` a vector dual to `F Y.periodLattice` is dual to `u.lattice`.
-  have h_dual (b : Fin d → ℂ) (hb : ∀ l ∈ Y.periodLattice, B'.riemannPhase (F l) b = 1)
-      (l : Fin d → ℂ) (hl : l ∈ u.lattice) : B'.riemannPhase l b = 1 := by
-    have h := Y.multiplier_eq_of_pullback hN h_sep hY h_kill hu hF h_riem
-      (hu.pull_translate (u.atGeneric_add b))
-      (fun l' hl' ↦ by rw [hb l' hl', mul_one]; exact hχ' l' hl') l hl
-    exact mul_left_cancel₀ (hu.isAppellHumbert.ne_zero hl) (h.trans (mul_one _).symm)
+  obtain ⟨h_riem, h_dual⟩ :=
+    Y.riemannForm_eq_and_riemannPhase_eq_one_of_pullback hN h_sep hY h_kill hu hF
   -- `F` is bijective since the pulled-back Riemann form is nondegenerate and `h_dual` holds.
   have h_nondeg : (RealComplexForm.riemannForm (B'.pullForm F)).Nondegenerate := by
     simpa only [h_riem] using Y.isPosRiemann.nondegenerate (L := Y.periodLattice)

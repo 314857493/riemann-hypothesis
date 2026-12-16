@@ -270,8 +270,9 @@ theorem IsBoundedMeasurable.integral_inner_translate_eq_inv_mul (a b : G) :
     ∫ y : G, ⟪F (y * a), F (y * b)⟫_ℂ ∂ν = ∫ y : G, ⟪F y, F (y * (a⁻¹ * b))⟫_ℂ ∂ν := by
   have h_inv (u : S) (y : G) :
       ⟪F (u • y), F (u • y * (a⁻¹ * b))⟫_ℂ = ⟪F y, F (y * (a⁻¹ * b))⟫_ℂ := by
-    simp [Subgroup.smul_def, mul_assoc, hF_left _ u.property,
-      mul_left_comm (c (u : G)), Complex.mul_conj', hc]
+    rw [Subgroup.smul_def, smul_eq_mul, mul_assoc (u : G) y, hF_left _ u.property,
+      hF_left _ u.property, inner_smul_left, inner_smul_right, ← mul_assoc, Complex.conj_mul', hc]
+    simp
   have h_meas : StronglyMeasurable fun y : G ↦ ⟪F y, F (y * (a⁻¹ * b))⟫_ℂ := by fun_prop
   simpa [hν, mul_assoc] using (identDistrib_orbitMeasure_mul_right (ν := ρ) (μ := volume)
     a h_inv h_meas.measurable).integral_eq
@@ -617,15 +618,6 @@ theorem IsIdempotentKernel.enorm_integral_convolve_sq_le (hx : Integrable x)
 end Orbit
 
 /-! ### Schur's bound in `L²(S ∖ G)` -/
-
-omit [SFinite ν] [CompleteSpace E] [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
-  [(volume : Measure G).IsMulRightInvariant] [LocallyCompactSpace G] [PolishSpace G] [BorelSpace G]
-  [(volume : Measure G).IsHaarMeasure] [InnerProductSpace ℂ E] in
-/-- A bounded measurable function that is integrable for `ν` is square integrable for `ν`. -/
-theorem IsBoundedMeasurable.memLp_two {f : G → E} (hf : IsBoundedMeasurable f)
-    (h_int : Integrable f ν) : MemLp f 2 ν :=
-  (memLp_two_iff_integrable_sq_norm h_int.1).2
-    ((h_int.norm.mul_of_top_left hf.memLp_top.norm).congr (.of_forall fun _ ↦ (sq _).symm))
 
 omit [IsTopologicalGroup G] [(volume : Measure G).IsMulRightInvariant] [LocallyCompactSpace G]
   [PolishSpace G] [BorelSpace G] [(volume : Measure G).IsHaarMeasure] in

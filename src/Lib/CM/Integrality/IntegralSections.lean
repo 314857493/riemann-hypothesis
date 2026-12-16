@@ -7,6 +7,8 @@ import Lib.CM.GoodReduction
 import Lib.General.Algebra.SeriesBounds
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Uniformization
 import TauCeti.RingTheory.PowerSeries.Rescale
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
+
 
 /-!
 # The integrality principle in one variable
@@ -72,6 +74,7 @@ lemma translatedY_sub_translatedY_neg (z : ℂ) :
     PeriodPair.derivWeierstrassP_add_coe, PeriodPair.derivWeierstrassP_neg]
   ring
 
+set_option synthInstance.maxHeartbeats 40000 in
 /-- A section of degree `m` is `θ ^ m (P₀(x) + y P₁(x))` off `t + Λ`, where `x = translatedX`,
 `y = translatedY`, and `P₀`, `P₁` are polynomials whose terms `x ^ i`, `y x ^ i` have pole order
 at most `m`. -/
@@ -204,8 +207,13 @@ lemma taylorVia_eq_of_eq_theta_pow_mul_eval
   have h_eval : map ιₚ (P.aeval (taylorAtZero C.translatedX)) =
       (P.map ιₚ).aeval (taylorVia ιₚ C.translatedX) :=
     Polynomial.map_aeval_eq_aeval_map (RingHom.ext fun c ↦ (map_C ιₚ c).symm) P _
-  simp (disch := fun_prop) only [taylorVia, C.taylorAtZero_congr h_eq, taylorAtZero_mul,
-    taylorAtZero_pow, taylorAtZero_eval, map_mul, map_pow, h_eval]
+  have hθ : AnalyticAt ℂ C.θ 0 := C.differentiable_theta.analyticAt 0
+  have hX := C.analyticAt_translatedX_zero
+  simp only [taylorVia] at h_eval ⊢
+  have hPX : AnalyticAt ℂ (fun z ↦ P.eval (C.translatedX z)) 0 :=
+    ((Polynomial.differentiable P).analyticAt _).comp hX
+  rw [C.taylorAtZero_congr h_eq, taylorAtZero_mul (f := fun z ↦ C.θ z ^ m) (hθ.pow m) hPX,
+    taylorAtZero_pow hθ, taylorAtZero_eval hX, map_mul, map_pow, h_eval]
 
 /-! ### A general integral point and the integrality principle -/
 
@@ -417,15 +425,6 @@ lemma exists_polynomial_of_even (hf : f ∈ C.sections m)
   exact ⟨R, hR_int, h_natDegree,
     congrFun (C.eq_of_mem_sections_of_eq_off_translate hf (by fun_prop) h_off),
     C.taylorVia_eq_of_eq_theta_pow_mul_eval h_eq⟩
-
-/-- A degree-`N` isogeny pulls a height bound of degree `n` back to one of degree `n * N`. -/
-lemma IsHeightBounded.comp_mul {C C' : CMLattice d} {a : ℂ} {N n : ℕ}
-    (hf : C'.IsHeightBounded n f) (h : C.IsIsogeny C'.periodPair a N) :
-    C.IsHeightBounded (n * N) fun z : ℂ ↦ f (a * z) := by
-  intro z
-  refine (hf (a * z)).trans ?_
-  rw [mul_comm n N, pow_mul]
-  exact pow_le_pow_left₀ (C'.naiveHeight_pos _).le (C.naiveHeight_mul_le h z) n
 
 /-- Pulling an even height-bounded section back along an isogeny gives an integral polynomial
 expansion in degree `n * N`, where `n` is the degree of the section and `N` that of the isogeny. -/

@@ -4,6 +4,7 @@ public import Mathlib.Analysis.CStarAlgebra.Matrix
 import Mathlib.Algebra.Module.StablyFree.Basic
 import Mathlib.Algebra.Order.Star.Int
 import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
+import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.Analytic.Polynomial
 import Mathlib.Analysis.CStarAlgebra.Exponential
 import Mathlib.Analysis.Convex.Contractible

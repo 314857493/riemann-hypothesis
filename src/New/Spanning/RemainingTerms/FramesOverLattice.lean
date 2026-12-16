@@ -212,6 +212,7 @@ carries the frame of `γ` to that of `γ'`. -/
 private lemma exists_frameImage_mul_eq_of_sub_mem [HasEnoughRootsOfUnity E 5040] {γ γ' : S.G E}
     (hγ : S.frameProducts γ = Z) (hγ' : S.frameProducts γ' = Z)
     (hZ_int : ∀ a b : Fin (𝔰.ϱ + 1), IsIntegral ℤ (Z a b))
+    (h_minor : leadingMinor Z j ≠ 0)
     (h_shared : S.sharedVectors j γ' = S.sharedVectors j γ)
     (h_part : framePartX₀ γ' = framePartX₀ γ)
     {d : (𝔸f E)ˣ} (hd : d.val = ((S.frameModulus j Z : E) : 𝔸f E))
@@ -220,12 +221,7 @@ private lemma exists_frameImage_mul_eq_of_sub_mem [HasEnoughRootsOfUnity E 5040]
         d • intVectors (Ô E) (Fin 𝔰.n)) :
     ∃ u ∈ S.classUnipotent₀ c, frameImage (u * γ).val.val = frameImage γ'.val.val := by
   subst hγ
-  have hd_ne : S.frameModulus j (S.frameProducts γ) ≠ 0 := fun h_zero ↦
-    d.ne_zero (by simp [hd, h_zero])
-  have h_minor : leadingMinor (S.frameProducts γ) j ≠ 0 := by
-    intro h_zero
-    rw [← det_paddedLeading] at h_zero
-    exact hd_ne (by simp [frameModulus, h_zero])
+  have hd_ne : S.frameModulus j (S.frameProducts γ) ≠ 0 := S.frameModulus_ne_zero h_minor
   let ξ : Matrix (Fin 𝔰.ϱ) (Fin 𝔰.n) E :=
     (frameImage γ'.val.val).toRows₁ - (frameImage γ.val.val).toRows₁
   have hξ : IsIntMatrix ((Ô E).comap (algebraMap E (𝔸f E)))
@@ -281,7 +277,7 @@ lemma IsFrameSet.encard_le_of_sharedVectors_eq [HasEnoughRootsOfUnity E 5040]
     obtain ⟨v, hv, h_frame⟩ : ∃ v ∈ S.classUnipotent₀ c,
         frameImage (v * (u p * p.2)).val.val = frameImage (u q * q.2).val.val :=
       exists_frameImage_mul_eq_of_sub_mem (hZ_moved p hp) (hZ_moved q hq) hZ_int
-        h_shared_moved (h_part q hq p hp) hd
+        (h_cellRank p₁ hp₁).leadingMinor_ne_zero h_shared_moved (h_part q hq p hp) hd
         (fun i ↦ by
           rw [finAdeleMatrix, Matrix.map_sub _ (map_sub (algebraMap E (𝔸f E)))]
           exact h_congr i)

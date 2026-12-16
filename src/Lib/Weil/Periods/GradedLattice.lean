@@ -28,8 +28,8 @@ Notions from other files:
 * `New.HasDegreeGe w' w d A`: the entry `A i k` is `0` whenever `w' i < w k + d`.
 * `New.intGL ι (Ô E)`: the invertible matrices with entries in the integral finite adeles `Ô E`
   whose inverse has entries there too.
-* `New.Space.lattice V x`: the vectors whose coordinates in the frame `V.xFin * x` are integral,
-  where `x` is a finite adelic unitary matrix.
+* `New.Space.lattice V x`: the vectors whose coordinates in the frame `V.frameFin x` are integral,
+  where `x` is a finite adelic unitary matrix and the frame is the matrix `V.xFin * x`.
 * `New.Grading.IsGraded`: a lattice contains the part in each grade of each of its vectors.
 
 ## Relation to the literature
@@ -135,13 +135,14 @@ end DegreeZeroPart
 variable {E X ι : Type} [Field E] [CMType E] [Fintype ι] [DecidableEq ι]
   [DecidableEq X] {ε : ι → ℤˣ} {s : ℕ} {N : E} {V : Space E ι ε} (Y : Grading V N X s)
 
-/-- For the orthonormal frame `g = V.xFin * x` (`V.xFin` is a fixed finite adelic frame with
-`V.xFinᴴ * V.J * V.xFin = 1`) of the lattice of a point `x` of the finite adelic unitary group, the
-matrix `g * gᴴ` is the image in the finite adeles of the inverse of the Gram matrix `V.J` of `V`. -/
-lemma Space.frame_mul_conjTranspose (x : Gf E ι) :
-    (V.xFin * x.val).val * (V.xFin * x.val).valᴴ = V.J⁻¹.map (algebraMap E (𝔸f E)) := by
+/-- For the orthonormal frame `g = V.frameFin x = V.xFin * x` (`V.xFin` is a fixed finite adelic
+frame with `V.xFinᴴ * V.J * V.xFin = 1`) of the lattice of a point `x` of the finite adelic unitary
+group, the matrix `g * gᴴ` is the image in the finite adeles of the inverse of the Gram matrix `V.J`
+of `V`. -/
+lemma Space.frameFin_mul_conjTranspose (x : Gf E ι) :
+    (V.frameFin x).val * (V.frameFin x).valᴴ = V.J⁻¹.map (algebraMap E (𝔸f E)) := by
   -- Invert the Gram identity for the inverse frame.
-  rw [Matrix.map_nonsing_inv (algebraMap E (𝔸f E)), ← Space.gram_frame_inv x,
+  rw [Matrix.map_nonsing_inv (algebraMap E (𝔸f E)), ← Space.gram_frameFin_inv x,
     Matrix.mul_inv_rev, ← Matrix.conjTranspose_nonsing_inv, ← GeneralLinearGroup.coe_inv, inv_inv]
 
 /-- Let `w : ι → ℤ` be weights, and let `G` and `G'` be matrices over `𝔸f E` with entries in `Ô E`
@@ -311,13 +312,13 @@ private lemma hasDegreeGe_map_J_inv [Fintype X] :
   exact Y.map_gradedGram_apply_eq_zero N⁻¹ (by grind [Pi.neg_apply])
 
 /-- For a finite point `x` of `V`, let `b` be a basis of the lattice `V.lattice x` (that is, `b`
-differs from `V.xFin * x` by an element of `GL(Ô)`) such that `b` and `b⁻¹` do not lower the grades
-of the grading `Y`. Then for some `n` in `GL(Ô)`, with `n - 1` raising grades, the basis `b * n` has
-the same Gram matrix for the form `V.J` as the part of degree `0` of `b`. Here `E` is a CM field
-containing a primitive root of unity of order `5040`. -/
+differs from the frame `V.frameFin x` by an element of `GL(Ô)`) such that `b` and `b⁻¹` do not
+lower the grades of the grading `Y`. Then for some `n` in `GL(Ô)`, with `n - 1` raising grades, the
+basis `b * n` has the same Gram matrix for the form `V.J` as the part of degree `0` of `b`. Here `E`
+is a CM field containing a primitive root of unity of order `5040`. -/
 lemma exists_gram_mul_eq_gram_degreeZeroPart [Fintype X]
     [HasEnoughRootsOfUnity E 5040] {x : Gf E ι} {b : GL ι (𝔸f E)}
-    (hb_int : (V.xFin * x.val)⁻¹ * b ∈ intGL ι (Ô E))
+    (hb_int : (V.frameFin x)⁻¹ * b ∈ intGL ι (Ô E))
     (hb_deg : HasDegreeGe Y.gradeOf Y.gradeOf 0 b.val)
     (hb_inv_deg : HasDegreeGe Y.gradeOf Y.gradeOf 0 b⁻¹.val) :
     ∃ n ∈ intGL ι (Ô E),
@@ -327,12 +328,12 @@ lemma exists_gram_mul_eq_gram_degreeZeroPart [Fintype X]
           degreeZeroPart Y.gradeOf Y.gradeOf b.val := by
   obtain ⟨hJ_deg, hJ_part⟩ := Y.hasDegreeGe_and_degreeZeroPart_map_J
   -- The matrix `k` of `b` in the orthonormal frame `g` of the lattice lies in `GL(Ô)`.
-  set g : GL ι (𝔸f E) := V.xFin * x.val
+  set g : GL ι (𝔸f E) := V.frameFin x
   set k : GL ι (𝔸f E) := g⁻¹ * b
   have h_gram : k.valᴴ * k.val = b.valᴴ * V.J.map (algebraMap E (𝔸f E)) * b.val := by
-    simp [k, g, ← Space.gram_frame_inv x, mul_assoc]
+    simp [k, g, ← Space.gram_frameFin_inv x, mul_assoc]
   have h_gram_inv : k⁻¹.val * k⁻¹.valᴴ = b⁻¹.val * V.J⁻¹.map (algebraMap E (𝔸f E)) * b⁻¹.valᴴ := by
-    simp [k, g, ← Space.frame_mul_conjTranspose x, mul_assoc]
+    simp [k, g, ← Space.frameFin_mul_conjTranspose x, mul_assoc]
   have hbJ_deg : HasDegreeGe (-Y.gradeOf) Y.gradeOf 0 (b.valᴴ * V.J.map (algebraMap E (𝔸f E))) :=
     hb_deg.conjTranspose.mul hJ_deg (zero_add 0).ge
   have hG_deg : HasDegreeGe (-Y.gradeOf) Y.gradeOf 0 (k.valᴴ * k.val) := by
@@ -351,7 +352,7 @@ raising grades such that `b * n` has the same Gram matrix as the degree-`0` part
 unipotent isometry `v = b * n * d⁻¹` gives `g : Gf E ι` with `(1, g) ∈ Y.unipotent` whose inverse
 carries `V.lattice x` to the vectors mapped into `Ô^ι` by the degree-`0` part of `b⁻¹`. -/
 private lemma exists_mem_unipotent_lattice_iff {x : Gf E ι} {b n : GL ι (𝔸f E)}
-    (hb_int : (V.xFin * x.val)⁻¹ * b ∈ intGL ι (Ô E))
+    (hb_int : (V.frameFin x)⁻¹ * b ∈ intGL ι (Ô E))
     (hb_deg : HasDegreeGe Y.gradeOf Y.gradeOf 0 b.val)
     (hb_inv_deg : HasDegreeGe Y.gradeOf Y.gradeOf 0 b⁻¹.val) (hn_int : n ∈ intGL ι (Ô E))
     (hn_deg : HasDegreeGe Y.gradeOf Y.gradeOf 1 (n.val - 1))
@@ -394,7 +395,7 @@ lemma exists_isGraded [Fintype X] [HasEnoughRootsOfUnity E 5040] (x : Gf E ι) :
     ∃ u : Gf E ι, ((1, u) : G E ε) ∈ Y.unipotent ∧ Y.IsGraded (V.lattice (u * x)) := by
   -- The lattice has a basis `b * n` with the Gram matrix of the part `d` of degree `0` of `b`. So
   -- `v = b * n * d⁻¹` is a unipotent isometry, and `v⁻¹` carries the lattice to the span of `d`.
-  obtain ⟨b, hb_int, hb_deg, hb_inv_deg⟩ := Y.exists_basis_hasDegreeGe (V.xFin * x.val)
+  obtain ⟨b, hb_int, hb_deg, hb_inv_deg⟩ := Y.exists_basis_hasDegreeGe (V.frameFin x)
   obtain ⟨n, hn_int, hn_deg, hn⟩ :=
     Y.exists_gram_mul_eq_gram_degreeZeroPart hb_int hb_deg hb_inv_deg
   obtain ⟨g, hg_mem, h_lattice⟩ :=

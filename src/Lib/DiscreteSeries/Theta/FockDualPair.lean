@@ -779,7 +779,9 @@ theorem mapsTo_perpInDegree {a : R} {N G : Submodule ℂ (MvPolynomial ι ℂ)} 
     grind [smul_mem, add_mem]
   have h_adj (y z : MvPolynomial ι ℂ) : ⟪z, T.oscRows.E a b y⟫_ℂ = ⟪T.oscRows.E b a z, y⟫_ℂ := by
     obtain rfl | _ := eq_or_ne a b <;>
-      simp [oscRows_E_eq_polarization_sub, polarization, *, Ne.symm, mul_comm, pairSign]
+      simp [oscRows_E_eq_polarization_sub, polarization, *, Ne.symm, mul_comm, pairSign,
+        inner_sub_left, inner_sub_right, inner_add_left, inner_add_right, inner_sum, sum_inner,
+        inner_smul_left, inner_smul_right]
   intro y ⟨hy_perp, hy_deg⟩
   refine ⟨fun z ⟨hz_deg, hz_mem⟩ ↦ ?_, h_deg hab hy_deg⟩
   rw [h_adj, hy_perp _ ⟨h_deg hab.symm hz_deg, hN hz_mem⟩]

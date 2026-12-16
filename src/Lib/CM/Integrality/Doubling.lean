@@ -222,10 +222,8 @@ lemma norm_lt_one_of_doublingForms_lt_one {u v : ℂ_[p]} (hu : ‖u‖ ≤ 1) (
       x * (u' * v' * (4 * u' ^ 2 + c' ^ 2 * u' * v' + 4 * v' ^ 2)) + y * (u' ^ 2 - v' ^ 2) := by
     dsimp only [x, y]
     ring
-  have h_lt : ‖(c ^ 4 - 64) * u ^ 5‖ < 1 := by
-    change ‖(((c' ^ 4 - 64) * u' ^ 5 : valRingCp p) : ℂ_[p])‖ < 1
-    rw [h_eq]
-    exact norm_lt_one_of_eq_mul_add_mul x.property y.property rfl h₁ h₀
+  have h_lt : ‖(c ^ 4 - 64) * u ^ 5‖ < 1 :=
+    norm_lt_one_of_eq_mul_add_mul x.property y.property (congrArg Subtype.val h_eq) h₁ h₀
   rw [norm_mul, h_disc, one_mul, norm_pow] at h_lt
   exact (pow_lt_one_iff_of_nonneg (norm_nonneg u) (by norm_num)).1 h_lt
 
@@ -243,10 +241,9 @@ lemma norm_doublingForms_eq_one {w : ℂ_[p] × ℂ_[p]} (hw : ‖w‖ = 1) : �
         ‖u * v * (4 * u ^ 2 + c ^ 2 * u * v + 4 * v ^ 2)‖ < 1 := max_lt_iff.1 h_lt
     rw [norm_pow, pow_lt_one_iff_of_nonneg (norm_nonneg _) two_ne_zero] at h₀
     have hu_lt : ‖u‖ < 1 := norm_lt_one_of_doublingForms_lt_one hc h_disc hu hv h₀ h₁
-    have hv_lt : ‖v‖ < 1 :=
-      norm_lt_one_of_doublingForms_lt_one hc h_disc hv hu (by rwa [norm_sub_rev]) (by
-        rwa [show v * u * (4 * v ^ 2 + c ^ 2 * v * u + 4 * u ^ 2) =
-          u * v * (4 * u ^ 2 + c ^ 2 * u * v + 4 * v ^ 2) by ring])
+    have hv_lt : ‖v‖ < 1 := by
+      rw [← pow_lt_one_iff_of_nonneg (norm_nonneg v) two_ne_zero, ← norm_pow]
+      exact norm_lt_one_of_eq_mul_add_mul (x := u) (y := -1) hu (by simp) (by ring) hu_lt h₀
     exact (max_lt hu_lt hv_lt).ne hw
 
 /-- If `c ∈ ℂ_p` is integral and `c ^ 4 - 64` is a unit, the quartic forms `doublingForms c` raise

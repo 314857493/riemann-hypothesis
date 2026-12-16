@@ -65,14 +65,17 @@ lemma exists_rescale_eq_theta_pow_mul {N n : ℕ} {G : ℂ → ℂ}
 /-- Let multiplication by `a` be an isogeny of degree `N` from the lattice `Λ` of `C` to the lattice
 `Λ'` of `C'`, and let `θ` be the normalised theta function of degree one. Then the series of
 `θ_Λ'(a z)` (Taylor series at `0`, mapped to `ℂ_[p]` by `ιₚ`) is the `N`-th power of that of `θ_Λ`
-times an element of `C.integralSeriesRing`. That ring consists of the integral power series in the
-series of `y_Λ = C.translatedY`, where `y(z) = ½(℘′(z + t) − a₁ x(z))`, `x(z) = ℘(z + t) − ℘(t)` and
-`t` is the chosen point of order two. -/
+times an element of `C.integralSeriesRing` with constant term one. That ring consists of integral
+power series in the series of `y_Λ = C.translatedY`, where `y(z) = ½(℘′(z + t) − a₁ x(z))`,
+`x(z) = ℘(z + t) − ℘(t)` and `t` is the chosen point of order two. -/
 lemma exists_rescale_theta_eq_theta_pow_mul {N : ℕ}
     (h_isog : C.IsIsogeny C'.periodPair a N) :
-    ∃ v ∈ C.integralSeriesRing, (taylorVia ιₚ C'.θ).rescale (ιₚ a) = taylorVia ιₚ C.θ ^ N * v := by
-  simpa only [pow_one] using
-    C.exists_rescale_eq_theta_pow_mul h_isog C'.theta_mem C'.isHeightBounded_theta
+    ∃ v ∈ C.integralSeriesRing, constantCoeff v = 1 ∧
+      (taylorVia ιₚ C'.θ).rescale (ιₚ a) = taylorVia ιₚ C.θ ^ N * v := by
+  refine (C.exists_rescale_eq_theta_pow_mul (p := p) h_isog C'.theta_mem
+    C'.isHeightBounded_theta).imp fun v hv ↦ ?_
+  rw [pow_one] at hv
+  exact ⟨hv.1, by simpa using (congrArg constantCoeff hv.2).symm, hv.2⟩
 
 omit [PrimeSevenModEight d] [Fact p.Prime] [PadicPlace p] in
 /-- The entire extension `C.translatedYThetaCube` of `y θ³` is a section of degree `3`. -/
@@ -99,13 +102,12 @@ lemma rescale_translatedY_mem_integralSeriesRing {N : ℕ}
     (taylorVia ιₚ C'.translatedY).rescale (ιₚ a) ∈ C.integralSeriesRing := by
   -- The series of `θ_Λ'(a z)` is `θ_Λ ^ N R₁` and that of `(y θ³)_Λ'(a z)` is `θ_Λ ^ (3 N) R₃`,
   -- with `R₁`, `R₃` in `𝒪[[y_Λ]]` and `R₁(0) = 1`. So the series of `y_Λ'(a z)` is `R₃ / R₁ ^ 3`.
-  obtain ⟨R₁, hR₁, hθ⟩ := C.exists_rescale_theta_eq_theta_pow_mul (p := p) h_isog
+  obtain ⟨R₁, hR₁, h_const, hθ⟩ := C.exists_rescale_theta_eq_theta_pow_mul (p := p) h_isog
   obtain ⟨R₃, hR₃, h_cube⟩ : ∃ R₃ ∈ C.integralSeriesRing,
       (taylorVia ιₚ C'.translatedYThetaCube).rescale (ιₚ a) = (taylorVia ιₚ C.θ ^ N) ^ 3 * R₃ :=
     C.exists_rescale_eq_theta_pow_mul h_isog C'.translatedYThetaCube_mem_sections
       C'.isHeightBounded_translatedYThetaCube
   -- Both theta series have constant term `1`, so `R₁` is a unit of `𝒪[[y]]`, with inverse `S`.
-  have h_const : constantCoeff R₁ = 1 := by simpa using (congrArg constantCoeff hθ).symm
   obtain ⟨S, hS, h_inv⟩ : ∃ S ∈ C.integralSeriesRing, R₁ * S = 1 :=
     C.isSeriesGenerator_translatedY.exists_mul_eq_one hR₁ (by rw [h_const, norm_one])
   have hθ_ne : (taylorVia ιₚ C.θ ^ N) ^ 3 ≠ 0 :=

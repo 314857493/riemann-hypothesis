@@ -177,13 +177,15 @@ lemma isLocallyConstant_of_eventually_mul [SeparatelyContinuousMul G] {X : Type*
     rw [← h_translate, Filter.eventually_map]
     filter_upwards [h_fix] with k hk using hk x
 
-/-- For a compact subgroup `K` and an open subgroup `H` of a topological group, the index
-`[K : H ∩ K]` is finite, so it is nonzero as a natural number. -/
+omit [IsTopologicalGroup G] in
+/-- For a compact subgroup `K` and an open subgroup `H` of a group with separately continuous
+multiplication, the index `[K : H ∩ K]` is finite, so it is nonzero as a natural number. -/
 @[to_additive relIndex_ne_zero_add]
-lemma _root_.IsCompact.relIndex_ne_zero (hK : IsCompact (K : Set G))
+lemma _root_.IsCompact.relIndex_ne_zero [SeparatelyContinuousMul G] (hK : IsCompact (K : Set G))
     (hH : IsOpen (H : Set G)) : H.relIndex K ≠ 0 := by
   -- An open subgroup of a compact group has finite index.
   have : CompactSpace K := isCompact_iff_compactSpace.1 hK
+  have : SeparatelyContinuousMul K := K.toSubmonoid.separatelyContinuousMul
   exact (quotient_finite_of_isOpen (H.subgroupOf K) hH.preimage_val).card_pos.ne'
 
 /-- For an additive compact subgroup `K`, an open subgroup `H` and an invariant measure `μ`,
@@ -369,7 +371,7 @@ lemma heckeFun_comp_inv_mul (hf_fin : HasFiniteCosets K f)
     (hf : ∀ (g : G) (k : K), f (g * k) = f g) (hv : v ∈ levelSpace (A := A) π K) (x : G) :
     heckeFun π K (fun g : G ↦ f (x⁻¹ * g)) v = π x (heckeFun π K f v) := by
   simp only [heckeFun_eq_heckeOperator]
-  exact π.heckeOperator_apply_comp_inv_mul (fun g k hk ↦ hf g ⟨k, hk⟩) hf_fin
+  exact π.heckeOperator_apply_comp_inv_mul (fun g k hk ↦ hf g ⟨k, hk⟩)
     (Representation.mem_weightSpace.2 hv) x
 
 /-- Let `f` and `f'` live on finitely many cosets `g K`, let `f` be right `K`-invariant, and let `v`

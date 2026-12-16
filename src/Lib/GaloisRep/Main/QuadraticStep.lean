@@ -210,6 +210,9 @@ private noncomputable def sqrtSign (hc : c ^ 2 = algebraMap E Ω x) (hc_ne : c �
 private lemma sqrtSign_mul_self (hc : c ^ 2 = algebraMap E Ω x) (hc_ne : c ≠ 0) (g : Gal(Ω/E)) :
     ((sqrtSign hc hc_ne g : ℤ) : Ω) * c = g c := sqrtSign_spec hc g
 
+/-- Let `b ≠ 0` be a square root of `x` such that `cmConj b` is a square root of `star x`. Since
+`conjGal g` is `g` conjugated by `cmConj`, it sends `b` to `cmConj (g (cmConj b))`, so the Kummer
+sign of `conjGal g` on `b` is the sign of `g` on `cmConj b`. -/
 private lemma sqrtSign_conjGal [IsCMField E] (hb : b ^ 2 = algebraMap E Ω x)
     (hb_conj : cmConj b ^ 2 = algebraMap E Ω (star x)) (hb_ne : b ≠ 0) (g : Gal(Ω/E)) :
     sqrtSign hb hb_ne (conjGal g) = sqrtSign hb_conj (by simpa using hb_ne) g :=
@@ -289,16 +292,12 @@ private lemma exists_mul_mem_ker_symmetrise_inf_ker [IsCMField E] (hb : b ^ 2 = 
   have hσ_ne : s σ ≠ s (conjGal σ) := fun h_eq ↦
     hσ_sym ((symmetrise_sqrtChar_eq_zero_iff hb hb_ne σ).mpr (by rw [h_eq, Int.units_mul_self]))
   have ⟨he₁, he₂⟩ : ((-1, 1) : ℤˣ × ℤˣ) ∈ H.map Ψ ∧ ((1, -1) : ℤˣ × ℤˣ) ∈ H.map Ψ := by
-    by_cases h_one : s σ = 1
-    · have h_neg := (Int.units_eq_one_or (s (conjGal σ))).resolve_left (h_one ▸ hσ_ne.symm)
-      constructor
-      · exact ⟨conjGal σ, hσH', by simp [Ψ, h_one, h_neg]⟩
-      · exact ⟨σ, hσH, Prod.ext h_one h_neg⟩
-    · have h_neg := (Int.units_eq_one_or (s σ)).resolve_left h_one
-      have h_one' := (Int.units_eq_one_or (s (conjGal σ))).resolve_right (h_neg ▸ hσ_ne.symm)
-      constructor
-      · exact ⟨σ, hσH, Prod.ext h_neg h_one'⟩
-      · exact ⟨conjGal σ, hσH', by simp [Ψ, h_one', h_neg]⟩
+    have h_neg := Int.units_ne_iff_eq_neg.mp hσ_ne.symm
+    have h_pair : (s σ, -s σ) ∈ H.map Ψ ∧ (-s σ, s σ) ∈ H.map Ψ :=
+      ⟨⟨σ, hσH, Prod.ext rfl h_neg⟩, ⟨conjGal σ, hσH', by simp [Ψ, h_neg]⟩⟩
+    rcases Int.units_eq_one_or (s σ) with h | h
+    · simpa only [h] using h_pair.symm
+    · simpa only [h, neg_neg] using h_pair
   have h_surj : H.map Ψ = ⊤ := eq_top_iff.mpr fun ⟨u, v⟩ _ ↦ by
     have hu : (u, (1 : ℤˣ)) ∈ H.map Ψ := by
       rcases Int.units_eq_one_or u with rfl | rfl <;> [exact one_mem _; exact he₁]

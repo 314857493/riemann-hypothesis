@@ -347,10 +347,8 @@ theorem integrable (f : l.DsModule) : Integrable f.val.val := by
 /-- For `λ` of gap `500 n³ + A`, every function in `U(𝔤) c_λ` is square integrable. -/
 theorem memLp (f : l.DsModule) : MemLp f.val.val 2 := by
   -- `f` is integrable and bounded (decay of order `0`), hence square integrable.
-  obtain ⟨K, hK⟩ : ∃ K : ℝ, ∀ g : USign ε, ‖f.val.val g‖ ≤ K := by
-    simpa using hg.exists_decay_bound f 0 (Nat.zero_le _)
-  rw [memLp_two_iff_integrable_sq_norm (by fun_prop)]
-  simpa [sq] using (hg.integrable f).norm.mul_bdd (by fun_prop) (.of_forall (by simpa using hK))
+  apply IsBoundedMeasurable.memLp_two _ (hg.integrable f)
+  exact .of_continuous (by simpa using hg.exists_decay_bound f 0 (Nat.zero_le _))
 
 /-- For signs `ε` with `n` nonempty and a parameter `l = 2λ` of gap `500 n³ + A`, the formal degree
 `deg_λ` is positive; `deg_λ` is the reciprocal of the integral of `|c_λ|²` over `U(diag ε)` for the
@@ -447,7 +445,7 @@ theorem rightRegularL2_toL2_eq_smear {y : l.DsModule} {α : Bumps ε}
   -- Test against simple functions `w`, which are dense, and exchange the two integrals.
   refine (simpleFunc.denseRange (by simp)).eq_of_inner_right ℂ fun w ↦ ?_
   have hw : Integrable (toSimpleFunc w) :=
-    (SimpleFunc.memLp_iff_integrable two_ne_zero nofun).1 (simpleFunc.memLp w)
+    (SimpleFunc.memLp_iff_integrable (p := 2) nofun).1 (simpleFunc.memLp w)
   have h_swap : ∫ x : USign ε, conj (toSimpleFunc w x) *
         ∫ u : USign ε, α.val.val u⁻¹ * l.dsCoeff (x * g * u :) =
       ∫ u : USign ε, α.val.val u⁻¹ *
@@ -546,7 +544,10 @@ on `c_λ`, on `U(𝔤) c_λ`. -/
 theorem isUnitaryCasimirGe : IsUnitaryCasimirGe l l.dsAction := by
   refine ⟨hg.isDerivedAction_toL2.form_E_eq_sign_mul isUnitaryRep_rightRegularL2, ?_⟩
   -- the Casimir operator is central, so it acts on the whole module by its eigenvalue on `c_λ`
-  simp [dsAction, casimirK_generatedModule casimir_dsCoeffSmooth, sq]
+  simp only [dsAction, casimirK_generatedModule casimir_dsCoeffSmooth]
+  intro y
+  rw [inner_smul_right, inner_self_eq_norm_sq_to_K]
+  simp [sq]
 
 end HCParam.HasLargeGap
 

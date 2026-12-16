@@ -332,13 +332,11 @@ lemma lintegral_tsum_polyTerm_lt_top [Nonempty n] (hB : 13 * card n ^ 3 ≤ B)
     ∫⁻ x : G E s, ∑' γ : U V.J, ‖V.polyTerm k φ {R} γ x‖ₑ ∂V.quotMeasure < ∞ := by
   -- The sum over the `γ` with irreducible polynomial is bounded, and `[G]` has finite volume.
   obtain ⟨C, hC⟩ := V.exists_tsum_enorm_irreducibleTerm_le hB φ hk
-  have h_le (γ : U V.J) (x : G E s) :
-      ‖V.polyTerm k φ {R} γ x‖ₑ ≤ ‖V.irreducibleTerm k φ γ x‖ₑ := by
-    by_cases hγ : (γ : Matrix n n E).charpoly = R
-    · simp [kernelTerm, hγ, hR]
-    · simp [kernelTerm, hγ]
+  have h_le (x : G E s) (γ : U V.J) : ‖V.polyTerm k φ {R} γ x‖ₑ ≤ ‖V.irreducibleTerm k φ γ x‖ₑ := by
+    simp only [kernelTerm, eNorm_mul]
+    exact mul_le_mul_left (eNorm_indicator_le_of_subset (Set.singleton_subset_iff.2 hR) _ _) _
   calc _ ≤ ∫⁻ _ : G E s, ENNReal.ofReal C ∂V.quotMeasure :=
-        lintegral_mono fun x ↦ (tsum_le_tsum fun γ ↦ h_le γ x).trans (hC x)
+        lintegral_mono fun x ↦ (tsum_le_tsum (h_le x)).trans (hC x)
     _ < ∞ := lintegral_const_lt_top ofReal_ne_top
 
 /-- Let `φ` be a test function on `G_f`, let `k` be measurable on `G_∞` with
@@ -402,10 +400,8 @@ lemma row_mul_eq_smul_of_commute {A t : Matrix n n ℂ} {k : (Matrix n n ℂ)ˣ}
   have h_comm : Commute M (diagonal d) := (hk.mul_left ht).mul_left hk.units_inv_symm_left
   have h_diag := (TauCeti.isDiag_of_commute_diagonal d.injective h_comm.symm).diagonal_diag
   have h_row : diagonal (Pi.single i 1) * M = M i i • diagonal (Pi.single i 1) := by
-    rw [← h_diag, diagonal_mul_diagonal, ← diagonal_smul]
-    congr 1
-    ext j
-    by_cases hji : j = i <;> simp [hji]
+    rw [← h_diag, diagonal_single]
+    simp [TauCeti.single_mul_diagonal, Matrix.smul_single, smul_eq_mul]
   calc diagonal (Pi.single i 1) * k.val * t = diagonal (Pi.single i 1) * M * k.val := by
         simp only [M, mul_assoc, Units.inv_mul, mul_one]
     _ = M i i • (diagonal (Pi.single i 1) * k.val) := by rw [h_row, smul_mul_assoc]

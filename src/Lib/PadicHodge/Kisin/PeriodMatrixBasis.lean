@@ -83,8 +83,7 @@ lemma isUnit_geom_sum {x : Ainf} {m : ℕ} (hx : ¬IsUnit (x - 1)) (hm : ¬p ∣
     IsUnit (∑ i ∈ Finset.range m, x ^ i) := by
   -- The sum is `m` modulo `x - 1`, and `A_inf` is `(x - 1)`-adically complete.
   have h_complete : IsAdicComplete (span {x - 1}) Ainf := isAdicComplete_span_singleton hx
-  have hm_unit : IsUnit (m : Ainf) := by
-    simp [Ainf.isUnit_iff_isUnit_constantCoeff, CharP.isUnit_natCast_iff (out : p.Prime), hm]
+  have hm_unit : IsUnit (m : Ainf) := WittVector.isUnit_natCast_iff.mpr hm
   exact isUnit_of_dvd_sub hm_unit (sub_one_dvd_geom_sum_sub x m)
 
 /-- Lifting the exponent. Let f: A_inf → R be a surjective ring map, v a non-unit dividing x − 1,
@@ -559,6 +558,7 @@ private lemma exists_spanning_matrix_of_basis {P : Submodule c.S (d → Ainf)} {
   rw [mulVec_transpose, vecMul_eq_sum]
   simpa using! h_vals
 
+set_option synthInstance.maxHeartbeats 40000 in
 /-- Let `U` over `B⁺` be a period matrix of height `h` with Frobenius factor `v`. The `x` over
 `A_inf` for which `U y = E ^ h x` has a solution `y` with entries in `S_B` (`c.bicommutant`) form
 an `S`-module spanned by the columns of a square matrix `Q` over `A_inf`; moreover `U Z = E ^ h Q`

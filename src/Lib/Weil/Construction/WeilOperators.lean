@@ -65,7 +65,8 @@ Below, `B` is an action of `G` on `W` with multiplier `Δ` and cocycle `c`
 
 * `New.Heisenberg.IsVacuum.weilOp`: the operator v ↦ Δ(g) ∫ v(y) ρ(gy) vac dμ(y).
 * `New.Heisenberg.IsVacuum.integrated_moveBy_vacElem_eq_smul`: a nonzero overlap with the vacuum
-  determines a unitary intertwining operator.
+  determines an intertwining operator that has the vacuum in its image and preserves its pairings
+  with the vacuum.
 * `New.Heisenberg.IsVacuum.cocycleRadical`: the elements s with c(g, s) = 1 for all g, a subgroup.
 -/
 
@@ -121,16 +122,16 @@ lemma modelInner_vacElem : he.modelInner vacElem v = v 0 := by
 
 /-- Let `B` be a multiplier action of `G` on the vacuum datum (`H`, `μ`, `e`), let `g : G`, and on
 the model space of `e` let ρ(y) = `heisenbergOp y` and vac = `vacElem`. If `T` is a bounded
-surjective operator on the model that preserves `modelInner` and satisfies T ρ(y) = ρ(g • y) T, then
-for every model vector `v`, ∫ v(y) ρ(g • y) vac dμ(y) = conj((T vac)(0)) · T v. So the overlap ⟨vac,
-T vac⟩ = (T vac)(0) determines `T` when it is not zero. -/
+operator that intertwines the Heisenberg actions, has a preimage of `vac`, and preserves
+`modelInner vac w` for every `w`, then ∫ v(y) ρ(g • y) vac dμ(y) = conj((T vac)(0)) · T v.
+The overlap ⟨vac, T vac⟩ = (T vac)(0) determines `T` when it is not zero. -/
 lemma integrated_moveBy_vacElem_eq_smul (T : Model H →L[ℂ] Model H)
-    (hT_surj : Function.Surjective T)
-    (hT_inner : ∀ v w : Model H, modelInner (T v) (T w) = modelInner v w)
+    (hT_vac : ∃ u : Model H, T u = vacElem)
+    (hT_inner : ∀ w : Model H, modelInner (T vacElem) (T w) = modelInner vacElem w)
     (hT_heis : ∀ (y : W) (w : Model H), T (heisenbergOp y w) = heisenbergOp (g • y) (T w)) :
     (heisenbergRep.moveBy B g).integrated v vacElem = starRingEnd ℂ (T vacElem 0) • T v := by
   -- Apply `T` to `integrated_eq_smul` for the vector `u` with `T u = vac`.
-  obtain ⟨u, hu⟩ : ∃ u : Model H, T u = vacElem := hT_surj vacElem
+  obtain ⟨u, hu⟩ := hT_vac
   have h_overlap : u 0 = starRingEnd ℂ (T vacElem 0) := by
     calc u 0 = modelInner vacElem u := (modelInner_vacElem u).symm
       _ = modelInner (T vacElem) vacElem := by rw [← hT_inner, hu]
@@ -320,9 +321,8 @@ lemma conj_delta_mul_weilRep_vacElem : starRingEnd ℂ (A.Δ g) * weilRep A g va
   have h_eq : weilRep A g vacElem =
       A.Δ g • (starRingEnd ℂ (weilRep A g vacElem 0) • weilRep A g vacElem) :=
     congrArg (A.Δ g • ·) <| integrated_moveBy_vacElem_eq_smul A g vacElem (weilRep A g)
-      (fun v ↦ ⟨weilRep A g⁻¹ v, by
-        rw [rep_apply_apply, mul_inv_cancel, map_one, one_apply_eq_self]⟩)
-      (modelInner_weilRep A g) (weilRep_heisenbergOp A g)
+      ⟨weilRep A g⁻¹ vacElem, by rw [rep_apply_apply, mul_inv_cancel, map_one, one_apply_eq_self]⟩
+      (modelInner_weilRep A g vacElem) (weilRep_heisenbergOp A g)
   simpa [modelInner_weilRep, modelInner_vacElem, vacElem_apply, he.apply_zero] using
     congrArg (fun v ↦ starRingEnd ℂ (modelInner (weilRep A g vacElem) v)) h_eq.symm
 

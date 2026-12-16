@@ -371,9 +371,8 @@ lemma HasCellRank.exists_isLatticeTranslate (h_rank : S.HasCellRank j γ) {p₀ 
   rw [← hξ, ← h_rational]
   ext (⟨i | i⟩ | i) b
   · simp [hx]
-  · simpa [frameGram, splitGram, middleGram, Matrix.mul_apply, S.N_prime.ne_zero] using
-      congrFun₂ h_eq 𝔰.top b
-  · simpa [frameGram, Matrix.mul_apply, Matrix.one_apply] using congrFun₂ h_eq i.castSucc b
+  · simpa [frameProducts_top_apply, S.N_prime.ne_zero] using congrFun₂ h_eq 𝔰.top b
+  · simpa [frameProducts_castSucc_apply] using congrFun₂ h_eq i.castSucc b
 
 /-- Change in the middle part of the frame from `γ` to `p` after translating by the class
 representatives `(c, c')`. -/
@@ -470,27 +469,23 @@ lemma tsum_orbit_le_of_isLatticeTranslate [HasEnoughRootsOfUnity E 5040]
     h_rank.exists_isLatticeTranslate_of_sub_col_mem ha hQa (hB hp₀) (hB hp) (h_colour p hp p₀ hp₀)
   exact h_coset B hB p₀ hp₀ l hl
 
-/-- Let the terms of `B` lie in the orbit of `γ` and be lattice translates of `p₀` with parameters
-`l`. The frames of the terms with one lattice point `q` differ by vectors of the isotropic space. So
-by packing, for `γ` over the block `(c, s, c')` and any exponent `i`, the sum of their weights
-`schurWeight` at `y` is at most `tailScale` times a common bound `C` for the products over the
-places of the powers `-(k + i)` of the ratios of the volumes (`volumeRatio`). -/
-lemma tsum_schurWeight_fiber_le {B : Set (S.G E)}
-    (hB : B ⊆ doubleCoset γ (S.classUnipotent₀ c) (S.classUnipotent₀ c')) {p₀ : S.G E}
-    [S.IsAdmissible] [HasEnoughRootsOfUnity E 5040] {l : S.G E → Matrix 𝔰.κ (Fin (min 𝔰.ϱ j)) E}
-    (hl : ∀ p ∈ B, IsLatticeTranslate c γ p₀ p (l p))
-    {y : NumberField.InfinitePlace E → 𝔰.G₁} (h_over : γ ∈ S.termsOver c s c')
-    (q : Matrix 𝔰.κ (Fin (min 𝔰.ϱ j)) E) {i : ℕ} {C : ℝ≥0∞}
-    (hC : ∀ p ∈ B, l p = q →
-      ∏ v : NumberField.InfinitePlace E,
-        ENNReal.ofReal ((volumeRatio (S.ratToInf p v) (y v))⁻¹ ^ (𝔰.k + i)) ≤ C) :
-    ∑' p : {p ∈ B | l p = q}, S.schurWeight c' p i y ≤ .ofReal S.tailScale * C := by
-  have h_term (p : {p ∈ B | l p = q}) (_ : S.schurWeight c' p i y ≠ 0) :
-      S.schurWeight c' p i y ≤ S.classCutoff c' ((S.ratToInf p)⁻¹ * y) * C := by
-    obtain ⟨p, hp_mem, hp_point⟩ := p
-    grw [schurWeight, boxCutoff, Set.indicator_le_self .., hC p hp_mem hp_point]
-  have h_box (p : {p ∈ B | l p = q}) (hp : S.schurWeight c' p i y ≠ 0) :
-      (S.ratToInf p)⁻¹ * y ∈ S.boxedPoints :=
+/-- In a family of distinct terms over the block `(c, s, c')`, suppose the lower rows of the
+frames agree. The frames then differ by vectors in the isotropic space. By packing, the sum of
+their Schur weights is at most `tailScale` times a common bound `C` for the products of the
+inverse volume ratios raised to `k + i`. -/
+lemma tsum_schurWeight_fiber_le [S.IsAdmissible] [HasEnoughRootsOfUnity E 5040]
+    {α : Type*} {g : α → S.G E} (h_inj : Function.Injective g)
+    (h_over : ∀ p, g p ∈ S.termsOver c s c')
+    (h_rows : ∀ p p₁, (frameImage (g p).val.val).toRows₂ = (frameImage (g p₁).val.val).toRows₂)
+    {y : NumberField.InfinitePlace E → 𝔰.G₁} {i : ℕ} {C : ℝ≥0∞}
+    (hC : ∀ p, ∏ v : NumberField.InfinitePlace E,
+      ENNReal.ofReal ((volumeRatio (S.ratToInf (g p) v) (y v))⁻¹ ^ (𝔰.k + i)) ≤ C) :
+    ∑' p, S.schurWeight c' (g p) i y ≤ .ofReal S.tailScale * C := by
+  have h_term (p : α) (_ : S.schurWeight c' (g p) i y ≠ 0) :
+      S.schurWeight c' (g p) i y ≤ S.classCutoff c' ((S.ratToInf (g p))⁻¹ * y) * C := by
+    grw [schurWeight, boxCutoff, Set.indicator_le_self .., hC p]
+  have h_box (p : α) (hp : S.schurWeight c' (g p) i y ≠ 0) :
+      (S.ratToInf (g p))⁻¹ * y ∈ S.boxedPoints :=
     Set.mem_of_indicator_ne_zero (left_ne_zero_of_mul hp)
   -- `V` is the space of `n`-tuples of vectors of the isotropic space, seen from `y`.
   let V : Submodule ℝ (NumberField.InfinitePlace E → Fin 𝔰.n → EuclideanSpace ℂ 𝔰.BesselIndex) :=
@@ -502,26 +497,18 @@ lemma tsum_schurWeight_fiber_le {B : Set (S.G E)}
     grw [finrank_range_le]
     simp [Module.finrank_pi_fintype]
     lia
-  have h_differ (p : {p ∈ B | l p = q}) (_ : S.schurWeight c' p i y ≠ 0) (p₁ : {p ∈ B | l p = q})
-      (_ : S.schurWeight c' p₁ i y ≠ 0) :
-      (fun v ↦ frameVector ((S.ratToInf p v)⁻¹ * y v)) -
-        (fun v ↦ frameVector ((S.ratToInf p₁ v)⁻¹ * y v)) ∈ V := by
-    obtain ⟨p, hp_mem, hp_point⟩ := p
-    obtain ⟨p₁, hp₁_mem, hp₁_point⟩ := p₁
-    obtain ⟨-, hp_eq⟩ := hl p hp_mem
-    obtain ⟨-, hp₁_eq⟩ := hl p₁ hp₁_mem
-    have h_rows : (frameImage p.val.val).toRows₂ = (frameImage p₁.val.val).toRows₂ := by
-      rw [hp_eq, hp₁_eq, hp_point, hp₁_point]
-    exact ⟨_, funext₂ fun v _ ↦ (frameVector_sub_eq_sum h_rows ..).symm⟩
-  have h_lie (p : {p ∈ B | l p = q}) (_ : S.schurWeight c' p i y ≠ 0) :
-      p.val ∈ S.termsOver c s c' :=
-    termsOver.of_mem_doubleCoset (hB p.property.1) h_over
-  have h_size (p : {p ∈ B | l p = q}) (hp : S.schurWeight c' p i y ≠ 0)
+  have h_differ (p : α) (_ : S.schurWeight c' (g p) i y ≠ 0) (p₁ : α)
+      (_ : S.schurWeight c' (g p₁) i y ≠ 0) :
+      (fun v ↦ frameVector ((S.ratToInf (g p) v)⁻¹ * y v)) -
+        (fun v ↦ frameVector ((S.ratToInf (g p₁) v)⁻¹ * y v)) ∈ V := by
+    exact ⟨_, funext₂ fun v b ↦
+      (frameVector_sub_eq_sum (fun j ↦ congr_fun₂ (h_rows p p₁) j b) ..).symm⟩
+  have h_size (p : α) (hp : S.schurWeight c' (g p) i y ≠ 0)
       (v : NumberField.InfinitePlace E) :
-      besselLength (((S.ratToInf p)⁻¹ * y) v) ≤ S.b ^ (6 * 𝔰.n + 2) * 1 :=
+      besselLength (((S.ratToInf (g p))⁻¹ * y) v) ≤ S.b ^ (6 * 𝔰.n + 2) * 1 :=
     (inCut_of_mem_boxedPoints (h_box p hp) v).trans_eq (mul_one _).symm
-  refine (tsum_le_of_le_classCutoff_mul le_rfl (fun _ ↦ Subtype.ext) h_lie h_size h_term
-    h_differ).trans ?_
+  refine (tsum_le_of_le_classCutoff_mul le_rfl (fun _ ↦ @h_inj _ _) (fun p _ ↦ h_over p)
+    h_size h_term h_differ).trans ?_
   grw [one_pow, mul_one, ← pow_mul, pow_le_tailScale h_dim]
 
 /-- **The kernel at one place.** Let `γ` have cell rank `j`, let `i = min ϱ j`, let `y` be boxed,
@@ -615,15 +602,19 @@ lemma exists_tsum_schurWeight_le [S.IsAdmissible] [HasEnoughRootsOfUnity E 5040]
     ⟨conjColumnsAtInfinity E 𝔰 _ (l p), mem_columnLattice.2 ⟨l p, (hl p p.property).1, rfl⟩⟩
   rw [← tsum_fiberwise _ point, ← ENNReal.tsum_mul_left]
   refine tsum_le_tsum fun ⟨_, q, hq_int, rfl⟩ ↦ ?_
-  let f (p : point ⁻¹' {⟨conjColumnsAtInfinity E 𝔰 _ q, ⟨q, hq_int, rfl⟩⟩}) : {p ∈ B | l p = q} :=
-    ⟨p.val, p.val.property, conjColumnsAtInfinity_injective (congrArg Subtype.val p.property)⟩
-  have hf : Function.Injective f := fun _ _ h_eq ↦
-    Subtype.ext (Subtype.ext (congrArg Subtype.val h_eq :))
-  refine (tsum_comp_le_tsum_of_injective (f := f) hf
-    fun r ↦ S.schurWeight c' r (min 𝔰.ϱ j) (u * S.eichlerShift j x * y)).trans ?_
-  refine tsum_schurWeight_fiber_le hB hl h_over q fun p hp hq ↦ ?_
-  subst hq
-  exact Finset.prod_le_prod fun v _ ↦ h_ratio hp v
+  let fiber := point ⁻¹' {⟨_, ⟨q, hq_int, rfl⟩⟩}
+  have h_point (p : fiber) : l p.val = q :=
+    conjColumnsAtInfinity_injective (congrArg Subtype.val p.property)
+  have h_lie (p : fiber) : p.val.val ∈ S.termsOver c s c' :=
+    termsOver.of_mem_doubleCoset (hB p.val.property) h_over
+  refine tsum_schurWeight_fiber_le (g := fun p : fiber ↦ p.val.val)
+    (Subtype.val_injective.comp Subtype.val_injective) h_lie ?_ ?_
+  · intro p p₁
+    rw [(hl _ p.val.property).2, (hl _ p₁.val.property).2, h_point, h_point]
+  · intro p
+    have h := Finset.prod_le_prod (s := Finset.univ) fun v _ ↦ h_ratio p.val.property v
+    rw [h_point p] at h
+    exact h
 
 /-- The matrix `shiftScaling j v` is diagonal with entries `M / basisScale v (e_l)` for `l < i`. The
 absolute value of its determinant is `(M √N) ^ i / |realM v| ^ ∑_{a < j} (ϱ - a)`, where
@@ -647,6 +638,31 @@ lemma norm_det_shiftScaling (v : NumberField.InfinitePlace E) :
   simp only [h_entry]
   simp [prod_pow_eq_pow_sum, -Nat.cast_mul]
 
+/-- For a filling datum `S` and `j ≠ 0` with `i = min 𝔰.ϱ j`, the last-column factor
+`2 ^ (i + 1) * θ ^ (2 * (j - 𝔰.ϱ))` (with `θ = S.b ^ (6 * 𝔰.n + 2)`) is at most `(S.b ^ 13) ^ i`:
+`i ≥ 1`, and if `j > 𝔰.ϱ` then `i = 𝔰.ϱ` is large so `2 ^ (i + 1) ≤ b ^ (i - 17)` since
+`2 ^ 2 ≤ b`. -/
+private lemma two_pow_mul_pow_le_b_pow_thirteen (hj : j ≠ 0) :
+    (2 : ℝ) ^ (min 𝔰.ϱ j + 1) * (S.b ^ (6 * 𝔰.n + 2)) ^ (2 * (j - 𝔰.ϱ)) ≤
+      (S.b ^ 13) ^ min 𝔰.ϱ j := by
+  have h_four : (2 : ℝ) ^ 2 ≤ S.b := by linarith [S.thousand_le_b]
+  have h_exp : min 𝔰.ϱ j - 17 * (j - 𝔰.ϱ) + (6 * 𝔰.n + 2) * (2 * (j - 𝔰.ϱ)) ≤
+      13 * min 𝔰.ϱ j := by
+    obtain h_zero | h_one : j - 𝔰.ϱ = 0 ∨ j - 𝔰.ϱ = 1 := by lia
+    · grind
+    · grind [S.ten_pow_five_le_varrho]
+  have h_two : min 𝔰.ϱ j + 1 ≤ 2 * (min 𝔰.ϱ j - 17 * (j - 𝔰.ϱ)) := by
+    grind [S.ten_pow_five_le_varrho, val_ne_zero_iff.2 hj]
+  calc (2 : ℝ) ^ (min 𝔰.ϱ j + 1) * (S.b ^ (6 * 𝔰.n + 2)) ^ (2 * (j - 𝔰.ϱ))
+      ≤ ((2 : ℝ) ^ 2) ^ (min 𝔰.ϱ j - 17 * (j - 𝔰.ϱ)) *
+          (S.b ^ (6 * 𝔰.n + 2)) ^ (2 * (j - 𝔰.ϱ)) := by
+        grw [pow_le_pow_right₀ one_le_two h_two, pow_mul 2]
+    _ ≤ S.b ^ (min 𝔰.ϱ j - 17 * (j - 𝔰.ϱ)) * (S.b ^ (6 * 𝔰.n + 2)) ^ (2 * (j - 𝔰.ϱ)) := by
+        gcongr
+    _ = S.b ^ (min 𝔰.ϱ j - 17 * (j - 𝔰.ϱ) + (6 * 𝔰.n + 2) * (2 * (j - 𝔰.ϱ))) := by
+        rw [← pow_mul, ← pow_add]
+    _ ≤ (S.b ^ 13) ^ min 𝔰.ϱ j := by grw [← pow_mul, pow_le_pow_right₀ S.one_le_b h_exp]
+
 /-- Let `γ` have cell rank `j ≥ 1`, let `i = min ϱ j`, and let `δ` be the image of the leading minor
 of order `j` of `S.frameProducts γ` under the chosen embedding `Φ v` at the place `v`. The number
 `kernelBound j γ v`, which bounds the integral over `X₀ ^ i` of the kernel of Schur's test at `v`,
@@ -667,28 +683,11 @@ lemma kernelBound_le [S.IsAdmissible] (h_rank : S.HasCellRank j γ) (hj : j ≠ 
     simpa using h_rank.leadingMinor_ne_zero
   rw [kernelBound, h_rank.norm_det_subframeBlock, norm_det_shiftScaling]
   set δ : ℝ := ‖Φ v (leadingMinor (S.frameProducts γ) j)‖
-  set θ : ℝ := S.b ^ (6 * 𝔰.n + 2) with hθ
+  set θ : ℝ := S.b ^ (6 * 𝔰.n + 2)
   set w : ℝ := |S.realM v| ^ ∑ a : Fin j, (𝔰.ϱ - a)
   set i : ℕ := min 𝔰.ϱ j
   have hw : 1 ≤ w := one_le_pow₀ (one_le_abs_realM v)
   have h_extra : j - i = j - 𝔰.ϱ := by lia
-  -- The last column: `2 ^ (i + 1) θ ^ (2 (j - i)) ≤ b ^ (13 i)`, as `i ≥ 1`, and `i = ϱ` is
-  -- large if `j > i`: then `2 ^ (i + 1) ≤ b ^ (i - 17)`, as `2 ^ 2 ≤ b`.
-  have h_last : 2 ^ (i + 1) * θ ^ (2 * (j - 𝔰.ϱ)) ≤ (S.b ^ 13) ^ i := by
-    have h_four : 2 ^ 2 ≤ S.b := by linarith [S.thousand_le_b]
-    have h_exp : i - 17 * (j - 𝔰.ϱ) + (6 * 𝔰.n + 2) * (2 * (j - 𝔰.ϱ)) ≤ 13 * i := by
-      obtain h_zero | h_one : j - 𝔰.ϱ = 0 ∨ j - 𝔰.ϱ = 1 := by lia
-      · grind
-      · grind [S.ten_pow_five_le_varrho]
-    have h_two : i + 1 ≤ 2 * (i - 17 * (j - 𝔰.ϱ)) := by
-      grind [S.ten_pow_five_le_varrho, val_ne_zero_iff.2 hj]
-    calc 2 ^ (i + 1) * θ ^ (2 * (j - 𝔰.ϱ))
-        ≤ (2 ^ 2) ^ (i - 17 * (j - 𝔰.ϱ)) * θ ^ (2 * (j - 𝔰.ϱ)) := by
-          grw [pow_le_pow_right₀ one_le_two h_two, pow_mul 2]
-      _ ≤ S.b ^ (i - 17 * (j - 𝔰.ϱ)) * θ ^ (2 * (j - 𝔰.ϱ)) := by gcongr
-      _ = S.b ^ (i - 17 * (j - 𝔰.ϱ) + (6 * 𝔰.n + 2) * (2 * (j - 𝔰.ϱ))) := by
-          rw [hθ, ← pow_mul, ← pow_add]
-      _ ≤ (S.b ^ 13) ^ i := by grw [← pow_mul, pow_le_pow_right₀ S.one_le_b h_exp]
   -- The power `w` of `|realM v|` from the scales of the unit frame cancels in the `k`-th power and
   -- is dropped in the `i`-th power.
   have h_power : (S.N : ℝ) ^ j.val = S.N ^ (j - 𝔰.ϱ) * S.N ^ i := by
@@ -704,7 +703,9 @@ lemma kernelBound_le [S.IsAdmissible] (h_rank : S.HasCellRank j γ) (hj : j ≠ 
       simp only [div_pow, mul_pow]
       field_simp
     _ ≤ ((2 * S.frameBoxRadius ^ 2) ^ (i + 1) * S.N ^ j.val / (1 ^ 2 * δ)) ^ i *
-        ((S.b ^ 13) ^ i * S.N ^ (j - 𝔰.ϱ) / ((S.M ^ 2) ^ i * δ)) ^ 𝔰.k := by gcongr
+        ((S.b ^ 13) ^ i * S.N ^ (j - 𝔰.ϱ) / ((S.M ^ 2) ^ i * δ)) ^ 𝔰.k := by
+      gcongr
+      exact two_pow_mul_pow_le_b_pow_thirteen hj
     _ = _ := by ring
 
 lemma kernelBound_nonneg (hb : 0 ≤ S.b) (v : NumberField.InfinitePlace E) :
@@ -943,7 +944,7 @@ lemma div_tailScale_pow_mul_identitySecondMoment_le_cellRankSecondMoment [S.IsAd
     (hj : j ≠ 0) :
     S.tailScale ^ 8 / (S.tailScale ^ 32) ^ min 𝔰.ϱ j * S.identitySecondMoment ≤
       S.cellRankSecondMoment j := by
-  have hτ : 1 ≤ S.tailScale := one_le_two.trans two_le_tailScale
+  have hτ : 1 ≤ S.tailScale := one_le_tailScale
   have h_id : 0 ≤ S.identitySecondMoment := identitySecondMoment_nonneg
   unfold cellRankSecondMoment
   split_ifs with h_top

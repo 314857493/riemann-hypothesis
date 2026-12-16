@@ -432,9 +432,8 @@ variable [StarRing A]
 /-- For an invertible hermitian matrix `J`, every row vector is `vᴴ J` for some `v`. -/
 lemma exists_star_vecMul_eq (J : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A) [hJ : IsHermitianUnit J]
     (l : 𝔰.BesselIndex → A) : ∃ v : 𝔰.BesselIndex → A, star v ᵥ* J = l := by
-  refine ⟨star (l ᵥ* ↑hJ.isUnit.unit⁻¹), ?_⟩
-  -- `-coe_units_inv` keeps the inverse as a unit, so that it cancels `J`.
-  simp [-coe_units_inv]
+  obtain ⟨u, hu⟩ := J.vecMul_surjective_iff_isUnit.mpr hJ.isUnit l
+  exact ⟨star u, by simpa using hu⟩
 
 /-- An Eichler map `eichlerMap T.splitGram (c ⊕ᵥ 0) v ς` whose `e`-coefficients `c` and `e*`-entries
 of `v` never both survive with `d ≤ b` lies in the unipotent group `T.besselU`. -/

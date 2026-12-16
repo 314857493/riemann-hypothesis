@@ -81,7 +81,9 @@ namespace New
 
 open Matrix Set
 
-variable {r n n' R S ι : Type*} [CommRing R] [CommRing S]
+section InclMatrix
+
+variable {r n n' R S : Type*} [Semiring R] [Semiring S]
 
 /-- Mapping a ring homomorphism `f : R →+* S` entrywise over `inclMatrix R u` yields
 `inclMatrix S u`. -/
@@ -89,8 +91,44 @@ lemma map_inclMatrix (f : R →+* S) (u : r → n) [DecidableEq n] :
     (inclMatrix R u).map f = inclMatrix S u := by
   rw [inclMatrix, ← submatrix_map, Matrix.map_one f f.map_zero f.map_one, inclMatrix]
 
-variable {E : Type*} [Field E] [NumberField E]
-  {T : Matrix n n' R} [Fintype n] [DecidableEq n]
+variable [DecidableEq n]
+
+/-- The rows `u` of the matrix `inclMatrix R u = (1, 0)ᵀ` form the identity matrix. -/
+lemma submatrix_inclMatrix [DecidableEq r] (u : r ↪ n) :
+    (inclMatrix R u).submatrix u id = 1 := by
+  rw [inclMatrix, submatrix_submatrix]
+  exact submatrix_one_embedding u
+
+/-- Evaluation of `inclMatrix R u a b` is zero when the row index `a` is outside `range u`. -/
+lemma inclMatrix_apply_of_notMem_range (u : r ↪ n) {a : n} (ha : a ∉ range u) (b : r) :
+    inclMatrix R u a b = 0 :=
+  one_apply_ne fun h : a = u b ↦ ha ⟨b, h.symm⟩
+
+/-- The vector `inclMatrix R u *ᵥ μ = (μ, 0)` has the entry `μ b` at the index `u b`. -/
+lemma inclMatrix_mulVec_apply_embedding [Fintype r] (u : r ↪ n) (μ : r → R) (b : r) :
+    (inclMatrix R u *ᵥ μ) (u b) = μ b := by
+  let : DecidableEq r := Classical.decEq r
+  simp [inclMatrix, mulVec, dotProduct, Matrix.one_apply]
+
+/-- Matrix-vector product with `inclMatrix` vanishes on indices outside the range of `u`. -/
+lemma inclMatrix_mulVec_apply_of_notMem_range [Fintype r] (u : r ↪ n) (μ : r → R) {a : n}
+    (ha : a ∉ range u) :
+    (inclMatrix R u *ᵥ μ) a = 0 := by
+  simp [mulVec, dotProduct, inclMatrix_apply_of_notMem_range u ha]
+
+/-- Left multiplication by `inclMatrix R u` places row `a` of `A` at row `u a`. -/
+lemma inclMatrix_mul_apply_embedding [Fintype r] (u : r ↪ n) (A : Matrix r n' R) (a : r) (b : n') :
+    (inclMatrix R u * A) (u a) b = A a b := by
+  let : DecidableEq r := Classical.decEq r
+  simp [inclMatrix, Matrix.mul_apply, Matrix.one_apply]
+
+/-- Left multiplication by `inclMatrix R u` vanishes on rows outside the range of `u`. -/
+lemma inclMatrix_mul_apply_of_notMem_range [Fintype r] (u : r ↪ n) (A : Matrix r n' R) {a : n}
+    (ha : a ∉ range u) (b : n') :
+    (inclMatrix R u * A) a b = 0 := by
+  simp [Matrix.mul_apply, inclMatrix_apply_of_notMem_range u ha]
+
+variable {T : Matrix n n' R} [Fintype n]
 
 /-- For an embedding u of index sets, multiplying T on the left by the transpose of
 `inclMatrix R u` selects the rows of T indexed by u. -/
@@ -104,20 +142,49 @@ identity matrix. -/
 @[simp]
 lemma inclMatrix_transpose_mul_self [DecidableEq r] (u : r ↪ n) :
     (inclMatrix R u)ᵀ * inclMatrix R u = 1 := by
-  rw [inclMatrix_transpose_mul, inclMatrix, submatrix_submatrix]
-  exact submatrix_one_embedding u
-
-variable [Fintype r]
+  rw [inclMatrix_transpose_mul, submatrix_inclMatrix]
 
 /-- The transpose of `inclMatrix R u` cancels `inclMatrix R u` on the left of a product. -/
-lemma inclMatrix_transpose_mul_cancel_left (u : r ↪ n) (A : Matrix r n' R) :
+lemma inclMatrix_transpose_mul_cancel_left [Fintype r] (u : r ↪ n) (A : Matrix r n' R) :
     (inclMatrix R u)ᵀ * (inclMatrix R u * A) = A := by
   classical
   rw [← Matrix.mul_assoc, inclMatrix_transpose_mul_self, Matrix.one_mul]
 
-section
+/-- Row-vector multiplication by `inclMatrix` restricts the vector to the indices `u`. -/
+lemma vecMul_inclMatrix (u : r ↪ n) (l : n → R) : l ᵥ* inclMatrix R u = l ∘ u := by
+  ext b
+  simp [inclMatrix, vecMul, dotProduct, Matrix.one_apply]
 
-variable {R R' r n : Type} [CommRing R] [CommRing R'] [DecidableEq n] (ι : r ↪ n) [Fintype r]
+/-- If `tᵀ e = e sᵀ` for `e = inclMatrix R ι = (1, 0)ᵀ`, the first block of `t` is `s`. -/
+lemma submatrix_eq_of_transpose_mul_inclMatrix [Fintype r]
+    {ι : r ↪ n} {t : Matrix n n R} {s : Matrix r r R}
+    (hts : tᵀ * inclMatrix R ι = inclMatrix R ι * sᵀ) : t.submatrix ι ι = s := by
+  have h_mul : tᵀ * inclMatrix R ι = tᵀ.submatrix id ι := mul_inclMatrix tᵀ ι
+  have h_block : (tᵀ * inclMatrix R ι).submatrix ι id = sᵀ := by
+    rw [hts, ← inclMatrix_transpose_mul, inclMatrix_transpose_mul_cancel_left]
+  exact transpose_injective (by simpa [h_mul] using h_block)
+
+/-- If `tᵀ e = e sᵀ` for `e = inclMatrix R ι = (1, 0)ᵀ`, the upper right block of `t` is zero. -/
+lemma apply_eq_zero_of_transpose_mul_inclMatrix [Fintype r]
+    {ι : r ↪ n} {t : Matrix n n R} {s : Matrix r r R}
+    (hts : tᵀ * inclMatrix R ι = inclMatrix R ι * sᵀ) (a : r) {b : n} (hb : b ∉ range ι) :
+    t (ι a) b = 0 := by
+  have h_mul : tᵀ * inclMatrix R ι = tᵀ.submatrix id ι := mul_inclMatrix tᵀ ι
+  calc t (ι a) b = (inclMatrix R ι * sᵀ) b a := by rw [← hts, h_mul]; rfl
+    _ = 0 := inclMatrix_mul_apply_of_notMem_range ι sᵀ hb a
+
+end InclMatrix
+
+/-- The row `inclMatrix R u *ᵥ μ`, which is `μ` at the indices `u` and `0` elsewhere, times `x`
+equals `μ` times the rows `u` of `x`, that is, `μ ᵥ* x.submatrix u id`. -/
+lemma inclMatrix_mulVec_vecMul {r n n' R : Type*} [CommSemiring R] [DecidableEq n] [Fintype n]
+    [Fintype r] (u : r ↪ n) (μ : r → R) (x : Matrix n n' R) :
+    (inclMatrix R u *ᵥ μ) ᵥ* x = μ ᵥ* x.submatrix u id := by
+  rw [← vecMul_transpose, vecMul_vecMul, inclMatrix_transpose_mul]
+
+section CompleteColumns
+
+variable {R R' r n : Type*} [Ring R] [Ring R'] [DecidableEq n] (ι : r ↪ n) [Fintype r]
 
 /-- The square matrix `(u' 0; u'' 1)`: its columns `ι` are the columns of `u`, and its other columns
 are those of the identity matrix. -/
@@ -132,7 +199,7 @@ lemma completeColumns_mul_inclMatrix [Fintype n] (u : Matrix n r R) :
 
 /-- The determinant of `completeColumns ι u = (u' 0; u'' 1)` is that of `u' = u.submatrix ι id`, the
 block of the rows `ι` of `u`. -/
-lemma det_completeColumns [DecidableEq r] [Fintype n] (u : Matrix n r R) :
+lemma det_completeColumns {R : Type*} [CommRing R] [DecidableEq r] [Fintype n] (u : Matrix n r R) :
     (completeColumns ι u).det = (u.submatrix ι id).det := by
   rw [completeColumns, det_one_add_mul_comm, Matrix.mul_sub, inclMatrix_transpose_mul_self,
     add_sub_cancel, inclMatrix_transpose_mul]
@@ -142,9 +209,8 @@ and column `b` outside the range of `ι` is `0`. -/
 lemma completeColumns_apply_of_notMem
     (u : Matrix n r R) (a : r) {b : n} (hb : b ∉ Set.range ι) :
     completeColumns ι u (ι a) b = 0 := by
-  let : DecidableEq r := Classical.decEq r
-  have h_ne (c : r) : ι c ≠ b := fun h ↦ hb ⟨c, h⟩
-  simp [completeColumns, inclMatrix, Matrix.mul_apply, Matrix.one_apply, h_ne]
+  simp [completeColumns, Matrix.mul_apply, inclMatrix_apply_of_notMem_range ι hb,
+    Matrix.one_apply_ne (show ι a ≠ b from fun h ↦ hb ⟨a, h⟩)]
 
 /-- Completing matrix columns commutes with scalar ring homomorphisms `f`. -/
 lemma map_completeColumns (f : R →+* R') (u : Matrix n r R) :
@@ -152,7 +218,10 @@ lemma map_completeColumns (f : R →+* R') (u : Matrix n r R) :
   ext a b
   simp [completeColumns, inclMatrix, Matrix.mul_apply, Matrix.one_apply, apply_ite f]
 
-end
+end CompleteColumns
+
+variable {r n n' R ι : Type*} [CommRing R] {E : Type*} [Field E] [NumberField E]
+  {T : Matrix n n' R} [Fintype n] [DecidableEq n] [Fintype r]
 
 open scoped Classical in
 /-- For a family of places `w i` of E, the function on finite adelic matrices x
@@ -176,9 +245,10 @@ lemma extendGL_mul_inclMatrix :
   rw [mul_inclMatrix]
   ext i j
   rcases em (i ∈ range u) with ⟨k, rfl⟩ | hi
-  · simp [inclMatrix, Matrix.mul_apply, Matrix.one_apply]
-  · have h_ne (k : r) : i ≠ u k := fun h ↦ hi ⟨k, h.symm⟩
-    simp [inclMatrix, Matrix.mul_apply, h_ne, u.coe_extendGL_apply_of_notMem_left g hi]
+  · simp [inclMatrix_mul_apply_embedding]
+  · simp only [submatrix_apply, id_eq, inclMatrix_mul_apply_of_notMem_range u _ hi,
+      u.coe_extendGL_apply_of_notMem_left g hi]
+    exact inclMatrix_apply_of_notMem_range u hi j
 
 /-- The block of diag(g, 1) with rows and columns in the image of u is g. -/
 lemma submatrix_extendGL :
@@ -207,9 +277,8 @@ lemma eq_inclMatrix_mul_iff (u : r ↪ n) :
   refine forall_congr' fun i ↦ ?_
   by_cases hi : i ∈ range u
   · obtain ⟨k, rfl⟩ := hi
-    simp [inclMatrix, Matrix.mul_apply, Matrix.one_apply]
-  · have h_ne (k : r) : i ≠ u k := fun h ↦ hi ⟨k, h.symm⟩
-    simp [inclMatrix, Matrix.mul_apply, hi, h_ne]
+    simp [inclMatrix_mul_apply_embedding]
+  · simp [hi, inclMatrix_mul_apply_of_notMem_range u _ hi]
 
 section RangeParabolic
 

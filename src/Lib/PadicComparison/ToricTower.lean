@@ -791,7 +791,8 @@ private lemma existsUnique_baseOfHom_eq_and_untilt_eq {c D : PadicTest}
   have hψ_commutes (a : OFlat) :
       ψ (algebraMap OFlat (periodicSeq c.TiltRing) a) = algebraMap OFlat D.TiltRing a :=
     (hψ_const (algebraMap OFlat c.TiltRing a)).trans ((tilt.map f).hom.commutes a)
-  refine ⟨⟨ψ, hψ_commutes⟩, ⟨baseOfHom_eq_of_forall_algebraMap hψ_const, fun n ↦ ?_⟩, ?_⟩
+  refine ⟨{ toRingHom := ψ, commutes' := hψ_commutes },
+    ⟨baseOfHom_eq_of_forall_algebraMap hψ_const, fun n ↦ ?_⟩, ?_⟩
   · funext j
     have h_cell_x : ((ϕ j) (x n)).untilt = u n j := (hϕ j).right n
     rwa [← hψ_cell, PreTilt.untilt_natural] at h_cell_x

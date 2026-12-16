@@ -246,9 +246,8 @@ the level `M = S.ideleM`, then `r` vanishes modulo `w`. -/
 theorem reduceAt_eq_zero_of_inv_ideleM_smul {i : Fin 2} (w : S.chosenPlaces i) {r : Ô E}
     (hr : v ((S.ideleM⁻¹ • (r : 𝔸f E)) w) ≤ 1) :
     New.reduceAt w r = 0 := by
-  have h_adele : (r : 𝔸f E) = S.ideleM.val * S.ideleM⁻¹ • (r : 𝔸f E) := by simp [Units.smul_def]
-  have h_factor : (r : 𝔸f E) w = S.ideleM.val w * (S.ideleM⁻¹ • (r : 𝔸f E)) w := by
-    simpa only [map_mul, evalAt_apply] using congrArg (evalAt (w : FinPlace E)) h_adele
+  have h_factor : (r : 𝔸f E) w = S.ideleM.val w * (S.ideleM⁻¹ • (r : 𝔸f E)) w :=
+    congrArg (evalAt (w : FinPlace E)) (smul_inv_smul S.ideleM (r : 𝔸f E)).symm
   rw [reduceAt_eq_zero, h_factor, map_mul]
   exact (mul_le_of_le_one_right' hr).trans_lt (v_ideleM_lt_one w)
 
@@ -813,7 +812,7 @@ lemma IsFillingData.exists_massIntegral_pi_eq (h : S.IsFillingData T F)
   have _ : LocallyCompactSpace (∀ i : ι, (S.latticeMiddle (LocProd (placeFiber T blk i))).G) :=
     Pi.locallyCompactSpace_of_finite
   have h_inv : (F.groupMeasure.map (S.toFibers T blk)).IsMulRightInvariant :=
-    New.isMulRightInvariant_map (S.toFibers T blk).toMulHom h_emb.measurable
+    New.isMulRightInvariant_map (S.toFibers T blk) h_emb.measurable
       (toFibers_surjective blk)
   obtain ⟨t, ht⟩ : ∃ t : ℝ≥0∞,
       F.groupMeasure.map (S.toFibers T blk) = t • .pi fun i : ι ↦ (F' i).groupMeasure :=

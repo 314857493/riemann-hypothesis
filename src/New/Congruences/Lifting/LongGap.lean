@@ -330,8 +330,7 @@ lemma PairingSide.projTrivial_coeff_sub_mem_withOrders {S : PairingSide O} (hl :
   have hU : S.trivialLattice.jumpSet ≤ S.extensionLattice.jumpSet := fun j ↦
     singleton_subset_iff.2 (S.zero_mem j)
   have hc : S.constantAt i c ∈ S.trivialLattice.constantsModE l A i :=
-    ⟨constantAt_mem_stdOrdersPart c, fun g ↦ by
-      simp [k.galMonoid.smul_def, constantAt, gal_smul_letterProj]⟩
+    ⟨constantAt_mem_stdOrdersPart c, fun g ↦ by simp [k.galMonoid.smul_def, gal_smul_constantAt]⟩
   set η : ℕ → S.trivialLattice.Ambient :=
     fun n ↦ S.projTrivial.wittMap (ξ n) - p ^ e • f.coeff n • S.constantAt i c with hη_def
   have hη (n : ℕ) : η n ∈ S.trivialLattice.constantsModE l A i :=

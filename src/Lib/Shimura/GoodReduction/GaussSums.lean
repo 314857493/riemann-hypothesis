@@ -359,11 +359,10 @@ private lemma hasSum_poincareSeries_mulKernel {c κ : R} [NeZero κ] (hκ : κ =
   let e_mul : divLattice L F κ ≃ L :=
     (LinearEquiv.ofInjectiveEndo _ (action_injective κ)).subtypeEquivOfSubtype
   -- the series of `K(c̄ x, c x)`, reindexed by `(l, z) ↦ κ (z.out + l)`, summed over the fibres
-  have h_reindexed : HasSum (fun p : L × h.MulKernel κ ↦
-      B.poincareTerm h.multiplier (F (star c) x) (F c x) (e_mul (e_rep p)))
-      (B.poincareSeries h.multiplier (F (star c) x) (F c x)) :=
-    -- elaborated without the expected type, which `?f ∘ e` would only match by unfolding `HasSum`
-    ((e_rep.trans e_mul).hasSum_iff.mpr (h_summable _ _).hasSum :)
+  have h_reindexed :
+      HasSum (B.poincareTerm h.multiplier (F (star c) x) (F c x) ∘ e_rep.trans e_mul)
+        (B.poincareSeries h.multiplier (F (star c) x) (F c x)) :=
+    (e_rep.trans e_mul).hasSum_iff.mpr (h_summable (F (star c) x) (F c x)).hasSum
   refine h_reindexed.prod_fiberwise fun l ↦ (hasSum_fintype _).congr_fun fun z ↦ ?_
   -- The term of index `κ w`, `w = z.out + l`, is `exp (B w (F (κ α) w)) * exp (B v (F (κ c) v))`,
   -- `v = w + x`: compare the exponents.

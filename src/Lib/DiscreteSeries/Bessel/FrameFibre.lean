@@ -53,12 +53,6 @@ open Matrix MeasureTheory Measure Complex Fintype ENNReal Norms.L2Operator
 
 variable {𝔰 : Shape} {n : Type} [Fintype n]
 
-/-- The matrix `J₁` of the form fixes the basis vectors `x_i` of `X₀`. -/
-theorem J₁_mul_definiteCols : 𝔰.J₁ * 𝔰.definiteCols = 𝔰.definiteCols := by
-  simp [J₁_eq, Matrix.sub_mul, Matrix.add_mul, Matrix.mul_assoc,
-    conjTranspose_definiteCols_mul_self,
-    inclMatrix_gram_eq_zero]
-
 /-- Let `f` be a measurable map to the unitary group `G₁` whose values all fix the tuple of
 vectors given by the columns of `E`. Then almost every element for the image of `μ` under `f`
 fixes this tuple. -/
@@ -152,7 +146,13 @@ theorem conjTranspose_frameCols_mul_self : 𝔰.frameColsᴴ * 𝔰.frameCols = 
 
 /-- The columns `e_a, x_i` of `freeCols` are orthonormal for the standard hermitian form. -/
 theorem conjTranspose_freeCols_mul_self : 𝔰.freeColsᴴ * 𝔰.freeCols = 1 := by
-  simp [← ext_iff, inclMatrix, Matrix.mul_apply, Matrix.one_apply, eq_comm]
+  let e : Fin 𝔰.ϱ ⊕ 𝔰.κ → 𝔰.BesselIndex := Sum.elim Sum.inl 𝔰.indexX₀
+  have h_cols : 𝔰.freeCols = inclMatrix ℂ e := by
+    ext i j : 1
+    cases j <;> rfl
+  rw [h_cols]
+  apply inclMatrix_gram_eq_one
+  rintro (i | i) (j | j) h <;> simp_all [e, Shape.indexX₀]
 
 /-- The columns `e_a, x_i` of `freeCols` are orthogonal to the frame `e_0, …, e_{ϱ-1}, z` for
 the form `J₁`. -/

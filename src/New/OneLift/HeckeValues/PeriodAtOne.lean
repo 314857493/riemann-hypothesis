@@ -81,11 +81,11 @@ noncomputable def detPeriod : ℂ :=
 
 end Definitions
 
-/-- For a square matrix `x` over the residue field at `v`, the product of `1 - q ^ l` over
-`l < card n - x.rank`, with `q = v.q` the norm of `v`, is the value of the trivial character at
-`det x`. So it is `1` if `x` is invertible and `0` otherwise. -/
-lemma prod_range_corank_one_sub_q_pow (v : FinPlace E) (x : Matrix n n (ResField v)) :
-    ∏ l ∈ .range (card n - x.rank), (1 - v.q ^ l : ℂ) = (1 : MulChar (ResField v) ℂ) x.det := by
+/-- For a square matrix over a field, the product of `1 - q ^ l` over `l` below the corank
+is the trivial multiplicative character evaluated at the determinant. It is `1` for an invertible
+matrix and `0` otherwise, for any natural number `q`. -/
+lemma prod_range_corank_one_sub_q_pow {K : Type} [Field K] (q : ℕ) (x : Matrix n n K) :
+    ∏ l ∈ .range (card n - x.rank), (1 - q ^ l : ℂ) = (1 : MulChar K ℂ) x.det := by
   by_cases hx : IsUnit x
   · simp [rank_of_isUnit, hx, MulChar.one_apply ((isUnit_iff_isUnit_det x).1 hx)]
   · have h_corank : 0 < card n - x.rank := Nat.sub_pos_of_lt (x.rank_le_card_width.lt_of_ne

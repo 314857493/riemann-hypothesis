@@ -78,7 +78,8 @@ variable {p q : Type} [Fintype p] [DecidableEq p] [Fintype q] [DecidableEq q] {s
 for `s`. The linear substitution of the matrix variables `X (τ, r, k)` by which `(u⁻¹, 1)` acts
 multiplies `variableMinor τ i c`, the minor of the variables at the place `τ` in rows `i` and
 columns `c`, by the principal minor of `u τ` on the indices of sign `κ`. -/
-lemma linSubst_variableMinor {i : p → n'} {c : p → n} {κ : ℤˣ} (hi : ∀ a : p, s' (i a) = κ)
+lemma linSubst_variableMinor {E : Type} [Field E] [NumberField E]
+    {i : p → n'} {c : p → n} {κ : ℤˣ} (hi : ∀ a : p, s' (i a) = κ)
     (hc : c.Injective) (h_range : ∀ k : n, s k = κ ↔ k ∈ Set.range c) (u : GInf E s)
     (τ : InfinitePlace E) :
     linSubst (complexLinearPart (pairHomInf (s' := s') (u⁻¹, 1))) (variableMinor τ i c) =
@@ -102,7 +103,8 @@ lemma linSubst_variableMinor {i : p → n'} {c : p → n} {κ : ℤˣ} (hi : ∀
 /-- The principal minor of the action of `(u, 1)` on matrices of variables, on the variables of sign
 `-1` for `homSigns s s'`, is the product over the places `w` and the rows `r` of the minor of `u w`
 of sign `s' r` over `det (u w)`. -/
-lemma principalMinor_pairHomInf_neg (s : n → ℤˣ) (s' : n' → ℤˣ) (u : GInf E s) :
+lemma principalMinor_pairHomInf_neg {E : Type} [Field E] [NumberField E]
+    (s : n → ℤˣ) (s' : n' → ℤˣ) (u : GInf E s) :
     principalMinor (pairHomInf (s' := s') (u, 1))
         (fun i : InfinitePlace E × n' × n ↦ realSigns E (homSigns s s') i = -1) =
       ∏ w : InfinitePlace E,
@@ -125,7 +127,8 @@ lemma principalMinor_pairHomInf_neg (s : n → ℤˣ) (s' : n' → ℤˣ) (u : G
 linear substitution attached to `(u, 1)` scales `P` by a nonzero scalar `t`, then
 `polyMatrixCoeff s s' γ e P u 1` equals `(∏ w, det (u w) ^ e w)⁻¹` times the inverse negative
 principal minor of `pairHomInf (u, 1)` times `conj t⁻¹` times `polyMatrixCoeff s s' γ e P 1 1`. -/
-lemma polyMatrixCoeff_eq_of_linSubst_eq_smul (s : n → ℤˣ) (s' : n' → ℤˣ)
+lemma polyMatrixCoeff_eq_of_linSubst_eq_smul {E : Type} [Field E] [NumberField E]
+    (s : n → ℤˣ) (s' : n' → ℤˣ)
     (P : MvPolynomial (InfinitePlace E × n' × n) ℂ)
     (hP : P ∈ supported ℂ {p : InfinitePlace E × n' × n | realSigns E (homSigns s s') p = 1})
     (γ e : InfinitePlace E → ℤ) (u : GInf E s) {t : ℂ} (ht : t ≠ 0)
@@ -305,15 +308,6 @@ lemma letterPoly_highestVector_mem_holomorphicData (hO : IsPosFirstOrder s O) {o
       (h_cols τ)
       (by fin_cases c <;> simp) fun _ ↦ rfl) ?_
   -- Unfold the highest vector: it is the product of these minors.
-  -- Only the sign `η = c` has nonzero exponents in the staircase product.
-  have h_only_c (τ : InfinitePlace E) :
-      ∏ η : ℤˣ, ∏ p : Fin (card n'),
-        (staircaseBlock s o (fun i : n' ↦ (c * equivFin n' i : ℤ)) η p).det ^
-          (Pi.single c (κ τ) : ℤˣ → ℕ → ℕ) η p =
-        ∏ p : Fin (card n'),
-          (staircaseBlock s o (fun i : n' ↦ (c * equivFin n' i : ℤ)) c p).det ^ κ τ p := by
-    rw [Fintype.prod_eq_single c fun η hη ↦ prod_eq_one fun p _ ↦ by
-      rw [Pi.single_eq_of_ne hη, Pi.zero_apply, pow_zero], Pi.single_eq_same]
   -- Let `φ` be the composite substitution sending the generic highest polynomial to the Fock
   -- variables at each place `τ`.
   let rowMat : InfinitePlace E → Matrix (Fin (card n')) n' ℂ := fun τ ↦
@@ -337,8 +331,8 @@ lemma letterPoly_highestVector_mem_holomorphicData (hO : IsPosFirstOrder s O) {o
   rw [letterPoly, LinearMap.comp_apply, AlgHom.toLinearMap_apply, highestVector, toPoly_weylEval,
     weylKernel]
   change φ (highestPoly ℂ κ (rankAt fun _ : InfinitePlace E ↦ n')) = _
-  simp_rw [h_only_c, highestPoly, tableauPoly, map_prod, map_pow, h_minor, prod_const,
-    Finset.card_fin]
+  simp_rw [prod_staircaseBlock_single, highestPoly, tableauPoly, map_prod, map_pow, h_minor,
+    prod_const, Finset.card_fin]
 
 /-! ### The reproducing formula -/
 

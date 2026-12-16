@@ -14,7 +14,9 @@ in rational coordinates, minus `1`, raises grades, and `H` is the unitary group 
 definite space on `X`, embedded by `New.Grading.inclX`. Write `U^{≥2}` for the points whose matrix
 minus `1` raises grades by at least `2`.
 
-This file defines the projection `R → H` (`New.Grading.leviPart`) and the function
+This file defines the projection `R → H` (`New.Grading.leviPart`), the companion unipotent factor
+`R → U` (`New.Grading.unipotentPart`), the real component of the Levi projection on the real
+points `R(F_∞)` (`New.Grading.realLeviPart`), and the function
 `ψ_U (u) = ψ (½ ȷ tr (𝔢 u))` (`New.Grading.unipotentChar`). It shows that `ψ_U` is a character on
 `U^{≥2}(𝔸)`, trivial on rational points and invariant under conjugation by `H(𝔸)`. It defines
 `ψ_U`-equivariant functions on `[R]` (`New.Grading.IsEquivariant`) and the function `𝒲_φ`
@@ -54,10 +56,15 @@ def leviPart : Y.besselGroup →* G E (1 : X → ℤˣ) := Y.besselProj
 @[fun_prop]
 lemma continuous_leviPart : Continuous Y.leviPart := Y.continuous_besselProj
 
-/-- Dividing an element `r` of `Y.besselGroup` on the right by the embedding of its Levi part
-lands in the unipotent radical `Y.unipotent`. -/
+/-- The factor `u ∈ U` of an element `r = u h` of `R = U ⋊ H`: dividing `r` on the right by the
+embedding of its Levi part `Y.leviPart r`. -/
+abbrev unipotentPart (r : Y.besselGroup) : G E ε :=
+  (r : G E ε) * (Y.inclX (Y.leviPart r))⁻¹
+
+/-- The unipotent part `Y.unipotentPart r` of an element `r` of `Y.besselGroup` lies in the
+unipotent radical `Y.unipotent`. -/
 lemma mul_inv_inclX_leviPart_mem (r : Y.besselGroup) :
-    r * (Y.inclX (Y.leviPart r))⁻¹ ∈ Y.unipotent :=
+    Y.unipotentPart r ∈ Y.unipotent :=
   Y.mul_inv_inclX_besselProj_mem_unipotent r
 
 /-- The projection `R → H` is a retraction of the inclusion of `H`. -/
@@ -91,16 +98,6 @@ lemma mk_one_snd_mem_unipotent {u : G E ε} (hu : u ∈ Y.unipotent) : (1, u.2) 
   apply Y.mem_unipotent_one_snd_iff.2
   simpa [V.ratCoordMatrixFin_snd, Matrix.map_sub, Matrix.map_one] using
     (Y.mem_unipotent.1 hu).map (RingHom.snd (NumberField.InfinitePlace E → ℂ) (𝔸f E))
-
-/-- The inclusion of `H` sends the finite part `(1, a_fin)` of `a` to the finite part of the
-inclusion of `a`. -/
-lemma inclX_mk_one_snd (a : G E (1 : X → ℤˣ)) : Y.inclX (1, a.2) = (1, (Y.inclX a).2) := by
-  refine V.isEmbedding_ratCoordMatrix.injective (Matrix.ext fun i j ↦ ?_)
-  rw [Y.inclX_inr, V.ratCoordMatrix_inr, V.ratCoordMatrix_inr, ratCoordMatrixFin_inclXFin,
-    V.ratCoordMatrixFin_snd, ratCoordMatrix_inclX]
-  -- Compare the entries block by block along `Y.indexEquiv`.
-  obtain ⟨x | k, rfl⟩ := Y.indexEquiv.surjective i <;>
-    obtain ⟨y | l, rfl⟩ := Y.indexEquiv.surjective j <;> simp [Matrix.one_apply, apply_ite]
 
 /-- The factor in `H` of a real point of `R` (a point with finite part `1`) is a real point. -/
 lemma leviPart_snd_eq_one {r : Y.besselGroup} (hr : (r : G E ε).2 = 1) :
@@ -246,7 +243,7 @@ through the linear form `t = (·, v_*)`. The values of `φ` transform under `ȟ 
 which is `algFormCoeff 1 t φ h`. -/
 def sourceFn (t : (WeylIndex X κ → ℂ) →ₗ[ℂ] ℂ) (φ : AlgForm (E := E) X κ e)
     (r : Y.besselGroup) : ℂ :=
-  Y.unipotentChar (r * (Y.inclX (Y.leviPart r))⁻¹) * algFormCoeff 1 t φ (Y.leviPart r)
+  Y.unipotentChar (Y.unipotentPart r) * algFormCoeff 1 t φ (Y.leviPart r)
 
 /-- Let `u` lie in the unipotent subgroup `U = Y.unipotent`, and let `a` lie in `H`, the adelic
 unitary group of the standard definite space on `X`, embedded by `inclX`. Then the source function
@@ -258,19 +255,21 @@ lemma sourceFn_mul {u : G E ε} (hu : u ∈ Y.unipotent) (a : G E (1 : X → ℤ
     Y.sourceFn t φ ⟨u * Y.inclX a,
         mul_mem (Y.unipotent_le_besselGroup hu) (Y.inclX_mem_besselGroup a)⟩ =
       Y.unipotentChar u * algFormCoeff 1 t φ a := by
-  rw [sourceFn, Y.leviPart_mul_inclX hu a, mul_inv_cancel_right]
+  rw [sourceFn, unipotentPart, Y.leviPart_mul_inclX hu a, mul_inv_cancel_right]
 
 /-- On `H`, the function `𝒲_φ` is the coefficient function `algFormCoeff 1 t φ` of `φ`. -/
 lemma sourceFn_inclX (a : G E (1 : X → ℤˣ)) :
     Y.sourceFn t φ ⟨Y.inclX a, Y.inclX_mem_besselGroup a⟩ = algFormCoeff 1 t φ a := by
-  rw [sourceFn, leviPart_inclX, mul_inv_cancel, Y.unipotentChar_of_mem_Gamma (one_mem _), one_mul]
+  rw [sourceFn, unipotentPart, leviPart_inclX, mul_inv_cancel,
+    Y.unipotentChar_of_mem_Gamma (one_mem _), one_mul]
 
 /-- Right translation of `𝒲_φ` by a finite point of `H` is right translation of `φ`. -/
 lemma sourceFn_mul_inclX (r : Y.besselGroup) (a : Gf E X) :
     Y.sourceFn t φ (r * ⟨Y.inclX (1, a), Y.inclX_mem_besselGroup (1, a)⟩) =
       Y.sourceFn t (algFormRep κ e a φ) r := by
-  rw [sourceFn, sourceFn, map_mul, leviPart_inclX, map_mul, Subgroup.coe_mul, _root_.mul_inv_rev,
-    mul_assoc, mul_inv_cancel_left, Space.algFormCoeff_algFormRep]
+  rw [sourceFn, sourceFn, unipotentPart, unipotentPart, map_mul, leviPart_inclX, map_mul,
+    Subgroup.coe_mul, _root_.mul_inv_rev, mul_assoc, mul_inv_cancel_left,
+    Space.algFormCoeff_algFormRep]
 
 /-- `Y.sourceFn t φ r` is additive in the algebraic form `φ`. -/
 lemma sourceFn_add (ψ : AlgForm (E := E) X κ e) (r : Y.besselGroup) :
@@ -288,21 +287,19 @@ lemma sourceFn_smul_left (c : ℂ) (r : Y.besselGroup) :
   rw [sourceFn, sourceFn, algFormCoeff_apply, algFormCoeff_apply, LinearMap.smul_apply, smul_eq_mul,
     mul_left_comm]
 
-/-- For `s` odd, the unipotent character factor
-`r ↦ Y.unipotentChar (r * (Y.inclX (Y.leviPart r))⁻¹)` is multiplicative on `Y.besselGroup`. -/
-private lemma unipotentChar_mul_inv_leviPart_mul (hs : Odd s) (p r : Y.besselGroup) :
-    Y.unipotentChar (↑(p * r) * (Y.inclX (Y.leviPart (p * r)))⁻¹) =
-      Y.unipotentChar (p * (Y.inclX (Y.leviPart p))⁻¹) *
-        Y.unipotentChar (r * (Y.inclX (Y.leviPart r))⁻¹) := by
+/-- For `s` odd, the unipotent character factor `r ↦ Y.unipotentChar (Y.unipotentPart r)` is
+multiplicative on `Y.besselGroup`. -/
+private lemma unipotentChar_unipotentPart_mul (hs : Odd s) (p r : Y.besselGroup) :
+    Y.unipotentChar (Y.unipotentPart (p * r)) =
+      Y.unipotentChar (Y.unipotentPart p) * Y.unipotentChar (Y.unipotentPart r) := by
   have h_deg (g : Y.besselGroup) : HasDegreeGe Y.gradeOf Y.gradeOf 2
-      (V.ratCoordMatrix (g * (Y.inclX (Y.leviPart g))⁻¹) - 1) :=
+      (V.ratCoordMatrix (Y.unipotentPart g) - 1) :=
     Y.hasDegreeGe_two_of_odd hs (Y.mul_inv_inclX_leviPart_mem g)
   -- The factor in `U` of `p r` is that of `p` times a conjugate under `H` of that of `r`.
-  have h_factor : (↑(p * r) : G E ε) * (Y.inclX (Y.leviPart (p * r)))⁻¹ =
-      ((p : G E ε) * (Y.inclX (Y.leviPart p))⁻¹) *
-        (Y.inclX (Y.leviPart p) * ((r : G E ε) * (Y.inclX (Y.leviPart r))⁻¹) *
-          (Y.inclX (Y.leviPart p))⁻¹) := by
-    rw [map_mul, map_mul, Subgroup.coe_mul]
+  have h_factor : Y.unipotentPart (p * r) =
+      Y.unipotentPart p *
+        (Y.inclX (Y.leviPart p) * Y.unipotentPart r * (Y.inclX (Y.leviPart p))⁻¹) := by
+    simp only [unipotentPart, map_mul, Subgroup.coe_mul]
     group
   rw [h_factor, Y.unipotentChar_mul (h_deg p)
     (Y.hasDegreeGe_conj (Y.inclX_mem_besselGroup _) (h_deg r)), Y.unipotentChar_conj]
@@ -316,7 +313,7 @@ lemma isEquivariant_sourceFn (hs : Odd s) (t : (WeylIndex X κ → ℂ) →ₗ[�
   have h_aut : (stdSpace E X).IsAutomorphic (algFormCoeff 1 t φ) :=
     Space.isAutomorphic_algFormCoeff φ
   -- Write `r = u a` with `u` in `U = U^{≥2}` and `a` in `H`. Then `𝒲_φ` is continuous, the factor
-  -- `ψ_U (u)` is multiplicative in `r` (`unipotentChar_mul_inv_leviPart_mul`), and rational points
+  -- `ψ_U (u)` is multiplicative in `r` (`unipotentChar_unipotentPart_mul`), and rational points
   -- act trivially on both factors.
   refine { continuous := ?_, rat_mul := fun γ hγ r ↦ ?_, unipotent_mul := fun u hu r ↦ ?_ }
   · have h_cont : Continuous (algFormCoeff 1 t φ) := h_aut.continuous
@@ -324,13 +321,13 @@ lemma isEquivariant_sourceFn (hs : Odd s) (t : (WeylIndex X κ → ℂ) →ₗ[�
     fun_prop
   · have h_levi : Y.leviPart γ ∈ (stdSpace E X).Γ := Y.leviPart_mem_Gamma hγ
     obtain ⟨h_inclX_rat, -⟩ := Y.inclX_mem_ratBessel h_levi
-    rw [sourceFn, Y.unipotentChar_mul_inv_leviPart_mul hs,
+    rw [sourceFn, Y.unipotentChar_unipotentPart_mul hs,
       Y.unipotentChar_of_mem_Gamma (mul_mem hγ (inv_mem h_inclX_rat)), one_mul, map_mul,
       h_aut.rat_mul _ h_levi, sourceFn]
   · have h_levi : Y.leviPart u = 1 :=
       Y.leviPart_eq_one_iff.mpr (Y.mem_unipotent.mpr fun b a _ ↦ hu b a (by omega))
-    rw [sourceFn, Y.unipotentChar_mul_inv_leviPart_mul hs, map_mul, h_levi, map_one, inv_one,
-      mul_one, one_mul, mul_assoc, sourceFn]
+    rw [sourceFn, Y.unipotentChar_unipotentPart_mul hs, unipotentPart, map_mul, h_levi, map_one,
+      inv_one, mul_one, one_mul, mul_assoc, sourceFn]
 
 variable {Y t φ} in
 /-- Let the grading `Y` of `V` have a string of odd length `s`, so that `U = U^{≥2}`. A
@@ -354,6 +351,24 @@ def besselReal : Subgroup (GInf E ε) := Y.besselGroup.comap (MonoidHom.inl (GIn
 /-- The group `R(F_∞)` of real points of `R` is closed. -/
 instance : IsClosed (Y.besselReal : Set (GInf E ε)) :=
   (inferInstance : IsClosed (Y.besselGroup : Set (G E ε))).preimage (Continuous.prodMk_left 1)
+
+/-- The Levi part `a_∞` of a real point `s = u a` of `R`: the real component of the factor in `H`
+of `(s, 1)`. The finite component of that factor is `1` (`leviPart_mk_inl`), so `a_∞` determines
+it. -/
+def realLeviPart : Y.besselReal →* GInf E (1 : X → ℤˣ) :=
+  (MonoidHom.fst _ _).comp (Y.leviPart.comp ((MonoidHom.inl (GInf E ε) (Gf E ι)).subgroupComap _))
+
+omit [WeilData E] in
+/-- The factor in `H` of `(s, 1)`, for a real point `s` of `R`, is `(Y.realLeviPart s, 1)`. -/
+lemma leviPart_mk_inl (s : Y.besselReal) :
+    Y.leviPart ⟨(s.val, 1), s.property⟩ = (Y.realLeviPart s, 1) :=
+  Prod.ext rfl (Y.leviPart_snd_eq_one rfl)
+
+omit [WeilData E] in
+/-- The Levi part `Y.realLeviPart` of a real point is continuous in it. -/
+@[fun_prop]
+lemma continuous_realLeviPart : Continuous Y.realLeviPart :=
+  (by fun_prop : Continuous fun s : Y.besselReal ↦ (Y.leviPart ⟨(s.val, 1), s.property⟩).1)
 
 end New.Grading
 

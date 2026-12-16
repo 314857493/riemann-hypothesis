@@ -128,10 +128,9 @@ private lemma twice_gram_signRows :
   calc
     _ = Xᴴ * X + (ε : ℂ) • (Xᴴ * signMatrix s * X) := by
       ext a b
-      simp only [signMatrix, Matrix.mul_apply, Matrix.add_apply, Matrix.smul_apply,
-        conjTranspose_apply, submatrix_apply, id, diagonal_apply, mul_ite, mul_zero,
-        Finset.sum_ite_eq', Finset.mem_univ, ite_true, smul_eq_mul, Finset.mul_sum,
-        ← Finset.sum_add_distrib]
+      simp only [signMatrix, ↓ Matrix.mul_diagonal, Matrix.mul_apply, Matrix.add_apply,
+        Matrix.smul_apply, conjTranspose_apply, submatrix_apply, id, smul_eq_mul,
+        Finset.mul_sum, ← Finset.sum_add_distrib]
       rw [← Finset.sum_subtype (Finset.univ.filter (s · = ε)) (by simp)
         fun i ↦ 2 * star (X i a) * X i b, Finset.sum_filter]
       refine Finset.sum_congr rfl fun i _ ↦ ?_
@@ -160,13 +159,13 @@ open scoped Classical in
 lemma New.exists_equiv_hyperbolicSigns {n p : Type*} [Fintype n] [Fintype p] {s : n → ℤˣ}
     (h_card : ∀ ε : ℤˣ, card p ≤ card (s ⁻¹' {ε})) :
     ∃ (m : ℕ) (s₀ : Fin m → ℤˣ) (e : (p ⊕ p) ⊕ Fin m ≃ n), s ∘ e = hyperbolicSigns p ⊕ᵥ s₀ := by
-  obtain ⟨f⟩ : Nonempty (p ↪ s ⁻¹' {1}) := Function.Embedding.nonempty_of_card_le (h_card 1)
-  obtain ⟨f'⟩ : Nonempty (p ↪ s ⁻¹' {-1}) := Function.Embedding.nonempty_of_card_le (h_card (-1))
-  have hf (i : p) : s (f i) = 1 ∧ s (f' i) = -1 := ⟨(f i).prop, (f' i).prop⟩
-  let φ : p ⊕ p → n := Sum.elim (fun i ↦ f i) (fun i ↦ f' i)
+  let f (ε : ℤˣ) : p ↪ s ⁻¹' {ε} := (Function.Embedding.nonempty_of_card_le (h_card ε)).some
+  have hf (ε : ℤˣ) (i : p) : s (f ε i) = ε := (f ε i).prop
+  let φ : p ⊕ p → n := Sum.elim (fun i ↦ f 1 i) (fun i ↦ f (-1) i)
+  have inj (ε : ℤˣ) : Function.Injective fun i : p ↦ (f ε i : n) :=
+    Subtype.val_injective.comp (f ε).injective
   have hφ : φ.Injective :=
-    (Subtype.val_injective.comp f.injective).sumElim (Subtype.val_injective.comp f'.injective)
-      fun i j h_eq ↦ by simpa [hf] using congrArg s h_eq
+    (inj 1).sumElim (inj (-1)) fun i j h_eq ↦ by simpa [hf] using congrArg s h_eq
   let e : (p ⊕ p) ⊕ Fin (card {a : n // a ∉ Set.range φ}) ≃ n :=
     ((Equiv.ofInjective φ hφ).sumCongr (equivFin {a : n // a ∉ Set.range φ}).symm).trans
       (Equiv.sumCompl (· ∈ Set.range φ))

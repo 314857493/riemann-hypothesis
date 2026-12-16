@@ -234,16 +234,14 @@ lemma IntegralFrame.blockRelations (A : IntegralFrame F m n p) : A.BlockRelation
   obtain ⟨hP, hQ, -, hQP⟩ := A.isIntMatrix_and_mul_eq_one
   simp only [IsIntMatrix, Sum.forall, fromCols_apply_inl, fromCols_apply_inr,
     fromRows_apply_inl, fromRows_apply_inr, forall_and] at hP hQ
-  have hQP' (i j : p ⊕ n ⊕ p) :
-      (fromRows A.dualK (fromRows A.dualI A.dualL) * fromCols A.K (fromCols A.I A.L)) i j =
-        (1 : Matrix (p ⊕ n ⊕ p) (p ⊕ n ⊕ p) F) i j := by rw [hQP]
-  simp only [Sum.forall, fromRows_mul, mul_fromCols, fromRows_apply_inl, fromRows_apply_inr,
+  simp only [← Matrix.ext_iff, Sum.forall, fromRows_mul, mul_fromCols,
+    fromRows_apply_inl, fromRows_apply_inr,
     fromCols_apply_inl, fromCols_apply_inr, Matrix.one_apply, Sum.inl.injEq, Sum.inr.injEq,
-    reduceCtorEq, ↓reduceIte, forall_and] at hQP'
+    reduceCtorEq, ↓reduceIte, forall_and] at hQP
   constructor <;>
     first
     | exact fun i j ↦ by simp [hP, hQ]
-    | exact ext fun i j ↦ by simp [Matrix.one_apply, hQP']
+    | exact ext fun i j ↦ by simp [Matrix.one_apply, hQP]
 
 open scoped Classical in
 /-- For an integral frame A with blocks K, I, L and a function G on `a × (p ⊕ n)` matrices, the
