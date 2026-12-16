@@ -310,7 +310,7 @@ lemma _root_.New.AreMatched.translate
     rw [invLastRows_mul, mul_firstCols, h_matched.apply_eq _ (h_mem_top _), h_det, map_mul]
     ring
 
-omit [Fintype N] [DecidableEq a] in
+omit [Fintype R] [Fintype N] [DecidableEq a] in
 /-- Let `k` be invertible. If `firstCols e k` has a left inverse `s` whose columns indexed by an
 injection `f` vanish, then the columns indexed by `f` of `invLastRows e k` form a matrix with a left
 inverse. -/
@@ -333,7 +333,7 @@ private lemma fromCols_mul (L : Matrix b N R) (M : Matrix b n R) (y : Matrix (N 
     fromCols L M * y = L * y.toRows₁ + M * y.toRows₂ := by
   simpa using fromCols_mul_fromRows L M y.toRows₁ y.toRows₂
 
-omit [DecidableEq a] in
+omit [Fintype R] [DecidableEq a] in
 /-- Let `e` split the index set `N ⊕ n` into `b` and `a` and let `k` be invertible. Consider the
 columns `b` of `k` (`firstCols e k`) and the rows `a` of `k⁻¹` (`invLastRows e k`). If the rows `N`
 of the former have a left inverse, so have the columns `n` of the latter, and likewise with `N` and
