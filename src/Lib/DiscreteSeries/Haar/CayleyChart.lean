@@ -80,22 +80,6 @@ section
 
 variable [Fintype n] [IsHermitianInvolution J]
 
-/-- For complex square matrices P of size m and Q of size n, the real-linear map X ↦ PXQ on
-complex m×n matrices has determinant |det P|^(2n)·|det Q|^(2m). -/
-theorem det_mulLeft_mulRight_real {m : Type _} [Fintype m] [DecidableEq m] (P : Matrix m m ℂ)
-    (Q : Matrix n n ℂ) :
-    (mulRightLinearMap m ℝ Q ∘ₗ mulLeftLinearMap n ℝ P).det =
-      ‖det P‖ ^ (2 * card n) * ‖(det Q : ℂ)‖ ^ (2 * card m) := by
-  -- Over `ℂ` the map has matrix `P ⊗ Qᵀ` in the standard basis; its real determinant is the
-  -- norm `|·|²` of the complex one.
-  set T : Matrix m n ℂ →ₗ[ℂ] Matrix m n ℂ :=
-    mulRightLinearMap m ℂ Q ∘ₗ mulLeftLinearMap n ℂ P
-  have h_matrix : toMatrix (stdBasis ℂ m n) (stdBasis ℂ m n) T = kronecker P Qᵀ := by
-    simp [T, ← ext_iff, toMatrix_apply, stdBasis, Matrix.mul_apply, Pi.single_apply, ite_apply]
-  have h_det : T.det = P.det ^ card n * Q.det ^ card m := by
-    rw [← det_toMatrix (stdBasis ℂ m n), h_matrix, kronecker, det_kronecker, det_transpose]
-  exact T.det_restrictScalars.trans (by simp [h_det, norm_complex_eq, pow_mul, Complex.sq_norm])
-
 /-- Let J be a hermitian involution. Every matrix x with xᴴ J x = J is the matrix of an element
 of U(J). -/
 theorem exists_U_coe_eq (h_form : xᴴ * J * x = J) : ∃ g : U J, g = x :=
