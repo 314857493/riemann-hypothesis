@@ -340,9 +340,9 @@ theorem IsInCornerBlock.conj_sub_one {s : ℤˣ} {x : Matrix n n ℂ}
     (hx : IsInCornerBlock ε s (x - 1)) (k : maxCompactU ε) :
     IsInCornerBlock ε s ((k : Matrix n n ℂ)ᴴ * x * k - 1) := by
   have hk_mem : (k : Matrix n n ℂ) ∈ blockDiagAlg ε := mem_maxCompactU.1 k.property
-  have h_conj : (k : Matrix n n ℂ)ᴴ * x * k - 1 = (k : Matrix n n ℂ)⁻¹ * (x - 1) * k := by
-    simp [mul_sub, sub_mul, ← maxCompactU.coe_inv, GeneralLinearGroup.det_ne_zero]
-  simpa only [h_conj] using hx.mul_mul (blockDiagAlg.inv_mem hk_mem) hk_mem
+  have h_conj : (k : Matrix n n ℂ)ᴴ * x * k - 1 = (k : Matrix n n ℂ)ᴴ * (x - 1) * k := by
+    simp [mul_sub, sub_mul, maxCompactU.conjTranspose_mul_self]
+  simpa only [h_conj] using hx.mul_mul (conjTranspose_mem_blockDiagAlg hk_mem) hk_mem
 
 /-- Let `x - 1` lie in the corner block with rows of sign `s`, and let the injective order `o` put
 the signs `s` before the signs `-s`. Then `x` is upper unipotent for `o`: it is invertible and upper
