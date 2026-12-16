@@ -107,8 +107,8 @@ alternating sum of the maps that drop one witness. -/
 def boundary (m : ℕ) : freeAb.obj (witnessed R (m + 1)) ⟶ freeAb.obj (witnessed R m) :=
   ∑ j : Fin (m + 1), (-1) ^ j.val • freeAb.map (reindexWitness R j.succAbove)
 
-/-- The boundary of a boundary is zero, by comparison with the augmented simplicial complex
-of points with witnesses. -/
+/-- The boundary of a boundary is zero: dropping each witness gives the same face maps as in the
+augmented simplicial object of points with witnesses, so the alternating sums agree. -/
 lemma boundary_comp_boundary (m : ℕ) : boundary R (m + 1) ≫ boundary R m = 0 := by
   have h_boundary (k : ℕ) : boundary R k = Witnessed.boundary R k := by
     rw [boundary, Witnessed.boundary_eq_sum]
