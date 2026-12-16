@@ -151,9 +151,8 @@ theorem hasDeepVector_of_mem_idealShell {F : PlaceData ι T (m + 1)} (Z : F.Inte
       (h_den : ∀ i k : 𝔰.BesselIndex, ε * (F.levelUnit⁻¹.val • (x.val.val - 1)) i k ∈ integers) :
       c⁻¹.val * ε ∈ integers :=
     (hx_den.trans hJ_eq).subset ⟨hε, h_den⟩
-  exact hasDeepVector_inv_iff.2 fun y ⟨hy, h_near_p, h_near_q⟩ ↦
-    exists_volume_stableProducts_le Z hΓ hp_head hq_head hg_size hσ_lt h_root h_dvd hy h_near_p
-      h_near_q
+  exact hasDeepVector_inv_iff.2 fun _ ↦
+    exists_volume_stableProducts_le Z hΓ hp_head hq_head hg_size hσ_lt h_root h_dvd
 
 /-- Let `F` be a large lattice datum, `Γ` a gauge and `J` an ideal of finite index of
 `R = P.integers`. Then some gauge `Γ'` contains the shell `F.idealShell J` in `Γ'.positionsOfSize`:

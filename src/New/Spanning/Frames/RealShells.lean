@@ -323,17 +323,15 @@ end Support
 /-! ### Deep vectors and dyadic shells -/
 
 /-- Let `F` be a cut Bessel function, `p`, `q` heads of length `j` for the gauge of size
-`L ≥ ρ`, and `x` not in the position ball at a scale `T ≥ L ^ (11 n)`. Suppose `⟪F y, F (y x)⟫ ≠ 0`
-and that `w_p⁻¹ y` and `w_q⁻¹ y x` are near at `j`, for the Weyl elements `weylElem j`. Then some
-e_a, `a ≥ j`, has `realDepth` at least `T ^ 2`: the infimum of the sum of the squared lengths at `y`
-and at `y x`, modulo the e_b with `b < a`, of the vectors ζ orthogonal to these e_b with h(e_a,
-ζ) = 1. -/
+`L ≥ ρ`, and `x` not in the position ball at a scale `T ≥ L ^ (11 n)`. Suppose that the point `y`
+is active at `x`: `⟪F y, F (y x)⟫ ≠ 0`, and `w_p⁻¹ y` and `w_q⁻¹ y x` are near at `j`, for the Weyl
+elements `weylElem j`. Then some e_a, `a ≥ j`, has `realDepth` at least `T ^ 2`: the infimum of the
+sum of the squared lengths at `y` and at `y x`, modulo the e_b with `b < a`, of the vectors ζ
+orthogonal to these e_b with h(e_a, ζ) = 1. -/
 lemma exists_sq_le_realDepth {hL : ρ ≤ L}
     (hp : (hF.gauge hL).IsHead j p) (hq : (hF.gauge hL).IsHead j q) {T : ℝ}
     (hT : L ^ (11 * 𝔰.n) ≤ T) {x y : 𝔰.G₁} (hx : x ∉ positionBall 𝔰 T)
-    (hy : inner ℂ (F y) (F (y * x)) ≠ 0)
-    (near_p : hF.complexData.IsNear j ((FloorGroups.weylElem j p)⁻¹ * y))
-    (near_q : hF.complexData.IsNear j ((FloorGroups.weylElem j q)⁻¹ * (y * x))) :
+    (hy : hF.complexData.IsActive j p q F x y) :
     ∃ a : Fin 𝔰.ϱ, j ≤ a ∧ T ^ 2 ≤ realDepth a y (y * x) := by
   -- Otherwise `T⁻¹` lies in each of the discs 𝔡_a = `stableProducts a y x`, `a ≥ j`, and
   -- `hasMatrixSize_sub_one_of_stableProducts`, in the gauge of size `T`, puts `x` in the position
@@ -345,8 +343,10 @@ lemma exists_sq_le_realDepth {hL : ρ ≤ L}
   have T_pos : 0 < T := by linarith
   let Γ : Gauge hF.complexData := hF.gauge (hL.trans L_le)
   by_contra! h_shallow
-  obtain ⟨u, hu, u_box⟩ := h_cut.exists_mul_mem_box (x := y) fun h ↦ hy (by simp [h])
-  obtain ⟨v, hv, v_box⟩ := h_cut.exists_mul_mem_box (x := y * x) fun h ↦ hy (by simp [h])
+  obtain ⟨u, hu, u_box⟩ :=
+    h_cut.exists_mul_mem_box (x := y) fun h ↦ hy.inner_ne_zero (by simp [h])
+  obtain ⟨v, hv, v_box⟩ :=
+    h_cut.exists_mul_mem_box (x := y * x) fun h ↦ hy.inner_ne_zero (by simp [h])
   have h_level : ↑hF.complexData.levelUnit⁻¹ ∈ (hF.gauge hL).ofSize 1 := by
     simpa [hF.mem_ofSize_gauge] using one_le_L
   have h_subset : (hF.gauge hL).ofSize (10 * 𝔰.n) ⊆ Γ.ofSize 1 := fun c hc ↦ by
@@ -361,7 +361,8 @@ lemma exists_sq_le_realDepth {hL : ρ ≤ L}
       by simpa [hF.stableProducts_eq, inv_mul_lt_one₀ (pow_pos T_pos 2)] using h_shallow a ha,
       by simp [Γ, hF.mem_ofSize_gauge, abs_of_pos T_pos]⟩
   have h_size := Γ.hasMatrixSize_sub_one_of_stableProducts (hF.gauge hL) hp hq (fun _ ↦ h_level)
-    (fun _ ↦ h_subset) ⟨u, hu, v, hv, u_box, v_box, h_diff⟩ near_p near_q h_disc
+    (fun _ ↦ h_subset) ⟨u, hu, v, hv, u_box, v_box, h_diff⟩ hy.isNear_left
+    hy.isNear_right h_disc
   exact hx fun a c ↦ by simpa [Γ, hF.mem_ofSize_gauge] using h_size a c
 
 /-- Far means deep at a real place. Let `F` be a cut Bessel function and `p`, `q` heads of length
@@ -373,8 +374,8 @@ lemma hasDeepVector_of_notMem {hL : ρ ≤ L}
     (hp : (hF.gauge hL).IsHead j p) (hq : (hF.gauge hL).IsHead j q) {T τ : ℝ}
     (hT : L ^ (11 * 𝔰.n) ≤ T) (hτ : T⁻¹ ≤ τ / 2) {x : 𝔰.G₁} (hx : x ∉ positionBall 𝔰 T) :
     hF.complexData.HasDeepVector j p q F x (.ofReal τ ^ 2)⁻¹ := by
-  rintro y ⟨hy, near_p, near_q⟩
-  obtain ⟨a, ha, h_depth⟩ := hF.exists_sq_le_realDepth hp hq hT hx hy near_p near_q
+  intro y hy
+  obtain ⟨a, ha, h_depth⟩ := hF.exists_sq_le_realDepth hp hq hT hx hy
   have T_pos : 0 < T := (pow_pos (one_pos.trans_le (hF.one_le_rho.trans hL)) _).trans_le hT
   have τ_pos : 0 < τ := by linarith [inv_pos.2 T_pos]
   have h_le : (τ ^ 2)⁻¹ ≤ realDepth a y (y * x) / π :=
