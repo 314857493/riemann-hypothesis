@@ -388,9 +388,10 @@ private lemma sum_phi_mul_conj_phi_eq_ite {ℓ r M z e : ℕ} (hℓ : ℓ.Prime)
   have hN_pos : 0 < N := NeZero.pos N
   have h_phi_t (ρ : P.Φ s) : Φ ρ (t : P.E s) = 1 - quadGen P.d + (n : ℂ) * (z : ℂ) := by
     simp [ht, phi_betaKInE]
+  have hN_comm : N = r * ℓ := hr.trans (mul_comm _ _)
   have h_prim_a : IsPrimitiveRoot (a : P.E s) ℓ := by
     rw [ha]
-    exact isPrimitiveRoot_zeta.pow hN_pos (hr.trans (mul_comm _ _))
+    exact isPrimitiveRoot_zeta.pow hN_pos hN_comm
   have h_sum (f : P.E s →+* ℂ) : ∑ i : Fin ℓ, f a ^ i.val = 0 := by
     rw [Fin.sum_univ_eq_sum_range]
     exact (h_prim_a.map_of_injective f.injective).geom_sum_eq_zero hℓ.one_lt
