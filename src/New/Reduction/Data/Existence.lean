@@ -622,23 +622,22 @@ private lemma Parameters.IsLargeScale.exists_level_primes_and_norm {P : Paramete
       log N ∈ Set.Icc (P.logLevelMin s m κ (p₀ * p₁) L) (P.logLevelMin s m κ (p₀ * p₁) L + √L) ∧
       (β * star β : 𝓞 (P.E s)) = N := by
   have hW_one : 1 ≤ W := h_scale.one_le
-  have hW_pos : 0 < W := by linarith
-  have hy : 100 ≤ y := h_scale.hundred_le
-  have h_large : 2e6 * y ≤ W := h_scale.mul_y_le_W
+  have hW_pos : 0 < W := zero_lt_one.trans_le hW_one
   have hL_sq : W ^ 2 ≤ L := (pow_le_pow_right₀ hW_one (by norm_num)).trans hL.1
   have hL_large : 2e8 * W ≤ L := h_scale.mul_W_le_pow_six.trans hL.1
-  have hm_mul : L ≤ m * L := le_mul_of_one_le_left (by linarith) (by exact_mod_cast le_of_lt hm_two)
+  have hL_nonneg := (sq_nonneg W).trans hL_sq
+  have hm_mul : L ≤ m * L := le_mul_of_one_le_left hL_nonneg (by exact_mod_cast le_of_lt hm_two)
   -- primes and level, from windows that start in `[L, 24 m L] ⊆ [W, W ^ (n + 7)]`
   replace h_window (U : ℝ) (h_lower : L ≤ U) (h_upper : U ≤ 24 * m * L) :
       ∃ p : ℕ, p.Prime ∧ p ≡ 1 [MOD P.q₂ s ^ 2] ∧ log p ∈ Set.Icc U (U + W) := by
     have h_top : 24 * L ≤ W ^ 7 := by
-      nlinarith only [hL.2, one_le_pow₀ (n := 6) hW_one, h_large, hy]
+      nlinarith only [hL.2, one_le_pow₀ (n := 6) hW_one, h_scale.mul_y_le_W,
+        h_scale.hundred_le]
     have h_modulus : (P.q₂ s ^ 2 : ℕ) ≤ W ^ (n + 7) :=
       (h_scale.q₂_sq_le hs).trans (pow_le_pow_right₀ hW_one (n.le_add_right 7))
     rw [Parameters.q₂, ← pow_mul] at h_modulus ⊢
     refine h_window _ (by omega) (mod_cast h_modulus) U ⟨by linarith, ?_⟩
-    have hL_nonneg : 0 ≤ L := by linarith
-    calc U ≤ m * (24 * L) := by linarith
+    calc U ≤ m * (24 * L) := by rwa [mul_left_comm, ← mul_assoc]
       _ ≤ W ^ (n + 7) := by grw [hm_le, h_top, pow_add]
   have h_classNumber_le : (2 * classNumber P.K + 2) * W ≤ L := by
     grw [h_scale.classNumber_le, ← sq, hL_sq]
