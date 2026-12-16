@@ -256,10 +256,12 @@ lemma continuous_torusEval : Continuous fun x : n → Circle ↦ torusEval x P :
 
 /-- A Laurent polynomial is determined by its values on the torus. -/
 lemma eq_of_torusEval_eq (h_eval : ∀ x : n → Circle, torusEval x P = torusEval x Q) : P = Q := by
-  apply (Pi.basisFun ℤ n).torusEval_injective (R := ℂ) Function.injective_id
-  refine ContinuousMap.ext fun t ↦ ?_
-  simpa [Module.Basis.torusEval_apply, torusEval_eq_sum, mFourier, toCircle_zsmul] using
-    h_eval (fun a ↦ (t a).toCircle)
+  -- On the unit torus the monomials are the characters `mFourier`.
+  have h_value (R : ℂ[n → ℤ]) (t : UnitAddTorus n) :
+      (Pi.basisFun ℤ n).torusEval R t = torusEval (fun a ↦ (t a).toCircle) R := by
+    simp [Module.Basis.torusEval_apply, torusEval_eq_sum, mFourier, toCircle_zsmul]
+  exact (Pi.basisFun ℤ n).torusEval_injective Function.injective_id
+    (ContinuousMap.ext fun t ↦ by rw [h_value, h_value, h_eval])
 
 /-- Weierstrass approximation on a torus: Laurent polynomials are uniformly dense in the
 continuous complex functions on (S¹)ⁿ. -/
