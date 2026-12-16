@@ -325,14 +325,11 @@ private lemma compactSpace_quotient_of_exists_add_mem {H : AddSubgroup B} {C : S
   rw [← isCompact_univ_iff, ← h_image]
   exact hC.image continuous_mk
 
-section
-
-variable [SecondCountableTopology B] [LocallyCompactSpace B] [(volume (α := B)).IsAddHaarMeasure]
-
+omit [IsTopologicalAddGroup B] in
 /-- If a compact set `C` contains a fundamental domain of volume one for `f : I →+ B`
 (`HasFundDomain f C`), then for a finite index type `n` the power `C^n` contains one for the
 coordinatewise map `(n → I) →+ (n → B)`. -/
-lemma HasFundDomain.pi (h : HasFundDomain f C) :
+lemma HasFundDomain.pi [SigmaFinite (volume : Measure B)] (h : HasFundDomain f C) :
     HasFundDomain (f.compLeft n) (Set.pi Set.univ fun _ : n ↦ C) := by
   -- A power of the fundamental domain `D ⊆ C` is a fundamental domain in the power of `C`.
   obtain ⟨hC, D, hDC, hD_meas, hD_vol, h_uniq⟩ := h
@@ -340,6 +337,10 @@ lemma HasFundDomain.pi (h : HasFundDomain f C) :
     .univ_pi fun _ ↦ hD_meas, by simp [volume, hD_vol], fun x ↦ ?_⟩
   choose a ha ha_uniq using fun i : n ↦ h_uniq (x i)
   exact ⟨a, fun i _ ↦ ha i, fun b hb ↦ funext fun i ↦ ha_uniq i (b i) (hb i trivial)⟩
+
+section
+
+variable [SecondCountableTopology B] [LocallyCompactSpace B] [(volume (α := B)).IsAddHaarMeasure]
 
 /-- If `f : I →+ B` has a measurable fundamental domain of volume one (`HasFundDomain f C`), then
 its image `f.range` is discrete. -/

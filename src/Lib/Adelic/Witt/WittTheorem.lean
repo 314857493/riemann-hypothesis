@@ -136,9 +136,9 @@ omit [DecidableEq n] in
 is the dimension of `L`: `x` has a left inverse and its column space is `L`. -/
 lemma Filling.exists_hasLeftInv_colSpan_eq (L : Submodule R (n → R)) :
     ∃ x : Matrix n (Fin (Module.finrank R L)) R, HasLeftInv x ∧ colSpan x = L := by
-  let e : (Fin (Module.finrank R L) → R) ≃ₗ[R] L := .ofFinrankEq _ _ (by simp)
+  let e : (Fin (Module.finrank R L) → R) ≃ₗ[R] L := (Module.finBasis R L).equivFun.symm
   let f : (Fin (Module.finrank R L) → R) →ₗ[R] n → R := L.subtype ∘ₗ e.toLinearMap
-  have h_lin : f.toMatrix'.mulVecLin = f := by rw [← toLin'_apply', toLin'_toMatrix']
+  have h_lin : f.toMatrix'.mulVecLin = f := toLin'_toMatrix' f
   have h_ker : f.ker = ⊥ := by simp [f, LinearMap.ker_comp]
   have h_range : f.range = L := by simp [f]
   exact ⟨f.toMatrix', .of_ker_le_bot (by rw [h_lin, h_ker]), by rw [colSpan, h_lin, h_range]⟩
@@ -292,11 +292,10 @@ lemma IsPrimitiveMatrix.exists_map_subtype_eq {R : Type*} [CommRing R] {O : Subr
     ∃ Y : Matrix n k O, HasLeftInv Y ∧ Y.map O.subtype = X := by
   -- Read `X` and its left inverse `L` as matrices over `O`.
   obtain ⟨hX, L, hL, hLX⟩ := h
-  obtain ⟨X', rfl⟩ : ∃ X' : Matrix n k O, X'.map O.subtype = X := ⟨fun i j ↦ ⟨X i j, hX i j⟩, rfl⟩
-  obtain ⟨L', rfl⟩ : ∃ L' : Matrix k n O, L'.map O.subtype = L := ⟨fun i j ↦ ⟨L i j, hL i j⟩, rfl⟩
-  have h_map : (L' * X').map O.subtype = (1 : Matrix k k O).map O.subtype := by
-    rw [Matrix.map_mul, hLX, Matrix.map_one _ (map_zero _) (map_one _)]
-  exact ⟨X', ⟨L', map_injective O.subtype_injective h_map⟩, rfl⟩
+  obtain ⟨X', rfl⟩ := hX.exists_integral_lift
+  obtain ⟨L', rfl⟩ := hL.exists_integral_lift
+  refine ⟨X', ⟨L', map_injective O.subtype_injective ?_⟩, rfl⟩
+  simpa only [Matrix.map_mul, Matrix.map_one _ O.subtype.map_zero O.subtype.map_one] using! hLX
 
 variable [DecidableEq n]
 
@@ -584,6 +583,13 @@ lemma frameMatrix_mul (hx' : x' ∈ T.besselU) :
   simpa [frameMatrix] using
     submatrix_mul_besselFrame hx' (x : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A) 𝔰.besselFrame
 
+/-- Translating by `x'⁻¹` on the left acts on the frame pairings by the adjoint of the
+action of `x'` on the frame, since `J x'⁻¹ = x'ᴴ J` for `J = T.splitGram`. -/
+lemma frameGram_inv_mul (hx' : x' ∈ T.besselU) :
+    T.frameGram (x'⁻¹ * γ).val = (frameMatrix x')ᴴ * T.frameGram γ := by
+  simpa [frameGram, ← mul_assoc, ← U.form_mul_inv_eq] using
+    congrArg conjTranspose (submatrix_mul_besselFrame hx' (T.splitGram * γ.val.val)ᴴ 𝔰.besselFrame)
+
 /-- Let `Z(γ) = T.frameGram γ` be the matrix of the products `h(f_j, γ f_l)` for the frame
 `f = (e₁, …, e_ϱ, z)` and the split form `h` with middle block `T`, whose unitary group is `T.G`.
 Suppose `x`, `x'` lie in the Bessel unipotent group `T.besselU`, the isometries that are block upper
@@ -591,15 +597,8 @@ unitriangular with identity middle block. If `m = frameMatrix x` and `m' = frame
 submatrices on the frame, then `Z(x'⁻¹ γ x) = m'ᴴ Z(γ) m`. -/
 lemma frameGram_inv_mul_mul (hx' : x' ∈ T.besselU) (hx : x ∈ T.besselU) :
     T.frameGram (x'⁻¹ * γ * x).val = (frameMatrix x')ᴴ * T.frameGram γ * frameMatrix x := by
-  -- With `J = T.splitGram` we have `J x'⁻¹ = x'ᴴ J`. The factor `x` splits off on the right by
-  -- `submatrix_mul_besselFrame`, and `x'ᴴ` on the left by its conjugate transpose.
-  let c : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A := γ
-  have h_left : ((x' : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A)ᴴ * T.splitGram * c).submatrix
-      𝔰.besselFrame 𝔰.besselFrame = (frameMatrix x')ᴴ * T.frameGram γ := by
-    simpa [c, ← mul_assoc, frameGram] using
-      congrArg conjTranspose (submatrix_mul_besselFrame hx' (T.splitGram * c)ᴴ 𝔰.besselFrame)
-  rw [← h_left, ← submatrix_mul_besselFrame hx, ← U.form_mul_inv_eq]
-  simp [c, frameGram, mul_assoc]
+  rw [← frameGram_inv_mul hx', frameGram, frameGram, ← submatrix_mul_besselFrame hx]
+  simp [mul_assoc]
 
 end FrameAction
 
@@ -630,6 +629,8 @@ on x, u, ς that make it an isometry. -/
 noncomputable def eichlerMap (J : Matrix n n A) (x : n → A) (u : n → A) (ς : A) : Matrix n n A :=
   1 + vecMulVec x (star u ᵥ* J) - vecMulVec (u + ς • x) (star x ᵥ* J)
 
+/-- Applying the Eichler map to `v` adds the `J`-pairing of `u` with `v` times `x`, and subtracts
+the `J`-pairing of `x` with `v` times `u + ς • x`. -/
 lemma eichlerMap_mulVec {J : Matrix n n A} {x u : n → A} {ς : A} (v : n → A) :
     eichlerMap J x u ς *ᵥ v = v + (star u ⬝ᵥ J *ᵥ v) • x - (star x ⬝ᵥ J *ᵥ v) • (u + ς • x) := by
   simp [eichlerMap, sub_mulVec, add_mulVec, vecMulVec_mulVec, dotProduct_mulVec]

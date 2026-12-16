@@ -37,6 +37,7 @@ are written Ξ.
 * `New.DescentPair`: the data of a descent pair; `New.DescentPair.FormV`: its forms on V, with the
   action `New.DescentPair.formAction` of ∏_M GL_r and the Hecke polynomial
   `New.DescentPair.heckePolyOnForms`.
+* `New.DescentPair.IsHeckeStable`: a subspace of forms on V is stable under the Hecke polynomials.
 * `New.DescentPair.fockPoly`, `New.DescentPair.blockDatum`, `New.DescentPair.conjKernel`,
   `New.DescentPair.normalizedDescent`: the Fock polynomial of a vector, the finite datum Ψ_bl ⊗ vac,
   the conjugate theta kernel as a linear form on weight vectors, and the normalized descent from
@@ -259,7 +260,7 @@ lemma residueLevelChar_firstBlockHom_conj (s : O.ChosenGL r)
 
 /-- The character of `New.DescentPair.levelGroup` obtained by reduction modulo the places of M and Q
 followed by `New.DescentPair.residueLevelChar`. -/
-abbrev levelChar : levelOf O.placeAt (descentResidueLevel O.toLevelPlaces O.incl) →* ℂ :=
+abbrev levelChar : O.levelGroup →* ℂ :=
   O.residueLevelChar.comp (levelOf.reduction O.placeAt (descentResidueLevel O.toLevelPlaces O.incl))
 
 /-- The weight action of a rational unitary element, multiplied by the level character at `k`,
@@ -285,8 +286,7 @@ abbrev FormV : Type := O.LevelForm (descentResidueLevel O.toLevelPlaces O.incl) 
 g_w) times π of a lift of the family equal to diag(g_w, 1) at M and to 1 at Q. -/
 def chosenGLRep {W : Type*} [AddCommGroup W] [Module ℂ W] (π : Representation ℂ (Gf E n) W) :
     Representation ℂ (O.ChosenGL r)
-      (levelSpace π (levelOf O.placeAt (descentResidueLevel O.toLevelPlaces O.incl)) O.levelChar)
-        where
+      (levelSpace π O.levelGroup O.levelChar) where
   toFun g := (∏ i : O.ChosenIndex, O.tamePart (O.chosenPlace i) (g i).val.det) •
     levelRep π O.residueLevelChar (firstBlockHom O.toLevelPlaces O.incl)
       (fun s x ↦ ⟨firstBlockHom_conj_mem_descentResidueLevel O.toLevelPlaces O.incl s x.prop,
@@ -406,8 +406,15 @@ def heckePolyOnForms {w : FinPlace E} (hw : star w ≠ w) (hS : w ∉ O.places.c
     -- `y` is spherical at `w`, so each `T_{w,j}` keeps its level and character.
     have h_sph : y ∈ sphericalAt (algFormRep O.columnCount O.detExp) w :=
       LevelPlaces.LevelForm.mem_sphericalAt ⟨y, hy⟩ hS
-    simp [heckePolyOp, heckePolyEval, sum_mem, Submodule.smul_mem,
+    simp [heckePolyOp_apply, sum_mem, Submodule.smul_mem,
       heckeSplit_mem_levelSpace hw _ h_sph levelOf_le_stdLevel hy]
+
+/-- A subspace Z of the forms on V is Hecke-stable if the Hecke polynomial operators H_w(X)
+(`New.DescentPair.heckePolyOnForms`) preserve it, for every complex number X and every split place w
+such that neither w nor w̄ is in M or Q. -/
+def IsHeckeStable (Z : Submodule ℂ O.FormV) : Prop :=
+  ∀ (w : FinPlace E) (hw : star w ≠ w) (hS : w ∉ O.places.conjClosure) (X : ℂ),
+    Z ∈ (O.heckePolyOnForms hw hS X).invtSubmodule
 
 omit [WeilData E] in
 /-- Let w be split with w, w̄ off M and Q. If a form y on V, viewed as a function on the finite

@@ -514,13 +514,12 @@ theorem exists_perm_signedClasses {ε ε' : InfinitePlace E → n → ℤˣ}
   · simp only [_root_.mul_inv_rev, mul_assoc, (h_comm y a ha).left_comm, inv_mul_cancel_left]
 
 omit [DecidableEq n] in
-/-- If the number of infinite places is even, a family of signs that is a rearrangement of the same
-`s` at each place has product `1`. -/
-lemma prod_prod_comp_symm_eq_one (hE : Even (Core.numInfPlaces E)) (s : n → ℤˣ)
-    (σ : InfinitePlace E → Perm n) :
-    ∏ w : InfinitePlace E, ∏ i : n, (s ∘ (σ w).symm) i = 1 := by
-  obtain ⟨m, hm⟩ : ∃ m : ℕ, card (InfinitePlace E) = m + m := hE
-  have h_place (w : InfinitePlace E) : ∏ i, (s ∘ (σ w).symm) i = ∏ i, s i := (σ w).symm.prod_comp s
+/-- An even number of rearrangements of the same family of signs has total product `1`. -/
+lemma prod_prod_comp_symm_eq_one {ι : Type} [Fintype ι] (hι : Even (card ι)) (s : n → ℤˣ)
+    (σ : ι → Perm n) :
+    ∏ w : ι, ∏ i : n, (s ∘ (σ w).symm) i = 1 := by
+  obtain ⟨m, hm⟩ : ∃ m : ℕ, card ι = m + m := hι
+  have h_place (w : ι) : ∏ i, (s ∘ (σ w).symm) i = ∏ i, s i := (σ w).symm.prod_comp s
   simp only [h_place, prod_const, card_univ, hm, pow_add, Int.units_mul_self]
 
 /-- Let `E` contain the 5040th roots of unity and have an even number of infinite places, and let
@@ -595,14 +594,12 @@ lemma card_perm_posDef (w : InfinitePlace E) :
   classical
   -- In an eigenbasis `k` of `γ` the form is `diagonal d`, and positivity is read off from `d`.
   obtain ⟨k, d, hd, h_pos, h_basis⟩ := exists_eigenbasis_diag_form hγ w 1
-  have h_frame : (V.x.map (evalInf w))⁻¹.valᴴ * signMatrix s * (V.x.map (evalInf w))⁻¹.val =
-      V.J.map (Φ w) := gram_inv_of_gram_eq (V.gram_map_evalInf w)
   -- The form is hermitian and invertible, so the `d i` are real and nonzero; `ε i` is their sign.
-  obtain ⟨g, hg⟩ : ∃ g : GL n ℂ, g.valᴴ * diagonal (fun i ↦ (s i : ℂ)) * g.val = diagonal d :=
-    ⟨_, gram_mul_of_gram_eq h_frame hd⟩
-  have hd_unit : IsUnit (diagonal d) := by simp [← hg, Pi.isUnit_iff]
-  have hd_herm : (diagonal d)ᴴ = diagonal d := by simp [← hg, Pi.star_def, mul_assoc]
-  have hd_im (i : n) : (d i).im = 0 := conj_eq_iff_im.1 (by simpa using congrFun₂ hd_herm i i)
+  have hd_unit : IsUnit (diagonal d) := hd ▸
+    (((isUnit_conjTranspose _).2 k.isUnit).mul (V.isUnit_J.map (Φ w).mapMatrix)).mul k.isUnit
+  have hd_herm : (diagonal d).IsHermitian := hd ▸
+    isHermitian_conjTranspose_mul_mul _ (V.isHermitian_J.map _ (map_star_complex (Φ w)))
+  have hd_im (i : n) : (d i).im = 0 := conj_eq_iff_im.1 (isHermitian_diagonal_iff.mp hd_herm i)
   have hd_re (i : n) : (d i).re ≠ 0 := fun h ↦
     ((isUnit_diagonal.1 hd_unit).apply i).ne_zero (Complex.ext h (hd_im i))
   let ε (i : n) : ℤˣ := if 0 < d i then 1 else -1
@@ -612,6 +609,8 @@ lemma card_perm_posDef (w : InfinitePlace E) :
     · simp [ε, Complex.lt_def, (hd_re i).le_iff_lt, hd_im i]
   -- By Sylvester's law `ε` is a rearrangement `s ∘ τ` of `s`.
   obtain ⟨k', hk', -⟩ := h_basis ε fun i ↦ (h_sign i _).2 rfl
+  have h_frame : (V.x.map (evalInf w))⁻¹.valᴴ * signMatrix s * (V.x.map (evalInf w))⁻¹.val =
+      V.J.map (Φ w) := gram_inv_of_gram_eq (V.gram_map_evalInf w)
   obtain ⟨τ, hτ⟩ : ∃ τ : Perm n, ∀ i, s (τ i) = ε i :=
     sylvester_law_of_inertia (gram_mul_of_gram_eq h_frame hk')
   -- `σ` counts on the left iff `s ∘ σ⁻¹ = ε = s ∘ τ`, that is, iff `τ σ` fixes `s`.

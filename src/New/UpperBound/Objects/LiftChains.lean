@@ -187,6 +187,7 @@ def classPoints {m : ℕ} (c : ∀ j : Fin m, StdClasses (K j)) (g : ∀ j : ℕ
   if h : j < m then (c ⟨j, h⟩).out else g j
 
 omit [∀ j, IsLevel (K j)] in
+/-- Beyond the first `m` indices, `classPoints c g` agrees with `g`. -/
 lemma classPoints_of_le {m j : ℕ} (c : ∀ j : Fin m, StdClasses (K j)) (g : ∀ j : ℕ, Gf E (n j))
     (h_le : m ≤ j) : classPoints c g j = g j := dite_eq_right h_le.not_gt
 
@@ -484,7 +485,7 @@ field at `w` has the same order as GL_l over the field with p_i elements. -/
 lemma card_GL_resField_eq_card_GL_zmod (w : D.ChosenPlace i) (l : ℕ) :
     Nat.card (GL (Fin l) (ResField w.val)) = Nat.card (GL (Fin l) (ZMod (D.levelPrime i))) := by
   -- The order of `GL_l` over a finite field depends only on the order of the field, here p_i.
-  rw [TauCeti.natCard_GL_fin, TauCeti.natCard_GL_fin, card_ResField,
+  rw [TauCeti.natCard_GL, TauCeti.natCard_GL, card_ResField,
     D.q_eq_levelPrime w.property.right, Nat.card_zmod]
 
 variable (D) in

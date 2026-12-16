@@ -4,10 +4,12 @@ public import Mathlib.CategoryTheory.MorphismProperty.Representable
 import Mathlib.Algebra.Category.Grp.AB
 import Mathlib.Algebra.Category.Grp.Zero
 import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Colim
+import Mathlib.CategoryTheory.Limits.ConcreteCategory.Filtered
 import Mathlib.CategoryTheory.Limits.Constructions.Over.Connected
 import Mathlib.CategoryTheory.Limits.FunctorCategory.Shapes.Images
 import Mathlib.CategoryTheory.Limits.Preserves.Over
 import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Over
+import Mathlib.CategoryTheory.Limits.Preorder
 import Mathlib.CategoryTheory.Subfunctor.Subobject
 import Mathlib.CategoryTheory.WithTerminal.Lemmas
 import Mathlib.Order.CompletePartialOrder
@@ -689,11 +691,9 @@ lemma isRelAffine_ι_of_forall_map_mem_iff {U : Subfunctor Y}
   refine ⟨⟨ofHom (lift _ l.hom h_ker)⟩, ⟨rfl, SetCoe.ext (Y.map_comp_apply ..).symm⟩, ?_⟩
   -- uniqueness: `R → L` and `L → Q` are both epimorphisms of rings
   rintro ⟨g⟩ ⟨hg, -⟩
-  have h_on_L : (Hom.hom g).comp (Ideal.Quotient.mk _) =
-      (Ideal.Quotient.lift _ (Hom.hom l) h_ker).comp (Ideal.Quotient.mk _) :=
-    IsLocalization.ringHom_ext (Submonoid.closure N)
-      (congrArg (fun x ↦ CommRingCat.Hom.hom x.down) hg)
-  exact congrArg ULift.up (hom_ext (Ideal.Quotient.ringHom_ext h_on_L))
+  have h_on_L : ofHom (Ideal.Quotient.mk _) ≫ g = l :=
+    (cancel_epi (ofHom (algebraMap R L))).mp (congrArg ULift.down hg)
+  exact congrArg ULift.up (hom_ext (Ideal.Quotient.ringHom_ext (congrArg Hom.hom h_on_L)))
 
 /-- For `s : X ⟶ h_R` and a subset `I` of `R`, the inclusion of the zero locus
 `New.Variety.zeroPoints s I` (the points whose ring map `R → B` kills `I`) is relatively

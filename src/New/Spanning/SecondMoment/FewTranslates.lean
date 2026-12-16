@@ -175,16 +175,14 @@ section UnitaryRep
 variable (hρ : ∀ (s : Γ) (x y : T), ⟪ρ s x, ρ s y⟫_ℂ = ⟪x, y⟫_ℂ)
 include hρ
 
-/-- If `ρ` preserves the inner product on `T`, the adjoint of `ρ s` is `ρ s⁻¹`. -/
-lemma adjoint_rep_of_unitary (s : Γ) :
-    (ρ s).adjoint = ρ s⁻¹ := by
-  refine ((eq_adjoint_iff _ _).2 fun x y ↦ ?_).symm
-  rw [← hρ s, ρ.self_inv_apply]
-
 omit [FiniteDimensional ℂ T] in
 /-- A representation that preserves inner products preserves norms. -/
-private lemma norm_rep_of_unitary (s : Γ) (x : T) : ‖ρ s x‖ = ‖x‖ := by
-  simp only [norm_eq_sqrt_re_inner (𝕜 := ℂ), hρ]
+private lemma norm_rep_of_unitary (s : Γ) (x : T) : ‖ρ s x‖ = ‖x‖ :=
+  (LinearMap.norm_map_iff_inner_map_map (ρ s)).2 (hρ s) x
+
+/-- If `ρ` preserves the inner product on `T`, the adjoint of `ρ s` is `ρ s⁻¹`. -/
+lemma adjoint_rep_of_unitary (s : Γ) : (ρ s).adjoint = ρ s⁻¹ :=
+  ρ.adjoint_eq_inv (norm_rep_of_unitary hρ s)
 
 /-- Let `ρ` be a unitary representation of `Γ` on `T`. The vector `hilbertSchmidtVector X` lists the
 values of a map `X` on an orthonormal basis, so `⟪hilbertSchmidtVector X, hilbertSchmidtVector Y⟫`
@@ -196,8 +194,8 @@ lemma inner_hilbertSchmidtVector_translate (B : S →ₗ[ℂ] T) (s t : Γ) :
       hilbertSchmidtVector ((ρ t ∘ₗ B) ∘ₗ (ρ t ∘ₗ B).adjoint)⟫_ℂ =
       (hilbertSchmidtNorm (B.adjoint ∘ₗ ρ (s⁻¹ * t) ∘ₗ B) ^ 2 : ℝ) := by
   rw [inner_hilbertSchmidtVector]
-  exact TauCeti.trace_adjoint_comp_eq_sq_frobenius_adjoint_comp_comp
-    (norm_rep_of_unitary hρ) B s t
+  exact TauCeti.trace_adjoint_comp_eq_sq_frobenius_adjoint_comp_comp B s t
+    (norm_rep_of_unitary hρ s)
 
 end UnitaryRep
 

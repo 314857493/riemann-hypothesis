@@ -1,9 +1,6 @@
 module
 
 public import Mathlib.Analysis.CStarAlgebra.ContinuousMap
-import Mathlib.RingTheory.Coalgebra.IsFrobenius
-import Mathlib.RingTheory.HopfAlgebra.Basic
-import Mathlib.RingTheory.PiTensorProduct
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Dilation
 import TauCeti.MeasureTheory.Group.Convolution.IdempotentKernel.Vanishing
 public import Lib.Adelic.Reduction.FirstMinimumShortBases
@@ -99,49 +96,41 @@ private lemma mul_eq_smul_of_submatrix_eq_smul {n m s : Type*} [Fintype n]
     (h_span : ∀ j : m, A.col j ∈ Submodule.span ℂ (Set.range (A.submatrix id f).col))
     (h_dil : g * A.submatrix id f = μ • A.submatrix id f) :
     g * A = μ • A := by
-  -- Every column belongs to the eigenspace containing the selected columns.
+  -- Multiplication by `g` and scaling by `μ` agree on the selected columns, hence on their span.
   simp only [Matrix.ext_col_iff, col_mul_eq_mulVec_col, col_smul, Pi.smul_apply] at h_dil ⊢
-  have h : Submodule.span ℂ (Set.range (A.submatrix id f).col) ≤
-      Module.End.eigenspace g.mulVecLin μ := by
-    refine span_le.2 (Set.forall_mem_range.2 fun u ↦ ?_)
-    apply (Module.End.mem_eigenspace_iff ..).2
-    simpa only [mulVecLin_apply] using h_dil u
   intro j
-  simpa only [Module.End.mem_eigenspace_iff, mulVecLin_apply] using h (h_span j)
+  refine LinearMap.eqOn_span (f := g.mulVecLin) (g := μ • LinearMap.id) ?_ (h_span j)
+  rintro _ ⟨u, rfl⟩
+  exact h_dil u
 
 /-- Dilations near `1`. Let `J` be a hermitian involution, let the columns of `A` be isotropic for
-`J`, and let `c > 0` and `x ∈ U J`, the group of `g` with `gᴴ * J * g = J`. Then some `y ∈ U J` is
+`J`, and let `c ≥ 0` and `x ∈ U J`, the group of `g` with `gᴴ * J * g = J`. Then some `y ∈ U J` is
 within distance `c` of `1` for the operator norm, and `x * y * x⁻¹` is a dilation along `A` by the
 factor `1 + c`: this element `g` has `g * A = (1 + c) • A`, and `wᴴ * J * g * v = wᴴ * J * v`
 whenever `Aᴴ * J * v = 0` and `Aᴴ * J * w = 0`. -/
 theorem New.DiscreteSeries.exists_conj_mem_dilationGroup {n m : Type} [Fintype n] [DecidableEq n]
     {J : Matrix n n ℂ} {A : Matrix n m ℂ} [hJ : IsHermitianInvolution J] (hA : Aᴴ * (J * A) = 0)
-    (x : U J) {c : ℝ} (hc : 0 < c) :
+    (x : U J) {c : ℝ} (hc : 0 ≤ c) :
     ∃ y : U J,
       dist (y : Matrix n n ℂ) 1 ≤ c ∧
-      (x * y * x⁻¹, Units.mk0 (1 + c : ℂ) (mod_cast (add_pos one_pos hc).ne')) ∈
+      (x * y * x⁻¹, Units.mk0 (1 + c : ℂ) (mod_cast (add_pos_of_pos_of_nonneg one_pos hc).ne')) ∈
         dilationGroup A := by
-  -- Choose finitely many columns of `A` spanning the column space, so Tau Ceti's `[Finite m]`
-  -- dilation theorem applies.
-  obtain ⟨s, hs_sub, hs_span⟩ :=
-    (Submodule.fg_span_iff_fg_span_finset_subset (R := ℂ) (Set.range A.col)).1
-      (Module.Finite.iff_fg.1 inferInstance)
-  let f : s → m := fun v ↦ Classical.choose (hs_sub v.2)
-  have hf (v : s) : A.col (f v) = v.1 := Classical.choose_spec (hs_sub v.2)
+  -- Choose a basis from the columns of `A`. It is finite, so Tau Ceti's dilation theorem applies.
+  obtain ⟨s, f, -, hs_span, hs_indep⟩ := exists_linearIndependent' ℂ A.col
+  have : Finite s := hs_indep.finite
   let B : Matrix n s ℂ := A.submatrix id f
   have hB : Bᴴ * J * B = 0 := by
     rw [Matrix.mul_assoc]
     exact congrArg (fun M ↦ M.submatrix f f) hA
   obtain ⟨y, hy_norm, hy_dil, hy_form⟩ :=
     Matrix.unitaryGroupOf.exists_norm_sub_one_le_and_conj_dilates
-      hJ.isHermitian hJ.mul_self hB hc.le x
+      hJ.isHermitian hJ.mul_self hB hc x
   refine ⟨y, by simpa [dist_eq_norm] using hy_norm, ?_, fun v w hv hw ↦ ?_⟩
   · -- The dilation scales each column of `B`, hence every column in their span, including `A`.
-    have h_range : Set.range B.col = (s : Set (n → ℂ)) := by
-      rw [show B.col = (Subtype.val : s → n → ℂ) from funext hf, Subtype.range_coe]
     have h_span (j : m) : A.col j ∈ Submodule.span ℂ (Set.range B.col) := by
-      rw [h_range]
-      exact hs_span ▸ Submodule.subset_span ⟨j, rfl⟩
+      change A.col j ∈ Submodule.span ℂ (Set.range (A.col ∘ f))
+      rw [hs_span]
+      exact Submodule.subset_span ⟨j, rfl⟩
     exact mul_eq_smul_of_submatrix_eq_smul h_span hy_dil
   · -- Every column of `v` and `w` is `J`-orthogonal to the columns of `B`.
     have h_orth (z : Matrix n n ℂ) (hz : Aᴴ * (J * z) = 0) (k : n) : (Bᴴ * J) *ᵥ z.col k = 0 := by

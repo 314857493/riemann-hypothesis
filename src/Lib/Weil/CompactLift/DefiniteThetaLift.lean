@@ -176,7 +176,7 @@ private lemma New.eval_detPow_mul_eval_schurCoeffPoly {E : Type} [Field E] [CMTy
         eval (fun v : n' × n ↦ x (w, v))
           (staircaseBlock (1 : n → ℤˣ) (decreasingPosition (l w)) (l' w) 1 p)ᵀ.det ^ κ w p := by
   classical
-  rw [highestVector.eq_def κ l, eval_schurCoeffPoly hκ, ← smul_eq_mul, ← dotProduct_smul,
+  rw [highestVector.eq_def κ l, eval_schurCoeffPoly hκ.1, ← smul_eq_mul, ← dotProduct_smul,
     schur_mulVec_weylEval hκ.1, highestVector, ← dotProduct_mulVec, ← GL.eval_toPoly,
     toPoly_weylEval, weylKernel, highestPoly, map_prod, map_prod]
   refine prod_congr rfl fun w _ ↦ ?_
@@ -225,8 +225,7 @@ lemma New.exists_smul_schurCoeffPoly_eq_jointHarmonic {E : Type} [Field E] [CMTy
       (ν := HCParam.lowestKType (ε := 1) (l' w)) (o := decreasingPosition (l w))
       (hl w).1 (hl' w).1 (by simp [decreasingPosition]) _ (h_cols w) (by simp)
       (by simp [hl'.lowestKType_eq, diagramWeight_apply, vacuumWeight])
-    rw [Fintype.prod_eq_single (1 : ℤˣ) fun η hη ↦ prod_eq_one fun p _ ↦ by
-      rw [Pi.single_eq_of_ne hη, Pi.zero_apply, pow_zero], Pi.single_eq_same] at h_highest
+    rw [prod_staircaseBlock_single] at h_highest
     exact (h_match w).unique
       (isJointHarmonic_jointHarmonicAt (h_match w)).isJointHighest.isPreJointHarmonic
       h_highest.isPreJointHarmonic
@@ -406,10 +405,8 @@ lemma integral_theta_mul_algFormCoeff_add [DecidableEq n'] [DecidableEq n] (a b 
   have h_rapid (L : (WeylIndex n κ → ℂ) →ₗ[ℂ] ℂ) :
       algFormCoeff 1 L φ ∈ (stdSpace E n).rapidFunctions :=
     (isAutomorphic_algFormCoeff φ).mem_rapidFunctions fun _ _ ↦ rfl
-  rw [← integral_add ((pairThetaKer _ _ a b).integrable_theta_mul (h_rapid s) v h)
-    ((pairThetaKer _ _ a b).integrable_theta_mul (h_rapid t) v h)]
-  refine integral_congr_ae (.of_forall fun g ↦ ?_)
-  simp only [algFormCoeff_apply, LinearMap.add_apply, mul_add]
+  exact congrFun (map_add ((pairThetaKer (stdSpace E n) (stdSpace E n') a b).liftBilin v)
+    ⟨_, h_rapid s⟩ ⟨_, h_rapid t⟩) h
 
 omit [WeilData E] in
 /-- For a continuous function `α` on `GInf E (1 : n → ℤˣ)` and a scalar `r : ℂ`, there is a

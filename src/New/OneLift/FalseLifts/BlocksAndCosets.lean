@@ -30,42 +30,7 @@ open Matrix Finset IsLocalRing Valued Filter
 section Blocks
 
 variable {R R' r n : Type} [CommRing R] [CommRing R'] [DecidableEq n] (ι : r ↪ n)
-
-/-- The rows `ι` of the matrix `inclMatrix R ι = (1, 0)ᵀ` form the identity matrix. -/
-lemma submatrix_inclMatrix [DecidableEq r] [Fintype n] : (inclMatrix R ι).submatrix ι id = 1 := by
-  rw [← inclMatrix_transpose_mul, inclMatrix_transpose_mul_self]
-
-/-- Evaluation of `inclMatrix R ι a b` is zero when the row index `a` is outside `range ι`. -/
-lemma inclMatrix_apply_of_notMem_range {a : n} (ha : a ∉ Set.range ι) (b : r) :
-    inclMatrix R ι a b = 0 :=
-  one_apply_ne fun h : a = ι b ↦ ha ⟨b, h.symm⟩
-
-variable [Fintype r]
-
-/-- The vector `inclMatrix R ι *ᵥ μ = (μ, 0)` has the entry `μ b` at the index `ι b`. -/
-lemma inclMatrix_mulVec_apply_embedding (μ : r → R) (b : r) :
-    (inclMatrix R ι *ᵥ μ) (ι b) = μ b := by
-  let : DecidableEq r := Classical.decEq r
-  simp [inclMatrix, mulVec, dotProduct, Matrix.one_apply]
-
-/-- Matrix-vector product with `inclMatrix` vanishes on indices outside the range of `ι`. -/
-lemma inclMatrix_mulVec_apply_of_notMem_range (μ : r → R) {a : n} (ha : a ∉ Set.range ι) :
-    (inclMatrix R ι *ᵥ μ) a = 0 := by
-  simp [mulVec, dotProduct, inclMatrix_apply_of_notMem_range ι ha]
-
-/-- The row `inclMatrix R ι *ᵥ μ`, which is `μ` at the indices `ι` and `0` elsewhere, times `x`
-equals `μ` times the rows `ι` of `x`, that is, `μ ᵥ* x.submatrix ι id`. -/
-lemma inclMatrix_mulVec_vecMul [Fintype n] (μ : r → R) (x : Matrix n r R) :
-    (inclMatrix R ι *ᵥ μ) ᵥ* x = μ ᵥ* x.submatrix ι id := by
-  rw [← vecMul_transpose, vecMul_vecMul, inclMatrix_transpose_mul]
-
-variable [Fintype n]
-
-omit [Fintype r] in
-/-- Row-vector multiplication by `inclMatrix` restricts the vector to the indices `ι`. -/
-lemma vecMul_inclMatrix (l : n → R) : l ᵥ* inclMatrix R ι = l ∘ ι := by
-  ext b
-  simp [inclMatrix, vecMul, dotProduct, Matrix.one_apply]
+  [Fintype r] [Fintype n]
 
 /-- The matrix `h_v = (1 + v λ, v λ'; 0, 1)` of a column `v` and a row `l = (λ, λ')`, where `λ` has
 the entries of `l` indexed by `ι` and `λ'` has the other entries. -/
@@ -92,10 +57,9 @@ lemma transpose_rowShear_mul_inclMatrix [DecidableEq r] (v : r → R) {l : n →
     (hl : ∀ a : n, a ∉ Set.range ι → l a = 0) :
     (rowShear ι v l)ᵀ * inclMatrix R ι = inclMatrix R ι * (1 + vecMulVec v (l ∘ ι))ᵀ := by
   have h_row : inclMatrix R ι *ᵥ (l ∘ ι) = l := by
-    ext a
-    obtain ⟨b, rfl⟩ | ha : a ∈ Set.range ι ∨ a ∉ Set.range ι := Classical.em _
-    · simp [inclMatrix_mulVec_apply_embedding]
-    · rw [inclMatrix_mulVec_apply_of_notMem_range ι _ ha, hl a ha]
+    have h_ext : replicateCol Unit l = inclMatrix R ι * replicateCol Unit (l ∘ ι) :=
+      (eq_inclMatrix_mul_iff ι).2 fun i hi _ ↦ hl i hi
+    exact congrArg (fun M ↦ M.col ()) h_ext.symm
   have h_col : (inclMatrix R ι *ᵥ v) ∘ ι = v := funext (inclMatrix_mulVec_apply_embedding ι v)
   simpa [rowShear, h_row, h_col] using
     rowShear_mul_inclMatrix ι (l ∘ ι) (inclMatrix R ι *ᵥ v)
@@ -114,22 +78,6 @@ lemma map_rowShear (f : R →+* R') (v : r → R) (l : n → R) :
   ext a b
   simp [rowShear, RingHom.map_mulVec, map_inclMatrix,
       vecMulVec_apply, Matrix.one_apply, apply_ite f]
-
-/-- If `tᵀ e = e sᵀ` for `e = inclMatrix R ι = (1, 0)ᵀ`, the first block of `t` is `s`. -/
-lemma submatrix_eq_of_transpose_mul_inclMatrix
-    {ι : r ↪ n} {t : Matrix n n R} {s : Matrix r r R}
-    (hts : tᵀ * inclMatrix R ι = inclMatrix R ι * sᵀ) : t.submatrix ι ι = s := by
-  let : DecidableEq r := Classical.decEq r
-  have h_block : (tᵀ * inclMatrix R ι).submatrix ι id = sᵀ := by
-    simp [hts, ← inclMatrix_transpose_mul, ← Matrix.mul_assoc]
-  exact transpose_injective (by simpa [mul_inclMatrix] using h_block)
-
-/-- If `tᵀ e = e sᵀ` for `e = inclMatrix R ι = (1, 0)ᵀ`, the upper right block of `t` is zero. -/
-lemma apply_eq_zero_of_transpose_mul_inclMatrix {ι : r ↪ n} {t : Matrix n n R} {s : Matrix r r R}
-    (hts : tᵀ * inclMatrix R ι = inclMatrix R ι * sᵀ) (a : r) {b : n} (hb : b ∉ Set.range ι) :
-    t (ι a) b = 0 :=
-  calc t (ι a) b = (inclMatrix R ι * sᵀ) b a := by simp [← hts, mul_inclMatrix]
-    _ = 0 := by simp [Matrix.mul_apply, inclMatrix_apply_of_notMem_range ι hb]
 
 end Blocks
 
@@ -381,13 +329,11 @@ constant way. -/
 lemma isLocallyConstant_cosetIndicator_factorialIdele [Fintype m] (i : ℕ) :
     IsLocallyConstant fun q : m → 𝔸f E ↦ cosetIndicator S (factorialIdele E i) q := by
   classical
-  refine (IsLocallyConstant.iff_eventually_eq _).2 fun q ↦ ?_
-  have h_near : ∀ᶠ q' : m → 𝔸f E in nhds q, q' - q ∈ factorialBox m S i :=
-    ((isOpen_factorialBox i).preimage (continuous_sub_right q)).mem_nhds (by simp)
-  filter_upwards [h_near] with q' hq'
-  have h_iff (y : m → 𝔸f E) : y - q' ∈ factorialBox m S i ↔ y - q ∈ factorialBox m S i := by
-    rw [← sub_add_sub_cancel y q' q, add_mem_cancel_right hq']
-  simp only [cosetIndicator_factorialIdele, h_iff]
+  have := QuotientAddGroup.discreteTopology (isOpen_factorialBox (m := m) (S := S) i)
+  let f (q : (m → 𝔸f E) ⧸ factorialBox m S i) (y : m → 𝔸f E) : ℂ :=
+    if (y : (m → 𝔸f E) ⧸ factorialBox m S i) = q then 1 else 0
+  simpa only [Function.comp_def, f, QuotientAddGroup.eq_iff_sub_mem, cosetIndicator_factorialIdele]
+    using (IsLocallyConstant.of_discrete f).comp_continuous QuotientAddGroup.continuous_mk
 
 end SmallCosets
 
@@ -405,13 +351,15 @@ lemma eventually_const {S : Set (FinPlace E)}
 variable [Fintype m] {S : Set (FinPlace E)}
   (Ψ : (m → 𝔸f E) → ℂ) [hΨ : IsSchwartzBruhat S Ψ]
 
-/-- Let `P` be a subspace of functions. If for each point `x` the indicator of the class of `x`
-modulo the idele `i!` at the places of `S` lies in `P` for large `i`, then `P` contains every
-Schwartz–Bruhat function `Ψ` of the components at `S`. -/
+/-- Let `P` be a subspace of functions. If for each point `x` in the support of `Ψ` the indicator
+of the class of `x` modulo `i!` at the places of `S` lies in `P` for large `i`, then `P`
+contains `Ψ`. -/
 lemma mem_of_eventually_coset (P : Submodule ℂ ((m → 𝔸f E) → ℂ))
-    (h_small : ∀ x : m → 𝔸f E, ∀ᶠ i : ℕ in atTop, cosetIndicator S (factorialIdele E i) x ∈ P) :
+    (h_small : ∀ x : m → 𝔸f E, Ψ x ≠ 0 → ∀ᶠ i : ℕ in atTop,
+      cosetIndicator S (factorialIdele E i) x ∈ P) :
     Ψ ∈ P :=
-  mem_of_factorial_cosets_on_support P hΨ.compact_support (eventually_const Ψ) fun x _ ↦ h_small x
+  mem_of_factorial_cosets_on_support P hΨ.compact_support (eventually_const Ψ) fun x hx ↦
+    (h_small x hx).frequently
 
 end IsSchwartzBruhat
 

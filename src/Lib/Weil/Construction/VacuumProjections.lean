@@ -160,6 +160,16 @@ lemma rho_swap (x y : n → 𝔸 E) (f : 𝒮 V) :
   -- Both sides are multiples of `V.ϱ (x + y) f`, and `β x y * β y x = 1`.
   simp [add_comm, sq, mul_assoc, mul, smul_smul]
 
+/-- Evaluate at `x` by applying `θ` after `ϱ(x)`. Commuting `ϱ(x)` past `ϱ(y)` gives `β(x,y)²`,
+and `θ` absorbs `ϱ(y)` because `y` is rational. -/
+lemma rho_apply_of_mem_ratVectors {y : n → 𝔸 E} (hy : y ∈ V.ratVectors) (x : n → 𝔸 E) :
+    V.ϱ y f x = (adelicHeisenberg E s).β x y ^ 2 * f x := by
+  -- `θ` is invariant under the rational translation `ϱ(y)`.
+  have h_inv (v : 𝒮 V) : V.rawTheta (V.ϱ y v) = V.rawTheta v :=
+    V.isThetaFunctional_rawTheta.left y hy v
+  rw [← theta_rho, theta_eq_rawTheta, rho_swap, map_smul, h_inv, ← theta_eq_rawTheta, theta_rho,
+    smul_eq_mul]
+
 /-- A Heisenberg operator at a vector `y` with zero real part commutes with `integrated v`. -/
 lemma rho_integrated {y : n → 𝔸 E} (hy : ∀ i : n, (y i).fst = 0) :
     V.ϱ y (V.integrated v f) = V.integrated v (V.ϱ y f) := by
@@ -215,11 +225,10 @@ lemma omega_finHeisenbergOp (g : G E s) (x : n → 𝔸f E) (f : 𝒮 V) :
   simp [semichar, mulVec_finVec, finHeisenbergOp, omega_rho]
   rfl
 
-omit [WeilData E] in
 /-- Universal idempotent evaluation. The adelic idempotent associated with the universal set of
 places equals the identity element `1` in `𝔸f E`. -/
 @[simp]
-lemma idem_univ : idem univ = (1 : 𝔸f E) := by
+lemma idem_univ {E : Type*} [Field E] [NumberField E] : idem univ = (1 : 𝔸f E) := by
   ext w
   simp
 

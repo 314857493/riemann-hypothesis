@@ -432,9 +432,8 @@ variable [StarRing A]
 /-- For an invertible hermitian matrix `J`, every row vector is `vᴴ J` for some `v`. -/
 lemma exists_star_vecMul_eq (J : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A) [hJ : IsHermitianUnit J]
     (l : 𝔰.BesselIndex → A) : ∃ v : 𝔰.BesselIndex → A, star v ᵥ* J = l := by
-  refine ⟨star (l ᵥ* ↑hJ.isUnit.unit⁻¹), ?_⟩
-  -- `-coe_units_inv` keeps the inverse as a unit, so that it cancels `J`.
-  simp [-coe_units_inv]
+  obtain ⟨u, hu⟩ := J.vecMul_surjective_iff_isUnit.mpr hJ.isUnit l
+  exact ⟨star u, by simpa using hu⟩
 
 /-- An Eichler map `eichlerMap T.splitGram (c ⊕ᵥ 0) v ς` whose `e`-coefficients `c` and `e*`-entries
 of `v` never both survive with `d ≤ b` lies in the unipotent group `T.besselU`. -/
@@ -635,6 +634,7 @@ lemma forall_selfDualChar_mul_eq_one_iff (a : 𝔸f E) :
   simp [← IsScalarTower.algebraMap_apply]
   exact ⟨fun h ↦ by simpa using h 1, fun ha r ↦ mul_mem (coe_mem_Ô r) ha⟩
 
+/-- The self-dual character `S.selfDualChar` is trivial on `Ô E`. -/
 lemma selfDualChar_eq_one_of_mem (x : 𝔸f E) (hx : x ∈ Ô E) : S.selfDualChar x = 1 := by
   simpa using (S.forall_selfDualChar_mul_eq_one_iff x).2 hx 1
 

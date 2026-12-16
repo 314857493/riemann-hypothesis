@@ -130,11 +130,7 @@ lemma mulVec_mem_lastVectorQuadric {A : Type} [SemilocalField A] [StarRing A] {T
   obtain ⟨h_floor, h_norm⟩ : (∀ i : 𝔰.BesselIndex, floorOf i < 𝔰.ϱ → e i = 0) ∧
       star e ⬝ᵥ T.splitGram *ᵥ e = T.splitGram 𝔰.z 𝔰.z := he
   refine ⟨fun i hi ↦ ?_, (U.form_mulVec_mulVec l e e).trans h_norm⟩
-  -- The row `i` of `l` is that of the identity matrix.
-  have h_row (a : 𝔰.BesselIndex) :
-      (l : GL 𝔰.BesselIndex A) i a = (1 : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A) i a :=
-    apply_eq_one_apply_of_mem_floorGroup hl i a (.inl ⟨hi, hi⟩)
-  simp [mulVec, dotProduct, h_row, Matrix.one_apply, h_floor i hi]
+  exact (floorGroup_mulVec_apply hl i hi hi e).trans (h_floor i hi)
 
 namespace PlaceData
 
@@ -348,13 +344,12 @@ lemma exists_isCompact_fiberPairing_support [h : P.IsLargeLatticeData F] :
     inter_subset_right, fun e he ↦ ?_⟩
   obtain ⟨l, hl, rfl⟩ : ∃ l ∈ T.floorGroup 𝔰.ϱ, orbitPoint 𝔰.top l = e :=
     by_contra fun h_off ↦ he (dite_eq_right h_off)
-  -- Some `k * l` with `k` in `besselH` has a nonzero scaled orbital integral; its point is the
-  -- same.
+  -- Multiplication by k preserves the orbit point.
   obtain ⟨k, hk, h_ne⟩ : ∃ k ∈ T.besselH, scaledOrbitalIntegral Z p (k * l) ≠ 0 := by
-    by_contra! h_zero
-    refine he ((fiberPairing_orbitPoint Z p q hl).trans (integral_eq_zero_of_ae ?_))
-    filter_upwards [F.ae_measureH_mem_besselH] with k hk
-    simp [h_zero k hk]
+    rw [fiberPairing_orbitPoint Z p q hl] at he
+    obtain ⟨k, h_ne, hk⟩ := ((frequently_ae_ne_zero_of_integral_ne_zero he).and_eventually
+      F.ae_measureH_mem_besselH).exists
+    exact ⟨k, hk, fun h ↦ h_ne (by simp [h])⟩
   obtain ⟨hk_tri, hk_floor⟩ := partialUnitriangularGroup_inf_floorGroup_last.ge hk
   have hkl : k * l ∈ T.floorGroup 𝔰.ϱ := mul_mem hk_floor hl
   have k_fix : orbitPoint 𝔰.top k = Pi.single (𝔰.besselFrame 𝔰.top) 1 :=

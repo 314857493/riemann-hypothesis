@@ -23,6 +23,8 @@ place, where roots of unity of order prime to it stay distinct.
 * `New.OddPart.IsKolyvaginSystem`: the properties of the cocycles `κ S`.
 * `New.OddPart.exists_isKolyvaginSystem`: a Kolyvagin system exists.
 * `New.OddPart.derivativeSum`: the derivative operators followed by the character sum.
+* `New.OddPart.twistedCharSum`: the character sum `∑ u, s (u / M) * (u ^ e * ψ u)` over units
+  modulo `M`.
 
 Conventions: `Ω = ℚ̄` is an algebraic closure of `ℚ`, and its places are valuation subrings
 (`ClosurePlace`); `DiscreteUnits Ω` is `Ω^×` written additively, so `n • u` is `uⁿ`, and
@@ -149,6 +151,10 @@ lemma cyclotomicPowDirichlet_smul (hg : (cyclotomicCharMod Ω (N * m) g).val = a
   rw [h_scalar]
   linear_combination (norm := module) ψ a • (hb • x + b • hx)
 
+/-- If `g` raises the `(N m)`-th roots of unity to the power `a` and `m x = 0`, then
+`cyclotomicPowDirichlet l (e + 1) ψ g` acts on `x` as `cyclotomicPowDirichlet l e ψ g` acts on
+`a • x`. Both sides are given by `cyclotomicPowDirichlet_smul`, which applies to `a • x` because
+`m` kills it too. -/
 private lemma cyclotomicPowDirichlet_succ_smul
     (hg : (cyclotomicCharMod Ω (N * m) g).val = a) {V : Type*} [AddCommGroup V] [Module O V]
     {x : V} (hx : m • x = 0) :
@@ -161,10 +167,11 @@ private lemma cyclotomicPowDirichlet_succ_smul
 /-- An `m`-th root of unity `u` of `Ω` is moved alike by `γ` and by its conjugate `g γ g⁻¹`. -/
 lemma galUnitsRep_conj_of_nsmul_eq_zero (γ g : Gal(Ω/ℚ)) {u : DiscreteUnits Ω} (hu : m • u = 0) :
     galUnitsRep γ u = galUnitsRep (g * γ * g⁻¹) u := by
-  have h_ker : γ⁻¹ * conj g γ ∈ cycloGalGroup m := by simp [mul_comm]
-  have h_fix : galUnitsRep (γ⁻¹ * conj g γ) u = u := cyclotomicCharMod_eq_one_iff.mp h_ker u hu
-  calc galUnitsRep γ u = galUnitsRep γ (galUnitsRep (γ⁻¹ * conj g γ) u) := by rw [h_fix]
-    _ = galUnitsRep (g * γ * g⁻¹) u := by simp
+  have h_pow : (u.toMul : Ω) ^ m = 1 := congrArg Units.val hu
+  apply Units.ext
+  change γ • (u.toMul : Ω) = (g * γ * g⁻¹) • (u.toMul : Ω)
+  have h_exp : cyclotomicCharMod Ω m (g * γ * g⁻¹) = cyclotomicCharMod Ω m γ := by simp [mul_comm]
+  rw [smul_eq_pow_cyclotomicCharMod _ h_pow, smul_eq_pow_cyclotomicCharMod _ h_pow, h_exp]
 
 section Derivative
 
@@ -274,29 +281,32 @@ lemma derivativeSum_congr (hM : N * l ^ n ∣ M) (hS : ∀ q ∈ S, (q : ℕ) �
   simpa using cyclotomicPowDirichlet_smul_derivativeSum (g := 1) (a := 1) (e := e) (ψ := ψ) hM hS
     (by simp) h_shift (fun {x} hx ↦ by simpa using hG hx)
 
+/-- The character sum `∑ u, s (u / M) * (u ^ e * ψ u)` in `O` over the units `u` modulo `M`, where
+each `u` is read as an integer in `[0, M)`. -/
+noncomputable abbrev twistedCharSum {O : Type} [CommRing O] {N : ℕ} (M : ℕ) [NeZero M] (e : ℕ)
+    (ψ : DirichletCharacter O N) (s : QZ → ℤ) : O :=
+  ∑ u : (ZMod M)ˣ, s (ofZMod M u) * ((u : ZMod M).val ^ e * ψ (u : ZMod M).val)
+
 /-- Let `M` be a multiple of `N lⁿ`, let the natural number `a` represent the cyclotomic character
 of `g ∈ Gal(ℚ̄/ℚ)` mod `N lⁿ`, and let `s : ℚ/ℤ → ℤ` and `G : ℚ/ℤ → ℤ/lⁿ` satisfy
 `G x = a s(x) - s(a x)` on the `M`-torsion. Suppose that the character sum
 `∑_u G(u / N lⁿ) uᵉ ψ(u)` of `G` (`derivativeSum` for no primes) vanishes in `O/lⁿ`
 (`QuotSpan (l ^ n : O)`), where `u` runs over the units mod `N lⁿ`. Then `cycᵉ⁺¹ ψ (g) - 1`
 (`cyclotomicPowDirichlet l (e + 1) ψ g - 1`) kills the character sum `∑_u s(u / N lⁿ) uᵉ ψ(u)` of
-`s` in `O/lⁿ`. -/
+`s` (`twistedCharSum`) in `O/lⁿ`. -/
 lemma sub_one_smul_sum_eq_zero (hM : N * l ^ n ∣ M)
     (hg : (cyclotomicCharMod Ω (N * l ^ n) g : ZMod (N * l ^ n)) = a) {s : QZ → ℤ}
     (hG : ∀ {x : QZ}, M • x = 0 → a • (s x : ZMod (l ^ n)) - G x = s (a • x))
     (h_zero : derivativeSum e ψ L ∅ d G = 0) :
     (cyclotomicPowDirichlet l (e + 1) ψ g - 1 : O) •
-        ((∑ u : (ZMod (N * l ^ n))ˣ, s (ofZMod (N * l ^ n) u) *
-            ((u : ZMod (N * l ^ n)).val ^ e * ψ (u : ZMod (N * l ^ n)).val) : O) :
-          QuotSpan (l ^ n : O)) =
+        (↑(twistedCharSum (N * l ^ n) e ψ s) : QuotSpan (l ^ n : O)) =
       (0 : QuotSpan (l ^ n : O)) := by
   -- Let `Λ` be the character sum and `F` be `s` mod `lⁿ`. Equivariance gives
   -- `cycᵉ ψ (g) Λ (a F - G) = Λ F`, and the left side is `cycᵉ⁺¹ ψ (g) Λ F` since `Λ G = 0`.
   let F : QZ → ZMod (l ^ n) := fun x : QZ ↦ s x
   have killed {x : QuotSpan (l ^ n : O)} : l ^ n • x = 0 := nsmul_quot_eq_zero dvd_rfl x
-  have h_sum : ((∑ u : (ZMod (N * l ^ n))ˣ, s (ofZMod (N * l ^ n) u) *
-        ((u : ZMod (N * l ^ n)).val ^ e * ψ (u : ZMod (N * l ^ n)).val) : O) :
-      QuotSpan (l ^ n : O)) = derivativeSum e ψ L ∅ d F := by
+  have h_sum : (↑(twistedCharSum (N * l ^ n) e ψ s) : QuotSpan (l ^ n : O)) =
+      derivativeSum e ψ L ∅ d F := by
     rw [derivativeSum_empty, map_sum]
     refine sum_congr rfl fun u _ ↦ ?_
     simp only [F, Algebra.smul_def, map_mul, map_pow, map_natCast, map_intCast, Nat.cast_pow]
@@ -555,12 +565,12 @@ private lemma rootPowHom_commutatorLog_of_isJacobiFamily
     (hJ : IsJacobiFamily p B c M (l ^ n • y)) {x : QZ} (hx : M • x = 0) (g : Gal(Ω/ℚ)) :
     (rootPowHom Ω (l ^ n)).val (commutatorLog (l ^ n) γ (y x) g) =
       galUnitsRep γ (y x) - galUnitsRep (g * γ * g⁻¹) (y x) := by
-  -- The commutator `γ⁻¹ g γ g⁻¹` fixes the `M`-th roots of unity.
-  have h_comm : (cyclotomicCharMod Ω M (γ⁻¹ * conj g γ)).val = (1 : ℕ) := by simp [mul_comm]
-  have h_fixed : l ^ n • (galUnitsRep (γ⁻¹ * conj g γ) (y x) - y x) = 0 := by
-    simpa using nsmul_galUnitsRep_sub_eq_zero_of_isJacobiFamily hJ hx (γ⁻¹ * conj g γ) 1 h_comm
+  -- Conjugation preserves the cyclotomic character, so the two actions agree on the Jacobi family.
   have h_root : l ^ n • (galUnitsRep γ (y x) - galUnitsRep (g * γ * g⁻¹) (y x)) = 0 := by
-    simpa [smul_sub] using congr_arg (fun z : DiscreteUnits Ω ↦ -galUnitsRep γ z) h_fixed
+    rw [smul_sub, ← map_nsmul, ← map_nsmul, sub_eq_zero]
+    let a := (cyclotomicCharMod Ω M γ).val.val
+    exact (hJ.galUnitsRep_apply hx γ a (by simp [a])).trans
+      (hJ.galUnitsRep_apply hx (g * γ * g⁻¹) a (by simp [a, mul_comm])).symm
   exact invFun_eq (((rootPowHom Ω (l ^ n)).prop.2 _).mpr h_root)
 
 /-- Let `lⁿ • y` be a Jacobi family at level `M`, and let `r` be a prime dividing `M` with
@@ -694,9 +704,7 @@ private lemma cyclotomicPowDirichlet_sub_one_smul_sum_eq_zero_of_isJacobiFamily
     (h_vanish : ∀ τ ∈ inertiaGroup Gal(Ω/ℚ) B,
       derivativeSum e ψ L ∅ 0 (fun x : QZ ↦ commutatorLog (l ^ n) γ (y x) τ) = 0) :
     (cyclotomicPowDirichlet l (e + 1) ψ γ - 1 : O) •
-        ((∑ a : (ZMod (N * l ^ n))ˣ, floorDiff c (ofZMod (N * l ^ n) a) *
-            ((a : ZMod (N * l ^ n)).val ^ e * ψ (a : ZMod (N * l ^ n)).val) : O) :
-          QuotSpan (l ^ n : O)) =
+        (↑(twistedCharSum (N * l ^ n) e ψ (floorDiff c)) : QuotSpan (l ^ n : O)) =
       (0 : QuotSpan (l ^ n : O)) := by
   -- Take `τ` in the inertia group at `B` moving an `lⁿ`-th root `r` of a uniformiser by `ζ`. As
   -- `y x ^ lⁿ` is a unit times `r ^ (lⁿ floorDiff c x)`, the exponent of `y x` at `τ` is
@@ -983,9 +991,7 @@ lemma exists_isKolyvaginSystem {O : Type} [CommRing O] {B : ClosurePlace} {N l n
       IsKolyvaginSystem (cyclotomicPowDirichlet l (e + 1) ψ) γ N l p P κ ∧
       ((∀ τ ∈ inertiaGroup Gal(Ω/ℚ) B, κ ∅ τ = 0) →
         (cyclotomicPowDirichlet l (e + 1) ψ γ - 1 : O) •
-            ((∑ a : (ZMod (N * l ^ n))ˣ, floorDiff c (ofZMod (N * l ^ n) a) *
-                ((a : ZMod (N * l ^ n)).val ^ e * ψ (a : ZMod (N * l ^ n)).val) : O) :
-              QuotSpan (l ^ n : O)) =
+            (↑(twistedCharSum (N * l ^ n) e ψ (floorDiff c)) : QuotSpan (l ^ n : O)) =
           (0 : QuotSpan (l ^ n : O))) := by
   -- Let `y x` be an `lⁿ`-th root of the Jacobi-type quotient `J x` (`exists_isJacobiFamily`). Then
   -- `κ S g` is the derivative sum over `S` of the exponents of the `lⁿ`-th roots of unity

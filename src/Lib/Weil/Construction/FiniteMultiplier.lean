@@ -216,9 +216,9 @@ lemma traceOneAdele_mem : traceOneAdele ∈ Ô E := algebraMap_mem_Ô.mpr isInte
 lemma traceOneAdele_add_star : traceOneAdele + star traceOneAdele = (1 : 𝔸f E) := by
   simp [traceOneAdele, WeilData.traceOne, ← map_add, ← add_div]
 
-omit [WeilData E] in
 /-- Twice the finite adele `½` is `1`. -/
-lemma two_mul_half : 2 * half = (1 : 𝔸f E) := by norm_num [half, two_mul, ← map_add]
+lemma two_mul_half {E : Type*} [Field E] [NumberField E] :
+    2 * half = (1 : 𝔸f E) := by norm_num [half, two_mul, ← map_add]
 
 omit [WeilData E] in
 /-- The finite adele `½` is fixed by the involution `star`. -/
@@ -388,6 +388,7 @@ lemma finVac_add {y : ι → 𝔸f E} (x : ι → 𝔸f E) (hy : y ∈ stdLattic
   · have h_add : x + y ∉ stdLattice E ι := mt (add_mem_cancel_right hy).1 hx
     rw [finVac_of_notMem hx, finVac_of_notMem h_add, zero_mul, zero_mul]
 
+/-- On the standard lattice, the semicharacter squares to one. -/
 lemma semichar_mul_self {y : ι → 𝔸f E} (hy : y ∈ stdLattice E ι) :
     semichar y * semichar y = 1 := by
   -- This is `finVac_add` for `-y` and `y`, as `β y y = 1`.
@@ -660,17 +661,15 @@ lemma IsSaturating.exists_isSaturating :
   -- the relation u⁻¹ = l + m * g, so no elementary divisors need to be chosen.
   obtain ⟨u, -, hu, L, hL, hLu⟩ := isValuationPair_Ô.exists_isPrimitiveMatrix_mul
     (X := (1 : Matrix ι ι (𝔸f E)).fromRows g.val) ⟨fromCols 1 0, by simp [fromCols_mul_fromRows]⟩
-  refine ⟨u, ?_, ?_, L.toCols₁, ?_, L.toCols₂, ?_, ?_⟩
-  · simpa [IsIntMatrix] using fun i j ↦ hu (Sum.inl i) j
-  · simpa [IsIntMatrix] using fun i j ↦ hu (Sum.inr i) j
-  · exact fun i j ↦ hL i (Sum.inl j)
-  · exact fun i j ↦ hL i (Sum.inr j)
-  · apply u.inv_eq_of_mul_eq_one_left
-    have h_split : L * (1 : Matrix ι ι (𝔸f E)).fromRows g.val =
-        L.toCols₁ + L.toCols₂ * g.val := by
-      conv_lhs => rw [← fromCols_toCols L, fromCols_mul_fromRows]
-      simp
-    simpa only [← Matrix.mul_assoc, h_split] using hLu
+  rw [fromRows_mul, Matrix.one_mul] at hu
+  refine ⟨u, fun i j ↦ hu (.inl i) j, fun i j ↦ hu (.inr i) j,
+    L.toCols₁, fun i j ↦ hL i (.inl j), L.toCols₂, fun i j ↦ hL i (.inr j), ?_⟩
+  apply u.inv_eq_of_mul_eq_one_left
+  have h_split : L * (1 : Matrix ι ι (𝔸f E)).fromRows g.val =
+      L.toCols₁ + L.toCols₂ * g.val := by
+    simpa only [fromCols_toCols, Matrix.mul_one] using
+      fromCols_mul_fromRows L.toCols₁ L.toCols₂ (1 : Matrix ι ι (𝔸f E)) g.val
+  simpa only [← Matrix.mul_assoc, h_split] using hLu
 
 /-- For g in GL_ι(𝔸_f), a chosen u in GL_ι(𝔸_f) that saturates g over integral matrices
 (`New.IsSaturating`): u and gu are integral, and u⁻¹ = l + mg for some integral matrices l, m. -/
@@ -840,12 +839,12 @@ lemma glMultiplier_mul_of_map_evalAt_eq_one
   · have h_comp : (b * b').map (evalAt w) = b.map (evalAt w) := by rw [map_mul, hb', mul_one]
     simp [h_local h_comp, v_det_saturatingElem_eq_one hb']
 
-omit [WeilData E] in
-/-- For a bijection `e : n ≃ ι ⊕ κ` and `x`, `y` in `GL_ι(Ô)`, `GL_κ(Ô)`, the block diagonal
-matrix of `x` and `y`, relabelled along `e`, lies in `GL_n(Ô)`. -/
-lemma reindexGL_blockGL_mem_intGL [DecidableEq κ] {n : Type*} [Fintype n] [DecidableEq n]
-    (e : n ≃ ι ⊕ κ) {x : GL ι (𝔸f E)} {y : GL κ (𝔸f E)} (hx : x ∈ intGL ι (Ô E))
-    (hy : y ∈ intGL κ (Ô E)) : reindexGL e.symm (blockGL (x, y)) ∈ intGL n (Ô E) := by
+/-- A block diagonal matrix with both blocks invertible over `O` remains invertible over `O`
+after relabelling its rows and columns. -/
+lemma reindexGL_blockGL_mem_intGL {R : Type*} [CommRing R] {O : Subring R}
+    {ι κ : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
+    {n : Type*} [Fintype n] [DecidableEq n] (e : n ≃ ι ⊕ κ) {x : GL ι R} {y : GL κ R}
+    (hx : x ∈ intGL ι O) (hy : y ∈ intGL κ O) : reindexGL e.symm (blockGL (x, y)) ∈ intGL n O := by
   simp only [mem_intGL, ← map_inv] at hx hy ⊢
   -- Without `-coe_units_inv` the entries of `x⁻¹` become those of a matrix inverse.
   simp [hx, hy, e.forall_congr_left, -coe_units_inv]
@@ -986,6 +985,13 @@ in GL_ι(𝔸_f)). Let Δ_f(g) = χ_f(det u), where u is the chosen matrix with 
 index of Ô^ι ∩ g⁻¹Ô^ι in Ô^ι. -/
 lemma norm_finMultiplier_sq (g : Gf E ι) : ‖finMultiplier g‖ ^ 2 = (keptBy g).index :=
   norm_glMultiplier_sq g.val
+
+/-- For `g` in the finite adelic unitary group `Gf E ι`, dividing `finMultiplier g` by
+`‖finMultiplier g‖ ^ 2` gives `(finMultiplier g⁻¹)⁻¹`, since `finMultiplier g⁻¹` is the complex
+conjugate of `finMultiplier g`. -/
+lemma finMultiplier_div_norm_sq (g : Gf E ι) :
+    finMultiplier g / (‖finMultiplier g‖ : ℂ) ^ 2 = (finMultiplier g⁻¹)⁻¹ := by
+  rw [finMultiplier_inv, ← Complex.mul_conj', div_mul_cancel_left₀ (finMultiplier_ne_zero g)]
 
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E] in
 /-- For `g` in the finite adelic unitary group `Gf E ι`, the finite idele `det g` has idele norm

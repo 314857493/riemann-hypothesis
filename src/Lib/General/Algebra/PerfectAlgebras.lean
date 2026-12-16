@@ -201,11 +201,12 @@ private lemma exists_perfection (Q : Type) [CommRing Q] [Algebra S Q] :
       ∀ y : c.obj, ∃ (n : ℕ) (q : Q), ι q = y ^ p ^ n := by
   have hQ : (p : Q) = 0 := natCast_eq_zero_of_algebra hp Q
   algebraize [(ColimitPerfection.of Q p hQ).comp (algebraMap S Q)]
-  let ι : Q →ₐ[S] ColimitPerfection Q p hQ := ⟨ColimitPerfection.of Q p hQ, fun _ ↦ rfl⟩
+  let ι : Q →ₐ[S] ColimitPerfection Q p hQ := { toRingHom := ColimitPerfection.of Q p hQ
+                                                commutes' := fun _ ↦ rfl }
   refine ⟨⟨.of S (ColimitPerfection Q p hQ), inferInstance⟩, ι, ?_, ?_, fun y ↦ ?_⟩
   · -- (a) Every map from `Q` to a perfect ring lifts along `ColimitPerfection.of`.
     intro d φ
-    refine ⟨⟨ColimitPerfection.lift hQ φ.toRingHom, fun s ↦ ?_⟩,
+    refine ⟨{ toRingHom := ColimitPerfection.lift hQ φ.toRingHom, commutes' := fun s ↦ ?_ },
       AlgHom.ext fun q ↦ ColimitPerfection.lift_of _ q⟩
     exact (ColimitPerfection.lift_of _ (algebraMap S Q s)).trans (φ.commutes s)
   · -- (b) Two elements of `Q` have the same image iff an iterate of Frobenius identifies them.
@@ -235,7 +236,9 @@ lemma exists_perfection_quotient (B : Type) [CommRing B] [Algebra S B] (t : B) :
   obtain ⟨c, ι, h_lift, h_eq, h_pow⟩ := exists_perfection hp Q
   refine ⟨c, ι.comp π, fun φ hφ ↦ ?_, fun r s hrs ↦ ?_, ?_, fun y ↦ ?_⟩
   · -- (a) A map killing `t` descends to `Q` and then lifts along `ι`.
-    let φ' : Q →ₐ[S] _ := liftₐ (span {t}) φ ((RingHom.ker φ).span_singleton_le_iff_mem.2 hφ)
+    let φ' : Q →ₐ[S] _ := liftₐ (span {t}) φ fun a ha ↦ by
+      obtain ⟨b, rfl⟩ := mem_span_singleton.1 ha
+      simp [hφ]
     obtain ⟨ψ, hψ⟩ := h_lift φ'
     exact ⟨ψ, by rw [← AlgHom.comp_assoc, hψ]; exact AlgHom.ext fun _ ↦ rfl⟩
   · -- (b) Apply `h_eq` in `Q = B / (t)`.
@@ -334,7 +337,8 @@ lemma exists_injective_algHom_perfect (hp : (p : S) = 0) (k : Type) [Field k] [A
   have : CharP k p := (charP_iff_prime_eq_zero Fact.out).2 (natCast_eq_zero_of_algebra hp k)
   algebraize [(PerfectClosure.of k p).comp (algebraMap S k)]
   exact ⟨⟨.of S (PerfectClosure k p), inferInstance⟩,
-    ⟨PerfectClosure.of k p, fun _ ↦ rfl⟩, (PerfectClosure.of k p).injective⟩
+    { toRingHom := PerfectClosure.of k p
+      commutes' := fun _ ↦ rfl }, (PerfectClosure.of k p).injective⟩
 
 omit [ThePrime p] in
 /-- On a perfect algebra `A`, the map `x ↦ x ^ p ^ n` is bijective for every `n`. -/
@@ -447,8 +451,9 @@ lemma exists_perfect_blowup_charts (hp : (p : S) = 0) [PerfectRing S p] (B : Per
   obtain ⟨B₁, E₁, lift₁, -, rel₁, root₁⟩ := exists_perfection_quotient hp _ (C f - C g * X)
   obtain ⟨B₂, E₂, lift₂, -, rel₂, root₂⟩ := exists_perfection_quotient hp _ (C g - C f * X)
   obtain ⟨B₀, E₀, -, ker₀, rel₀, root₀⟩ := exists_perfection_quotient hp _ (C f - C g * X).toLaurent
-  obtain ⟨j₁, hj₁'⟩ := lift₁ (E₀.comp ⟨toLaurent, by simp⟩) rel₀
-  obtain ⟨j₂, hj₂'⟩ := lift₂ (E₀.comp ⟨.comp invert.toRingHom toLaurent, by simp⟩)
+  obtain ⟨j₁, hj₁'⟩ := lift₁ (E₀.comp { toRingHom := toLaurent, commutes' := by simp }) rel₀
+  obtain ⟨j₂, hj₂'⟩ := lift₂ (E₀.comp { toRingHom := .comp invert.toRingHom toLaurent
+                                        commutes' := by simp })
     (show E₀ (invert (C g - C f * X).toLaurent) = 0 by
       simp [invert_toLaurent_C_sub_C_mul_X, rel₀, -map_sub])
   have hj₁ : ∀ P : B.obj[X], j₁ (E₁ P) = E₀ P.toLaurent := AlgHom.congr_fun hj₁'

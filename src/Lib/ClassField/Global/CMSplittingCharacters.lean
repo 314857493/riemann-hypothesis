@@ -863,6 +863,30 @@ namespace IsFromU1
 variable (h : IsFromU1 S I χ)
 include h
 
+/-- The local symbol is killed at `S`, and on units away from the conjugate closure of `I`. -/
+private lemma eq_one_of_artinAt {x : (LocField v)ˣ} (hx : artinAt Gal(Ω/E) v x = g)
+    (hv : v ∈ S ∨ v ∉ I.conjClosure ∧ Valued.v x.val = 1) : χ g = 1 := by
+  obtain ⟨η, -, hη_one, hχ⟩ := h.exists_ideleChar
+  -- The quotient of this idele by its conjugate is supported on v and its conjugate.
+  rw [hχ (locIdele v x) g (by simpa using hx), star_locIdele]
+  apply hη_one
+  · rcases hv with hv | ⟨-, hu⟩
+    · have h_at_one (a : (LocField v)ˣ) (a' : (LocField (star v))ˣ) (w : FinPlace E)
+          (hw : w ∉ S.conjClosure) : ideleAt w (locIdele v a / locIdele (star v) a') = 1 :=
+        ideleAt_locIdele_div_star_eq_one a a' (ne_of_mem_of_not_mem (Or.inl hv) hw).symm
+          (ne_of_mem_of_not_mem (Or.inr (by simpa using hv)) hw).symm
+      simp +contextual [idelesUnitOff, h_at_one]
+    -- For a unit, the quotient is a unit everywhere and is 1 on I since v ∉ I.conjClosure.
+    · exact div_mem (locIdele_mem_idelesUnitOff hu) (locIdele_mem_idelesUnitOff (by simpa using hu))
+  · rintro w ⟨hw, hw'⟩
+    have h₁ : w ≠ v := by
+      rintro rfl
+      exact hv.elim (fun h ↦ hw' (.inl h)) fun h ↦ h.1 (.inl hw)
+    have h₂ : w ≠ star v := by
+      rintro rfl
+      exact hv.elim (fun h ↦ hw' (.inr (by simpa using h))) fun h ↦ h.1 (.inr hw)
+    simp [ideleAt_locIdele_div_star_eq_one _ _ h₁ h₂]
+
 /-- Let `S` and `I` be sets of finite places of the CM field `E`, and let `χ` be a character of
 `Gal(Ω/E)` with `IsFromU1 S I χ`. This means `χ(Art x) = η(x / x̄)` for an idele class character `η`
 of modulus `I` that is trivial on the local components at `S ∪ S̄`. Then `χ` kills the decomposition
@@ -870,24 +894,10 @@ groups above `S`: if the place `A` of `Ω` lies over a place `v ∈ S` of `E` an
 decomposition group of `A`, then `χ g = 1`. -/
 lemma eq_one_of_mem_decompGroup (hv : v ∈ S) (hA : IsPlaceOver A v)
     (hg : g ∈ decompGroup Gal(Ω/E) A) : χ g = 1 := by
-  obtain ⟨η, -, hη_one, hχ⟩ := h.exists_ideleChar
   -- Match the character value at `g` by a local Artin symbol.
   obtain ⟨x, s, hx, hs⟩ := hA.exists_localArtin_eq_of_isLocallyConstant h.isLocallyConstant hg
-  have h_art : artinMap Gal(Ω/E) (locIdele v x) = (s : Gal(Ω/E)) := by
-    simp [hA.artinAt_eq_of_localArtin_eq hx]
-  rw [← hs, hχ _ _ h_art, star_locIdele]
-  -- `η` kills the idele `x / x̄`: its components off `v` and `star v`, which both lie in
-  -- `S.conjClosure`, are `1`
-  have hv_mem : v ∈ S.conjClosure := Or.inl hv
-  have h_star_v_mem : star v ∈ S.conjClosure := Or.inr (by simpa using hv)
-  have h_at_one (a : (LocField v)ˣ) (a' : (LocField (star v))ˣ) (w : FinPlace E)
-      (hw : w ∉ S.conjClosure) : ideleAt w (locIdele v a / locIdele (star v) a') = 1 := by
-    exact ideleAt_locIdele_div_star_eq_one a a'
-      (ne_of_mem_of_not_mem hv_mem hw).symm (ne_of_mem_of_not_mem h_star_v_mem hw).symm
-  apply hη_one
-  · simp +contextual [idelesUnitOff, h_at_one]
-  · intro w hw
-    simp [h_at_one _ _ w (Set.notMem_of_mem_sdiff hw)]
+  rw [← hs]
+  exact h.eq_one_of_artinAt (hA.artinAt_eq_of_localArtin_eq hx) (.inl hv)
 
 /-- If `IsFromU1 S I χ`, then `χ` is trivial on decomposition groups over `S`. A place at which
 `χ` is ramified therefore lies outside `S`. -/
@@ -904,21 +914,10 @@ of modulus `I` that is trivial on the local components at `S ∪ S̄`. Then `χ`
 lemma eq_one_of_mem_inertiaAbove (g : Gal(Ω/E)) (hg_inertia : g ∈ inertiaAbove I.conjClosureᶜ) :
     χ g = 1 := by
   obtain ⟨v, hv_not_mem, A, hA, hg⟩ := hg_inertia
-  obtain ⟨η, -, hη_one, hχ⟩ := h.exists_ideleChar
-  -- the class of an inertia element is the local Artin symbol of a unit `x`
+  -- Inertia gives the local symbol of a unit.
   obtain ⟨x, hx_unit, hx⟩ := hA.exists_localArtin_eq_of_mem_inertiaGroup hg
-  have h_art : artinMap Gal(Ω/E) (locIdele v x) = g := by simp [hA.artinAt_eq_of_localArtin_eq hx]
-  rw [hχ _ _ h_art, star_locIdele]
-  -- `η` kills `x / x̄`: it is a unit everywhere, and `1` at the places of `I`, because
-  -- `v ∉ I.conjClosure`
-  apply hη_one
-  · have hx_val : Valued.v (x : LocField v) = 1 := by simpa using hx_unit
-    exact div_mem (locIdele_mem_idelesUnitOff hx_val)
-      (locIdele_mem_idelesUnitOff (by simpa using hx_val))
-  · rintro w ⟨hw_I, -⟩
-    have hw_ne_v : w ≠ v := ne_of_mem_of_not_mem hw_I fun hv_I ↦ hv_not_mem (Or.inl hv_I)
-    have hw_ne_star_v : w ≠ star v := ne_of_mem_of_not_mem hw_I fun hv_I ↦ hv_not_mem (Or.inr hv_I)
-    simp [ideleAt_locIdele_div_star_eq_one _ _ hw_ne_v hw_ne_star_v]
+  exact h.eq_one_of_artinAt (hA.artinAt_eq_of_localArtin_eq hx)
+    (.inr ⟨hv_not_mem, by simpa using hx_unit⟩)
 
 end IsFromU1
 

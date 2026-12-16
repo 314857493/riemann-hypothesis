@@ -124,10 +124,10 @@ lemma gram_linkMatrix_mul {S : Filling E 𝔰} {γ γ' : S.G E} {t : Matrix 𝔰
   let y : 𝔰.BesselIndex → E := t'.col j
   obtain ⟨hx, hγx⟩ :
       (∀ l : Fin 𝔰.ϱ, x (eStar l) = 0) ∧ ∀ l : Fin 𝔰.ϱ, (γ⁻¹.val.val *ᵥ x) (eStar l) = 0 :=
-    orthogonal_isotropicFramePair_iff.1 (congrFun (congrArg transpose ht) i)
+    orthogonal_isotropicFramePair_iff.1 (congrArg (Matrix.col · i) ht)
   obtain ⟨hy, hγy⟩ :
       (∀ l : Fin 𝔰.ϱ, y (eStar l) = 0) ∧ ∀ l : Fin 𝔰.ϱ, (γ'⁻¹.val.val *ᵥ y) (eStar l) = 0 :=
-    orthogonal_isotropicFramePair_iff.1 (congrFun (congrArg transpose ht') j)
+    orthogonal_isotropicFramePair_iff.1 (congrArg (Matrix.col · j) ht')
   change star (linkMatrix γ *ᵥ x) ᵥ* (a • S.ratMiddle E).fromBlocks 0 0 (-b • S.ratMiddle E) ⬝ᵥ
       linkMatrix γ' *ᵥ y =
     a * star x ᵥ* S.ratGram ⬝ᵥ y - b * star x ᵥ* S.ratGram ⬝ᵥ (γ * γ'⁻¹).val.val *ᵥ y
@@ -420,7 +420,7 @@ lemma det_paddedLeading [CommRing R] {j : Fin (𝔰.ϱ + 2)}
 
 /-- If `Z *ᵥ x` is supported on the last coordinate `𝔰.top` and `x` agrees with column `b` of `1`
 from index `j ≤ b` onward, then `paddedLeading j Z *ᵥ x = Pi.single b 1`. -/
-private lemma paddedLeading_mulVec_eq_single [Semiring R] {j : Fin (𝔰.ϱ + 2)}
+private lemma paddedLeading_mulVec_eq_single [NonAssocSemiring R] {j : Fin (𝔰.ϱ + 2)}
     {Z : Matrix (Fin (𝔰.ϱ + 1)) (Fin (𝔰.ϱ + 1)) R} {b : Fin (𝔰.ϱ + 1)} (hjb : j.val ≤ b.val)
     {x : Fin (𝔰.ϱ + 1) → R} {c : R} (hZ : Z *ᵥ x = Pi.single 𝔰.top c)
     (hx : ∀ a : Fin (𝔰.ϱ + 1), j.val ≤ a.val → x a = col 1 b a) :

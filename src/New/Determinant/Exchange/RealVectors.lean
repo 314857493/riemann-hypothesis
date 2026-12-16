@@ -82,53 +82,38 @@ section
 
 variable [WeilData E]
 
-/-- For a CM field `E` with Weil data, finite index types `a`, `b`, `m`, `n`, Hermitian spaces
-`X : Space E m r`, `W₁ : Space E n s`, and `V' : Space E a t'` with sign vectors `r`, `s`, and
-`t'`, a base-adapted splitting `D : X.Splitting W₁ b`, a function
-`τ : (InfinitePlace E × a × b → ℂ) → ℝ`, a scalar `κ : ℂ`, and Fock vectors `v` for `(W₁, V')` and
-`Λ` for `(X, V')`, let `𝓜` be the mixed model of `isAdapted_homSource D V'`. If
-`∫ x, 𝓜.slice x Fock.vacVector 0 ∂normalizedVolume _ = (∫ x, τ x ∂normalizedVolume _ : ℝ) * κ` and
-`𝓜.slice x Λ = (τ x • κ) • realWeil 1 v` for every `x`, then `realSlice D.symm V' 0 Λ = v`, where
-`D.symm` is the splitting with the two isotropic frames exchanged. -/
-private lemma realSlice_symm_zero_eq_of_slice_eq (D : X.Splitting W₁ b) [IsBaseAdapted D]
-    {t' : a → ℤˣ} (V' : Space E a t') {τ : (InfinitePlace E × a × b → ℂ) → ℝ} {κ : ℂ}
+/-- A slice of `D.homSource V'` evaluated in the coordinates pulled back by the adapted change of
+frame `adaptedHomBasis b V'`. -/
+private noncomputable abbrev adaptedSliceTerm (D : X.Splitting W₁ b) {t' : a → ℤˣ}
+    (V' : Space E a t') (x : a × b → 𝔸 E) : 𝒮 (X.hom V') → 𝒮 (W₁.hom V') :=
+  (D.homSource V').slice (((adaptedHomBasis b V')⁻¹ : GL (a × b) (𝔸 E)).valᴴ *ᵥ x)
+
+/-- Integrating the adapted mixed-model slice of `(X.hom V').integrated Λ f` against
+`vacuumMeasure` equals integrating `(W₁.hom V').integrated v` applied to the adapted slice of
+`(X.hom V').projReal f`. In real and finite coordinates both integrands factor as a function of the
+real variable times the same function of the finite variable, so Fubini splits off the real
+integrals, which agree once the mixed-model slices of `Λ` scale `v` by `τ x • κ` with the same real
+integral as the vacuum slice. -/
+private lemma integral_adaptedSliceTerm_integrated_eq_of_slice_eq (D : X.Splitting W₁ b)
+    [IsBaseAdapted D] {t' : a → ℤˣ} (V' : Space E a t')
+    {τ : (InfinitePlace E × a × b → ℂ) → ℝ} {κ : ℂ}
     {v : fockSpace (realSigns E (homSigns s t'))} {Λ : fockSpace (realSigns E (homSigns r t'))}
     (hκ : ∫ x, (isAdapted_homSource D V').mixedModel.slice x Fock.vacVector 0
         ∂normalizedVolume _ = (∫ x, τ x ∂normalizedVolume _ : ℝ) * κ)
     (hslice : ∀ x : InfinitePlace E × a × b → ℂ,
-      (isAdapted_homSource D V').mixedModel.slice x Λ = (τ x • κ) • realWeil 1 v) :
-    realSlice D.symm V' 0 Λ = v := by
-  -- The slice at `0` for `D.symm` is the integral of all slices, so the section `τ κ • v` gives
-  -- `v`. It is enough to compare the two vectors after tensoring with zero terms.
+      (isAdapted_homSource D V').mixedModel.slice x Λ = (τ x • κ) • realWeil 1 v)
+    (f : 𝒮 (X.hom V')) :
+    ∫ x, adaptedSliceTerm D V' x ((X.hom V').integrated Λ f) ∂vacuumMeasure =
+      ∫ x, (W₁.hom V').integrated v (adaptedSliceTerm D V' x ((X.hom V').projReal f))
+        ∂vacuumMeasure := by
   set 𝓜 := (isAdapted_homSource D V').mixedModel
-  refine eq_of_integrated_zeroTerm_eq (isAdapted_homSource D.symm V') fun f ↦ ?_
-  -- Both sides are integrals of slices for `volume`, which is a multiple of the Haar measure
-  -- `vacuumMeasure` moved by `star g`, for the change of frame `g`.
   let g : GL (a × b) (𝔸 E) := adaptedHomBasis b V'
-  have : MeasurableConstSMul (GL (a × b) (𝔸 E)) (a × b → 𝔸 E) :=
-    ContinuousConstSMul.toMeasurableConstSMul
-  let ν : Measure (a × b → 𝔸 E) :=
-    (DomMulAct.mk (star g) : (GL (a × b) (𝔸 E))ᵈᵐᵃ) • (vacuumMeasure : Measure (a × b → 𝔸 E))
-  obtain ⟨c, hc⟩ : ∃ c : NNReal, volume = c • ν := ⟨_, isAddLeftInvariant_eq_smul volume ν⟩
-  let term (x : a × b → 𝔸 E) : 𝒮 (X.hom V') → 𝒮 (W₁.hom V') :=
-    (D.homSource V').slice ((g⁻¹ : GL (a × b) (𝔸 E)).valᴴ *ᵥ x)
-  suffices h : ∫ x, term x ((X.hom V').integrated Λ f) ∂vacuumMeasure =
-      ∫ x, (W₁.hom V').integrated v (term x ((X.hom V').projReal f)) ∂vacuumMeasure by
-    calc _ = (D.symm.homSource V').zeroTerm ((X.hom V').integrated Λ f) :=
-        (zeroTerm_integrated (isAdapted_homSource D.symm V') Λ f).symm
-      _ = ∫ x, (D.homSource V').slice x ((X.hom V').integrated Λ f) :=
-        symm_homSource_zeroTerm_eq_integral D V' _
-      _ = ∫ x,
-          (W₁.hom V').integrated v ((D.homSource V').slice x ((X.hom V').projReal f)) := by
-        simpa [hc, ν, integral_domSMul, star, -coe_units_inv] using congrArg (c • ·) h
-      _ = (W₁.hom V').integrated v ((D.symm.homSource V').zeroTerm ((X.hom V').projReal f)) := by
-        rw [symm_homSource_zeroTerm_eq_integral,
-          ← (integrated _ v).integral_comp_comm (by fun_prop)]
   -- In real and finite coordinates, both integrands are a function of the real variable times the
   -- same function `ψ` of the finite one.
-  have term_eq (Φ : PairFock E r t') (x : a × b → 𝔸 E) : term x ((X.hom V').integrated Φ f) =
-      (W₁.hom V').integrated (𝓜.slice (realCoord x) Φ) ((D.homSource V').slice
-        (g⁻¹.valᴴ *ᵥ fun i ↦ (0, (x i).2)) ((X.hom V').projReal f)) :=
+  have term_eq (Φ : PairFock E r t') (x : a × b → 𝔸 E) :
+      adaptedSliceTerm D V' x ((X.hom V').integrated Φ f) =
+        (W₁.hom V').integrated (𝓜.slice (realCoord x) Φ) ((D.homSource V').slice
+          (g⁻¹.valᴴ *ᵥ fun i ↦ (0, (x i).2)) ((X.hom V').projReal f)) :=
     slice_integrated (isAdapted_homSource D V') x Φ f
   let ψ (x : a × b → 𝔸f E) : 𝒮 (W₁.hom V') :=
     (W₁.hom V').integrated v ((D.homSource V').slice
@@ -163,6 +148,45 @@ private lemma realSlice_symm_zero_eq_of_slice_eq (D : X.Splitting W₁ b) [IsBas
     simp [ψ, g, adelicSum]
   simp only [h_lhs, h_rhs]
   exact h
+
+/-- For a CM field `E` with Weil data, finite index types `a`, `b`, `m`, `n`, Hermitian spaces
+`X : Space E m r`, `W₁ : Space E n s`, and `V' : Space E a t'` with sign vectors `r`, `s`, and
+`t'`, a base-adapted splitting `D : X.Splitting W₁ b`, a function
+`τ : (InfinitePlace E × a × b → ℂ) → ℝ`, a scalar `κ : ℂ`, and Fock vectors `v` for `(W₁, V')` and
+`Λ` for `(X, V')`, let `𝓜` be the mixed model of `isAdapted_homSource D V'`. If
+`∫ x, 𝓜.slice x Fock.vacVector 0 ∂normalizedVolume _ = (∫ x, τ x ∂normalizedVolume _ : ℝ) * κ` and
+`𝓜.slice x Λ = (τ x • κ) • realWeil 1 v` for every `x`, then `realSlice D.symm V' 0 Λ = v`, where
+`D.symm` is the splitting with the two isotropic frames exchanged. -/
+private lemma realSlice_symm_zero_eq_of_slice_eq (D : X.Splitting W₁ b) [IsBaseAdapted D]
+    {t' : a → ℤˣ} (V' : Space E a t') {τ : (InfinitePlace E × a × b → ℂ) → ℝ} {κ : ℂ}
+    {v : fockSpace (realSigns E (homSigns s t'))} {Λ : fockSpace (realSigns E (homSigns r t'))}
+    (hκ : ∫ x, (isAdapted_homSource D V').mixedModel.slice x Fock.vacVector 0
+        ∂normalizedVolume _ = (∫ x, τ x ∂normalizedVolume _ : ℝ) * κ)
+    (hslice : ∀ x : InfinitePlace E × a × b → ℂ,
+      (isAdapted_homSource D V').mixedModel.slice x Λ = (τ x • κ) • realWeil 1 v) :
+    realSlice D.symm V' 0 Λ = v := by
+  -- The slice at `0` for `D.symm` is the integral of all slices, so the section `τ κ • v` gives
+  -- `v`. It is enough to compare the two vectors after tensoring with zero terms.
+  refine eq_of_integrated_zeroTerm_eq (isAdapted_homSource D.symm V') fun f ↦ ?_
+  -- Both sides are integrals of slices for `volume`, which is a multiple of the Haar measure
+  -- `vacuumMeasure` moved by `star g`, for the change of frame `g`.
+  let g : GL (a × b) (𝔸 E) := adaptedHomBasis b V'
+  have : MeasurableConstSMul (GL (a × b) (𝔸 E)) (a × b → 𝔸 E) :=
+    ContinuousConstSMul.toMeasurableConstSMul
+  let ν : Measure (a × b → 𝔸 E) :=
+    (DomMulAct.mk (star g) : (GL (a × b) (𝔸 E))ᵈᵐᵃ) • (vacuumMeasure : Measure (a × b → 𝔸 E))
+  obtain ⟨c, hc⟩ : ∃ c : NNReal, volume = c • ν := ⟨_, isAddLeftInvariant_eq_smul volume ν⟩
+  calc _ = (D.symm.homSource V').zeroTerm ((X.hom V').integrated Λ f) :=
+      (zeroTerm_integrated (isAdapted_homSource D.symm V') Λ f).symm
+    _ = ∫ x, (D.homSource V').slice x ((X.hom V').integrated Λ f) :=
+      symm_homSource_zeroTerm_eq_integral D V' _
+    _ = ∫ x,
+        (W₁.hom V').integrated v ((D.homSource V').slice x ((X.hom V').projReal f)) := by
+      simpa [hc, ν, integral_domSMul, star, -coe_units_inv, g, adaptedSliceTerm] using
+        congrArg (c • ·) (integral_adaptedSliceTerm_integrated_eq_of_slice_eq D V' hκ hslice f)
+    _ = (W₁.hom V').integrated v ((D.symm.homSource V').zeroTerm ((X.hom V').projReal f)) := by
+      rw [symm_homSource_zeroTerm_eq_integral,
+        ← (integrated _ v).integral_comp_comm (by fun_prop)]
 
 /-- Let `τ ≥ 0` be smooth, compactly supported and nonzero at some `y`, and let `v` be a Schwartz
 vector for `(W₁, V')`. Then there are a complex number `κ` and a Schwartz vector `Λ` for `(X, V')`
@@ -219,11 +243,13 @@ private lemma exists_contDiff_exp_mul_sub_eq {L : Matrix m m ℂ → Matrix m m 
     obtain ⟨L', hL'⟩ := (hL_smooth.of_le le_top).differentiable_one 1
     open Norms.L2Operator in
       -- The product rule gives `(id - L') + L'`.
-      refine ((HasFDerivAt.comp 1 (by simpa only [hL₁] using hasFDerivAt_exp_zero) hL').fun_mul'
+      refine ((HasFDerivAt.comp 1 (by rw [hL₁]; exact hasFDerivAt_exp_zero) hL').fun_mul'
         ((hasFDerivAt_id 1).fun_sub hL')).congr_fderiv ?_
       simp only [hL₁, Function.comp_apply, NormedSpace.exp_zero, sub_zero, id, one_smul,
         MulOpposite.op_one]
-      exact sub_add_cancel _ L'
+      ext x : 1
+      change x - L' x + (1 : (Matrix m m ℂ)ᵐᵒᵖ) • (L' x) = x
+      simp
   have hT : ContDiffAt ℝ ω T 1 :=
     (contDiff_mat_mul (TauCeti.contDiff_matrix_exp.comp hL_smooth)
       (contDiff_id.sub hL_smooth)).contDiffAt
@@ -728,11 +754,9 @@ lemma exists_unitary_pair_of_frame {t' : b → ℤˣ}
   choose q hq using fun v ↦ exists_sum_one_eq_mul_mul_sum (hc v)
   refine ⟨u, q, fun v ↦ ⟨hc v, ?_⟩⟩
   let φ := U.sum (signMatrix_sum t' s)
-  have hhk : h v * k v = φ ((1, q v) * (u v, 1)⁻¹) := by
-    rw [φ.map_mul, φ.map_inv, hq, mul_inv_cancel_right]
-  rw [mul_assoc, hhk, ← φ.map_mul]
-  simp only [Prod.inv_mk, Prod.mk_mul_mk, one_mul, inv_one, mul_one, mul_inv_cancel,
-    inv_mul_cancel, Prod.mk_one_one, φ.map_one]
+  -- Multiply on the right by the first block to use the frame identity directly.
+  rw [mul_assoc, ← mul_left_inj (φ (u v, 1)), mul_assoc, ← hq, ← φ.map_mul, one_mul]
+  simp only [Prod.mk_mul_mk, mul_one, inv_mul_cancel]
 
 /-- Let `𝔠` be a tame character (`SplitTameChar`) of weight `μ ≥ 0` with automorphic character
 `ν = 𝔠.character` of the norm-one ideles, so that `ν` has weight `μ w` at each infinite place `w`,

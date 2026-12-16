@@ -124,13 +124,12 @@ lemma cokerKerIndex_mul_of_exact (hf : Function.Injective f) (h_exact : Exact f 
   obtain ⟨hA_quot, hA_torsion⟩ : Finite (QuotSMulTop (l : ℤ) A) ∧ Finite (torsionBy ℤ A (l : ℤ)) :=
     natCard_div_ne_zero_iff.mp hA
   simp only [cokerKerIndex_natCast]
-  by_cases hC : Finite (torsionBy ℤ C (l : ℤ))
+  obtain hC | hC := finite_or_infinite (torsionBy ℤ C (l : ℤ))
   · exact TauCeti.natCard_quotSMulTop_div_natCard_torsionBy_of_exact _ h_exact hf hg
   · -- The connecting map to the finite quotient of `A` shows that `B[l]` is infinite too.
-    have hB : ¬ Finite (torsionBy ℤ B (l : ℤ)) := fun h_fin ↦
-      hC (TauCeti.exact_torsionByMap_torsionByδ (r := (l : ℤ)) h_exact hf hg).finite
-    have : Infinite (torsionBy ℤ B (l : ℤ)) := not_finite_iff_infinite.mp hB
-    have : Infinite (torsionBy ℤ C (l : ℤ)) := not_finite_iff_infinite.mp hC
+    have hB : Infinite (torsionBy ℤ B (l : ℤ)) :=
+      ⟨fun h_fin ↦ hC.not_finite
+        (TauCeti.exact_torsionByMap_torsionByδ (r := (l : ℤ)) h_exact hf hg).finite⟩
     simp only [Nat.card_eq_zero_of_infinite, Nat.cast_zero, div_zero, mul_zero]
 
 /-- If `f : A → B` has finite kernel and cokernel, then `#(A/lA) / #A[l] = #(B/lB) / #B[l]`, each
@@ -206,20 +205,18 @@ lemma card_invariants_linHom (hτ : ∀ a : V, ∑ g : Δ, σ g (τ (σ g⁻¹ a
     ext y
     simp_all [π, isIntertwiningMap_iff]
   have π_mem (x : L →ₗ[ℤ] V) : π x ∈ (linHom ρ σ).invariants := fun g ↦ self_norm_apply _ g _
-  -- If `(π - 1) ^ (k + 1)` kills `x`, then `π x - x` is invariant by induction, hence so is `x`.
-  have mem_of_pow (k : ℕ) (x : L →ₗ[ℤ] V)
-      (hx : ((π - (1 : ZMod l) • 1 : End (ZMod l) (L →ₗ[ℤ] V)) ^ k) x = 0) :
-      x ∈ (linHom ρ σ).invariants := by
-    induction k generalizing x with
-    | zero => simp_all
-    | succ k ih =>
-      simpa using sub_mem (π_mem x) (ih (π x - x) (by simpa [pow_succ] using hx))
   -- So the invariants are the generalised eigenspace of `π` for the eigenvalue `1`.
   rw [← charpoly_map, matrix_eq, π.charpoly_toMatrix, ← finrank_maxGenEigenspace_eq,
     ← natCard_eq_pow_finrank]
   congr! 3 with x
-  rw [End.mem_maxGenEigenspace]
-  exact ⟨fun hx ↦ ⟨1, by simp [h_π_fixed x hx]⟩, fun ⟨k, hk⟩ ↦ mem_of_pow k x hk⟩
+  refine ⟨fun hx ↦ End.eigenspace_le_maxGenEigenspace ?_, fun hx ↦ ?_⟩
+  · rw [End.mem_eigenspace_iff, one_smul, h_π_fixed x hx]
+  -- The difference π x - x is also in the zero eigenspace, hence vanishes.
+  have h : π x - x ∈ End.eigenspace π 0 := End.mem_eigenspace_iff.2 (by
+    rw [map_sub, h_π_fixed _ (π_mem x), sub_self, zero_smul])
+  have heq := (Submodule.disjoint_def.1 (End.disjoint_genEigenspace π one_ne_zero ⊤ 1)) _
+    (sub_mem (End.mapsTo_maxGenEigenspace_of_comm (Commute.refl π) 1 hx) hx) h
+  exact (sub_eq_zero.mp heq) ▸ π_mem x
 
 omit [AddCommGroup V] [Fact l.Prime] in
 /-- Let `Δ` act on the lattice `L` by `ρ` and suppose that some real basis `γ` of `Hom(L, ℝ)` is

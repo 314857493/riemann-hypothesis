@@ -62,28 +62,6 @@ def frameVolume : ℝ := ‖(((1 - 𝔰.J₁) * 𝔰.frameCols)ᴴ * γ⁻¹.val
 def RealPlace.frameX₀Part : Matrix 𝔰.κ (Fin (𝔰.ϱ + 1)) ℂ :=
   𝔰.definiteColsᴴ * γ.val.val * 𝔰.frameCols
 
-/-- A vector `w` whose products with the columns of `(1 - J₁) * frameCols` vanish is fixed by `J₁`:
-`J₁ w = w`. -/
-lemma RealPlace.J₁_mulVec_eq_self {w : 𝔰.BesselIndex → ℂ}
-    (hw : ((1 - 𝔰.J₁) * 𝔰.frameCols)ᴴ *ᵥ w = 0) : 𝔰.J₁ *ᵥ w = w := by
-  -- The columns of `(1 - J₁) * frameCols` give `w (e_a) = w (e*_a)` and `w z = 0`.
-  -- `J₁` swaps `e_a` with `e*_a` and sends `z` to `-z`.
-  ext a
-  have h0 := congr_fun hw
-  obtain a | (a | a) | a := a
-  · have h := h0 a.castSucc
-    simp [inclMatrix, dotProduct, mulVec, Matrix.mul_apply, J₁_eq, Matrix.one_apply,
-      eStar] at h ⊢
-    exact (add_neg_eq_zero.mp h).symm
-  · simp [inclMatrix, dotProduct, mulVec, Matrix.mul_apply, J₁_eq, Matrix.one_apply]
-  · have h := h0 (Fin.last _)
-    simp [inclMatrix, dotProduct, mulVec, Matrix.mul_apply, J₁_eq, Matrix.one_apply] at h ⊢
-    simp [h]
-  · have h := h0 a.castSucc
-    simp [inclMatrix, dotProduct, mulVec, Matrix.mul_apply, J₁_eq, Matrix.one_apply,
-      eStar] at h ⊢
-    exact add_neg_eq_zero.mp h
-
 /-- The hermitian form `J₁` on the combination `frameCols *ᵥ x` of the frame vectors equals
 `-‖x top‖ ^ 2`, where `x top` is the coefficient of `z`. -/
 lemma RealPlace.form_frameCols_mulVec (x : Fin (𝔰.ϱ + 1) → ℂ) :
@@ -214,10 +192,6 @@ lemma RealPlace.conjTranspose_realFrameGram_mulVec {γ : 𝔰.G₁} {x x' : Fin 
     simp only [h_shared, form_frameCols_mulVec, neg_inj, Complex.ofReal_inj] at h_form
     exact (pow_left_inj₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).1 h_form.symm
 
-/-- An element `y` preserves the form `J₁`, so `J₁ y = (y⁻¹)ᴴ J₁`. -/
-lemma RealPlace.J₁_mul_coe (y : 𝔰.G₁) : 𝔰.J₁ * y.val.val = y⁻¹.val.valᴴ * 𝔰.J₁ := by
-  simpa using U.form_mul_inv_eq y⁻¹
-
 /-- The columns of `(1 - J₁) * frameCols` lie in the `-1` eigenspace of `J₁`, that is `J₁ * ((1 -
 J₁) * frameCols) = -((1 - J₁) * frameCols)`. -/
 lemma RealPlace.J₁_mul_one_sub_J₁_mul :
@@ -227,10 +201,8 @@ lemma RealPlace.J₁_mul_one_sub_J₁_mul :
 /-- An element `y` preserves the form `J₁`, so `J₁ (y⁻¹)ᴴ = y J₁`. -/
 lemma RealPlace.J₁_mul_inv_conjTranspose (y : 𝔰.G₁) :
     𝔰.J₁ * y⁻¹.val.valᴴ = y.val.val * 𝔰.J₁ := by
-  calc
-    _ = 𝔰.J₁ * (y⁻¹.val.valᴴ * 𝔰.J₁) * 𝔰.J₁ := by
-      rw [Matrix.mul_assoc, Matrix.mul_assoc, mul_self, Matrix.mul_one]
-    _ = y.val.val * 𝔰.J₁ := by rw [← J₁_mul_coe, ← Matrix.mul_assoc 𝔰.J₁, mul_self, Matrix.one_mul]
+  rw [U.coe_inv mul_self y]
+  simp [isHermitian.eq, ← Matrix.mul_assoc, mul_self]
 
 /-- The columns of `J₁ Bᴴ`, `B = frameLeftInverse y`, are combinations of the columns of
 `y (1 - J₁) frameCols`, which form a basis of the negative space `y V₋`. -/
@@ -266,25 +238,21 @@ eigenspace `V₋` of `J₁`, then `ω` is `J₁ Bᴴ` times the matrix `fᴴ J�
 lemma RealPlace.eq_mul_of_J₁_mul_eq_neg {m : Type} {y : 𝔰.G₁} {ω : Matrix 𝔰.BesselIndex m ℂ}
     (hω : 𝔰.J₁ * (y⁻¹.val.val * ω) = -(y⁻¹.val.val * ω)) :
     ω = 𝔰.J₁ * (frameLeftInverse y)ᴴ * (𝔰.frameColsᴴ * 𝔰.J₁ * ω) := by
-  -- Write `y⁻¹ ω = (1 - J₁) f a`; both sides equal `y (1 - J₁) f a`.
-  obtain ⟨a, ha⟩ :
-      ∃ a : Matrix (Fin 𝔰.n) m ℂ, y⁻¹.val.val * ω = (1 - 𝔰.J₁) * 𝔰.frameCols * a :=
+  -- Both sides equal `y (F a)` for `y⁻¹ ω = F a`.
+  let F : Matrix 𝔰.BesselIndex (Fin 𝔰.n) ℂ := (1 - 𝔰.J₁) * 𝔰.frameCols
+  obtain ⟨a, ha⟩ : ∃ a : Matrix (Fin 𝔰.n) m ℂ, y⁻¹.val.val * ω = F * a :=
     exists_eq_one_sub_J₁_mul hω
-  obtain rfl : ω = y.val.val * ((1 - 𝔰.J₁) * 𝔰.frameCols * a) := by
-    rw [← ha, ← Matrix.mul_assoc]
-    simp
-  set M : 𝔰.FrameMatrix := ((1 - 𝔰.J₁) * 𝔰.frameCols)ᴴ * y⁻¹.val.val * 𝔰.frameCols with hM
+  let M : 𝔰.FrameMatrix := Fᴴ * y⁻¹.val.val * 𝔰.frameCols
   have hM_det : IsUnit Mᴴ.det := by
     rw [det_conjTranspose]
     exact (norm_pos_iff.1 (frameVolume_pos y)).isUnit.star
-  have h_products :
-      𝔰.frameColsᴴ * 𝔰.J₁ * (y.val.val * ((1 - 𝔰.J₁) * 𝔰.frameCols * a)) = -(Mᴴ * a) := by
-    rw [Matrix.mul_assoc, ← Matrix.mul_assoc 𝔰.J₁, J₁_mul_coe, Matrix.mul_assoc,
-      ← Matrix.mul_assoc 𝔰.J₁, J₁_mul_one_sub_J₁_mul, hM]
-    simp [Matrix.mul_assoc]
-  rw [h_products, J₁_mul_frameLeftInverse_conjTranspose, ← hM, Matrix.neg_mul, Matrix.mul_neg,
+  have h_products : 𝔰.frameColsᴴ * 𝔰.J₁ * ω = -(Mᴴ * a) := by
+    rw [← U.gram_invariant y⁻¹, Matrix.mul_assoc, hω, ha]
+    simp [M, Matrix.mul_assoc]
+  rw [h_products, J₁_mul_frameLeftInverse_conjTranspose, Matrix.neg_mul, Matrix.mul_neg,
     neg_neg, Matrix.mul_assoc _ Mᴴ⁻¹, nonsing_inv_mul_cancel_left _ _ hM_det,
     Matrix.mul_assoc y.val.val]
+  rwa [InvMemClass.coe_inv, Matrix.coe_units_inv, inv_mul_eq_iff_eq_mul_of_invertible] at ha
 
 /-- Let the columns of `inclMatrix ℂ e` be the basis vectors at the indices `e l`, and let `pᴴ`
 be a left inverse of this matrix. Suppose that for each other index `b` the matrix `N` maps a
@@ -298,16 +266,17 @@ lemma RealPlace.norm_det_eq_norm_det_mul_inclMatrix {n m : ℕ} {e : Fin m → F
     ‖N.det‖ = ‖(pᴴ * (N * inclMatrix ℂ e)).det‖ := by
   -- `N` and `M = 1 + (N e - e) pᴴ` differ by two triangular changes of basis.
   let M : Matrix (Fin n) (Fin n) ℂ := 1 + (N * inclMatrix ℂ e - inclMatrix ℂ e) * pᴴ
+  have h_cols : N * inclMatrix ℂ e = M * inclMatrix ℂ e := by
+    simp only [M, Matrix.add_mul, Matrix.mul_assoc, hp, Matrix.one_mul, Matrix.mul_one,
+      add_sub_cancel]
   have h_col (b : Fin n) : ∃ x x' : Fin n → ℂ, N *ᵥ x' = M *ᵥ x ∧
       ‖x b‖ = 1 ∧ x' b = 1 ∧ ∀ a : Fin n, a > b → x a = 0 ∧ x' a = 0 := by
     by_cases hb : b ∈ Set.range e
     · obtain ⟨l, rfl⟩ := hb
-      have h_single : Pi.single (e l) (1 : ℂ) = inclMatrix ℂ e *ᵥ Pi.single l 1 := by
-        simp [funext_iff, inclMatrix, Matrix.one_apply, Pi.single_apply]
       refine ⟨Pi.single (e l) 1, Pi.single (e l) 1, ?_, by simp, by simp,
         fun a ha ↦ by simp [ha.ne']⟩
-      simp only [h_single, mulVec_mulVec, M, Matrix.add_mul, Matrix.mul_assoc, hp, Matrix.one_mul,
-        Matrix.mul_one, add_sub_cancel]
+      simpa only [mulVec_single_one, mul_inclMatrix, col_submatrix, submatrix_id_id] using
+        congrArg (·.col l) h_cols
     · obtain ⟨x, x', h_map, h_ker, h_lead⟩ := h_off b hb
       exact ⟨x, x', by simp [M, add_mulVec, ← mulVec_mulVec, h_ker, h_map], h_lead⟩
   choose x x' h_eq h_norm h_lead h_above using h_col
@@ -398,8 +367,7 @@ theorem RealPlace.IsNegativeBasis.volumeRatio_eq (hi_le : i ≤ 𝔰.ϱ)
   -- dual to the subframe. The shared vectors reduce `det N` to a determinant on the subframe.
   obtain ⟨ζ, hζ, h_flag⟩ : ∃ ζ : ℂ, ζ * star ζ = 1 ∧
       ∀ b : Fin (𝔰.ϱ + 1), j ≤ b.val → PairOccursAt γ ζ 1 b := hγ
-  have hζ_norm : ‖ζ‖ = 1 :=
-    (pow_eq_one_iff_of_nonneg (norm_nonneg ζ) two_ne_zero).1 (by simpa [sq] using congrArg norm hζ)
+  have hζ_norm : ‖ζ‖ = 1 := CStarRing.norm_of_mem_unitary (Unitary.mem_iff_self_mul_star.mpr hζ)
   let incl : Matrix (Fin 𝔰.n) (Fin (i + 1)) ℂ := inclMatrix ℂ (subframeIndex hi_le)
   let N : 𝔰.FrameMatrix := frameLeftInverse y * γ.val.val * 𝔰.frameCols
   let P : Matrix (Fin 𝔰.n) (Fin (i + 1)) ℂ := 𝔰.frameColsᴴ * 𝔰.J₁ * ω
@@ -513,13 +481,12 @@ lemma RealPlace.exists_isTriangularBasis {i : ℕ} {Z : 𝔰.FrameMatrix} (hi_le
   obtain ⟨L, h_triangular, hL⟩ :=
     exists_orthonormal_mul (OrderDual.toDual : Fin (i + 1) → (Fin (i + 1))ᵒᵈ) ⟨_, h_left⟩
   have hL_gram : L.valᴴ * (Wᴴ * W) * L.val = 1 := by
-    simpa only [conjTranspose_mul, Matrix.mul_assoc] using hL
+    rwa [← gram_mul_standard]
   refine ⟨ω₀ * L.val, L.val,
     { J₁_mul := ?_, gram_eq_neg_one := ?_, products_eq := ?_,
       triangular := fun _ _ h ↦ h_triangular h, det_ne_zero := (isUnits_det_units L).ne_zero }⟩
   · rw [← Matrix.mul_assoc y⁻¹.val.val, ← Matrix.mul_assoc, hW, Matrix.neg_mul]
-  · rw [← hL_gram, ← Matrix.neg_mul, ← Matrix.mul_neg, ← h_gram]
-    simp only [conjTranspose_mul, Matrix.mul_assoc]
+  · rw [gram_mul, h_gram, Matrix.mul_neg, Matrix.neg_mul, hL_gram]
   · simp [← Matrix.mul_assoc, h_products]
 
 section TriangularBasis
@@ -567,15 +534,12 @@ lemma norm_dotProduct_J₁_mul_col_le_norm (h : IsTriangularBasis hi y Z ω L)
   have h_orthonormal : Wᴴ * W = 1 := by
     exact neg_inj.mp ((gram_eq_neg_mul_of_J₁_mul h.J₁_mul).symm.trans h.gram_eq_neg_one)
   let w : EuclideanSpace ℂ 𝔰.BesselIndex := .toLp 2 (W.col l)
-  have hw : ‖w‖ = 1 := by
-    have h_inner : inner ℂ w w = 1 := by
-      rw [EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm]
-      exact (congrFun₂ h_orthonormal l l).trans (one_apply_eq l)
-    rw [norm_eq_sqrt_re_inner (𝕜 := ℂ), h_inner, RCLike.one_re, sqrt_one]
-  have h_product : star x.ofLp ⬝ᵥ (𝔰.J₁ * W).col l = -inner ℂ x w := by
-    rw [h.J₁_mul, EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm w.ofLp]
-    exact dotProduct_neg _ _
-  grw [h_product, norm_neg, norm_inner_le_norm, hw, mul_one]
+  have h_cols : Orthonormal ℂ (fun j ↦ WithLp.toLp 2 (W.col j)) := by
+    refine orthonormal_iff_ite.mpr fun j k ↦ ?_
+    rw [EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm]
+    exact (congrFun₂ h_orthonormal j k).trans Matrix.one_apply
+  rw [dotProduct_comm, col_mul_eq_mulVec_col]
+  exact (norm_inner_J₁_le (v := x) (w := w)).trans (by rw [h_cols.norm_eq_one l, mul_one])
 
 /-- If the block of `Z` at the subframe `e₁, …, e_i, z` is invertible, the entry `L a l` of a
 triangular basis is the product for the form `J₁` of the `a`-th vector of the subframe with `ω_l`,
@@ -587,11 +551,10 @@ lemma apply_eq_frameVector_dotProduct (h : IsTriangularBasis hi y Z ω L)
   have h_col : (y⁻¹.val.val * subframeCols hi).col a =
       (frameVector y (subframeIndex hi a)).ofLp := by
     rw [← Matrix.mul_assoc, mul_inclMatrix, mul_inclMatrix]
-    ext b
-    simp [frameVector]
+    rfl
   rw [← h.conjTranspose_subframeCols_mul_J₁_mul_eq hδ, ← U.gram_invariant y⁻¹, Matrix.mul_assoc,
     ← h_col]
-  simp only [Matrix.mul_apply, conjTranspose_apply, dotProduct, col_apply, Pi.star_apply]
+  rfl
 
 /-- If the frame vectors `y⁻¹ f_a` have length at most `ρ` and the block of `Z` at the subframe
 `e₁, …, e_i, z` is invertible, then `|det L| ≤ ρ ^ (i + 1)` for every triangular basis `(ω, L)`

@@ -208,13 +208,8 @@ namespace PlaceData
 @[simp]
 lemma isNear_mul_iff (hξ : ξ ∈ partialUnitriangularGroup j) :
     F.IsNear j (ξ * g) ↔ F.IsNear j g := by
-  constructor
-  · rintro ⟨η, hη, h_box⟩
-    refine ⟨η * ξ, mul_mem hη hξ, ?_⟩
-    rwa [mul_assoc]
-  · rintro ⟨η, hη, h_box⟩
-    refine ⟨η * ξ⁻¹, mul_mem hη (inv_mem hξ), ?_⟩
-    rwa [mul_assoc, inv_mul_cancel_left]
+  refine (Equiv.mulRight ξ).exists_congr fun η ↦ ?_
+  simp only [Equiv.coe_mulRight, mul_mem_cancel_right hξ, mul_assoc]
 
 /-- If g is near at i (an element of `partialUnitriangularGroup i` moves it into `F.boxSet`), it is
 near at every j ≤ i, since these groups decrease with i. -/

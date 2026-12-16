@@ -398,16 +398,15 @@ lemma formsOfLevel_le_levelSpace :
         (stdLevel E n ⊓ trivialOn n ↑((Set.finite_range L).toFinset ∪ D.places)) := by
   -- An integral element trivial at `L` and `D.places` lies in the level, where `D.repOff` is the
   -- plain translation.
-  refine fun f ⟨_, hf_lev⟩ ↦ mem_levelSpace.mpr fun ⟨k, hk⟩ ↦ ?_
-  -- Both facts follow from `hk`.
+  rintro f ⟨_, hf_lev⟩
+  -- For the trivial character both level conditions are fixed-vector conditions.
+  rw [levelSpace_one_eq_invariants] at hf_lev ⊢
+  rintro ⟨k, hk⟩
   have hk_off : k ∈ trivialOn n D.places := by simp_all [trivialOn]
   have hk_lev : k ∈ levelOf L ⊥ := inf_trivialOn_le_levelOf (by simp_all [trivialOn])
-  have h_fix : D.repOff k f = f := by simpa using mem_levelSpace.mp hf_lev ⟨k, hk_lev⟩
-  -- The level acts through the trivial character: the right side is `1 • f`.
   calc
     V.formTranslation κ k f = D.repOff k f := by rw [D.repOff_eq_of_mem_trivialOn k hk_off]
-    _ = f := h_fix
-    _ = _ := by simp
+    _ = f := hf_lev ⟨k, hk_lev⟩
 
 /-! ### Functions on systems as operators -/
 
@@ -491,10 +490,8 @@ lemma formEnd_ext {a b : D.FormEnd L}
   have h_le : D.formsOfLevel L ≤ (eqLocus a b).map (formsOfLevel L).subtype :=
     formsOfLevel_le_of_eigensystem fun x y ⟨hy_iso, hy_lev⟩ ↦
       ⟨⟨y, hy_lev⟩, h_agree x ⟨y, hy_lev⟩ hy_iso, rfl⟩
-  refine LinearMap.ext fun y ↦ ?_
-  obtain ⟨z, hz, hz_y⟩ := Submodule.mem_map.mp (h_le y.prop)
-  obtain rfl : z = y := Subtype.ext hz_y
-  exact hz
+  exact LinearMap.ext fun y ↦
+    show y ∈ eqLocus a b from (D.formsOfLevel L).injective_subtype.mem_set_image.mp (h_le y.prop)
 
 /-- The `EllAdicIntegers`-algebra map that sends a function t from the systems of eigenvalues of
 level L (`New.Patching.BaseLevel.Eigensystem`) to `PadicAlgCl ℓ` to the operator (in `D.FormEnd L`,
@@ -717,7 +714,7 @@ private lemma reindexGL_atPlace_mem_proIwahori_of_mem_levelOf {k : Gf E n}
   grind
 
 omit [Fintype J] in
-/-- Let `w j = Q.place j` be the Taylor–Wiles places, all off the base level
+/-- Let `w j = Q.place j` be a Taylor–Wiles place off the base level
 (`D.IsOffLevel (ℓ := ℓ) ![]`).
 Let `a` be an operator at `w j`, i.e. an element of `D.localOperators Q j`: an endomorphism of the
 forms `formsOfLevel Q.place` that keeps the integral forms and agrees with an
@@ -727,7 +724,7 @@ forms `formsOfLevel Q.place` that keeps the integral forms and agrees with an
 `(Q.frobData j).place`, which is `Q.place j` by definition) and G in `EllAdicIntegers[X]` there is
 an operator `b` at `w j` with b(y) = G([I₁gI₁])(a(y)) for all y, where
 [I₁gI₁] = `heckeCoset ρ.ρ proIwahori g` is the Hecke operator of the double coset I₁gI₁. -/
-lemma exists_localOperators_aeval_hecke (hQ : ∀ j : J, D.IsOffLevel (ℓ := ℓ) ![] (Q.place j))
+lemma exists_localOperators_aeval_hecke (hQ : D.IsOffLevel (ℓ := ℓ) ![] (Q.place j))
     {a : D.integralEnd Q.place} (ha : a ∈ D.localOperators Q j)
     (g : GL (Fin (card n)) (LocField (Q.frobData j).place)) (G : EllAdicIntegers[X]) :
     let ρ := localFormRep V κ (Q.apart.star_ne j j)
@@ -739,7 +736,7 @@ lemma exists_localOperators_aeval_hecke (hQ : ∀ j : J, D.IsOffLevel (ℓ := �
   -- `D.forms`, and on forms fixed by I₁ at `w j` it commutes with the principal level; so `T ∘ a`
   -- keeps the forms of principal level, and it is an operator at `w j`.
   intro ρ ha_fix
-  obtain ⟨h_w_notMem, h_star_w_notMem, h_ell_notMem, -⟩ := hQ j
+  obtain ⟨h_w_notMem, h_star_w_notMem, h_ell_notMem, -⟩ := hQ
   -- a polynomial in the Hecke operator comes from the group at `w j` and keeps the forms fixed
   -- by `proIwahori`, since the Hecke operator does
   obtain ⟨T_local, T_fix⟩ :

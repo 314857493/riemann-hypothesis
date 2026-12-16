@@ -101,6 +101,15 @@ def staircaseBlock {r n : Type} [Fintype r] [Fintype n] (s : r → ℤˣ) (o : r
   Matrix.of fun i j : Fin p ↦ ∑ a : n, ∑ c : r,
     if decreasingPosition (η.val • l') a = i ∧ s c = η ∧ o c = j.val then .X (a, c) else 0
 
+/-- When the exponents are supported on one sign, only its staircase minors contribute. -/
+lemma prod_staircaseBlock_single {r n : Type} [Fintype r] [Fintype n] (s : r → ℤˣ) (o : r → ℕ)
+    (l' : n → ℤ) (c : ℤˣ) (k : ℕ → ℕ) :
+    ∏ η : ℤˣ, ∏ p : Fin (card n), (staircaseBlock s o l' η p).det ^
+      (Pi.single c k : ℤˣ → ℕ → ℕ) η p =
+    ∏ p : Fin (card n), (staircaseBlock s o l' c p).det ^ k p := by
+  rw [Fintype.prod_eq_single c fun η hη ↦ prod_eq_one fun p _ ↦ by
+    rw [Pi.single_eq_of_ne hη, Pi.zero_apply, pow_zero], Pi.single_eq_same]
+
 /-- Counting layers. For each sign `η` and size `p < N` take `k η p` layers, with places
 `0, …, p - 1`. The layers of sign `η` that have the place `m η` are those of size `p > m η`. So the
 sum of a weight `w η` over all such layers is the sum of `w η` times their number. -/
@@ -854,7 +863,7 @@ lemma coe_conjForm {e' : GInf E s → ℂ} (he' : e' = star e) (y : S.Form e) :
 lemma formRep_conjForm {e' : GInf E s → ℂ} (h : e' = star e) (k : Gf E n) (y : S.Form e) :
     S.formRep e' k (conjForm h y) = conjForm h (S.formRep e k y) := rfl
 
-/-- Complex conjugation preserves membership in the forms of a given level `K`. -/
+/-- The complex conjugate of a form has level `K` if and only if the form itself has level `K`. -/
 lemma conjForm_mem_levelSpace_iff {e' : GInf E s → ℂ} (h : e' = star e) {K : Subgroup (Gf E n)}
     {y : S.Form e} :
     conjForm h y ∈ levelSpace (S.formRep e') K ↔ y ∈ levelSpace (S.formRep e) K := by

@@ -219,14 +219,13 @@ lemma exists_openNormalSubgroup_forall_apply_eq_apply_one (G' : OpenSubgroup Gal
     {Y : Set (G'.toSubgroup → V)} (hY : Y.Finite) (hY_const : ∀ y ∈ Y, IsLocallyConstant y) :
     ∃ G'' : OpenNormalSubgroup Gal(Ω/E),
       ∀ g ∈ G'', ∃ hg : g ∈ G'.toSubgroup, ∀ y ∈ Y, y ⟨g, hg⟩ = y 1 := by
-  have h_nhds : {u : G'.toSubgroup | ∀ y ∈ Y, y u = y 1} ∈ nhds 1 :=
-    hY.eventually_all.2 fun y hy ↦ (hY_const y hy).eventually_eq 1
-  obtain ⟨W, hW_sub, hW_open, hW_one⟩ :=
-    mem_nhds_iff.1 (G'.isOpen.isOpenMap_subtypeVal.image_mem_nhds h_nhds)
-  obtain ⟨G'', hG''⟩ := ProfiniteGrp.exist_openNormalSubgroup_sub_open_nhds_of_one hW_open hW_one
+  have h_open : IsOpen (⋂ y ∈ Y, {u | y u = y 1}) :=
+    hY.isOpen_biInter fun y hy ↦ (hY_const y hy).isOpen_fiber (y 1)
+  obtain ⟨G'', hG''⟩ := ProfiniteGrp.exist_openNormalSubgroup_sub_open_nhds_of_one
+    (G'.isOpen.isOpenMap_subtypeVal _ h_open) ⟨1, Set.mem_iInter₂.2 fun _ _ ↦ rfl, rfl⟩
   refine ⟨G'', fun g hg ↦ ?_⟩
-  obtain ⟨u, hu, rfl⟩ := hW_sub (hG'' hg)
-  exact ⟨u.property, hu⟩
+  obtain ⟨u, hu, rfl⟩ := hG'' hg
+  exact ⟨u.property, Set.mem_iInter₂.1 hu⟩
 
 /-- The `B = ZMod m` case of `exists_openNormalSubgroup_forall_eq_zero`: there is an open normal
 subgroup `G''` of `Gal(Ω/E)` on which every locally constant function `Gal(Ω/E) → ZMod m` that is

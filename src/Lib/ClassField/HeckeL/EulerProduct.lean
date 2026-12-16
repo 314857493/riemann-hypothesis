@@ -12,6 +12,7 @@ import Mathlib.RingTheory.Ideal.Int
 import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
 import TauCeti.NumberTheory.RamificationInertia.Tower
 public import Lib.ClassField.Places.Ideles
+public import Mathlib.Topology.ExtendFrom
 
 /-!
 # Euler products over primes of a number field and densities at primes of degree one

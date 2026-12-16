@@ -208,6 +208,15 @@ lemma sign_eq_ite_sign_insert (hc : c ∈ X.centres) (hcB : c ∉ B) :
 variable {n n' : Type} [Fintype n] [Fintype n'] {s : n → ℤˣ} {t : n' → ℤˣ}
   {l : HCParam s} {l' : HCParam t} {σ : ℤˣ}
 
+/-- The finite system read off the selected centres sees the list of `insert c B` as that of the
+selected centres of `B` with `c` adjoined: `finite_param` for `insert c B`, with the selection of
+`insert c B` rewritten by `selected_insert`. -/
+private theorem finite_param_insert (hB : B ⊆ X.centres) (hc : c ∈ X.centres)
+    (hl' : X.IsParam (insert c B) σ l') :
+    X.finiteSystem.IsParam (insert ⟨c, hc⟩ (X.selected B)) σ t l' := by
+  have h := X.finite_param (insert_subset hc hB) hl'
+  rwa [X.selected_insert B hc] at h
+
 /-- If l lists 2λ_B on the space with signs s and common sign σ, then it lists 2λ_B on the opposite
 space, with signs −s and common sign −σ (`toHCParam (-s) l` is l, read for the signs −s). -/
 lemma IsParam.neg_signs (hl : X.IsParam B σ l) : X.IsParam B (-σ) (toHCParam (-s) l) where
@@ -235,8 +244,7 @@ theorem IsParam.isBlockRule_insert_of_down {B' : Finset ι} (hl : X.IsParam B σ
     (h_gap : 500 * (card n + card n') ^ 3 ≤ h) (h_down : X.isUp c = false) :
     IsBlockRule (X.center c + (card n : ℤ) / 2) (X.center c + (card n' : ℤ) / 2) l l' := by
   subst B'
-  have hnext := X.finite_param (insert_subset hc hB) hl'
-  rw [X.selected_insert B hc] at hnext
+  have hnext := X.finite_param_insert hB hc hl'
   apply isBlockRule_iff_tauCeti.2
   simpa only [finiteSystem, Int.natCast_ediv, Nat.cast_ofNat, Nat.cast_add, Nat.cast_one] using
     CenterSystem.IsParam.isBlockRule_insert (X.finite_separated hX)
@@ -256,8 +264,7 @@ theorem IsParam.isBlockRule_neg_insert_of_up {B' : Finset ι} (hl : X.IsParam B 
     IsBlockRule (-X.center c + ((card n : ℤ) + 1) / 2) (-X.center c + ((card n' : ℤ) + 1) / 2)
       (-l) (-l') := by
   subst B'
-  have hnext := X.finite_param (insert_subset hc hB) hl'
-  rw [X.selected_insert B hc] at hnext
+  have hnext := X.finite_param_insert hB hc hl'
   apply isBlockRule_iff_tauCeti.2
   simpa only [finiteSystem, Int.natCast_ediv, Nat.cast_ofNat, Nat.cast_add, Nat.cast_one] using
     CenterSystem.IsParam.isBlockRule_neg_insert (X.finite_separated hX)

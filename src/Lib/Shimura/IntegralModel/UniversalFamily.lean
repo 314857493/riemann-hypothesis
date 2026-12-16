@@ -492,19 +492,18 @@ private lemma apply_mem_of_forall_apply_sectionLift_mem (hx : x.IsPullbackAlong 
   obtain ⟨t, _, h_eq⟩ : Θ s ∈ map Θ (comap T S) := h_le (eq_top_iff'.mp h_span (Θ s))
   rwa [← hΘ.injective h_eq]
 
-/-- If `c ≠ 0`, `M = x.lineBundle.pull (c • 𝟙 x.groupScheme).left`, `Λ` is the pull-back of
-sections along `[c]`, `z : ι → (𝟙_ _ ⟶ x.groupScheme)` is a finite family of `c`-torsion sections,
-and `Λ w` equals the sum of the translates of `Λ σ` by `z i`, then
+/-- Let `c ≠ 0`, let `Λ` pull sections back along multiplication by `c`, and let `z` be a finite
+family of `c`-torsion sections. If `Λ w` is the sum of the translates of `Λ σ` by `z i`, then
 `w = (Fintype.card ι : B) • σ`. -/
 private lemma eq_card_smul_of_pullSections_eq_sum_translation [IsLocalRing B] {ι : Type*}
-    [Fintype ι] {c : ℕ} (hc0 : c ≠ 0) {M : LineBundle x.groupScheme.left D.dualTorsion}
-    (hM : M = x.lineBundle.pull (c • 𝟙 x.groupScheme).left)
-    {Λ : x.lineBundle.H0 B →ₗ[B] M.H0 B} (hΛ : Λ = pullSections (.id B) (by simp) hM)
+    [Fintype ι] {c : ℕ} (hc0 : c ≠ 0)
     {z : ι → (𝟙_ (Over (Spec (CommRingCat.of B))) ⟶ x.groupScheme)} (hz : ∀ i, c • z i = 0)
-    (h_transl : ∀ i, M = M.pull (translation (z i)).left) {w σ : x.lineBundle.H0 B}
-    (hws : Λ w = (∑ i, pullSections (.id B) (by simp) (h_transl i)) (Λ σ)) :
+    {w σ : x.lineBundle.H0 B}
+    (hws : let M := x.lineBundle.pull (c • 𝟙 x.groupScheme).left
+           let Λ : x.lineBundle.H0 B →ₗ[B] M.H0 B := pullSections (.id B) (by simp) (refl M)
+           Λ w = (∑ i, pullSections (.id B) (by simp)
+             (x.pull_nsmul_eq_pull_translation (z i) (hz i))) (Λ σ)) :
     w = (Fintype.card ι : B) • σ := by
-  subst hM hΛ
   -- The pull-back along `[c]` is invariant under `c`-torsion translations, and injective because
   -- `[c]` is an isogeny (finite, flat, surjective).
   have h_isog : IsIsogeny (c • 𝟙 x.groupScheme) :=
@@ -582,8 +581,8 @@ lemma New.ThetaObject.TorusModel.span_coordSection_eq_top_of_isPullbackAlong
   -- `Λ x σ` is invariant under `c`-torsion translations, and `Λ x` is injective because `[c]` is
   -- an isogeny, so `w = c ^ (2 dim W) • σ`, a unit multiple of `σ`.
   have hwσ : w = (c : B) ^ (Module.finrank ℂ W * 2) • σ := by
-    have h := eq_card_smul_of_pullSections_eq_sum_translation hc0 rfl rfl
-      (fun i ↦ by rw [← map_nsmul, (F i).prop, map_zero]) (h_transl _) hws
+    have h := eq_card_smul_of_pullSections_eq_sum_translation hc0
+      (fun i ↦ by rw [← map_nsmul, (F i).prop, map_zero]) hws
     simpa [h_card] using h
   rwa [hwσ, SetLike.mem_coe, smul_mem_iff_of_isUnit _ (hc_unit.pow _)] at hw
 

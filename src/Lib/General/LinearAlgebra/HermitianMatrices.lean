@@ -172,6 +172,14 @@ theorem DiscreteSeries.principalMinor_of_forall_not (hp : ∀ i : n, ¬p i) :
 @[simp]
 theorem principalMinor_one : principalMinor 1 p = 1 := by simp
 
+/-- The principal minor on `p` of a diagonal matrix is the product of its diagonal entries at the
+indices satisfying `p`, since the `p × p` submatrix is diagonal with those entries. -/
+@[simp]
+theorem principalMinor_diagonal (d : n → ℂ) :
+    principalMinor (diagonal d) p = ∏ i : n, if p i then d i else 1 := by
+  simp [principalMinor_eq_det, ← diagonal_one, diagonal_sub, diagonal_mul_diagonal,
+    ite_mul, sub_ite]
+
 /-- A principal minor of the transpose equals the same principal minor of the matrix. -/
 @[simp]
 theorem principalMinor_transpose : principalMinor xᵀ p = principalMinor x p := det_transpose _

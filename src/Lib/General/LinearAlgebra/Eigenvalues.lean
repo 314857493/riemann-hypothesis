@@ -63,16 +63,8 @@ open Matrix Polynomial IsAlgClosed
 
 namespace New
 
-variable {k n : Type*} [Field k] [IsAlgClosed k] [Fintype n] [DecidableEq n] (A : Matrix n n k)
+variable {k n : Type*} [Field k] [Fintype n] [DecidableEq n] (A : Matrix n n k)
 
-/-- For a square matrix A over an algebraically closed field and a polynomial q, det q(−A) is
-the product of q(−x) over the roots x of the characteristic polynomial of A, counted with
-multiplicity. -/
-lemma det_aeval_neg_eq_prod_roots (q : k[X]) :
-    (aeval (-A) q).det = (A.charpoly.roots.map fun a : k ↦ q.eval (-a)).prod := by
-  simpa [aeval_comp] using det_aeval_eq_prod_roots_charpoly A (q.comp (-X))
-
-omit [IsAlgClosed k] in
 /-- Over a field of characteristic 0, if tr A^m = tr B^m + ∑_{e∈S} α_e^m
 for all m ≥ 0, with S finite, then the characteristic polynomial of A is that of B times
 ∏_{e∈S} (X − α_e). -/
@@ -107,8 +99,7 @@ multiplicity. -/
 lemma New.det_one_sub_smul_eq_prod_roots_of_isAlgClosed {k ι : Type*} [Field k] [IsAlgClosed k]
     [Fintype ι] [DecidableEq ι] (N : Matrix ι ι k) (c : k) :
     (1 - c • N).det = (N.charpoly.roots.map fun x : k ↦ 1 - c * x).prod := by
-  -- Evaluate the polynomial `1 + c X` at `-N` and at `-x`.
-  simpa [sub_eq_add_neg] using (det_aeval_neg_eq_prod_roots N (1 + c • Polynomial.X) :)
+  simpa using (Matrix.det_aeval_eq_prod_roots_charpoly N (1 - c • Polynomial.X) :)
 
 /-- For a complex square matrix N and a complex number c, det (1 − c N) is the product of 1 − c x
 over the roots x of the characteristic polynomial of N, counted with multiplicity. -/
@@ -362,9 +353,7 @@ lemma restrict_preserves_iInf_maxGenEigenspace (θ : I → K)
   -- Transfer invariance along the inclusion of the eigenspace in `V`.
   rw [inf_iInf_maxGenEigenspace_of_forall_mapsTo f p hf_maps] at h_stable
   intro v hv
-  obtain ⟨w, hw, hw_eq⟩ := h_stable v ⟨v, hv, rfl⟩
-  have he : w = g.restrict hg_maps v := Subtype.ext hw_eq
-  exact he ▸ hw
+  exact p.injective_subtype.mem_set_image.mp (h_stable v ⟨v, hv, rfl⟩)
 
 /-- Let the operators `f a` and `g` on `V` preserve a subspace `p`. Suppose that `g` preserves the
 part in `p` of the joint generalised `θ`-eigenspace of the `f a` and has non-zero trace on it. Then
@@ -578,7 +567,6 @@ private lemma exists_traceIdentityMultiplier_mul_ne_zero [IsAlgClosed K] [Finite
     · exact zero_sub_mul_mem_traceIdentityMultipliers hA' h_twist hz
   have one_mem : (1 : End K V × End K V') ∈ S :=
     ⟨fun _ ↦ .one_left _, fun _ ↦ .one_left _, fun t ht _ ↦ by simpa using hQ_trace t ht⟩
-  have h_stable := apply_mem_iInf_maxGenEigenspace_of_commute (fun a ↦ hA b (k a)) θ
   -- A generalised eigenvector `(x, y) ∈ S` of multiplication by the `G a` with
   -- `tr (x * A b | U) ≠ 0`.
   obtain ⟨χ, ⟨⟨x, y⟩, hx, hy, htr⟩, hτ_ne, h_nil⟩ :=
@@ -587,8 +575,8 @@ private lemma exists_traceIdentityMultiplier_mul_ne_zero [IsAlgClosed K] [Finite
   choose N hN using h_nil
   have hN_fst (a : κ) (v : V) : (((G a).1 - χ a • 1) ^ N a) (x v) = 0 :=
     LinearMap.congr_fun (congrArg Prod.fst (hN a)) v
-  have hN_snd (a : κ) (v : V') : (((G a).2 - χ a • 1) ^ N a) (y v) = 0 :=
-    LinearMap.congr_fun (congrArg Prod.snd (hN a)) v
+  have h_range_snd (a : κ) (v : V') : y v ∈ maxGenEigenspace (G a).2 (χ a) :=
+    (mem_maxGenEigenspace _ _ _).2 ⟨N a, LinearMap.congr_fun (congrArg Prod.snd (hN a)) v⟩
   -- The range of `x` is in the generalised `χ a`-eigenspace of `(G a).1`, and `x * A b` is a
   -- non-zero map of `U` to itself: so `χ` is `θ` on the first pairs and `0` on the others.
   have h_eig (v : U) (a : κ) : (x * A b) v ∈ maxGenEigenspace (G a).1 (Sum.elim θ 0 a) := by
@@ -604,11 +592,8 @@ private lemma exists_traceIdentityMultiplier_mul_ne_zero [IsAlgClosed K] [Finite
       (mem_maxGenEigenspace (A (k a)) (θ a) _).2 ⟨N (.inl a), hN_fst (.inl a) (A b v)⟩
   have h_ne : y * A' i ≠ 0 :=
     ne_zero_of_trace_mul_eq_mul_trace_restrict h_range hτ_ne hc (htr _ hQ_mem (hA' i))
-  exact ⟨y, hy, h_ne,
-    fun a v ↦ (mem_maxGenEigenspace _ _ _).2 ⟨N (.inl a), hN_snd (.inl a) v⟩,
-    fun a a' h_twist v ↦
-      (mem_maxGenEigenspace _ _ _).2 ⟨N (.inr ⟨(a, a'), h_twist⟩),
-        hN_snd (.inr ⟨(a, a'), h_twist⟩) v⟩⟩
+  exact ⟨y, hy, h_ne, fun a ↦ h_range_snd (.inl a),
+    fun a a' h_twist ↦ h_range_snd (.inr ⟨(a, a'), h_twist⟩)⟩
 
 /-- Let `A` and `A'` be commuting families of operators on finite-dimensional spaces `V`
 and `V'`, and let `s` be an operator on `V'`. Suppose that `A b` has non-zero trace on the joint

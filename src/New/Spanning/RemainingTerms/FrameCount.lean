@@ -116,6 +116,14 @@ lemma col_eq_zero_of_norm_lt_one {n : Type} {l : Matrix 𝔰.κ n E}
       _ < 1 := by simpa [← sq] using h_short v
   exact eq_zero_of_star_dotProduct_self (eq_zero_of_forall_norm_lt_one h_int h_small)
 
+/-- Left multiplication by a move for `c` preserves the terms over `(c, s, c')`. -/
+lemma termsOver.mul_of_mem_classUnipotent₀ {u : S.G E} {s : S.ResidueGL} {c' : S.Classes}
+    (hu : u ∈ S.classUnipotent₀ c) (hγ : γ ∈ S.termsOver c s c') :
+    u * γ ∈ S.termsOver c s c' := by
+  -- The principal level condition on `h_c⁻¹ u h_c` puts `u` over `(c, 1, c)`.
+  have h_one : u ∈ S.termsOver c 1 c := hu.1.2
+  simpa using termsOver.mul h_one hγ
+
 /-- Let `S` satisfy the standing hypotheses `S.IsAdmissible` on the level and the sizes. Let `u` and
 `u'` be in `U⁰_c = S.classUnipotent₀ c`, the rational unipotent elements of level `S.M` for the
 class `c` that fix the standard frame. Let `p = (c', γ)` and `p' = (c'', γ')` be near terms for `c`
@@ -129,9 +137,8 @@ lemma IsNearTermAt.eq_of_frameImage_eq [S.IsAdmissible]
     p = p' := by
   obtain ⟨⟨⟨-, hp_rep⟩, -⟩, s, hs, rfl⟩ := hp
   obtain ⟨⟨⟨-, hp'_rep⟩, -⟩, s', hs', h_label⟩ := hp'
-  have h_one {w : S.G E} (hw : w ∈ S.classUnipotent₀ c) : w ∈ S.termsOver c 1 c := hw.1.2
-  have h_over : u * p.2 ∈ S.termsOver c s p.1 := by simpa using termsOver.mul (h_one hu) hs
-  have h_over' : u' * p'.2 ∈ S.termsOver c s' p'.1 := by simpa using termsOver.mul (h_one hu') hs'
+  have h_over : u * p.2 ∈ S.termsOver c s p.1 := termsOver.mul_of_mem_classUnipotent₀ hu hs
+  have h_over' : u' * p'.2 ∈ S.termsOver c s' p'.1 := termsOver.mul_of_mem_classUnipotent₀ hu' hs'
   -- Equal frames put `s` and `s'` in one coset; their labels are equal too, so `s' = s`.
   obtain rfl : s' = s := by
     have h_coset : s'⁻¹ * s ∈ S.reducedImage besselS :=
@@ -181,7 +188,7 @@ is the size parameter of the data `S`, those of its adjugate have norm at most `
 lemma norm_adjugate_le_pow {e : ℕ} {A : 𝔰.FrameMatrix}
     (hA : ∀ i j : Fin (𝔰.ϱ + 1), ‖A i j‖ ≤ S.b ^ e) (i j : Fin (𝔰.ϱ + 1)) :
     ‖A.adjugate i j‖ ≤ S.b ^ ((2 + e) * 𝔰.ϱ) := by
-  have hb : 0 ≤ S.b := by linarith [S.one_le_b]
+  have hb : 0 ≤ S.b := b_pos.le
   have hϱ : (𝔰.ϱ : ℝ) ≤ S.b := (Nat.cast_le.2 𝔰.ϱ.le_succ).trans S.succ_le_b
   calc ‖A.adjugate i j‖ ≤ (𝔰.ϱ ^ 2 * S.b ^ e) ^ 𝔰.ϱ := norm_adjugate_le hA i j
     _ ≤ (S.b ^ 2 * S.b ^ e) ^ 𝔰.ϱ := by gcongr
@@ -198,7 +205,7 @@ lemma norm_coeff_le_norm_sum_frameVector {y : 𝔰.G₁} (h_box : y ∈ frameBox
     ‖x a‖ ≤ S.b ^ (46 * 𝔰.n ^ 2) * ‖∑ l : Fin (𝔰.ϱ + 1), x l • frameVector y l‖ := by
   -- Take `u` unipotent with `u y` small, and let `T` be its unitriangular matrix on the frame. As
   -- `u f = (u y) (y⁻¹ f)`, both `T` and `T x` are small, and `x = adj T (T x)`.
-  have hb : 0 ≤ S.b := by linarith [S.one_le_b]
+  have hb : 0 ≤ S.b := b_pos.le
   obtain ⟨u, hu, h_small⟩ : ∃ u ∈ besselU, ‖(u * y).val.val‖ ≤ S.b ^ (7 * 𝔰.n) :=
     RealPlace.exists_norm_le_of_besselLength_le h_size
   set T : 𝔰.FrameMatrix := frameMatrix u
@@ -273,7 +280,7 @@ private lemma norm_div_basisScale_smul_frameVector_le [S.IsAdmissible] {z : 𝔰
     (B : ℝ) (hx : ∀ k : Fin (𝔰.ϱ + 1), ‖x k‖ ≤ B) (a k : Fin (𝔰.ϱ + 1)) :
     ‖(x k / S.basisScale v (𝔰.besselFrame k)) • frameVector z k‖ ≤
       B * (S.b ^ (23 * 𝔰.ϱ) / ‖S.basisScale v (𝔰.besselFrame a)‖) * S.b ^ (37 * 𝔰.n) := by
-  have hb : 0 ≤ S.b := by linarith [S.one_le_b]
+  have hb : 0 ≤ S.b := b_pos.le
   have hB : 0 ≤ B := (norm_nonneg _).trans (hx a)
   have h_scale : ‖S.basisScale v (𝔰.besselFrame k)‖⁻¹ ≤
       S.b ^ (23 * 𝔰.ϱ) / ‖S.basisScale v (𝔰.besselFrame a)‖ := by
@@ -294,7 +301,7 @@ lemma norm_sum_div_basisScale_smul_frameVector_le [S.IsAdmissible] {z : 𝔰.G�
     (hx : ∀ k : Fin (𝔰.ϱ + 1), ‖x k‖ ≤ B) (a : Fin (𝔰.ϱ + 1)) :
     ‖∑ k : Fin (𝔰.ϱ + 1), (x k / S.basisScale v (𝔰.besselFrame k)) • frameVector z k‖ ≤
       B * S.b ^ (1 + 23 * 𝔰.ϱ + 37 * 𝔰.n) / ‖S.basisScale v (𝔰.besselFrame a)‖ := by
-  have hb : 0 ≤ S.b := by linarith [S.one_le_b]
+  have hb : 0 ≤ S.b := b_pos.le
   have hB : 0 ≤ B := (norm_nonneg _).trans (hx a)
   have h_term (k : Fin (𝔰.ϱ + 1)) :
       ‖(x k / S.basisScale v (𝔰.besselFrame k)) • frameVector z k‖ ≤
@@ -359,11 +366,7 @@ of the frame `f`, does not change the matrix of products `h(f_i, γ f_l)`. -/
 lemma frameProducts_mul_of_mem_besselU0 {u : S.G E} (hu : u ∈ besselU0)
     (γ : S.G E) : S.frameProducts (u * γ) = S.frameProducts γ := by
   obtain ⟨h_unip, h_fix⟩ : u⁻¹ ∈ besselU ∧ frameMatrix u⁻¹ = 1 := mem_besselU0_iff.1 (inv_mem hu)
-  obtain ⟨h_one_unip, h_one⟩ := mem_besselU0_iff.1 (one_mem (besselU0 : Subgroup (S.G E)))
-  have h_gram : S.frameProducts (u⁻¹⁻¹ * γ * 1) =
-      (frameMatrix u⁻¹)ᴴ * S.frameProducts γ * frameMatrix (1 : S.G E) :=
-    frameGram_inv_mul_mul h_unip h_one_unip
-  simpa [h_fix, h_one] using h_gram
+  simpa [h_fix] using! frameGram_inv_mul (γ := γ) h_unip
 
 /-- Let `γ` have cell rank `j` (`S.HasCellRank j γ`) and let `u` be in `besselU0`, the unipotent
 elements that fix each vector of the frame `f`. Then `u γ` and `γ` have the same shared vectors (the
@@ -538,7 +541,8 @@ lemma frameModulus_ne_zero (h_minor : leadingMinor Z j ≠ 0) : S.frameModulus j
 
 /-- If the entries of `Z` are algebraic integers, then its first `j` rows completed by rows of `1`
 have entries that are integral at every finite place. -/
-lemma isIntMatrix_paddedLeading {𝔰 : Shape} {j : Fin (𝔰.ϱ + 2)}
+lemma isIntMatrix_paddedLeading {E : Type} [Field E] [NumberField E]
+    {𝔰 : Shape} {j : Fin (𝔰.ϱ + 2)}
     {Z : Matrix (Fin (𝔰.ϱ + 1)) (Fin (𝔰.ϱ + 1)) E}
     (hZ : ∀ a b : Fin (𝔰.ϱ + 1), IsIntegral ℤ (Z a b)) :
     IsIntMatrix ((Ô E).comap (algebraMap E (𝔸f E))) (paddedLeading j Z) := by

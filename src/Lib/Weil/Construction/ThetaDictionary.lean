@@ -462,11 +462,10 @@ lemma mem_thetaSpace_iff_isThetaFunction
         (fockForm (InfinitePlace E × n)) ↔
       IsThetaFunction (idealLattice E n) G := by
   rw [mem_thetaSpace_iff_normalizedShift]
-  refine ⟨fun ⟨hG, h_fix⟩ ↦ ⟨hG, fun γ hγ ↦ ?_⟩, fun ⟨hG, h_fix⟩ ↦ ⟨hG, fun l hl ↦ ?_⟩⟩
-  · simpa only [normalizedShift_realImage hb] using
-      h_fix (realImage γ) (mem_realLattice.2 ⟨γ, hγ, rfl⟩)
-  · obtain ⟨γ, hγ, rfl⟩ := mem_realLattice.1 hl
-    simpa only [normalizedShift_realImage hb] using h_fix γ hγ
+  change _ ∧ (∀ l ∈ realImage '' (↑(idealLattice E n) : Set (n → E)),
+    normalizedShift (fockForm (InfinitePlace E × n)) b l G = G) ↔ _
+  simp only [Set.forall_mem_image, normalizedShift_realImage hb]
+  exact ⟨fun h ↦ ⟨h.1, h.2⟩, fun h ↦ ⟨h.differentiable, h.signedShift_eq⟩⟩
 
 omit [DecidableEq n] in
 /-- Suppose that the linear map `b` multiplies the coordinates at the place `w` by

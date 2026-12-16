@@ -50,6 +50,8 @@ Notions from other files:
   standard exponents of level `0`.
 * `New.Lift.FitsWindows`: `FitsWindows η ε b W U` says that `U` lies in the union of the low window
   `[-η, η]` and the far window `ε • [b, b + W]`.
+* `New.Lift.FitsOppositeWindows`: `FitsOppositeWindows η ε b W U U'` says that `U` and `U'` lie in
+  the low window and in the opposite far windows `-ε • [b, b + W]` and `ε • [b, b + W]`.
 * `New.Lift.Pairing.IsScaledCupCoboundary`: the cup conditions with exponent `H` for `c` and `c'`:
   the cup product of the cocycles `S.cocycleMap c` and `p ^ H • S'.cocycleMap c'` is a continuous
   coboundary.
@@ -159,8 +161,7 @@ lemma SidePairing.isScaledCupCoboundary_of_gap (P : S.SidePairing S') {a κ η H
     (h_kill_tateDual : ∀ i : k.Letter, P.tateDualSide.KillsCokernel i κ a)
     (h_kill : ∀ i : k.Letter, S.KillsCokernel i κ a)
     (h_kill' : ∀ i : k.Letter, S'.KillsCokernel i κ a)
-    (h_window : ∀ i : k.Letter, FitsWindows η (-ε i) (b i) W (S.jumpSet i))
-    (h_window' : ∀ i : k.Letter, FitsWindows η (ε i) (b i) W (S'.jumpSet i))
+    (h_window : ∀ i : k.Letter, FitsOppositeWindows η (ε i) (b i) W (S.jumpSet i) (S'.jumpSet i))
     (h_gap : ∀ i : k.Letter, ∀ u ∈ S.jumpSet i, u ∉ Ico (-a : ℤ) 0)
     (h_gap' : ∀ i : k.Letter, ∀ u ∈ S'.jumpSet i, u ∉ Ico (-a : ℤ) 0)
     (steps : k.Letter → ℤˣ → Finset ℤ)
@@ -182,11 +183,11 @@ lemma SidePairing.isScaledCupCoboundary_of_gap (P : S.SidePairing S') {a κ η H
   refine P.isScaledCupCoboundary_of_stops_at_all_letters x x' h_kill_tateDual
     (fun i ↦ mem_standardPoints_of_plainDepth (hx i))
     (fun i ↦ mem_standardPoints_of_plainDepth (hx' i)) (fun i ↦ ?_) (by omega)
-  have h_sign : ∀ j < 1, ε (i.stepBack j) = ε i ∨ b (i.stepBack j) + W ≤ η := by
+  have h_sign : i.HasSignBefore ε b η W 1 (ε i) := by
     intro j _
     obtain rfl : j = 0 := by omega
     exact .inl (by rw [stepBack_zero])
-  exact P.exists_stop_of_aligned_windows h_window h_window' one_pos (h_kill_tateDual i) h_sign
+  exact P.exists_stop_of_aligned_windows h_window one_pos (h_kill_tateDual i) h_sign
     (hx i) (hx' i) (hx_no_pole (i.stepBack 1)) (hx'_no_pole (i.stepBack 1))
 
 /-- Free steps. Let the Kummer chart be unramified, let `p` divide no nonzero integer within `n` of
@@ -422,16 +423,15 @@ private lemma isScaledCupCoboundary_of_no_gap_jump
     (h_kill' : ∀ i : k.Letter, S'.KillsCokernel i κ a)
     (hb_gap : ∀ i : k.Letter, NoMultipleNear p n (b i))
     (hn : a + max a η + max η W ≤ n)
-    (h_window : ∀ i : k.Letter, FitsWindows η (-ε i) (b i) W (S.jumpSet i))
-    (h_window' : ∀ i : k.Letter, FitsWindows η (ε i) (b i) W (S'.jumpSet i))
+    (h_window : ∀ i : k.Letter, FitsOppositeWindows η (ε i) (b i) W (S.jumpSet i) (S'.jumpSet i))
     (h_gap : ∀ (i : k.Letter) (u : ℤ), u ∈ S.jumpSet i ∨ u ∈ S'.jumpSet i → u ∉ Ico (-a : ℤ) 0)
     (hH : 3 * κ + 2 * ((4 * a + 4 * η + W) * k.differentBound) ≤ H)
     (c : S.paramLattice.Carrier) (c' : S'.paramLattice.Carrier) :
     P.IsScaledCupCoboundary H c c' := by
   obtain ⟨steps, h_steps, h_cost⟩ := exists_steps_fitsWindows_cost_le (k := k) (W := W) hn
-  exact P.isScaledCupCoboundary_of_gap h_kill_tateDual h_kill h_kill' h_window h_window'
+  exact P.isScaledCupCoboundary_of_gap h_kill_tateDual h_kill h_kill' h_window
     (fun i u hu ↦ h_gap i u (.inl hu)) (fun i u hu ↦ h_gap i u (.inr hu))
-    (fun i ↦ steps (b i)) (fun i ↦ h_steps (h_window i)) (fun i ↦ h_steps (h_window' i))
+    (fun i ↦ steps (b i)) (fun i ↦ h_steps (h_window i).1) (fun i ↦ h_steps (h_window i).2)
     (fun i σ ↦ h_cost σ (hb_gap i)) hH c c'
 
 /-- Let `P` be a pairing of the lattices of the sides `S` and `S'`, and `P.tateDualSide` the side on
@@ -450,8 +450,7 @@ lemma isScaledCupCoboundary_of_killsCokernel {a κ η H W n : ℕ}
     (h_kill' : ∀ i : k.Letter, S'.KillsCokernel i κ a)
     (hb_gap : ∀ i : k.Letter, NoMultipleNear p n (b i))
     (hn : a + max a η + max η W ≤ n)
-    (h_window : ∀ i : k.Letter, FitsWindows η (-ε i) (b i) W (S.jumpSet i))
-    (h_window' : ∀ i : k.Letter, FitsWindows η (ε i) (b i) W (S'.jumpSet i))
+    (h_window : ∀ i : k.Letter, FitsOppositeWindows η (ε i) (b i) W (S.jumpSet i) (S'.jumpSet i))
     (h_gap_or_nonpos :
       -- no jump lies in `[-a, 0)`
       (∀ (i : k.Letter) (u : ℤ), u ∈ S.jumpSet i ∨ u ∈ S'.jumpSet i → u ∉ Ico (-a : ℤ) 0) ∨
@@ -462,9 +461,9 @@ lemma isScaledCupCoboundary_of_killsCokernel {a κ η H W n : ℕ}
       P.IsScaledCupCoboundary H c c' := by
   obtain h_gap | ⟨hk, h_nonpos⟩ := h_gap_or_nonpos
   · exact P.isScaledCupCoboundary_of_no_gap_jump h_kill_tateDual h_kill h_kill' hb_gap hn
-      h_window h_window' h_gap hH c c'
-  · exact P.isScaledCupCoboundary_of_jumps_nonpos hk h_kill_tateDual h_kill hb_gap hn h_window
-      h_nonpos (by omega) c c'
+      h_window h_gap hH c c'
+  · exact P.isScaledCupCoboundary_of_jumps_nonpos hk h_kill_tateDual h_kill hb_gap hn
+      (fun i ↦ (h_window i).1) h_nonpos (by omega) c c'
 
 end SidePairing
 

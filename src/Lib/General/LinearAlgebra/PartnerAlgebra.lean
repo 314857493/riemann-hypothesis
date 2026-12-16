@@ -350,11 +350,8 @@ lemma transpose {S : Type*} [CommMonoidWithZero S] {O : Subring R} {e : b ⊕ a 
   · exact (exists_invLastRows_iff_transpose e).1 (h.supp_left yᵀ hy)
   · change Ψ (firstCols e (invTransposeGL k)) = χ k.val.det * Φ (invLastRows e (invTransposeGL k))
     -- Inverse transpose interchanges the blocks and inverts the determinant.
-    have h_det : k.val.det * (invTransposeGL k).val.det = 1 := by
-      change k.val.det * k⁻¹.valᵀ.det = 1
-      rw [det_transpose, ← det_mul]
-      simp
-    rw [h.apply_eq _ ((invTransposeGL_mem_intGL _).2 hk), ← mul_assoc, ← map_mul, h_det,
+    rw [h.apply_eq _ ((invTransposeGL_mem_intGL _).2 hk), ← mul_assoc, ← map_mul,
+      det_invTransposeGL, show k.val.det * k.det⁻¹.val = 1 from k.det.val_inv,
       map_one, one_mul]
 
 /-- Let `π : O → R` be a surjective local homomorphism from a subring `O` of `F`, and let `χ'` agree

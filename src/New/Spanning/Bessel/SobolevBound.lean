@@ -132,13 +132,13 @@ lemma New.lintegral_besselU_le_of_frameMatrix_le {𝔰 : Shape} {φ : 𝔰.G₁ 
     _ ≤ _ := mul_le_mul' le_rfl (volume_upperEntries_closedBall_le h_one_le)
 
 /-- The frame is e₁, …, e_ϱ, z and `frameMatrix s` is the block of `s` on its rows and columns. Let
-`w, φ ≥ 0` be measurable functions on `G₁`, `w` left invariant under the Bessel subgroup `besselS`
-and `φ` of integral at most `K` on each orbit of `𝖴⁰ = besselU0`, the subgroup of the unipotent
-group `𝖴 = besselU` fixing the frame. Suppose that every `s ∈ 𝖴` with `φ y ≠ 0` and `φ (s y) ≠ 0`
+`w, φ ≥ 0` be measurable functions on `G₁`, with `w` left invariant under the subgroup `besselU`
+and `φ` of integral at most `K` on each orbit of `𝖴⁰ = besselU0`. This subgroup of the unipotent
+group `𝖴 = besselU` fixes the frame. Suppose that every `s ∈ 𝖴` with `φ y ≠ 0` and `φ (s y) ≠ 0`
 for some `y` has `frameMatrix s` with entries of norm at most `R`, where `1 ≤ R`. Then `∫ φ w` over
 `G₁` is at most `K (2 R) ^ (2 n ^ 2)`, `n = ϱ + 1`, times the integral of `w` over 𝖴∖G₁. -/
 lemma New.lintegral_mul_le_of_frameMatrix_le {𝔰 : Shape} {w φ : 𝔰.G₁ → ENNReal} {K : ENNReal}
-    {R : ℝ} (hw : Measurable w) (hφ : Measurable φ) (hw_inv : besselS.FixesLeft w)
+    {R : ℝ} (hw : Measurable w) (hφ : Measurable φ) (hw_inv : besselU.FixesLeft w)
     (hK : ∀ y : 𝔰.G₁, ∫⁻ u : (𝔰.middleGram (1 : ℂ)).besselU0, φ (u * y) ∂𝔰.besselHaar₀ ≤ K)
     (hR : ∀ y : 𝔰.G₁, φ y ≠ 0 → ∀ s ∈ besselU, φ (s * y) ≠ 0 → ∀ a b : Fin (𝔰.ϱ + 1),
       ‖frameMatrix s a b‖ ≤ R) (h_one_le : 1 ≤ R) :
@@ -159,7 +159,7 @@ lemma New.lintegral_mul_le_of_frameMatrix_le {𝔰 : Shape} {w φ : 𝔰.G₁ �
       rw [← lintegral_mul_const _ h_meas]
       refine lintegral_congr fun u ↦ ?_
       rw [smul_def, smul_eq_mul,
-        hw_inv u.val (mem_besselS.2 ⟨u.val, u.prop, 1, one_mem _, (mul_one _).symm⟩)]
+        hw_inv u.val u.prop]
     _ ≤ _ := by
       grw [New.lintegral_besselU_le_of_frameMatrix_le hK hR h_one_le, lintegral_const_mul _ hw]
 
@@ -380,8 +380,10 @@ lemma New.RealPlace.lintegral_lintegral_gramSection_le {P c : ℝ} (hP : 1 ≤ P
   -- has entries of norm at most `P ^ 2`.
   have unfolding : ∫⁻ γ, χQ γ * w γ ≤
       1 * .ofReal ((2 * P ^ 2) ^ (2 * 𝔰.n ^ 2)) * ∫⁻ γ, w γ ∂besselQuotMeasure :=
-    lintegral_mul_le_of_frameMatrix_le hw χQ_meas hw_inv χQ_orbit (fun y hy s hs hsy ↦
-      norm_frameMatrix_le_of_isBoundedInCell hs (χQ_cell y hy) (χQ_cell _ hsy)) (one_le_pow₀ hP)
+    lintegral_mul_le_of_frameMatrix_le hw χQ_meas
+      (fun u hu ↦ hw_inv u (mem_partialUnitriangularGroup_of_mem_besselU hu)) χQ_orbit
+      (fun y hy s hs hsy ↦
+        norm_frameMatrix_le_of_isBoundedInCell hs (χQ_cell y hy) (χQ_cell _ hsy)) (one_le_pow₀ hP)
   -- The integrand of `∫ χQ w` in the coordinates `γ_Z` of the open cell.
   let J : 𝔰.FrameMatrix → ENNReal := openCellIntegrand fun γ ↦ χQ γ * w γ
   have h_xw : Measurable fun γ : 𝔰.G₁ ↦ χQ γ * w γ := χQ_meas.mul hw
@@ -656,12 +658,8 @@ lemma New.RealPlace.measurable_convolutionWeight (R : ℝ) {φ : 𝔰.G₁ → �
   induction i with
   | nil => exact hφ
   | cons l i ih =>
-    have hM : Continuous fun y : 𝔰.G₁ ↦ (y : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ) :=
-      Units.continuous_val.comp continuous_subtypeVal
     have h_fac : Continuous fun y : 𝔰.G₁ ↦
-        y⁻¹.val l.1.1 l.2.2 * y.val l.2.1 l.1.2 / (R : ℂ) ^ 2 :=
-      (((continuous_apply l.2.2).comp ((continuous_apply l.1.1).comp (hM.comp continuous_inv))).mul
-        ((continuous_apply l.1.2).comp ((continuous_apply l.2.1).comp hM))).div_const _
+        y⁻¹.val l.1.1 l.2.2 * y.val l.2.1 l.1.2 / (R : ℂ) ^ 2 := by fun_prop
     exact ih.mul h_fac.measurable
 
 /-- Let `0 < R` and let the function `φ` on `G₁` vanish at every `y` of operator norm greater than
@@ -685,7 +683,7 @@ lemma New.RealPlace.norm_convolutionWeight_le {R : ℝ} (hR : 0 < R) {φ : 𝔰.
     grw [norm_div, norm_mul, entry_le, inv_entry_le]
     simp [abs_of_pos hR, hR.ne', ← sq]
 
-/-- Let `𝔰 : Shape`, `I : Type` be a finite type, and `R : ℝ` satisfy `0 < R`. Let
+/-- Let `𝔰 : Shape`, `I : Type` be a finite type, and `R : ℝ` satisfy `R ≠ 0`. Let
 `V : List 𝔰.EntryIndex → C(𝔰.G₁, EuclideanSpace ℂ I)`,
 `ψ : List 𝔰.ConvolutionDerivIndex → 𝔰.G₁ → ℂ`, `i : List 𝔰.ConvolutionDerivIndex`,
 `γ : ℝ → 𝔰.G₁`, `X : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ`, `t : ℝ`, and `y : 𝔰.G₁`. Suppose that
@@ -700,7 +698,7 @@ Then `s ↦ ψ i y • V (i.map Prod.fst) (γ s * y)` (for `s : ℝ`) has deriva
 `∑ l : 𝔰.ConvolutionDerivIndex, (R ^ 2 • X) l.2.2 l.2.1 • ψ (l :: i) y •
 V ((l :: i).map Prod.fst) (γ t * y)` at `t`. -/
 private lemma New.RealPlace.hasDerivAt_smul_comp_mul_right {I : Type} [Fintype I]
-    {R : ℝ} (hR : 0 < R)
+    {R : ℝ} (hR : R ≠ 0)
     {V : List 𝔰.EntryIndex → C(𝔰.G₁, EuclideanSpace ℂ I)}
     {ψ : List 𝔰.ConvolutionDerivIndex → 𝔰.G₁ → ℂ}
     {i : List 𝔰.ConvolutionDerivIndex} {γ : ℝ → 𝔰.G₁}
@@ -722,7 +720,7 @@ private lemma New.RealPlace.hasDerivAt_smul_comp_mul_right {I : Type} [Fintype I
   -- The entries of `Y = y⁻¹ * X * y` bring the new factors of the weights.
   have Y_apply (a b : 𝔰.BesselIndex) :
       ψ i y * Y a b = ∑ c, ∑ d, (R ^ 2 • X) d c * ψ (((a, b), c, d) :: i) y := by
-    have hR' : (R : ℂ) ^ 2 ≠ 0 := pow_ne_zero 2 (ofReal_ne_zero.2 hR.ne')
+    have hR' : (R : ℂ) ^ 2 ≠ 0 := pow_ne_zero 2 (ofReal_ne_zero.2 hR)
     simp only [Y, ψ_cons, InvMemClass.coe_inv, coe_units_inv, Matrix.mul_apply,
       Finset.sum_mul, Finset.mul_sum, Matrix.smul_apply, real_smul, ofReal_pow]
     refine Finset.sum_congr rfl fun c _ ↦ Finset.sum_congr rfl fun d _ ↦ ?_
@@ -739,10 +737,11 @@ private lemma New.RealPlace.hasDerivAt_smul_comp_mul_right {I : Type} [Fintype I
 `γ' = γ X` the derivative of `V w ∘ γ` is `∑ X a b • V ((a, b) :: w) ∘ γ`. Since
 `g e^X y = g y e^(y⁻¹ X y)`, a derivative of `g ↦ ∫ ψ i y • V w (g y)` is a sum of such integrals in
 which the weight gains an entry of `y⁻¹` and an entry of `y`. If the integrable weights `ψ` carry
-these factors divided by `R ^ 2`, the integrals `W i g = ∫ ψ i y • V (i.map Prod.fst) (g y)` satisfy
-`HasDerivWords W (R ^ 2)`: along a curve with `γ' = γ X` and `‖X‖ ≤ C` the derivative of `W i ∘ γ`
+these factors divided by `R ^ 2` for `R ≠ 0`, the integrals
+`W i g = ∫ ψ i y • V (i.map Prod.fst) (g y)` satisfy `HasDerivWords W (R ^ 2)`. Along a curve
+with `γ' = γ X` and `‖X‖ ≤ C` the derivative of `W i ∘ γ`
 exists and has norm at most `R ^ 2 C ∑ l, ‖W (l :: i) γ‖`, over the letters `l = ((a, b), c, d)`. -/
-lemma New.RealPlace.hasDerivWords_integral {I : Type} [Fintype I] {R : ℝ} (hR : 0 < R)
+lemma New.RealPlace.hasDerivWords_integral {I : Type} [Fintype I] {R : ℝ} (hR : R ≠ 0)
     {V : List 𝔰.EntryIndex → C(𝔰.G₁, EuclideanSpace ℂ I)}
     (V_bounded : ∀ w : List 𝔰.EntryIndex, IsBoundedMeasurable (V w))
     (V_deriv : ∀ (w : List 𝔰.EntryIndex) (γ : ℝ → 𝔰.G₁)

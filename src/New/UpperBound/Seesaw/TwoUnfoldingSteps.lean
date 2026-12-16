@@ -255,22 +255,11 @@ lemma integral_theta_tripleWeil_eq_lift_comp {κ : NumberField.InfinitePlace E �
     rw [← integral_const_mul]
     refine integral_congr_ae (.of_forall fun x ↦ ?_)
     dsimp only
-    have h_integrand :
-        z * θ ((stdSpace E X').hom (stdSpace E X''))
-            (twistedPairWeil (rankTwist (b o)) (r, g)
-              (integrated ((stdSpace E X').hom (stdSpace E X'')) (polyVector _ Q) Φ')) *
-            (θ ((stdSpace E X).hom (stdSpace E X'))
-              (twistedPairWeil (rankTwist (a o)) (x, r)
-                (integrated ((stdSpace E X).hom (stdSpace E X')) (polyVector _ P) Φ)) *
-              algFormCoeff 1 t φ x) =
-          algFormCoeff 1 t φ x *
-            θ ((stdSpace E X').hom (flipSum (stdSpace E X) (stdSpace E X'')))
-              (tripleWeil (V'' := stdSpace E X'') (a o) (b o) (x, r, g)
-                (arrowProduct
-                  (integrated ((stdSpace E X).hom (stdSpace E X')) (polyVector _ P) Φ)
-                  (integrated ((stdSpace E X').hom (stdSpace E X'')) (polyVector _ Q) Φ'))) :=
-      mul_theta_twistedPairWeil_mul_eq hz _ _ x r g _
-    exact h_integrand.trans (by rw [arrowProduct_integrated_polyVector]; rfl)
+    have h_integrand := mul_theta_twistedPairWeil_mul_eq (a := a o) (b := b o) hz
+      (integrated ((stdSpace E X).hom (stdSpace E X')) (polyVector _ P) Φ)
+      (integrated ((stdSpace E X').hom (stdSpace E X'')) (polyVector _ Q) Φ')
+      x r g (algFormCoeff 1 t φ x)
+    simpa only [arrowProduct_integrated_polyVector] using! h_integrand
   | add y y' ih ih' =>
     rw [map_add, LinearMap.add_apply, map_add, Pi.add_apply, ih, ih']
     simp [J]
@@ -337,9 +326,7 @@ lemma formAdjoint_fromRows (A : Matrix ι ι' (𝔸 E)) (B : Matrix ι'' ι' (�
       (-V'.formAdjoint V A).fromCols (V'.formAdjoint V'' B) := by
   have hJ : (flipSum V V'').J.map toAdele =
       (-(V.J.map toAdele)).fromBlocks 0 0 (V''.J.map toAdele) := by
-    refine Matrix.ext fun a b ↦ ?_
-    rcases a with a | a <;> rcases b with b | b <;>
-      simp [flipSum, flipSpace, Space.sum]
+    simp [flipSum, flipSpace, Space.sum, Matrix.fromBlocks_map, Matrix.map_neg]
   rw [formAdjoint, formAdjoint, formAdjoint, hJ,
     Matrix.conjTranspose_fromRows_eq_fromCols_conjTranspose, Matrix.mul_fromCols,
     Matrix.fromCols_mul_fromBlocks]
@@ -431,7 +418,7 @@ lemma constTermAtStringMap_unipotent_mul_right {Y' : Grading V' N X' (s - 1)}
     (hn : n ∈ Y'.unipotent) (g : G E ε) (h : G E ε') :
     Y.constTermAtStringMap Y' α f g (n * h) = Y.constTerm Y'.gradeOf
       (twistedPairWeil α (g, h) f) (V'.ratCoordMatrix n⁻¹ * Y.stringMap Y') := by
-  simpa using Y.constTerm_mul (Y' := Y') Y'.gradeOf_stringReversal
+  simpa using Y.constTerm_mul (Y' := Y') Y'.isOddWeight_gradeOf
     (.inr ⟨one_mem _, Y'.mem_unipotent.1 hn⟩) g h _
 
 /-- For `n` in `Y.unipotent`, `Y.constTermAtStringMap Y' α f (n * g) h` is `Y.constTerm` for the
@@ -442,7 +429,7 @@ lemma constTermAtStringMap_unipotent_mul_left {Y' : Grading V' N X' (s - 1)}
     (hn : n ∈ Y.unipotent) (g : G E ε) (h : G E ε') :
     Y.constTermAtStringMap Y' α f (n * g) h = Y.constTerm Y'.gradeOf
       (twistedPairWeil α (g, h) f) (Y.stringMap Y' * V.ratCoordMatrix n) := by
-  simpa using Y.constTerm_mul (Y' := Y') Y'.gradeOf_stringReversal
+  simpa using Y.constTerm_mul (Y' := Y') Y'.isOddWeight_gradeOf
     (.inr ⟨hn, Y'.mem_unipotent.1 (one_mem _)⟩) g h _
 
 /-- For odd `s` and `W` equivariant for `Y` (left translation by unipotents acts by a character),
@@ -457,7 +444,7 @@ lemma mul_constTermAtStringMap_unipotent_mul {Y' : Grading V' N X' (s - 1)} (h_o
   have h_deg : HasDegreeGe Y.gradeOf Y.gradeOf 2 (V.ratCoordMatrix n - 1) :=
     Y.hasDegreeGe_two_of_odd h_odd hn
   simp [constTermAtStringMap, homBicharacter_eq, hW.unipotent_mul_constTerm
-    Y'.gradeOf_stringReversal (u := ⟨n, Y.unipotent_le_besselGroup hn⟩) h_deg
+    Y'.isOddWeight_gradeOf (u := ⟨n, Y.unipotent_le_besselGroup hn⟩) h_deg
     (Y.hasDegreeGe_neg_one_stringMap.mul h_deg (by omega))]
 
 /-- Let `D` be data for the two consecutive lifts `Y → Y' → Y''`. Let `n` be a unipotent element of

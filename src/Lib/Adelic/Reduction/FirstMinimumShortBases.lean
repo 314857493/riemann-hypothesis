@@ -401,16 +401,14 @@ places), we have L_{γg} = γ L_g. Here L_g = E^n ∩ x_f g_f Ô^n is the base l
 lemma baseLattice_move_ratEmbed_mul (γ : U V.J) (g : G E s) :
     ((V.move (V.ratEmbed γ * g)).baseLattice : Set (n → E)) =
       (fun y : n → E ↦ (γ : Matrix n n E) *ᵥ y) '' (V.move g).baseLattice := by
+  have h_surj : Function.Surjective (γ : Matrix n n E).mulVec :=
+    mulVec_surjective_iff_isUnit.2 (γ : GL n E).isUnit
   -- Membership of `γ y` on the left and of `y` on the right read the same coordinates.
-  have h_mem_iff (y : n → E) :
-      (γ : Matrix n n E) *ᵥ y ∈ (V.move (V.ratEmbed γ * g)).baseLattice ↔
-        y ∈ (V.move g).baseLattice := by
+  have h_preimage : (γ : Matrix n n E).mulVec ⁻¹' (V.move (V.ratEmbed γ * g)).baseLattice =
+      (V.move g).baseLattice := by
+    ext y
     simp [baseLattice, move_ratEmbed_mul_vecAtPoint_mulVec]
-  ext z
-  refine ⟨fun hz ↦ ⟨((γ⁻¹ : U V.J) : Matrix n n E) *ᵥ z, ?_, by simp [mulVec_mulVec]⟩, ?_⟩
-  · exact (h_mem_iff _).1 (by simpa [mulVec_mulVec] using hz)
-  · rintro ⟨y, hy, rfl⟩
-    exact (h_mem_iff y).2 hy
+  exact (h_surj.image_preimage _).symm.trans (congrArg _ h_preimage)
 
 /-- For a space `V` = (J, x), a rational isometry `γ` of J (an element of `U V.J`), `g` in the
 adelic unitary group `G E s` of the standard form (diag(s) at the infinite places, 1 at the finite

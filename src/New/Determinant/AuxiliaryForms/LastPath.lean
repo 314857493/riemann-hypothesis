@@ -481,12 +481,10 @@ lemma IsPathDatum.sum_lastPathPairing_omega_invariant
           (lastPathEdgeDatum S true j)) D.m)) =
       ∑ S ∈ tuplesOn ϑ (TwoGridPath.last D.m).edges, Ψ S * D.lastPathPairing
         (β (pure (lastPathEdgeDatum S false) D.m)) (β' (pure (lastPathEdgeDatum S true) D.m)) := by
-  -- The residues of `a` form an admissible family, and `Ψ` is fixed by such families up to the
-  -- characters of the edges.
-  have h_mem (z : Bool) (j : ℕ) : ∃ u : stdLevel D.E (D.LastPathIndex z j),
-      (gridModulus ϑ).reductionGL u ∈ nodeLevel ϑ (z, j, D.m) ∧ u.1 = (a z j).1 := (a z j).2
-  choose u hu h_val using h_mem
-  simp_rw [← h_val] at *
+  -- On the admissible residues of `a`, `Ψ` transforms by the edge characters.
+  let u (z : Bool) (j : ℕ) : stdLevel D.E (D.LastPathIndex z j) := inclusion IsLevel.le (a z j)
+  have hu (z : Bool) (j : ℕ) : (gridModulus ϑ).reductionGL (u z j) ∈ nodeLevel ϑ (z, j, D.m) :=
+    (mem_map_iff_mem (x := u z j) Subtype.val_injective).mp (a z j).prop
   -- The family on the grids: `u` modulo `𝔪` at the nodes of the last path, `1` elsewhere.
   let g : NodeFamily ϑ := fun ⟨z, j, b⟩ ↦
     Pi.mulSingle (M := fun b : ℕ ↦ GL (D.GridIndex z j b) _) D.m
@@ -504,7 +502,7 @@ lemma IsPathDatum.sum_lastPathPairing_omega_invariant
     · simp [g, hj, Prod.mk_one_one]
   -- Acting by `u` on the data of `tupleAction g S` gives those of `S`, times the characters.
   have h_pure (z : Bool) (S : EdgeTuple ϑ) :
-      pure (fun j : ℕ ↦ (lastPathKernel ϑ z j).ω (u z j, (u z (j + 1)).val)
+      pure (fun j : ℕ ↦ (lastPathKernel ϑ z j).ω ((a z j).val, (a z (j + 1)).val)
           (lastPathEdgeDatum (tupleAction g S) z j)) D.m =
         (∏ j ∈ range D.m, edgeCharProd g {rowEdge z j D.m}) • pure (lastPathEdgeDatum S z) D.m :=
     pure_smul (lastPathEdgeDatum S z) _ D.m fun j _ ↦
@@ -815,6 +813,53 @@ open Space Fintype Modulus
 
 variable {P : Parameters} (D : Data P)
 
+/-- Along a single edge `(z, j, m) → (z, j + 1, m)` of the last path, the theta lift along the
+edge agrees with the algebraic lift by `lastPathEdgeDatum` up to a uniform constant
+`β / levelIndex ϑ z j D.m`: the edge is a theta lift between standard definite spaces, so
+`exists_lift_ofAlgForm_eq_smul` applies, and the vacuum factor of `lastPathEdgeDatum` is
+absorbed into `β`. -/
+private lemma exists_liftMove_eq_ofAlgForm_smul_lastPathKernel (D : Data P) (z : Bool) {j : ℕ}
+    (hj : j + 1 ≤ D.m) :
+    ∃ β : ℂ, ∀ (ϑ : D.MFoldTwist) (S : EdgeTuple ϑ) (y : D.GridForm z j D.m)
+      (φ : D.LastPathForm z j),
+      y.val = ofAlgForm (-D.gridParam z 0 j D.m) (D.gridSigns z 0 j D.m) φ →
+        (liftMove (S (rowEdge z j D.m)) y).val = (β / levelIndex ϑ z j D.m) •
+          ofAlgForm (-D.gridParam z 0 (j + 1) D.m) (D.gridSigns z 0 (j + 1) D.m)
+            ((lastPathKernel ϑ z j).lift (lastPathEdgeDatum S z j) φ) := by
+  have hj_le : j ≤ D.m := Nat.le_of_succ_le hj
+  obtain ⟨β, hβ⟩ := exists_lift_ofAlgForm_eq_smul
+    (D.isHCParam_lastPathColumns z hj_le) (D.isHCParam_lastPathColumns z hj)
+    (D.isLiftWeight_lastPathColumns z j) (c := 1 * P.jetScale D.towerExp) (by simp)
+  -- `s` is the factor of the vacuum in `lastPathEdgeDatum`.
+  let s : ℂ :=
+    P.vacuumScale D.towerExp ^ card (D.LastPathIndex z (j + 1) × D.LastPathIndex z j)
+  refine ⟨β / s, fun ϑ S y φ hy ↦ ?_⟩
+  -- `f` is the datum of the last edge without the factor `s`.
+  let f : D.LastPathFiniteDatum z j :=
+    vacuumDatum (stdSpace D.E (D.LastPathIndex z j)) (stdSpace D.E (D.LastPathIndex z (j + 1)))
+      (gridModulus ϑ) (Pi.single (S (rowEdge z j D.m)) 1)
+  -- The last edge is a theta lift between standard definite spaces. So it is `β` over the index
+  -- of the level, times the algebraic lift.
+  have h_edge : (liftMove (S (rowEdge z j D.m)) y).val =
+      (β / stdLevelIndex (lastPathLevel ϑ z j)) •
+        ofAlgForm (-D.gridParam z 0 (j + 1) D.m) (D.gridSigns z 0 (j + 1) D.m)
+          ((lastPathKernel ϑ z j).lift f φ) := by
+    refine ((isEdgeFamily_grid_succ_left id hj le_rfl).isArrow_modDatum.1.coe_formLift y).trans ?_
+    rw [hy, gridHarmonic, D.gridWeight_eq_lastPathDetExp z j]
+    -- Replace both spaces by `stdSpace`, where `hβ` applies.
+    refine isStd_gridSpace_last.std_induction ?_
+    refine isStd_gridSpace_last.std_induction ?_
+    exact hβ (gridChar_hasWeight_lastPathDetExp ϑ z j)
+      (gridChar_hasWeight ϑ z j (D.LastPathIndex z (j + 1))) (lastPathLevel ϑ z j) f φ
+  have h_datum : (lastPathKernel ϑ z j).lift (lastPathEdgeDatum S z j) φ =
+      s • (lastPathKernel ϑ z j).lift f φ := by
+    change (lastPathKernel ϑ z j).lift (s • f) φ = s • (lastPathKernel ϑ z j).lift f φ
+    rw [map_smul, LinearMap.smul_apply]
+  have h_lower : (stdLevelIndex (lastPathLevel ϑ z j) : ℂ) = levelIndex ϑ z j D.m :=
+    congrArg Nat.cast stdLevelIndex_levelOfSubgroup
+  have hs : s ≠ 0 := by simp [s]
+  rw [h_edge, h_datum, map_smul, smul_smul, h_lower, div_right_comm, div_mul_cancel₀ _ hs]
+
 /-- Let `D` be admissible data with `m = D.m` lifts, let `z` be a half of the last path, through
 the nodes `(z, i, m)`, and let `j ≤ m`. Here `GridPath.row m j` is the path along the first `j`
 edges of this half, from the node `(z, 0, m)` to `(z, j, m)`, and its map `formMap` is the composite
@@ -842,59 +887,30 @@ theorem exists_gridPathMap_eq_ofAlgForm_smul_lastPathChain (D : Data P) (z : Boo
     -- By definition `lastPathChain S z 0 F` is the algebraic form of `F`.
     exact (ofAlgForm_toAlgForm (D.isHCParam_lastPathColumns z hj) F).symm
   | succ j ih =>
-    have hj_le : j ≤ D.m := Nat.le_of_succ_le hj
-    obtain ⟨c, hc⟩ := ih hj_le
-    obtain ⟨β, hβ⟩ := exists_lift_ofAlgForm_eq_smul
-      (D.isHCParam_lastPathColumns z hj_le) (D.isHCParam_lastPathColumns z hj)
-      (D.isLiftWeight_lastPathColumns z j) (c := 1 * P.jetScale D.towerExp) (by simp)
-    -- `s` is the factor of the vacuum in `lastPathEdgeDatum`.
-    let s : ℂ :=
-      P.vacuumScale D.towerExp ^ card (D.LastPathIndex z (j + 1) × D.LastPathIndex z j)
-    refine ⟨β * c / s / D.levelIndex 1 z (j + 1) D.m, fun ϑ S F ↦ ?_⟩
-    -- `f` is the datum of the last edge without the factor `s`, and `T` its algebraic lift.
-    let f : D.LastPathFiniteDatum z j :=
-      vacuumDatum (stdSpace D.E (D.LastPathIndex z j)) (stdSpace D.E (D.LastPathIndex z (j + 1)))
-        (gridModulus ϑ) (Pi.single (S (rowEdge z j D.m)) 1)
-    let T : D.LastPathForm z j →ₗ[ℂ] D.LastPathForm z (j + 1) := (lastPathKernel ϑ z j).lift f
-    have h_chain : lastPathChain S z (j + 1) F = s • T (lastPathChain S z j F) := by
-      change (lastPathKernel ϑ z j).lift (s • f) (lastPathChain S z j F) =
-        s • T (lastPathChain S z j F)
-      rw [map_smul, LinearMap.smul_apply]
-    -- The last edge is a theta lift between standard definite spaces. So it is `β` over the index
-    -- of the level, times the algebraic lift.
-    have h_edge (y : D.GridForm z j D.m) (φ : D.LastPathForm z j)
-        (hy : y.val = ofAlgForm (-D.gridParam z 0 j D.m) (D.gridSigns z 0 j D.m) φ) :
-        (liftMove (S (rowEdge z j D.m)) y).val = (β / stdLevelIndex (lastPathLevel ϑ z j)) •
-          ofAlgForm (-D.gridParam z 0 (j + 1) D.m) (D.gridSigns z 0 (j + 1) D.m) (T φ) := by
-      refine ((isEdgeFamily_grid_succ_left id hj le_rfl).isArrow_modDatum.1.coe_formLift y).trans ?_
-      rw [hy, gridHarmonic, D.gridWeight_eq_lastPathDetExp z j]
-      -- Replace both spaces by `stdSpace`, where `hβ` applies.
-      refine isStd_gridSpace_last.std_induction ?_
-      refine isStd_gridSpace_last.std_induction ?_
-      exact hβ (gridChar_hasWeight_lastPathDetExp ϑ z j)
-        (gridChar_hasWeight ϑ z j (D.LastPathIndex z (j + 1))) (lastPathLevel ϑ z j) f φ
+    obtain ⟨c, hc⟩ := ih (Nat.le_of_succ_le hj)
+    obtain ⟨β, hβ⟩ := D.exists_liftMove_eq_ofAlgForm_smul_lastPathKernel z hj
+    refine ⟨β * c / D.levelIndex 1 z (j + 1) D.m, fun ϑ S F ↦ ?_⟩
     -- Compare the constants.
-    have h_lower : (stdLevelIndex (lastPathLevel ϑ z j) : ℂ) = levelIndex ϑ z j D.m :=
-      congrArg Nat.cast stdLevelIndex_levelOfSubgroup
     have h_upper : levelIndex ϑ z (j + 1) D.m = D.levelIndex 1 z (j + 1) D.m := by
       rw [levelIndex_eq_card_GL_untwisted (.inr j.succ_ne_zero),
         levelIndex_eq_card_GL_untwisted (.inr j.succ_ne_zero)]
     have h_const : β / levelIndex ϑ z j D.m * (c * levelIndex ϑ z j D.m / levelIndex ϑ z 0 D.m) =
-        β * c / s / D.levelIndex 1 z (j + 1) D.m * levelIndex ϑ z (j + 1) D.m /
-          levelIndex ϑ z 0 D.m * s := by
-      have hs : s ≠ 0 := by simp [s]
+        β * c / D.levelIndex 1 z (j + 1) D.m * levelIndex ϑ z (j + 1) D.m /
+          levelIndex ϑ z 0 D.m := by
       have h_index (ϑ' : D.MFoldTwist) (i : ℕ) : levelIndex ϑ' z i D.m ≠ 0 :=
         Nat.cast_ne_zero.2 Subgroup.index_ne_zero_of_finite
       rw [h_upper]
       field_simp [h_index]
     calc ((GridPath.row D.m (j + 1)).formMap S z F).val
         = (liftMove (S (rowEdge z j D.m)) ((GridPath.row D.m j).formMap S z F)).val := rfl
-      _ = (β / stdLevelIndex (lastPathLevel ϑ z j)) •
+      _ = (β / levelIndex ϑ z j D.m) •
             ofAlgForm (-D.gridParam z 0 (j + 1) D.m) (D.gridSigns z 0 (j + 1) D.m)
-              (T ((c * levelIndex ϑ z j D.m / levelIndex ϑ z 0 D.m) • lastPathChain S z j F)) :=
-          h_edge _ _ (hc ϑ S F)
+              ((lastPathKernel ϑ z j).lift (lastPathEdgeDatum S z j)
+                ((c * levelIndex ϑ z j D.m / levelIndex ϑ z 0 D.m) • lastPathChain S z j F)) :=
+          hβ ϑ S _ _ (hc ϑ S F)
       _ = _ := by
-          rw [h_lower, h_chain, map_smul T, map_smul, smul_smul, h_const, smul_smul, map_smul]
+          rw [map_smul, map_smul, smul_smul, h_const, ← map_smul]
+          rfl
 
 /-- Let `Ψ` be a family of functions on edge tuples, one for each twist. At each real point `g`
 there is a number `β` such that, for every twist `ϑ`, conjugate form `y` on `Y_m` and form `φ` on

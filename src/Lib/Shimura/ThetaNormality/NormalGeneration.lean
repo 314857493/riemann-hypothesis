@@ -677,16 +677,9 @@ lemma normBall_pow_pow [IsFullRankLattice L₀] (hAH : IsAppellHumbert (L := L�
     -- Apply `normBall_pow` to f ^ r ^ j in degree r ^ j • B. The forms r • r ^ j • B and r ^
     -- (j + 1) • B agree; the corresponding characters and theta functions also agree.
     rw [h_pow]
-    have hB_eq : r • (r ^ j • B) = r ^ (j + 1) • B := by rw [← mul_nsmul, ← pow_succ]
-    have hχ_eq : (χ ^ r ^ j) ^ r = χ ^ r ^ (j + 1) := by rw [← pow_mul, ← pow_succ]
-    have hf_eq : (f ^ r ^ j) ^ r = f ^ r ^ (j + 1) := by rw [← pow_mul, ← pow_succ]
-    have h_step := (G.pow j).normBall_pow (thetaSpace.pow hf (r ^ j)) (hAH.nsmul (r ^ j))
-      (thetaSpace.pow hf_L₀ (r ^ j)) h_div
-    have h_congr : ∀ {B₁ B₂ : LatticeForm L} {χ₁ χ₂ : V → ℂ} {g₁ g₂ : V → ℂ},
-        B₁ = B₂ → χ₁ = χ₂ → g₁ = g₂ → normBall B₁ χ₁ v g₁ = normBall B₂ χ₂ v g₂ := by
-      rintro _ _ _ _ _ _ rfl rfl rfl
-      rfl
-    exact h_step.trans (h_congr hB_eq hχ_eq hf_eq)
+    simpa only [← mul_nsmul, ← pow_mul, ← pow_succ] using
+      (G.pow j).normBall_pow (thetaSpace.pow hf (r ^ j)) (hAH.nsmul (r ^ j))
+        (thetaSpace.pow hf_L₀ (r ^ j)) h_div
 
 /-! ### Reduction of a ball -/
 

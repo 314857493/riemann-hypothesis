@@ -622,7 +622,9 @@ private lemma map_J_tensorAction_eq_pull {p : ℕ} [ThePrime p] {R : CommRingCat
     (Functor.whiskerRight β (liftCoeff (forget₂ _ RingCat ⋙ forget₂ ..)) :)⟩
   -- `F` fixes the image of `W(k)` (`h_witt_fixed`), so `τ` is a map `κ` of algebras over `W(k)`.
   let κ : (crysComparison.trans cmp).functor ⟶ crysComparison.functor :=
-    { app c := ⟨ofHom ⟨(τ.app c).hom, fun _ ↦ hτ (h_witt_fixed a ha s _) (map_one _)⟩⟩
+    { app c := ⟨ofHom ⟨(τ.app c).hom, fun _ ↦ hτ (h_witt_fixed a ha s _) (map_one _),
+        map_smul_of_commutes _ (τ.app c).hom.map_mul fun _ ↦
+          hτ (h_witt_fixed a ha s _) (map_one _)⟩⟩
       naturality _ _ _ := by
         ext
         apply τ.naturality_apply }
@@ -823,8 +825,8 @@ lemma ellAdicCohom.isCrystalline_and_linearFrob_rel {p : ℕ} [ThePrime p] {R : 
   let 𝔭 : Ideal R := (IsLocalRing.maximalIdeal _).comap σ
   let k : Type := R ⧸ 𝔭
   have h𝔭 (r : R) : r ∈ 𝔭 ↔ ‖e (algebraMap R Ω r)‖ < 1 := by
-    simp [𝔭, valRingCp.dvd_iff_norm_le, isUnit_iff_dvd_one, ← hσ]
-  have hp : (p : R) ∈ 𝔭 := by simp [𝔭, out]
+    simpa [𝔭, ← hσ] using not_isUnit_integer_iff_norm_lt_one (c := σ r)
+  have hp : (p : R) ∈ 𝔭 := by simpa [𝔭] using (out : ¬IsUnit (p : OC))
   -- The decomposition group fixes `R`, so a Weil pair `(toGp s, f)` forces `z ^ p ^ f = z` on `k`.
   have h_pow {s} {f : ℕ} : IsWeilPair (I.toGp s) f → ∀ z : k, z ^ p ^ f = z :=
     pow_pow_eq_of_isWeilPair hR hj h𝔭

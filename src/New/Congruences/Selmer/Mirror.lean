@@ -112,8 +112,7 @@ lemma exists_linearMap_characterModule_of_span {O X α : Type*} [CommRing O]
   let π : (s →₀ O) →ₗ[O] X := Finsupp.linearCombination O fun h : s ↦ z h
   let θ : (s →₀ O) →ₗ[O] CharacterModule X := Finsupp.linearCombination O fun h : s ↦ y (σ h)
   have hπ : Function.Surjective π := by
-    simpa [← LinearMap.range_eq_top, π, Finsupp.range_linearCombination, Set.image_eq_range] using
-      hz_span
+    rwa [Set.image_eq_range, span_range_eq_top_iff_surjective_finsuppLinearCombination] at hz_span
   -- The symmetry relation on `s × s`, extended linearly in the first argument.
   have h_pair (c : s →₀ O) (t : O) {h' : α} (hh' : h' ∈ s) :
       θ c (t • z (σ h')) = y h' (t • π c) :=

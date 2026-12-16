@@ -477,6 +477,7 @@ lemma map_cyclotomicGp_smul [Module ℤ_[p] μ] (f : μ →+ DiscreteUnits (Padi
 variable (h : IsPotentiallyCrystalline ρ) {S : Type} [CommRing S] {V : DiscreteModule S Γ}
   {q : T →+ V} {m : ℕ}
 
+/-- Multiplication by `p ^ m` kills `zmodPowToUnits m x`. -/
 lemma nsmul_zmodPowToUnits (x : QuotSpan ((p : ℤ_[p]) ^ m)) : p ^ m • zmodPowToUnits m x = 0 := by
   rw [← map_nsmul, Selmer.nsmul_quot_eq_zero, map_zero]
   exact dvd_rfl
@@ -560,7 +561,7 @@ lemma IsPotentiallyCrystalline.holdsCorestrictions
         (fun g : (U : Subgroup Γ) ↦ q_equivariant g) q_ker).range
       (h.reducedCocycle hj q_equivariant q_ker).range := by
   -- `s` picks coset representatives, `1` for the trivial coset.
-  obtain ⟨s, s_one, -, s_mem⟩ := exists_coset_section U
+  obtain ⟨s, s_one, -, s_mem⟩ := exists_coset_section U.toSubgroup
   -- A coboundary of `V` is the image of a coboundary of `T`.
   have h_cob (x : T) : V.coboundary (q x) ∈ (h.reducedCocycle hj q_equivariant q_ker).range :=
     ⟨⟨fun g : Γ ↦ ρ g x - x, coboundary_mem x⟩, Subtype.ext <| funext fun g ↦ by

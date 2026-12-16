@@ -687,6 +687,22 @@ private lemma scaledInvCols_mem_intAdeles [DecidableEq l] (L : DividedLattice O)
     simpa only [scaledInvCols, of_apply, hj, ↓reduceIte, mul_one] using
       (reduction_genIntAdele_mul_eq_zero_iff hX_val).1 h_red
 
+omit ι in
+/-- Multiplying the image of `scaledInvCols L f k S M` under a ring homomorphism into `ℂ_[p]` on
+the right by the diagonal matrix that is `M⁻¹` on `S` and `1` elsewhere cancels the column scaling
+and recovers the image of `L.point⁻¹.val.val.submatrix id f * k.val.val.val`. -/
+private lemma map_scaledInvCols_mul_diagonal [DecidableEq l] (L : DividedLattice O) (f : l → n)
+    (k : stdLevel E l) (S : Finset l) (ψ : 𝔸f E →+* ℂ_[p]) :
+    (scaledInvCols L f k S M).map ψ * diagonal (S.piecewise (M : l → ℂ_[p])⁻¹ 1) =
+      (L.point⁻¹.val.val.submatrix id f * k.val.val.val).map ψ := by
+  ext i j
+  rw [Matrix.mul_diagonal, Matrix.map_apply, Matrix.map_apply, scaledInvCols, of_apply,
+    RingHom.map_mul, mul_assoc]
+  by_cases hj : j ∈ S
+  · simp only [hj, ↓reduceIte, Finset.piecewise, Pi.inv_apply, Pi.natCast_apply, map_natCast,
+      mul_inv_cancel₀ (Nat.cast_ne_zero (R := ℂ_[p]).2 (NeZero.ne M)), mul_one]
+  · simp only [hj, ↓reduceIte, Finset.piecewise, Pi.one_apply, map_one, mul_one]
+
 omit [Fintype a] in
 /-- The bound for one block of columns `f : l → n`. Let `ι` be a p-adic place, with map
 `ιₚ : ℂ → ℂ_[p]`, and let `M ≠ 0` lie in the ideal `(ϖ) = O.levelModulus 1 false`, the product of
@@ -744,17 +760,7 @@ lemma norm_schur_inv_cols_le_weylGauge [DecidableEq l]
   have h_factor (τ : NumberField.InfinitePlace E) :
       ((g * L.point)⁻¹.val.val.submatrix id f).map (φ τ) =
         A.map (φ τ) * Δ * h⁻¹.val.val.map (φ τ) := by
-    rw [h_inv, Matrix.map_mul]
-    congr 1 with i j
-    rw [Matrix.mul_diagonal, Matrix.map_apply, Matrix.map_apply]
-    change φ τ ((L.point⁻¹.val.val.submatrix id f * k.val.val.val) i j) =
-      φ τ ((L.point⁻¹.val.val.submatrix id f * k.val.val.val) i j *
-        if j ∈ S then (M : 𝔸f E) else 1) * S.piecewise (M : l → ℂ_[p])⁻¹ 1 j
-    rw [RingHom.map_mul, mul_assoc]
-    by_cases hj : j ∈ S
-    · simp only [hj, ↓reduceIte, Finset.piecewise, Pi.inv_apply, Pi.natCast_apply, map_natCast,
-        mul_inv_cancel₀ (Nat.cast_ne_zero (R := ℂ_[p]).2 (NeZero.ne M)), mul_one]
-    · simp only [hj, ↓reduceIte, Finset.piecewise, Pi.one_apply, map_one, mul_one]
+    rw [h_inv, Matrix.map_mul, map_scaledInvCols_mul_diagonal]
   -- the vector whose norm is the gauge of `v` at `h`
   let w : WeylIndex l κ → ℂ_[p] :=
     schur κ (fun τ : NumberField.InfinitePlace E ↦ h⁻¹.val.val.map (φ τ)) *ᵥ ιₚ ∘ v

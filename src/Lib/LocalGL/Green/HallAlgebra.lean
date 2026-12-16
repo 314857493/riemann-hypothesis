@@ -583,13 +583,6 @@ lemma blockAverage_of_dim_eq_zero {o : SimClass k} (h_dim : o.dim = 0) (a : SimC
     simClassOf_eq_of_equiv .uniqueProd (by simp [Subsingleton.elim x 0])
   simp [blockAverage, h_left, h_right]
 
-omit [Finite k] in
-/-- For an `a`-stable subspace `U`, the characteristic polynomial of `a` is the product of those of
-its restriction to `U` and of the induced map on `V ⧸ U`. -/
-lemma charpoly_endOnSub_mul_endOnQuot (U : StableSubspace a) :
-    U.endOnSub.charpoly * U.endOnQuot.charpoly = a.charpoly :=
-  (LinearMap.charpoly_eq_charpoly_restrict_mul_charpoly_mapQ U.val a U.prop).symm
-
 end MackeyFormula
 
 /-!
@@ -623,9 +616,8 @@ lemma rankInner_eq_tauCeti [Fintype k] [DecidableEq k] (n : ℕ) (F H : Hall k) 
   exact congrArg (· / _) <| Finset.sum_congr rfl fun _ _ ↦ by
     rw [hallEquiv_apply, hallEquiv_apply, simClassEquiv_symm_ofEnd]; rfl
 
-variable [Finite k] (n : ℕ) (X A B : Hall k) [Fintype ι]
+variable [Fintype ι]
 
-omit [Finite k] in
 /-- The pairing `New.Hall.rankInner` in rank `dim V` is the mean over the automorphisms of `V`. -/
 lemma rankInner_eq_classInner_simClassOf :
     rankInner (finrank k V) F H =
@@ -636,7 +628,6 @@ lemma rankInner_eq_classInner_simClassOf :
   congr!
   all_goals exact (Quot.sound ⟨_, rfl⟩).symm
 
-omit [Finite k] in
 /-- For class functions F, H on matrices over the finite field k, the average over GL_ι(k) of
 conj F(g) · H(g) is the inner product `New.Hall.rankInner` of F and H in rank |ι|. -/
 lemma classInner_evalGL [DecidableEq ι] :
@@ -645,14 +636,12 @@ lemma classInner_evalGL [DecidableEq ι] :
     finMean_equiv Matrix.GeneralLinearGroup.toLin.toEquiv]
   rfl
 
-omit [Finite k] in
 private lemma hallEquiv_skew [Fintype k] [DecidableEq k] (d : ℕ) (F H : Hall k) :
     hallEquiv (skew d F H) = TauCeti.HallAlgebra.mulAdjoint d (hallEquiv F) (hallEquiv H) :=
   funext fun _ ↦ by
     simp only [hallEquiv_apply, skew, TauCeti.HallAlgebra.mulAdjoint_apply, rankInner_eq_tauCeti,
       hallEquiv_blockAverage, Equiv.apply_symm_apply]
 
-omit [Finite k] in
 /-- Cuspidality is preserved by the equivalence with Tau Ceti's Hall algebra. -/
 lemma isCuspidal_iff_tauCeti [Fintype k] : F.IsCuspidal ↔ (hallEquiv F).IsCuspidal := by
   rw [IsCuspidal, TauCeti.HallAlgebra.isCuspidal_iff]
@@ -662,18 +651,6 @@ lemma isCuspidal_iff_tauCeti [Fintype k] : F.IsCuspidal ↔ (hallEquiv F).IsCusp
   fun h a b ha hb ↦ by
     simpa [← hallEquiv_blockAverage] using
       h (simClassEquiv a) (simClassEquiv b) (by simpa using ha) (by simpa using hb)⟩
-
-/-- `Hall k` is the space of complex functions on similarity classes of matrices over the finite
-field k, with product given by parabolic induction. In it, `rankInner n (A * B) X`, the
-GL_n(k)-average of conj(A * B)·X, equals ∑_{p+q=n} `rankInner p A (skew q B X)`. Here `skew q B X`
-sends a class a to the GL_q(k)-average over b of conj B(b) times the block average of X at (a,
-b). -/
-lemma rankInner_mul_eq_sum_skew :
-    rankInner n (A * B) X =
-      ∑ p ∈ HasAntidiagonal.antidiagonal n, rankInner p.1 A (skew p.2 B X) := by
-  let := Classical.decEq k; let := Fintype.ofFinite k
-  simpa only [rankInner_eq_tauCeti, hallEquiv_mul, hallEquiv_skew] using
-    TauCeti.HallAlgebra.rankInner_mul_eq_sum_mulAdjoint n (hallEquiv A) (hallEquiv B) (hallEquiv X)
 
 end InductionMean
 
@@ -719,13 +696,19 @@ lemma mul_apply_of_dim_zero (h_dim : o.dim = 0) : (F * H) o = F o * H o := by
   rw [eq_simClassOf_zero_of_dim_eq_zero h_dim, Hall.mul_simClassOf]
   let g : End k (Fin 0 → k) := 0
   let W : StableSubspace g := ⟨⊥, fun _ _ ↦ by simp [g]⟩
-  have : Subsingleton (StableSubspace g) := inferInstance
-  rw [finsum_eq_single _ W (fun U hU ↦ (hU (Subsingleton.elim U W)).elim)]
+  let : Unique (StableSubspace g) := uniqueOfSubsingleton W
+  rw [finsum_unique]
   have hs : simClassOf W.endOnSub = simClassOf g :=
     eq_simClassOf_zero_of_dim_eq_zero (by rw [dim_simClassOf]; exact finrank_zero_of_subsingleton)
   have hq : simClassOf W.endOnQuot = simClassOf g :=
     eq_simClassOf_zero_of_dim_eq_zero (by rw [dim_simClassOf]; exact finrank_zero_of_subsingleton)
-  rw [hs, hq]
+  exact congrArg₂ (F · * H ·) hs hq
+
+/-- The general linear group of the zero space is trivial, so the average is evaluation. -/
+lemma rankInner_zero_constOne (T : Hall k) :
+    rankInner 0 constOne T = T (simClassOf (0 : End k (Fin 0 → k))) := by
+  simp [rankInner, finMean_eq, show (default : (End k (Fin 0 → k))ˣ).val = 0 from
+    Subsingleton.elim _ _]
 
 include hc hd
 
@@ -763,12 +746,9 @@ lemma rankInner_mul_of_isCuspidal :
   have h_skew (T : Hall k) : skew d c T o = rankInner d c T := by
     rw [skew, show T.blockAverage o = T from
       funext fun a ↦ (blockAverage_of_dim_eq_zero (F := T) ho a).1]
-  have h_rank (T : Hall k) : rankInner 0 constOne T = T o := by
-    have h_default : (↑(default : (End k (Fin 0 → k))ˣ) : End k (Fin 0 → k)) = 0 :=
-      Subsingleton.elim _ _
-    simp [rankInner, o, finMean_eq, h_default]
   rw [← h_skew (F * H), skew_mul hc hd, Pi.add_apply,
-    mul_apply_of_dim_zero ho, mul_apply_of_dim_zero ho, h_skew, h_skew, h_rank, h_rank]
+    mul_apply_of_dim_zero ho, mul_apply_of_dim_zero ho, h_skew, h_skew,
+    rankInner_zero_constOne, rankInner_zero_constOne]
 
 end SkewOperator
 
@@ -792,7 +772,8 @@ variable {k m n ι : Type*} [Field k] [Fintype m] [Fintype n] [DecidableEq n]
 class. -/
 lemma simClassOf_submatrix [DecidableEq m] (e : m ≃ n) (M : Matrix n n k) :
     simClassOf (M.submatrix e e).toLin' = simClassOf M.toLin' :=
-  simClassOf_eq_of_equiv (.funCongrLeft k k e.symm) (by simp [funext_iff])
+  simClassOf_eq_of_equiv (.funCongrLeft k k e.symm) (by
+    simp [funext_iff, Matrix.submatrix_mulVec_equiv]; intro _ _; rfl)
 
 /-- Splitting the coordinates identifies the similarity class of a lower block triangular
 matrix with that of the endomorphism `(u, v) ↦ (A u, C u + D v)` on the product. -/
@@ -888,6 +869,7 @@ lemma classInner_evalGL_prod [Finite k] {s : Finset ι} (hs : ∀ i : n, b i ∈
   · -- The blocks of the levels in `s` agree up to a bijection of their index sets.
     exact (simClassOf_submatrix (subtypeSubtypeEquivSubtype (by grind)) _).symm
   -- The matrix `g` is similar to the block triangular matrix of its blocks.
+  simp only [← Matrix.toLin'_apply']
   rw [← simClassOf_submatrix e, ← h_blocks, simClassOf_fromBlocks_zero₁₂]
 
 end New

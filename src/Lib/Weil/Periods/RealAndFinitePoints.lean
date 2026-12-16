@@ -98,13 +98,12 @@ theorem isMulRightInvariant_haar_besselReal [Fintype X] :
     (haar : Measure Y.besselReal).IsMulRightInvariant := by
   have h_prod : (haar.prod haar : Measure (Y.besselReal × Y.besselFin)).IsMulRightInvariant :=
     isMulRightInvariant_haar_prod_bessel Y
-  obtain ⟨U, -, -, hU_pos, hU_fin⟩ := (haar : Measure Y.besselReal).exists_subset_measure_lt_top
-    MeasurableSet.univ (measure_univ_pos.2 (NeZero.ne _))
-  obtain ⟨V, -, -, hV_pos, hV_fin⟩ := (haar : Measure Y.besselFin).exists_subset_measure_lt_top
-    MeasurableSet.univ (measure_univ_pos.2 (NeZero.ne _))
-  exact ((isMulRightInvariant_prod_iff (fun a ↦ (measurable_mul_const a).aemeasurable)
-    (fun b ↦ (measurable_mul_const b).aemeasurable)
-    ⟨U, hU_pos.ne', hU_fin.ne⟩ ⟨V, hV_pos.ne', hV_fin.ne⟩).mp h_prod).1
+  have h_set {α : Type} [MeasurableSpace α] (μ : Measure α) [SigmaFinite μ] [NeZero μ] :
+      ∃ U, μ U ≠ 0 ∧ μ U ≠ ⊤ := by
+    obtain ⟨U, -, -, hU, hU'⟩ := μ.exists_subset_measure_lt_top MeasurableSet.univ
+      (measure_univ_pos.2 (NeZero.ne _))
+    exact ⟨U, hU.ne', hU'.ne⟩
+  exact ((isMulRightInvariant_prod_iff (by fun_prop) (by fun_prop) (h_set _) (h_set _)).mp h_prod).1
 
 /-- Given `c > 0` such that `Y.besselProdEquiv` sends `haar × haar` to `c • haar` and an open
 subset `J ⊆ Y.besselFin`, if `f (τ * Y.besselProdEquiv p) = a p.1 * J.indicator 1 p.2` for all `p`,

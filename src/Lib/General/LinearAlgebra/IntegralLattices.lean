@@ -1,6 +1,7 @@
 module
 
 import Mathlib.Algebra.Module.StablyFree.Basic
+import Mathlib.LinearAlgebra.Matrix.Dual
 import Mathlib.LinearAlgebra.Matrix.Swap
 import Mathlib.RingTheory.PiTensorProduct
 import TauCeti.LinearAlgebra.Matrix.Range
@@ -213,6 +214,10 @@ lemma transposeGL_mem_intGL_iff (k : GL n R) : transposeGL k ∈ intGL n O ↔ k
 
 /-- The inverse-transpose automorphism `invTransposeGL` evaluates to `(g⁻¹)ᵀ`. -/
 lemma invTransposeGL_apply (g : GL n R) : invTransposeGL g = transposeGL g⁻¹ := rfl
+
+/-- Inverse transpose inverts the determinant, viewed as a unit over any commutative ring. -/
+lemma det_invTransposeGL (g : GL n R) : (invTransposeGL g).val.det = g.det⁻¹.val :=
+  det_transpose _
 
 /-- The inverse-transpose of `k` lies in `intGL n O` exactly when `k` does. -/
 @[simp]

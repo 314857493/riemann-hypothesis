@@ -410,11 +410,8 @@ lemma IsChainDatum.gaugeLe_compositeLift_of_isFullMark (hΨ : IsChainDatum ϑ Ψ
     GaugeLe 1 (p ^ (2 * D.loss p - D.gain p)) (compositeLift ϑ Ψ φ) := by
   have h_loss : 0 ≤ D.loss p := le_trans (by positivity) (D.le_loss p)
   obtain ⟨Ψ', hΨ', h_eq⟩ := hΨ.exists_isWeakChainDatum_compositeLift_eq
-  obtain ⟨u, hu, v, hv, rfl⟩ : ∃ u ∈ D.integralSourceForms, ∃ v ∈ D.integralSourceForms,
-      ((Λ.attach.toList.map hΛ.scaledHeckeOperator).prod ^ D.m) u +
-        (p : ℂ) ^ D.collisionExponent p • v = φ := by
-    obtain ⟨_, ⟨u, hu, rfl⟩, _, ⟨v, hv, rfl⟩, h_sum⟩ := mem_sup.1 hφ
-    exact ⟨u, hu, v, hv, h_sum⟩
+  -- Write `φ = Y ^ m u + p ^ j_p • v` with integral source forms `u` and `v`.
+  obtain ⟨_, ⟨u, hu, rfl⟩, _, ⟨v, hv, rfl⟩, rfl⟩ := mem_sup.1 hφ
   rw [h_eq, map_add]
   have h_mark := hΨ'.gaugeLe_restrictedChain_of_isMarked hQ hu hΛ.toIsMarked
   rw [hΛ.collisionSum_placesInducing_eq_zero, mul_zero, zero_add] at h_mark
@@ -480,15 +477,18 @@ private lemma exists_colengthDvd_gaugeLe_compositeLift_of_isExceptional {P : Par
 ramified source form among them satisfies the composite-lift gauge bound, where `x₁ ≤ N` makes the
 gain zero. -/
 private lemma exists_colengthDvd_gaugeLe_compositeLift_at_N {P : Parameters} {D : Data P} {p : ℕ}
-    [hp : Fact p.Prime] [PadicPlace p] (h_mem : p ∉ D.smallNonsplitPrimes) (hN : p = D.N) :
+    [hp : Fact p.Prime] [PadicPlace p] (hN : p = D.N) :
     ∃ (l : ℕ) (S : Submodule embValRing D.SourceForm),
       l ≤ D.allowedLoss p * finrank ℂ D.SourceForm ∧
       ColengthDvd D.integralSourceForms S (p ^ l) ∧
       ∀ (ϑ : D.Twist) (Ψ : D.Translations →₀ ℂ), IsChainDatum ϑ Ψ → p.Coprime ϑ.normQ →
         ∀ φ ∈ S, φ ∈ D.ramifiedSourceForms →
           GaugeLe 1 (p ^ (D.allowedLoss p - D.gain p)) (compositeLift ϑ Ψ φ) := by
-  rw [allowedLoss, ite_eq_right h_mem, ite_eq_left hN]
   subst hN
+  have h_large : D.x₁ ≤ D.N := D.le_of_hasLogBound
+  have h_mem : D.N ∉ D.smallNonsplitPrimes := fun h_small ↦
+    (not_lt_of_ge h_large) (mem_smallNonsplitPrimes_iff_isSmallNonsplit.1 h_small).1
+  rw [allowedLoss, ite_eq_right h_mem, ite_eq_left rfl]
   obtain ⟨l, hl, h_colength⟩ : ∃ l : ℕ, l ≤ D.m * D.f * D.b * finrank ℂ D.SourceForm ∧
       ColengthDvd (integralFormsAt D.SourceForm 1) D.upIntegralForms (D.N ^ l) :=
     D.exists_colengthDvd_upIntegralForms_pow
@@ -499,7 +499,7 @@ private lemma exists_colengthDvd_gaugeLe_compositeLift_at_N {P : Parameters} {D 
   refine ⟨l, D.upIntegralForms.comap (D.SourceForm.subtype.restrictScalars embValRing),
     hl.trans h_colength_budget, h_colength.comap _ le_rfl fun _ _ ↦ mem_comap.2,
     fun ϑ Ψ hΨ _ φ hφ h_ram ↦ ?_⟩
-  rw [D.gain_eq_zero (.inr D.le_of_hasLogBound), sub_zero]
+  rw [D.gain_eq_zero (.inr h_large), sub_zero]
   exact D.gaugeLe_compositeLift_at_N hΨ h_ram hφ
 
 /-- The divisibility at one prime. There are a natural number `l ≤ allowedLoss p * dim`, where `dim`
@@ -520,9 +520,9 @@ theorem exists_colengthDvd_gaugeLe_compositeLift {P : Parameters} {D : Data P} {
   -- a weak chain datum. The other two cases are `p < x₁` exceptional and `p = N`.
   have h_cases : ((p ∉ D.smallNonsplitPrimes ∧ p ≠ D.N) ∨
       (p ∈ D.smallNonsplitPrimes ∧ ¬D.IsExceptional p)) ∨
-    (p ∈ D.smallNonsplitPrimes ∧ D.IsExceptional p) ∨ (p ∉ D.smallNonsplitPrimes ∧ p = D.N) := by
+    (p ∈ D.smallNonsplitPrimes ∧ D.IsExceptional p) ∨ p = D.N := by
     tauto
-  obtain h_full | ⟨h_mem, h_exc⟩ | ⟨h_mem, hN⟩ := h_cases
+  obtain h_full | ⟨h_mem, h_exc⟩ | hN := h_cases
   · -- For split or large primes away from `N`, and for non-exceptional small primes, every
     -- integral source form satisfies the bound after expansion into a weak chain datum.
     exact ⟨0, D.integralSourceForms,
@@ -530,6 +530,6 @@ theorem exists_colengthDvd_gaugeLe_compositeLift {P : Parameters} {D : Data P} {
       .of_le le_rfl, fun _ _ hΨ hQ _ hφ _ ↦
         hΨ.gaugeLe_compositeLift_of_not_exceptional_ne_N hQ h_full hφ⟩
   · exact exists_colengthDvd_gaugeLe_compositeLift_of_isExceptional h_mem h_exc
-  · exact exists_colengthDvd_gaugeLe_compositeLift_at_N h_mem hN
+  · exact exists_colengthDvd_gaugeLe_compositeLift_at_N hN
 
 end New.Data

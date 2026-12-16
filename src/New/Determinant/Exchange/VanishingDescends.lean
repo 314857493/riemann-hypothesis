@@ -78,9 +78,8 @@ variable {n : Type} [Fintype n] [DecidableEq n] {s : n → ℤˣ} (W : Space E n
 /-- For a hermitian space `W` of rank zero (`n` empty) over a CM field `E` with Weil data, the theta
 functional `W.θ` takes the value `1` on the vacuum `W.vacElem` (the Gaussian times twisted lattice
 indicator, as an element of 𝒮(W)). -/
-lemma theta_vacElem_of_isEmpty [IsEmpty n] : W.θ W.vacElem = 1 := by
-  rw [theta_apply, vacElem_apply_eq_prod_lineTheta (fun _ ↦ Subsingleton.elim _ _), univ_eq_empty,
-    Finset.prod_empty]
+lemma theta_vacElem_of_isEmpty [IsEmpty n] : W.θ W.vacElem = 1 :=
+  W.vacElem_apply_of_isEmpty 0
 
 /-- Take the datum with the Fock vector `x` as archimedean part and the function `Φ` at the ramified
 places of `𝔠`. When `Hom(W, V)` has rank zero (`m × n` empty), the theta kernel of the pair

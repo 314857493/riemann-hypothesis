@@ -503,7 +503,13 @@ lemma exists_theta_negSource :
 
 /-! ### Change of point -/
 
+omit [WeilData E] in
 open Kronecker in
+/-- Moving both points acts on the Hom space by `x ↦ γ' x γ⁻¹`. -/
+lemma Space.hom_move (γ : G E s) (γ' : G E s') :
+    (S.move γ).hom (T.move γ') = (S.hom T).move (G.onHom (γ, γ')) := by
+  simp [move, Space.hom, Units.ext_iff, mul_kronecker_mul, G.onHom]
+
 /-- Change of point for a pair. If the points of `S` and `T` are moved by `γ` and `γ'`, the theta
 kernel for the characters `a` (of `det h`) and `b` (of `det g⁻¹`) at `(g, h)` becomes
 `b (det γ) a (det γ')⁻¹` times the old kernel at `(γ g, γ' h)`. -/
@@ -511,16 +517,10 @@ lemma Space.pairTheta_move (S : Space E n s) (T : Space E n' s') (a b : AutChar 
     (γ' h : G E s') (f : 𝒮 (S.hom T)) :
     pairTheta (S.move γ) (T.move γ') a b f (g, h) =
       b.val γ.det * (a.val γ'.det : ℂ)⁻¹ * pairTheta S T a b f (γ * g, γ' * h) := by
-  -- The point of the moved space is that of `Hom(S, T)` times `x ↦ γ' x γ⁻¹`. The two spaces have
-  -- the same space of data, so `f` may be read on either.
-  have h_point : (T.x.val * γ'.adeleMatrix) ⊗ₖ (γ⁻¹.adeleMatrix * S.x⁻¹.val)ᵀ =
-      T.x.val ⊗ₖ S.x⁻¹.valᵀ * (G.onHom (γ, γ')).adeleMatrix := by
-    rw [G.adeleMatrix_onHom, ← mul_kronecker_mul, transpose_mul]
-  have h_hom : (S.move γ).hom (T.move γ') = (S.hom T).move (G.onHom (γ, γ')) := by
-    simpa only [hom, move, Space.mk.injEq, true_and] using Units.ext h_point
+  -- The two spaces have the same space of data, so `f` may be read on either.
   have h_theta (f' : 𝒮 (S.hom T)) : ((S.move γ).hom (T.move γ')).θ f' =
-      (S.hom T).θ ((S.hom T).ω (G.onHom (γ, γ')) f') :=
-    (congrArg (fun V : Space E (n' × n) (homSigns s s') ↦ V.θ f') h_hom).trans (theta_move ..)
+      (S.hom T).θ ((S.hom T).ω (G.onHom (γ, γ')) f') := by
+    rw [Space.hom_move, theta_move]
   have h_char : pairChar a b (g, h) =
       b.val γ.det * (a.val γ'.det : ℂ)⁻¹ * pairChar a b (γ * g, γ' * h) := by simp [field]
   calc pairTheta (S.move γ) (T.move γ') a b f (g, h)

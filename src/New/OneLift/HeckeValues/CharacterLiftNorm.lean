@@ -220,10 +220,8 @@ lemma LValueData.hasLiftHeckePolynomial_trivialLift [WeilData E] :
 
 /-! ### Indices, masses and the real integral -/
 
-/-- The group `GL Unit (ResField w)` of invertible 1×1 matrices over the residue field `ResField w`
-at `w` has as many elements as the unit group `(ResField w)ˣ` of this field. -/
-lemma natCard_GL_unit_resField (w : FinPlace E) :
-    Nat.card (GL Unit (ResField w)) = Nat.card (ResField w)ˣ :=
+/-- Invertible 1×1 matrices over a semiring have the same cardinality as its units. -/
+lemma natCard_GL_unit (R : Type*) [Semiring R] : Nat.card (GL Unit R) = Nat.card Rˣ :=
   Nat.card_congr (Units.mapEquiv uniqueRingEquiv.toMulEquiv).toEquiv
 
 /-- Let `F` be the residue field at `w`. The matrix `inclMatrix F X.descentPair.incl` has one
@@ -245,7 +243,7 @@ lemma LValueData.index_rangeParabolic_incl (w : FinPlace E) :
   rw [card_ResField]
   apply Nat.eq_of_mul_eq_mul_right w.q_sub_one_pos
   rw [geom_sum_mul_of_one_le w.one_le_q]
-  simpa only [natCard_GL_unit_resField, Nat.card_units, X.index_stabilizer_inclMatrix_col,
+  simpa only [natCard_GL_unit, Nat.card_units, X.index_stabilizer_inclMatrix_col,
     card_ResField] using index_rangeParabolic_mul_card_GL (R := ResField w) X.descentPair.incl
 
 /-- The pairing `fockPairing R P Q = P(∂) Q (0)` of two polynomials over a commutative ring `R`
@@ -293,21 +291,19 @@ omit [DecidableEq n] in
 numbers `q - 1` of units of the residue fields at the places `X.chosenPlace`. -/
 lemma stdLevelIndex_chosenLevel :
     (stdLevelIndex X.chosenLevel : ℂ) = ∏ i : X.ChosenIndex, (((X.chosenPlace i).q : ℂ) - 1) := by
-  simp [stdLevelIndex, relIndex_levelOf, natCard_GL_unit_resField,
+  simp [stdLevelIndex, relIndex_levelOf, natCard_GL_unit,
     Nat.card_units, Nat.card_pi, card_ResField]
 
 /-- For lift data `X` let `i` be the index that the embedding `X.descentPair.incl : Unit ↪ n` picks.
 The group `descentResidueLevel` consists of the families in the `GL n k_w`, over the places `w` of
 the data (`toLevelPlaces`), that fix the `i`-th basis vector at each `X.chosenPlace` and preserve
-the span of the other basis vectors at each `X.twistPlace`. Its preimage `levelOf` under reduction
-is the level of the forms on `U(n)`. Its index (`relIndex`) in the group `stdLevel E n` of integral
-points has a factor `q ^ N - 1` at each place `X.chosenPlace`, where a vector is fixed, and
+the span of the other basis vectors at each `X.twistPlace`. Its preimage `levelGroup` under
+reduction is the level of the forms on `U(n)`. Its index (`relIndex`) in the group `stdLevel E n` of
+integral points has a factor `q ^ N - 1` at each place `X.chosenPlace`, where a vector is fixed, and
 `1 + q + ⋯ + q ^ (N - 1)` at each place `X.twistPlace`, where a hyperplane is preserved. Here
 `N = card n` and `q` is the norm of the place. -/
 lemma relIndex_descentResidueLevel :
-    ((levelOf X.descentPair.placeAt (descentResidueLevel X.descentPair.toLevelPlaces
-      X.descentPair.incl)).relIndex
-        (stdLevel E n) : ℂ) =
+    (X.descentPair.levelGroup.relIndex (stdLevel E n) : ℂ) =
       (∏ i : X.ChosenIndex, (((X.chosenPlace i).q : ℂ) ^ card n - 1)) *
         ∏ i : X.TwistIndex, ∑ j ∈ range (card n), ((X.twistPlace i).q : ℂ) ^ j := by
   simp +instances [descentResidueLevel, ↓relIndex_levelOf, TauCeti.subgroup_index_pi_univ,
@@ -342,7 +338,7 @@ lemma blockMass_eq_blockMeanSquare_div :
           ∏ i, (((X.chosenPlace i).q : ℂ) - 1) := by
         -- `Nat.card` is kept, so that `Nat.card_pi` splits the products of groups.
         simp +instances [DescentPair.blockMass, X.card_levelModulus_residueRing, Nat.card_pi,
-          natCard_GL_unit_resField, Nat.card_units, mul_pow, prod_mul_distrib, prod_pow,
+          natCard_GL_unit, Nat.card_units, mul_pow, prod_mul_distrib, prod_pow,
           card_ResField, DescentPair.rankDiff, -Nat.card_eq_fintype_card]
     _ = X.blockMeanSquare / stdLevelIndex X.chosenLevel := by
         simp only [X.stdLevelIndex_chosenLevel, blockMeanSquare, h_twist, prod_div_distrib,
@@ -374,10 +370,7 @@ lemma isSharp_blockDatum [WeilData E] :
 So the product over all places of `X` is `N(Q) ^ (N - 1)`, with `N(Q)` the product of the norms of
 the twist places. -/
 lemma blockMeanSquare_mul_relIndex_mul_prod_eq_pow :
-    X.blockMeanSquare *
-        (levelOf X.descentPair.placeAt (descentResidueLevel X.descentPair.toLevelPlaces
-          X.descentPair.incl)).relIndex
-          (stdLevel E n) *
+    X.blockMeanSquare * X.descentPair.levelGroup.relIndex (stdLevel E n) *
         ∏ i : X.ChosenIndex ⊕ X.TwistIndex, (1 - (((X.placeAt i).q : ℂ) ^ Fintype.card n)⁻¹)⁻¹ =
       (∏ i : X.TwistIndex, (X.twistPlace i).q : ℕ) ^ (Fintype.card n - 1) := by
   have h_card : card n ≠ 0 := X.one_lt_card.ne_bot
@@ -484,7 +477,7 @@ private lemma petersson_constThetaLift_self [WeilData E] (h_rank : 2 < Fintype.c
 * the volumes of `[U(1)]` and `[U(n)]` divided by the index of `X.chosenLevel`;
 * the dimension of the weight, the cardinality of the index set `WeylIndex` of a basis;
 * its hook number, the squared Fock norm of its highest vector;
-* the index of the level `levelOf descentResidueLevel` of `U(n)` in the integral points;
+* the index of the level `X.descentPair.levelGroup` of `U(n)` in the integral points;
 * `X.blockMeanSquare`, the product of `q ^ (-N)` over the chosen places and `(q - 1) / q` over the
   twist places, with `q` the norm of the place;
 * the sum `vacuumSum` of the coefficients `(b(det g) * finMultiplier g ^ N)⁻¹` of the vacuum, with
@@ -501,9 +494,7 @@ theorem inner_thetaLift_constForm_self [WeilData E] (h_rank : 2 < Fintype.card n
           stdLevelIndex X.chosenLevel *
         card (WeylIndex n X.descentPair.columnCount) *
         hookNumber X.descentPair.columnCount (rankAt fun _ : NumberField.InfinitePlace E ↦ n) *
-        (levelOf X.descentPair.placeAt (descentResidueLevel X.descentPair.toLevelPlaces
-          X.descentPair.incl)).relIndex
-          (stdLevel E n) *
+        X.descentPair.levelGroup.relIndex (stdLevel E n) *
         X.blockMeanSquare * vacuumSum Unit (Fintype.card n) X.descentPair.charV
           X.places.conjClosureᶜ := by
   let O : DescentPair E Unit n := X.descentPair

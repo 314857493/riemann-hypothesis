@@ -6,7 +6,7 @@ import Mathlib.RingTheory.Henselian
 import Mathlib.RingTheory.RegularLocalRing.Defs
 import Mathlib.RingTheory.SimpleRing.Principal
 import Mathlib.Topology.Sheaves.Presheaf
-import TauCeti.NumberTheory.ThetaLift.FrobeniusCycle.EdgeColength
+import TauCeti.NumberTheory.ThetaLift.FrobeniusCycle.Edge.Colength
 public import New.UpperBound.ElementaryDivisors.NearInverse
 import Lib.General.LinearAlgebra.HermiteForm
 import New.UpperBound.ElementaryDivisors.AveragingMap
@@ -165,7 +165,8 @@ theorem exists_isEdgeCondition (hp : ¬IsUnit (T.p : O)) {r : ℕ} {θ : ℝ}
   have hr_pos : 0 < r := h_large.block_pos
   have hc : 0 < c :=
     Nat.mul_pos (by decide)
-      (zero_lt_two.trans_le (T.two_le_mul_multinomialExponent h_large.two_le_rank))
+      (zero_lt_two.trans_le
+        (T.two_le_mul_multinomialExponent (zero_lt_two.trans_le h_large.two_le_rank)))
   lift r to Fin k using by linarith [h_large.two_mul_block_le]
   obtain ⟨a, ha⟩ : ∃ a : Fin k, a + 1 = r.val :=
     ⟨⟨r - 1, by lia⟩, Nat.sub_one_add_one_eq_of_pos hr_pos⟩
@@ -334,12 +335,6 @@ end Operator
 
 /-! ### The proof of the theorem -/
 
-omit [IsDomain O] [ValuationRing O] [CharZero O] [NeZero N] in
-/-- The constant `T.divisorConstant k n r = N n (1 / P ^ (2 r) + r ^ 2 / (k P))` is nonnegative. -/
-lemma divisorConstant_nonneg (k n r : ℕ) : 0 ≤ T.divisorConstant k n r := by
-  rw [divisorConstant]
-  positivity
-
 variable {T} in
 /-- Let `T` be a Frobenius cycle with `N` letters (ring maps `W → O`) whose prime `p = w ^ 2`,
 `w = T.sqrtPrime`, is not a unit of `O`. Forms have `k` variables and degree `n` in each letter, and
@@ -397,17 +392,18 @@ lemma IsEdgePairing.pairingMap_mul_nearInverse_one {H Ed ι : Type*} [Fintype H]
     {R' : Matrix ι ((H × Ed) × Exponents N k n) O} (hR' : R' * Q' = 1) :
     pairingMap u b Q' * nearInverse u 1 b' R' =
       (T.p : O) ^ (N * T.multinomialExponent k) • (1 : Matrix ι ι O) := by
-  ext i j
   set a : O := (T.p : O) ^ (N * T.multinomialExponent k)
-  calc (pairingMap u b Q' * nearInverse u 1 b' R') i j
-      = ∑ x : H × Ed, (fun β : Exponents N k n ↦ Q' (x, β) i) ⬝ᵥ
-          (b * (b' * fun β : Exponents N k n ↦ R' j (x, β))) := by
-        simp only [pairingMap_mul_nearInverse_apply, one_mulVec]
-    _ = ∑ x : H × Ed, a * ∑ β : Exponents N k n, R' j (x, β) * Q' (x, β) i := by
-        refine sum_congr rfl fun x _ ↦ ?_
-        rw [hb.pairing_mul_eq_pow_mul_dotProduct, dotProduct_comm, dotProduct]
-    _ = a * (R' * Q') j i := by rw [Matrix.mul_apply, Fintype.sum_prod_type (α₁ := H × Ed), mul_sum]
-    _ = (a • (1 : Matrix ι ι O)) i j := by simp [hR', Matrix.one_apply, eq_comm]
+  calc
+    _ = a • (R' * Q')ᵀ := by
+      ext i j
+      calc
+        _ = ∑ x : H × Ed, a * ∑ β : Exponents N k n, R' j (x, β) * Q' (x, β) i := by
+          rw [pairingMap_mul_nearInverse_apply]
+          refine sum_congr rfl fun x _ ↦ ?_
+          rw [one_mulVec, hb.pairing_mul_eq_pow_mul_dotProduct, dotProduct_comm, dotProduct]
+        _ = a * (R' * Q') j i := by
+          rw [Matrix.mul_apply, Fintype.sum_prod_type (α₁ := H × Ed), mul_sum]
+    _ = _ := by rw [hR', Matrix.transpose_one]
 
 end ValuationRing
 
@@ -506,7 +502,8 @@ lemma IsEdgeCondition.exists_finset_smul_top_le_range_sup_span {T : FrobeniusCyc
   -- `O` need not be discrete, so the threshold is `w ^ (c - 1)`; it has to exceed `p ^ c₂`.
   have h_precision : (T.p : O) ^ c₂ * T.sqrtPrime ∣ T.sqrtPrime ^ (c - 1) := by
     have hc : 2 * c₂ + 1 ≤ c - 1 := by
-      have h_two : 2 ≤ N * T.multinomialExponent k := T.two_le_mul_multinomialExponent hk
+      have h_two : 2 ≤ N * T.multinomialExponent k :=
+        T.two_le_mul_multinomialExponent (zero_lt_two.trans_le hk)
       grind [congruencePrecision]
     simpa only [pow_succ, pow_mul, T.sqrtPrime_sq] using pow_dvd_pow T.sqrtPrime hc
   have h_near (i j : V × Exponents N k n) :
@@ -564,12 +561,16 @@ lemma exists_colengthDvd_range_pairingMap_mul_edgeRestriction [CharZero O]
   let c₂ : ℕ := 2 * (N * T.multinomialExponent k)
   obtain ⟨C, S, Av, hC : T.IsEdgeCondition r (T.congruencePrecision k) θ b C S Av⟩ :=
     T.exists_isEdgeCondition hp h_large hb
+  have h_const : T.toTauCeti.divisorConstant k n r = T.divisorConstant k n r := by
+    rw [TauCeti.FrobeniusCycle.divisorConstant_def, TauCeti.FrobeniusCycle.P_def]
+    rfl
   -- The two ends have small colength: the columns of `Q` and `Q'` are bases of the functions that
   -- depend only on the origin, for the edges and for the dual edges. Between them lie few further
   -- generators, and the colengths add along `d'ᵀ * (pairingMap u b Q' * Q) * d`.
   let D : ℕ := ⌊T.divisorConstant k n r * Fintype.card (Exponents N k n)⌋₊
   have h_end_budget : (D : ℝ) ≤ T.divisorConstant k n r * Fintype.card (Exponents N k n) :=
-    Nat.floor_le (mul_nonneg (T.divisorConstant_nonneg k n r) (Nat.cast_nonneg _))
+    Nat.floor_le (mul_nonneg (h_const ▸ T.toTauCeti.divisorConstant_nonneg k n r)
+      (Nat.cast_nonneg _))
   obtain ⟨Q, R, d, hQ : Q.mulVecLin.range = T.originFunctions n r src g, hR : R * Q = 1,
       hQd : Q * d = T.edgeRestriction n r src g,
       hd : d.det ∣ T.sqrtPrime ^ (Fintype.card V * D)⟩ := h_large.exists_basis_det_dvd hp h_origin
@@ -587,9 +588,6 @@ lemma exists_colengthDvd_range_pairingMap_mul_edgeRestriction [CharZero O]
       (fun ψ hψ ↦ mem_valuedIn.2 (T.apply_mem_allEdgesForms h_dual (hQ'.le hψ))) h_card
   have h_middle_budget : (c₂ : ℝ) ≤ 2 * T.divisorConstant k n r := by
     simpa [c₂] using h_large.mul_multinomialExponent_le_divisorConstant
-  have h_const : T.toTauCeti.divisorConstant k n r = T.divisorConstant k n r := by
-    rw [TauCeti.FrobeniusCycle.divisorConstant_def, TauCeti.FrobeniusCycle.P_def]
-    rfl
   obtain ⟨l, hl, hcol⟩ := T.toTauCeti.exists_colengthDvd_edge_mul_of_le_sup_span
     (k := k) (n := n) (r := r) (pairingMap u b Q' * Q) d d' (c := c₂)
     (d := Fintype.card V * D) (θ := θ) m h_end_det_dvd h_extra_generators_span

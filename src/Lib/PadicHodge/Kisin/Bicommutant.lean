@@ -390,10 +390,9 @@ lemma exists_bicommutant_mul_phi_E_eq_one : ∃ u ∈ c.bicommutant, u * ainfToB
   -- `φ E` is associated to `φ ξ`, hence to `p` in `Amax`, and `p` is a unit of `BPlus`.
   have h_assoc : Associated (p : Amax) (algebraMap Ainf Amax (frobEnd c.E.val)) :=
     associated_p_frobEnd_xi.trans ((c.associated_E_xi.map frobEnd).map (algebraMap Ainf Amax)).symm
-  have h_unit : IsUnit (ainfToBPlus (c.φ c.E)) := by
-    -- `ainfToBPlus` is the composite of the maps `Ainf → Amax → BPlus`.
-    change IsUnit (algebraMap Amax BPlus (algebraMap Ainf Amax (frobEnd c.E.val)))
-    exact (h_assoc.map (algebraMap Amax BPlus)).isUnit (by rw [map_natCast]; exact isUnit_p)
+  -- In `BPlus = Amax[1/p]`, every divisor of `p` is a unit.
+  have h_unit : IsUnit (ainfToBPlus (c.φ c.E)) :=
+    IsLocalization.Away.isUnit_of_dvd (p : Amax) h_assoc.symm.dvd
   exact c.exists_bicommutant_mul_eq_one (ainfToBPlus_mem_bicommutant (c.φ c.E)) h_unit
 
 /-- Let `ν` in `c.S` have `ξ ∈ (p, ν)` in A_inf, and let `b` be in A_max. For every `M`, the

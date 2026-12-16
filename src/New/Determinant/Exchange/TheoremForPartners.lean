@@ -116,12 +116,6 @@ signs `-u`. -/
 abbrev adjointCoords : CoordChange E (.id ℂ) (homSigns u s) (homSigns s (-u)) :=
   flipCoords (E := E) (s := s) star_normNegOne_mul_self (t := u) rfl
 
-/-- On finite adelic matrices `adjointCoords` is the conjugate transpose, scaled by the integral
-unit `normNegOne` of norm `-1`. -/
-lemma adjointCoords_finEquiv_apply (x : b × n → 𝔸f E) (i : n × b) :
-    (adjointCoords E s u).finEquiv x i = (normNegOne (E := E) : Ô E) * star (x i.swap) :=
-  rfl
-
 /-- The real vector `y^ad` for `(W, U⁻)` that belongs to a real vector `y` for `(U, W)`: the image
 of `y` under the real part of `adjointCoords`. -/
 def adjointDatum (y : PairFock E u s) : PairFock E s (-u) := (adjointCoords E s u).realMap y
@@ -208,8 +202,7 @@ lemma exists_localDatum_adjointDatum_eq_smul (U : Space E b u) (σ : b ⊕ r ≃
           (evalPlaces 𝔠.ramifiedPlaces)) := by
     have h_matrix : (vecToMatrix (f.finEquiv x)).map (evalPlaces 𝔠.ramifiedPlaces) =
       (ε.val : LocProd 𝔠.ramifiedPlaces) •
-        ((vecToMatrix x).map ((evalPlaces 𝔠.ramifiedPlaces).comp (starRingEnd (𝔸f E))))ᵀ := by
-      simp [f, adjointCoords_finEquiv_apply, vecToMatrix, starRingEnd_apply, ← ext_iff, ε]
+        ((vecToMatrix x).map ((evalPlaces 𝔠.ramifiedPlaces).comp (starRingEnd (𝔸f E))))ᵀ := rfl
     rw [h_matrix]
     exact hΦΨ.right_eq_pow_mul_apply_smul ε _
   rw [map_integrated, flipCoords_map_schrodingerOp _ _ U W (flipSpace U) 𝔠.readsAt.disjoint_star _

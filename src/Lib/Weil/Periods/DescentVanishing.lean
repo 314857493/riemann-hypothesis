@@ -261,10 +261,9 @@ lemma thetaTerm_mul_ratEmbed_mul (hΓ : V.Γ.FixesLeft y) (γ : U V.J) (x : Matr
 /-- For `y` left invariant under the rational points `V.Γ`, the term of the frame `x` in the theta
 kernel, times `y`, is left invariant under the rational stabiliser of `x`. -/
 lemma fixesLeft_thetaTerm_mul (hΓ : V.Γ.FixesLeft y) (x : Matrix m p E) :
-    (V.ratStabilizer x).FixesLeft fun h : G E t ↦ D.thetaTerm V a b f g x h * y h := by
-  intro k hk h
-  obtain ⟨γ, hγ, rfl⟩ := mem_ratStabilizer.mp hk
-  simpa only [hγ] using D.thetaTerm_mul_ratEmbed_mul hΓ γ x h
+    (V.ratStabilizer x).FixesLeft fun h : G E t ↦ D.thetaTerm V a b f g x h * y h :=
+  fixesLeft_map_stabilizer (k := fun z h ↦ D.thetaTerm V a b f g z h * y h)
+    (D.thetaTerm_mul_ratEmbed_mul hΓ) rfl
 
 /-- The term `D.thetaTerm V a b f g x h` of the theta kernel varies continuously with `h`. -/
 @[fun_prop]
@@ -725,9 +724,7 @@ lemma exists_theta_homSlice_eq_mul_frameChar (T : Set (FinPlace E)) (u : n × n�
       A.homSlice V ((scaleIdele E).val • x) ((hyperbolicSpace E n₁).hom V).vacElem := by
     simp [homSlice_eq_adapted_slice, f, V, adelicHeisenberg, star_mulVec, dotProduct_mulVec,
       ← conjTranspose_mul, ← add_mul, h_half, frameChar, invDifferentIdele, mul_assoc]
-  have h_one : ((stdSpace E Empty).hom V).θ ((stdSpace E Empty).hom V).vacElem = 1 := by
-    simp [vacElem_apply_eq_prod_lineTheta, Finset.univ_eq_empty, funext_iff]
-  simp [h_shift, h_slice, h_one, mul_left_comm]
+  simp [h_shift, h_slice, vacElem_apply_of_isEmpty, mul_left_comm]
 
 /-- Let `Y` be a continuous function on `[U(n)]` whose descents to the split space
 `hyperbolicSpace E n₁` vanish for all data that are vacuum at `T`. Then `ψ_u(x) · vac[α₀ x] · Y(g)`,

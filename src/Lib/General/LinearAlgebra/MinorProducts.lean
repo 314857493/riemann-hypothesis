@@ -1,20 +1,14 @@
 module
 
-import TauCeti.Analysis.ExteriorPower.Plucker
-import TauCeti.Analysis.Matrix.GramFactorization
 import TauCeti.Analysis.Matrix.OstrowskiTaussky
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
-public import Mathlib.Order.Hom.PowersetCard
-import Mathlib.Algebra.Order.Star.Int
-import Mathlib.LinearAlgebra.Matrix.FiniteDimensional
-import Mathlib.RingTheory.Coalgebra.IsFrobenius
-import Mathlib.RingTheory.HopfAlgebra.Basic
+public import TauCeti.LinearAlgebra.Matrix.PrincipalMinorProd
 import TauCeti.LinearAlgebra.Matrix.Triangular
 public import Lib.DiscreteSeries.FlenstedJensen.Defs
 import Lib.General.Analysis.HolomorphicIntegrals
 
 /-!
-# Products of principal minors, Fischer's inequality and the Cauchy–Binet formula
+# Products of principal minors and Fischer's inequality
 
 For an integer vector `w` and an invertible complex matrix `x`, m_w(x) = `New.weightMinors w x` is
 the product over all integers `t` of the principal minors `New.principalMinor` of `x` on
@@ -30,7 +24,6 @@ m_w and the closure properties of the invertible triangular matrices `New.IsBore
 * `New.fischer_inequality`: for positive semidefinite z, the principal minor
   (`New.principalMinor`) on a disjoint union of two index sets is at most, in absolute value, the
   product of the two principal minors.
-* `New.det_mul_eq_sum_minors`: the Cauchy–Binet formula.
 -/
 
 @[expose] public section
@@ -197,29 +190,43 @@ theorem DiscreteSeries.weightMinors_ite_eq_zpow (hx : x.det ≠ 0) (hc : 0 ≤ c
     weightMinors (fun i : n ↦ if p i then c else 0) x = principalMinor x p ^ c := by
   simpa [weightMinors_const hx] using weightMinors_add_ite (w := fun _ ↦ 0) hx hc (by simp)
 
+/-- For any decidable predicate `p` on `n`, `New.principalMinor x p` agrees with Tau Ceti's
+`Matrix.principalMinor` on the finset `{a | p a}`. -/
+lemma principalMinor_eq_matrix_principalMinor (x : Matrix n n ℂ) (p : n → Prop)
+    [DecidablePred p] :
+    New.principalMinor x p = x.principalMinor {a | p a} := by
+  let e : {a : n // p a} ≃ ({a | p a} : Finset n) :=
+    Equiv.subtypeEquivRight fun a ↦ by simp
+  rw [New.principalMinor, toSquareBlockProp, toBlock, Matrix.principalMinor_def]
+  exact det_submatrix_equiv_self e (x.submatrix Subtype.val Subtype.val)
+
+/-- For an invertible matrix, `weightMinors w x` agrees with Tau Ceti's `x.principalMinorProd w`. -/
+lemma weightMinors_eq_principalMinorProd {x : Matrix n n ℂ} (hx : x.det ≠ 0) :
+    weightMinors w x = x.principalMinorProd w := by
+  let N : ℕ := univ.sup fun a ↦ (w a).natAbs
+  have h_minor (t : ℤ) : New.principalMinor x (t ≤ w ·) = x.principalMinor {a | t ≤ w a} :=
+    principalMinor_eq_matrix_principalMinor x (t ≤ w ·)
+  have h_bound (a : n) : -(N : ℤ) ≤ w a ∧ w a ≤ N := by
+    have ha : (w a).natAbs ≤ N := le_sup (f := fun a ↦ (w a).natAbs) (mem_univ a)
+    omega
+  -- The nonpositive levels contribute exactly N factors of the determinant.
+  rw [weightMinors_eq_det_zpow_mul_prod hx _ _ h_bound, principalMinorProd_def,
+    prod_div_distrib, ← prod_filter, Ioc_filter_le_of_le_right (Int.natCast_nonneg N), prod_const]
+  rw [Int.card_Ioc, sub_neg_eq_add, zero_add, Int.toNat_natCast, _root_.zpow_neg,
+    zpow_natCast, div_eq_mul_inv, mul_comm]
+  exact congrArg (· * (x.det ^ N)⁻¹) (prod_congr rfl fun t _ ↦ h_minor t)
+
 /-- For invertible `x` and a diagonal matrix with non-zero entries `d i`, multiplying `x` by the
 diagonal on the left multiplies the product of principal minors `weightMinors w x` by
 `∏ i, d i ^ w i`. -/
 @[simp]
 lemma weightMinors_diagonal_mul (hx : x.det ≠ 0) (hd : ∀ i : n, d i ≠ 0) :
     weightMinors w (diagonal d * x) = (∏ i : n, d i ^ w i) * weightMinors w x := by
-  -- Write both sides by `weightMinors_eq_det_zpow_mul_prod` as products over the levels `t`. A
-  -- diagonal factor multiplies each principal minor by its own minor, and `d i` occurs in the
-  -- minors of the levels `t ≤ w i`.
-  set S : ℤ := ∑ j, |w j|
-  have h_bound : ∀ i : n, -S ≤ w i ∧ w i ≤ S := neg_sum_abs_le_and_le_sum_abs w
-  have h_single (i : n) : d i ^ w i = d i ^ (-S) * ∏ t ∈ Ioc (-S) S, ite (t ≤ w i) (d i) 1 := by
-    have h_levels : {t ∈ Ioc (-S) S | t ≤ w i} = Ioc (-S) (w i) := by grind
-    rw [← prod_filter, h_levels, prod_const, ← zpow_natCast, ← zpow_add₀ (hd i),
-      Int.card_Ioc_of_le _ _ (h_bound i).1, add_sub_cancel]
-  have h_minor (t : ℤ) : principalMinor (diagonal d * x) (t ≤ w ·) =
-      (∏ i, ite (t ≤ w i) (d i) 1) * principalMinor x (t ≤ w ·) := by
-    rw [principalMinor_mul (by grind [Matrix.diagonal_apply])]
-    simp [principalMinor_eq_det, ← diagonal_one, apply_ite]
   have h_det : (diagonal d * x).det ≠ 0 := by simp [prod_eq_zero_iff, hd, hx]
-  simp_rw [weightMinors_eq_det_zpow_mul_prod h_det _ _ h_bound, det_mul, det_diagonal, h_minor,
-    weightMinors_eq_det_zpow_mul_prod hx _ _ h_bound, h_single, prod_mul_distrib, prod_zpow,
-    mul_zpow, prod_comm (s := Ioc (-S) S), mul_mul_mul_comm]
+  -- A diagonal matrix is block triangular for the ordering by weight.
+  rw [weightMinors_eq_principalMinorProd h_det, weightMinors_eq_principalMinorProd hx,
+    (blockTriangular_diagonal (b := w) d).principalMinorProd_mul_left,
+    principalMinorProd_diagonal hd]
 
 @[simp]
 theorem weightMinors_one : weightMinors w 1 = 1 := by simp [weightMinors]
@@ -279,15 +286,13 @@ variable {n : Type*} [Fintype n] [DecidableEq n]
 theorem New.fischer_det_inequality {m : Type*} [Fintype m] [DecidableEq m]
     {z : Matrix (m ⊕ n) (m ⊕ n) ℂ} (hz : z.PosSemidef) :
     ‖z.det‖ ≤ ‖z.toBlocks₁₁.det‖ * ‖z.toBlocks₂₂.det‖ := by
-  -- Write `z = (A B; Bᴴ D)` and put `Θ = (A 2B; 0 D)`, so that `Θ + Θᴴ = z + z`. The
-  -- Ostrowski–Taussky inequality bounds `‖det (z + z)‖` by `2 ^ card * ‖det A‖ * ‖det D‖`, and
-  -- the factor `2 ^ card` cancels against `det (z + z) = 2 ^ card * det z`.
+  -- Write `z = (A B; Bᴴ D)` and put `Θ = (A 2B; 0 D)`, so that `2 • z = Θ + Θᴴ`, and apply
+  -- the Ostrowski–Taussky inequality `‖det z‖ ≤ ‖det Θ‖ = ‖det A‖ · ‖det D‖`.
   let Θ := fromBlocks z.toBlocks₁₁ (z.toBlocks₁₂ + z.toBlocks₁₂) 0 z.toBlocks₂₂
-  have hΘ_add : Θ + Θᴴ = z + z := by
-    ext (i | i) (j | j) <;> simp [Θ, hz.1.apply, toBlocks₁₁, toBlocks₁₂, toBlocks₂₂]
-  have h_bound : ‖(z + z).det‖ ≤ 2 ^ Fintype.card (m ⊕ n) * ‖Θ.det‖ :=
-    (hz.add hz).norm_det_le_two_pow_mul (by simp [hΘ_add, PosSemidef.zero])
-  simpa [← two_smul ℂ z, Θ] using h_bound
+  have hΘ_add : (2 : ℂ) • z = Θ + Θᴴ := by
+    ext (i | i) (j | j) <;>
+      simp [Θ, two_mul, hz.1.apply, toBlocks₁₁, toBlocks₁₂, toBlocks₂₂]
+  simpa [Θ] using hz.norm_det_le_norm_det_of_two_smul_eq hΘ_add
 
 /-- **Fischer's inequality.** Let `z` be positive semidefinite and let the index set `r` be the
 disjoint union of `p` and `q`. Then the principal minor of `z` on `r` has norm at most the product
@@ -305,37 +310,3 @@ theorem New.fischer_inequality {z : Matrix n n ℂ} (hz : z.PosSemidef) (p q : n
   exact fischer_det_inequality h_reindexed
 
 end FischerInequality
-
-/-!
-## Expansions in minors
-
-The Cauchy–Binet formula expresses the determinant of a product as a sum of products of minors.
--/
-
-section MinorExpansions
-
-open Matrix Finset Set.powersetCard ComplexOrder
-
-namespace New
-
-variable {R I : Type} [CommRing R] {k : ℕ}
-
-/-- The elements of a set of `k` indices (`S : Set.powersetCard I k`) in increasing order. -/
-abbrev enumSubset [LinearOrder I] (S : Set.powersetCard I k) : Fin k → I := ofFinEmbEquiv.symm S
-
-/-- The Cauchy–Binet formula: the determinant of `A * X`, with `k` rows in `A` and `k` columns in
-`X`, is the sum over the `k`-sets `S` of inner indices (listed in increasing order by
-`enumSubset S`) of the products of the minors of `X` and `A` on `S`. -/
-theorem det_mul_eq_sum_minors [Fintype I] [LinearOrder I] (A : Matrix (Fin k) I R)
-    (X : Matrix I (Fin k) R) :
-    (A * X).det = ∑ S : Set.powersetCard I k,
-      (X.submatrix (enumSubset S) id).det * (A.submatrix id (enumSubset S)).det :=
-  (TauCeti.det_mul_transpose_eq_sum_plucker_mul A Xᵀ).trans <|
-    sum_congr rfl fun S _ ↦ by
-      rw [mul_comm, ← det_transpose (X.submatrix _ _)]
-      exact congrArg₂ (· * ·) (TauCeti.plucker_apply (Xᵀ : Fin k → I → R) S)
-        (TauCeti.plucker_apply (A : Fin k → I → R) S)
-
-end New
-
-end MinorExpansions

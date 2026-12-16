@@ -3,6 +3,7 @@ module
 public import Mathlib.RingTheory.MvPowerSeries.Rename
 import Mathlib.RingTheory.Coalgebra.CoassocSimps
 public import Lib.GLn.SchurModule.Basic
+import Lib.GLn.SchurModule.SchurMatrix
 public import Lib.General.LinearAlgebra.PolarDecomposition
 public import Lib.Shimura.ComplexTheta.DimensionFormula
 public import Lib.Weil.Construction.VacuumProjections
@@ -116,6 +117,18 @@ def schurJet {Φ R : Type} [Fintype Φ] [DecidableEq Φ] [CommRing R] (κ : Φ �
   -- `F` goes to the matrix of the `jetPairing P F`, with `P` an entry of `schur κ` at the variables
   (LinearMap.mapMatrixLinear R ∘ₗ jetPairing.flip).flip
     (schur κ fun τ : Φ ↦ Matrix.of fun (b : n') (c : n) ↦ X (τ, b, c))
+
+/-- When the diagram fits both ranks, applying a ring homomorphism to an entry of `schurJet`
+equals taking the Schur jet of the coefficient-wise mapped power series, because both
+`jetPairing` and the Schur polynomial entries commute with ring homomorphisms. -/
+lemma map_schurJet {Φ n n' : Type} [Fintype Φ] [DecidableEq Φ] [Fintype n] [Fintype n']
+    {κ : Φ → ℕ → ℕ} (hκ : FitsRanks (fun _ ↦ n) (fun _ ↦ n') κ) {R S : Type}
+    [CommRing R] [CommRing S] (i' : WeylIndexFamily (fun _ : Φ ↦ n') κ)
+    (i : WeylIndexFamily (fun _ : Φ ↦ n) κ) (f : R →+* S)
+    (F : MvPowerSeries (Φ × n' × n) R) :
+    f (schurJet κ F i' i) = schurJet κ (F.map f) i' i := by
+  classical
+  simp [schurJet, map_jetPairing, map_schur hκ]
 
 end New
 

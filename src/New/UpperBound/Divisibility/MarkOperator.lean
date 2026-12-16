@@ -327,21 +327,21 @@ theorem IsMarked.exists_frobeniusCycle {P : Parameters} {D : Data P} {p : ℕ} [
 
 end Ring
 
-/-- Let `t` list the a-places that induce `l` or `star l`, each once, and let `i` be even for the
-Frobenius cycle `T` exactly when `t i` induces `l`. Then `D.heckeScalingExponent l` is `D.a` times
-the number of even `i`. -/
-private lemma heckeScalingExponent_eq_mul_card_isEven {P : Parameters} {D : Data P} {p : ℕ}
-    [Fact p.Prime] [PadicPlace p] {l : FinPlace D.E} {N : ℕ} [NeZero N] {W R : Type}
-    [CommRing W] [IsLocalRing W] [CommRing R] {T : FrobeniusCycle N W R} {t : ZMod N → D.Φ}
+/-- Let `t` list the a-places inducing `l` or `star l`, each once, and select the indices
+whose images induce `l`. Then `D.heckeScalingExponent l` is `D.a` times the number of
+selected indices. -/
+private lemma heckeScalingExponent_eq_mul_card {P : Parameters} {D : Data P} {p : ℕ}
+    [Fact p.Prime] [PadicPlace p] {l : FinPlace D.E} {α : Type} [Fintype α]
+    {t : α → D.Φ} {selected : α → Bool}
     (ht_inj : t.Injective)
     (ht_range : ∀ σ : D.Φ, σ ∈ Set.range t ↔
       σ ∈ D.aPlaces ∧ (inducedPlace σ = l ∨ inducedPlace σ = star l))
-    (hT_even : ∀ i : ZMod N, T.isEven i ↔ inducedPlace (t i) = l) :
-    heckeScalingExponent l = D.a * #{i : ZMod N | T.isEven i} := by
+    (h_selected : ∀ i : α, selected i ↔ inducedPlace (t i) = l) :
+    heckeScalingExponent l = D.a * #{i : α | selected i} := by
   classical
-  have h_image : {σ ∈ D.aPlaces | inducedPlace σ = l} = image t {i : ZMod N | T.isEven i} := by
+  have h_image : {σ ∈ D.aPlaces | inducedPlace σ = l} = image t {i : α | selected i} := by
     ext σ
-    simp only [mem_filter, mem_image, mem_univ, true_and, hT_even]
+    simp only [mem_filter, mem_image, mem_univ, true_and, h_selected]
     constructor
     · rintro ⟨hσ_top, hσ_ind⟩
       obtain ⟨i, rfl⟩ : σ ∈ Set.range t := (ht_range σ).2 ⟨hσ_top, .inl hσ_ind⟩
@@ -412,7 +412,7 @@ theorem IsMarked.isOntoUpToColength_scaledHeckeOperator {P : Parameters} {p : �
       T.embedding i x = (if T.isEven i then Φ (t i) else (Φ (t i)).comp (starRingEnd D.E)) x := by
     simp only [hT_ι, hT_even, coe_letterEmbedding, embeddingToward]
   have h_exponent : heckeScalingExponent l = D.a * #{i : ZMod N | T.isEven i} :=
-    heckeScalingExponent_eq_mul_card_isEven ht_inj ht_range hT_even
+    heckeScalingExponent_eq_mul_card ht_inj ht_range hT_even
   have hfrobExp_le : T.frobExp ≤ D.ceilLogLifts T.p := by
     simpa only [hT_o₀, hT_p] using h_orbits.o₀_le_ceilLogLifts
   have h_large : T.IsLargeDegree D.k D.a (D.ceilLogLifts p) (1 / (D.m ^ 2 * D.f)) := by

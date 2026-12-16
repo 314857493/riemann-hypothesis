@@ -60,6 +60,15 @@ discriminant. Source: E. Bombieri, J. Vaaler, On Siegel's lemma, Invent. Math. 7
 
 noncomputable section
 
+open Matrix Sum in
+/-- The columns of two matrices set side by side span the sum of the two column spaces. -/
+lemma New.colSpan_fromCols {K m n₁ n₂ : Type*} [CommRing K] [Fintype n₁] [Fintype n₂]
+    (A : Matrix m n₁ K) (B : Matrix m n₂ K) : colSpan (A.fromCols B) = colSpan A ⊔ colSpan B := by
+  ext v
+  simp only [Submodule.mem_sup, LinearMap.mem_range, mulVecLin_apply, exists_exists_eq_and]
+  exact ⟨fun ⟨c, hc⟩ ↦ ⟨c ∘ inl, c ∘ inr, by rw [← hc, fromCols_mulVec]⟩,
+    fun ⟨a, b, hab⟩ ↦ ⟨a ⊕ᵥ b, (fromCols_mulVec_sumElim A B a b).trans hab⟩⟩
+
 namespace New.Filling
 
 /-! ## Adelic matrices, bases along a kernel, and discriminants of subspaces -/
@@ -136,18 +145,14 @@ lemma exists_isKernelExtension {A : Matrix σ P k} {x : Matrix P σ k} (h_det : 
   have hCy : C * y = 0 := by simp [C, Matrix.mul_assoc, hAy]
   refine ⟨_, y, {
     hasLeftInv := ⟨_, fromRows_mul_fromCols_eq_one hCx hCy hl⟩
-    colSpan_fromCols := le_antisymm ?_ fun v hv ↦ ?_
+    colSpan_fromCols := (colSpan_fromCols x y).trans (le_antisymm (sup_le hL hyL) fun v hv ↦ ?_)
     colSpan_le := hyL
     mul_eq_zero := hAy
     eq_zero_of_mulVec_mem := ?_ }⟩
-  · rintro _ ⟨c, rfl⟩
-    rw [mulVecLin_apply, fromCols_mulVec]
-    exact add_mem (hL ⟨c ∘ Sum.inl, rfl⟩) (hyL ⟨c ∘ Sum.inr, rfl⟩)
   · have h_ker : A *ᵥ (v - x *ᵥ C *ᵥ v) = 0 := by simp [C, mulVec_sub, ← A.mul_assoc, h_det]
-    obtain ⟨d, hd⟩ : v - x *ᵥ C *ᵥ v ∈ colSpan y :=
+    have h_rest : v - x *ᵥ C *ᵥ v ∈ colSpan y :=
       hy.ge ⟨sub_mem hv (hL ⟨C *ᵥ v, rfl⟩), h_ker⟩
-    have h_sum : x *ᵥ C *ᵥ v + y *ᵥ d = v := add_eq_of_eq_sub' hd
-    exact ⟨C *ᵥ v ⊕ᵥ d, by rw [mulVecLin_apply, fromCols_mulVec_sumElim, h_sum]⟩
+    exact Submodule.mem_sup.mpr ⟨_, ⟨C *ᵥ v, rfl⟩, _, h_rest, by simp⟩
   · rintro t ⟨r, hr : x *ᵥ r = y *ᵥ t⟩
     have hr0 : r = 0 := by simpa [mulVec_mulVec, hCx, hCy] using congrArg (C *ᵥ ·) hr
     simpa [hr0, mulVec_mulVec, hl] using congrArg (l *ᵥ ·) hr.symm
@@ -167,12 +172,11 @@ lemma exists_isPrimitiveMatrix_mul_finAdeleMatrix (hLH : L * H = 1) (V : Submodu
       HasLeftInv y ∧ colSpan y = V ∧ IsPrimitiveMatrix (Ô E) (H * (finAdeleMatrix y * a.val)) := by
   classical
   subst hs
-  obtain ⟨y, ⟨l, hl⟩, hy⟩ := exists_hasLeftInv_colSpan_eq V
-  have h_left : finAdeleMatrix l * L * (H * finAdeleMatrix y) = 1 := by
-    simp [← L.mul_assoc, hLH, hl, ← Matrix.map_mul, Matrix.mul_assoc]
-  obtain ⟨a, -, ha⟩ := isValuationPair_Ô.exists_isPrimitiveMatrix_mul
-    ⟨finAdeleMatrix l * L, h_left⟩
-  exact ⟨y, a, ⟨l, hl⟩, hy, by rwa [← H.mul_assoc]⟩
+  obtain ⟨y, hY, hy⟩ := exists_hasLeftInv_colSpan_eq V
+  have h_left : HasLeftInv (H * finAdeleMatrix y) :=
+    HasLeftInv.mul ⟨L, hLH⟩ (hY.map (algebraMap E (𝔸f E)))
+  obtain ⟨a, -, ha⟩ := isValuationPair_Ô.exists_isPrimitiveMatrix_mul h_left
+  exact ⟨y, a, hY, hy, by rwa [← H.mul_assoc]⟩
 
 open scoped Classical in
 /-- Let `H` have a left inverse `L`. This is a chosen matrix `m = y a`, with the columns of `y` a
@@ -675,9 +679,8 @@ lemma exists_inv_sublatticeDiscriminant_pow_le_prod (u : Gf E κ) {T : Submodule
         rw [hC, hn, mul_pow, ← pow_mul, ← pow_mul, mul_right_comm _ s]
   calc
     _ ≤ C ^ s / P ^ (2 * n) := by
-      rw [inv_eq_one_div]
-      exact div_le_of_le_mul₀ (by positivity) (by positivity)
-        (by rwa [div_mul_eq_mul_div, one_le_div (by positivity)])
+      rw [le_div_iff₀' (by positivity)]
+      exact mul_inv_le_of_le_mul₀ (by positivity) (by positivity) h_pow
     _ = _ := by simp [P, field, prod_pow, prod_mul_distrib]
 
 omit [HasEnoughRootsOfUnity E 5040] in

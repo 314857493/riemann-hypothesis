@@ -120,12 +120,7 @@ lemma continuous_normalizedCellIntegral :
     refine (PiLp.continuous_toLp ..).comp_continuousOn (continuousOn_pi.2 fun i ↦
       continuousOn_integral_of_compact_support Γ.isCompact_orbitalSupport
         (Continuous.continuousOn (by fun_prop)) fun c y hc y_large ↦ ?_)
-    -- Off the compact set one of the two values of `F` in the integrand is zero.
-    have h_zero : F y = 0 ∨ F ((weylElem 𝔰.ϱ c * cellChart 𝔰 𝔰.ϱ (c 𝔰.ϱ))⁻¹ * y) = 0 := by
-      by_contra! ⟨hy, hy'⟩
-      exact y_large
-        (Γ.hasMatrixSize_of_ne_zero hF.isCut_complexData hc cellChart_mem_floorGroup hy hy')
-    rcases h_zero with h | h <;> rw [h] <;> simp
+    exact Γ.orbitalIntegrand_eq_zero hF.isCut_complexData hc cellChart_mem_floorGroup y_large i
   -- `normalizedCellIntegral` is `besselOrbitalIntegral` times a continuous real factor.
   exact .smul (M := ℝ) (by fun_prop) (J_cont.continuousAt heads)
 
@@ -148,7 +143,9 @@ lemma inner_normalizedCellIntegral_eq_of_last_entry [Nonempty I]
       ⟪normalizedOrbitalIntegral σ F p, normalizedOrbitalIntegral σ F q⟫_ℂ := by
   by_cases! norm_p : ‖(p 𝔰.ϱ).val‖ ≤ 1
   · -- The normalising factor √(‖p ϱ‖ ^ 2 - 1) vanishes on both sides.
-    simp [normalizedCellIntegral, norm_p, hF.k_eq, normalizedOrbitalIntegral, sqrt_eq_zero']
+    have h_sqrt : √(‖(p 𝔰.ϱ).val‖ ^ 2 - 1) = 0 :=
+      sqrt_eq_zero'.2 (by nlinarith [norm_nonneg (p 𝔰.ϱ).val])
+    simp [normalizedCellIntegral, hq, h_sqrt, hF.k_eq, normalizedOrbitalIntegral]
   obtain ⟨L, _, head_p, head_q, -⟩ := hF.exists_gauge_isHead 𝔰.ϱ p q 0
   obtain ⟨k, k', rfl⟩ : ∃ k k' : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ),
       σ = embedH k * cellChart 𝔰 𝔰.ϱ (p 𝔰.ϱ) * embedH k' :=
@@ -241,8 +238,8 @@ private lemma mul_inner_normalizedCellIntegral_eq [Nonempty I]
   obtain ⟨L, _, head_p, head_q, -⟩ := hF.exists_gauge_isHead 𝔰.ϱ p q 0
   by_cases! norm_z : ‖z.val‖ ≤ 1
   · -- Both the normalising factor and the density vanish.
-    simp [normalizedCellIntegral, norm_z, hF.k_eq, normalizedOrbitalIntegral, cellDensity,
-      sqrt_eq_zero']
+    have h_sqrt : √(‖z.val‖ ^ 2 - 1) = 0 := sqrt_eq_zero'.2 (by nlinarith [norm_nonneg z.val])
+    simp [normalizedCellIntegral, norm_z, h_sqrt, hF.k_eq, normalizedOrbitalIntegral, cellDensity]
   -- On the right both measures are `groupMeasure`, which is `haarRatio` times `volume`.
   have top_stack :
       (hF.complexData.measureH ∗ₘ hF.complexData.floorMeasure (𝔰.top : ℕ)) ∗ₘ
@@ -269,7 +266,8 @@ private lemma mul_inner_normalizedCellIntegral_eq [Nonempty I]
   -- Both sides are φ z times the constant times the integral.
   simp [normalizedCellIntegral, inner_besselOrbitalIntegral _ hF.isCut_complexData
     F.continuous_toFun head_p
-      head_q, prod_smul_left, prod_smul_right,
+      head_q, prod_smul_left, prod_smul_right, inner_smul_left_eq_star_smul,
+    inner_smul_right_eq_smul, conj_trivial,
     realFrameGram_cellChart norm_z.le, mul_left_comm _ (φ _), ← mul_assoc _ _ (integral ..),
     normalizedOrbitalIntegral, cellChart_mem_floorGroup, weylRatio]
   rw [integral_eq]
@@ -479,7 +477,7 @@ lemma norm_le_of_mem_positionBall {x : 𝔰.G₁}
     (hx : x ∈ positionBall 𝔰 (b ^ (6 * 𝔰.r) * ρ ^ (11 * 𝔰.n))) :
     ‖(x : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ)‖ ≤ b ^ (700 * 𝔰.n * 𝔰.r) := by
   have one_le_b : 1 ≤ b := one_le_two.trans hF.two_le_b
-  have one_le_ρ : 1 ≤ ρ := by linarith [hF.four_le]
+  have one_le_ρ : 1 ≤ ρ := hF.one_le_rho
   have ρ_le : ρ ≤ b ^ (7 * 𝔰.n) := hF.rho_le_pow
   let X : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ := x
   let R : ℝ := (b ^ (6 * 𝔰.r) * ρ ^ (11 * 𝔰.n)) ^ (99 * 𝔰.n)
@@ -603,13 +601,13 @@ lemma setLIntegral_quotientPairing_sq_le :
 include deg_pos deg_le in
 /-- Let `ρ`, `s`, `b` be the sizes of a cut Bessel function, Θ = `scaledVolumeRatio` the constant of
 the local bounds, `deg * Θ ≤ b ^ (4 r²)` and `t = b ^ (6 r)`. Then
-`Θ ρ ^ (10⁹ n⁴) ρ ^ (24 k) t ^ (10⁸ n⁴) / t ^ s`, which bounds the contribution of the remote
-positions, is at most `b⁻¹ ^ 12 / deg`. -/
+`Θ ρ ^ (10⁹ n⁴) ρ ^ (24 k) t ^ (10⁸ n⁴) / t ^ s` (`realShellBound` at `L = ρ`), which bounds the
+contribution of the remote positions, is at most `b⁻¹ ^ 12 / deg`. -/
 lemma scaledVolumeRatio_mul_pow_div_pow_le :
-    𝔰.scaledVolumeRatio * ρ ^ (10 ^ 9 * 𝔰.n ^ 4) * ρ ^ (24 * 𝔰.k) *
-      (b ^ (6 * 𝔰.r)) ^ (10 ^ 8 * 𝔰.n ^ 4) / (b ^ (6 * 𝔰.r)) ^ s ≤ b⁻¹ ^ 12 / deg := by
+    realShellBound 𝔰 ρ ρ s (b ^ (6 * 𝔰.r)) ≤ b⁻¹ ^ 12 / deg := by
+  rw [realShellBound]
   have hb : 1 ≤ b := one_le_two.trans hF.two_le_b
-  have hρ : 0 ≤ ρ := by linarith [hF.four_le]
+  have hρ : 0 ≤ ρ := zero_le_one.trans hF.one_le_rho
   have hρ_le := hF.rho_le_pow
   have hΘ := (le_div_iff₀' deg_pos).2 deg_le
   refine le_trans (by gcongr : _ ≤ b ^ (4 * 𝔰.r ^ 2) / deg * (b ^ (7 * 𝔰.n)) ^ _ *

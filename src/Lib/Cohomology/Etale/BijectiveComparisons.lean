@@ -634,20 +634,19 @@ lemma isPullback_iff :
         p B x = u B w → ∃! z : V.obj B, q B z = w ∧ v B z = x := by
   -- Object by object, a pull-back of sets is a commuting square in which each compatible pair
   -- `(x, w)` has a point over it, and at most one.
-  have h_app : IsPullback v q p u ↔ ∀ B : C,
-      (∀ z : V.obj B, p B (v B z) = u B (q B z)) ∧
-      (∀ z₁ z₂ : V.obj B, v B z₁ = v B z₂ → q B z₁ = q B z₂ → z₁ = z₂) ∧
-      ∀ (x : E.obj B) (w : W.obj B), p B x = u B w → ∃ z : V.obj B, v B z = x ∧ q B z = w := by
-    simp only [IsPullback.iff_app, Types.isPullback_iff, ConcreteCategory.hom_ext_iff,
-      ConcreteCategory.comp_apply, and_imp]
-  refine h_app.trans ⟨fun h ↦ ⟨fun B ↦ (h B).1, fun B w x hx ↦ ?_⟩, fun ⟨hc, hu⟩ B ↦
-    ⟨hc B, fun z₁ z₂ hv hq ↦ ?_, fun x w hx ↦ ?_⟩⟩
-  · obtain ⟨z, hv, hq⟩ := (h B).2.2 x w hx
-    exact ⟨z, ⟨hq, hv⟩, fun z' ⟨hq', hv'⟩ ↦ (h B).2.1 z' z (hv'.trans hv.symm) (hq'.trans hq.symm)⟩
-  · obtain ⟨z, _, huniq⟩ := hu B (q B z₁) (v B z₁) (hc B z₁)
-    exact (huniq z₁ ⟨rfl, rfl⟩).trans (huniq z₂ ⟨hq.symm, hv.symm⟩).symm
-  · obtain ⟨z, ⟨hq, hv⟩, _⟩ := hu B w x hx
-    exact ⟨z, hv, hq⟩
+  rw [IsPullback.iff_app, ← forall_and]
+  refine forall_congr' fun B ↦ ⟨fun h ↦ ⟨ConcreteCategory.congr_hom h.w, ?_⟩, ?_⟩
+  · intro w x hx
+    obtain ⟨z, hv, hq⟩ := Types.exists_of_isPullback h x w hx
+    exact ⟨z, ⟨hq, hv⟩, fun z' ⟨hq', hv'⟩ ↦
+      Types.ext_of_isPullback h (hv'.trans hv.symm) (hq'.trans hq.symm)⟩
+  · rintro ⟨hc, hu⟩
+    refine (Types.isPullback_iff ..).2 ⟨ConcreteCategory.hom_ext_iff.mpr hc, ?_, ?_⟩
+    · rintro z₁ z₂ ⟨hv, hq⟩
+      exact (hu (q B z₁) (v B z₁) (hc z₁)).unique ⟨rfl, rfl⟩ ⟨hq.symm, hv.symm⟩
+    · intro x w hx
+      obtain ⟨z, ⟨hq, hv⟩, _⟩ := hu w x hx
+      exact ⟨z, hv, hq⟩
 
 /-- The preimage of a subfunctor, with its two natural maps, is a pullback of the inclusion. -/
 lemma isPullback_subfunctor_preimage.{w} {D : Type*} [Category D] {X Z : D ⥤ Type w}
@@ -713,6 +712,7 @@ lemma isCohomEquiv_iff_isBijective {α : N ⟶ G} :
 
 alias ⟨IsCohomEquiv.bij, Comparison.IsBijective.eqv⟩ := isCohomEquiv_iff_isBijective
 
+/-- Pushing forward cohomology along an isomorphism `γ` is bijective in every degree `n`. -/
 lemma H.push_bijective_of_isIso {γ : F ⟶ G} (hγ : IsIso γ) (n : ℕ) : Bijective (push N γ n) :=
   bijective_of_isIso ((extFunctorObj N n).map γ)
 
@@ -898,6 +898,44 @@ private lemma isBijective_snd_fiber_of_isPullback (t : E ⟶ Y)
     (h_pasted.isoIsPullback_hom_fst _ _ isPullback_fiberProd)
     fun B ↦ (Iso.app _ B).toEquiv.bijective
 
+/-- The cover of `E` by the representable functors of all its elements. -/
+private abbrev pointCover (E : C ⥤ Type 1) : sigma (fun x : E.Elements ↦ reprBy x.obj) ⟶ E :=
+  desc fun x ↦ pointMap x.val
+
+/-- The cover of `E'` by the fibres of `v : E' ⟶ c.functor ⋙ E` over all elements of `E`. -/
+private abbrev fiberCover {E : C ⥤ Type 1} {E' : C' ⥤ Type 1} (v : E' ⟶ c.functor ⋙ E) :
+    sigma (fun x : E.Elements ↦ fiberProd v (whiskerLeft c.functor (pointMap x.val))) ⟶ E' :=
+  desc fun x ↦ fst v (whiskerLeft _ (pointMap x.val))
+
+/-- The map on disjoint unions induced by the fibre projections over all elements of `E`. -/
+private abbrev fiberCoverMap {E : C ⥤ Type 1} {E' : C' ⥤ Type 1} (v : E' ⟶ c.functor ⋙ E) :
+    sigma (fun x : E.Elements ↦ fiberProd v (whiskerLeft c.functor (pointMap x.val))) ⟶
+      c.functor ⋙ sigma (fun x : E.Elements ↦ reprBy x.obj) :=
+  desc fun x ↦ snd v (whiskerLeft _ (pointMap x.val)) ≫
+    whiskerLeft _ (ι (fun x : E.Elements ↦ reprBy x.obj) x)
+
+/-- The induced map on `m`-th Čech fibre powers of `fiberCover v` over `pointCover E` is a pullback
+of `v`. -/
+private lemma isPullback_cechFunctor_fiberCover {E : C ⥤ Type 1} {E' : C' ⥤ Type 1}
+    (v : E' ⟶ c.functor ⋙ E)
+    (h_sq : fiberCover (c := c) v ≫ v = fiberCoverMap (c := c) v ≫ whiskerLeft _ (pointCover E))
+    (m : ℕ) :
+    IsPullback ((cechFunctor m).map (homMk' (fiberCoverMap (c := c) v) v h_sq.symm))
+      (proj (fiberCover (c := c) v) m 0 ≫ fiberCover (c := c) v)
+      (c.functor.whiskerLeft (proj (pointCover E) m 0 ≫ pointCover E)) v := by
+  refine isPullback_iff.mpr
+    ⟨fun B z ↦ (z.val 0).snd.property.symm, fun B y g hg ↦ ⟨?_, ?_, ?_⟩⟩
+  · -- over a point `y` of `E'` and a tuple `g` lies the tuple that puts `y` beside each
+    -- `g i`: each `g i` has the image of `g 0` in `E`, which is `v y`
+    exact ⟨fun i ↦ ⟨(g.val i).fst, (y, (g.val i).snd), hg.symm.trans (g.property 0 i)⟩,
+      fun _ _ ↦ rfl⟩
+  · -- this tuple lies over `y` and over `g`
+    exact ⟨rfl, rfl⟩
+  · -- it is the only one: the points of `E'` in a tuple of the fibre power are all equal
+    rintro z ⟨⟨⟩, ⟨⟩⟩
+    refine Subtype.ext (funext fun i ↦ ?_)
+    exact Sigma.ext rfl (heq_of_eq (Subtype.ext (Prod.ext (z.property i 0) rfl)))
+
 /-- Let `u : Y' ⟶ c.functor ⋙ Y` and `t : E ⟶ Y`, and let `v : E' ⟶ c.functor ⋙ E`, with
 `p' : E' ⟶ Y'`, be the pull-back of `u` along `t`. Suppose that for every point `x` of `E A` the
 comparison is bijective in all degrees along the projection to `c.functor ⋙ reprBy A` of the fibre
@@ -907,54 +945,36 @@ lemma isBijective_of_fibers (t : E ⟶ Y) (h_pb : IsPullback v p' (c.functor.whi
       c.IsBijective (freeAbMap (snd u (whiskerLeft c.functor (pointMap (t A x)))))) :
     c.IsBijective (freeAbMap v) := by
   -- Induction on the number `r` of conditions, for all base changes at once, by Čech descent
-  -- along the cover `q` of `E` by the representable functors of all its points and the cover `q'`
-  -- of `E'` by the fibres of `v` over these points.
+  -- along the cover `pointCover E` of `E` by the representable functors of all its points and the
+  -- cover `fiberCover v` of `E'` by the fibres of `v` over these points.
   refine allBijective_iff_forall_bijectiveUpTo.mpr fun r ↦ ?_
   induction r generalizing Y Y' E E' with
   | zero => simp [BijectiveUpTo]
   | succ r ih =>
     -- The fibre of `v` over `x` is the fibre of `u` over `t x`, by pasting of pull-backs.
     have h_fib := isBijective_snd_fiber_of_isPullback t h_pb h_fibre
-    let repr (x : E.Elements) : C ⥤ Type 1 := reprBy x.obj
-    let fib (x : E.Elements) : C' ⥤ Type 1 := fiberProd v (whiskerLeft _ (pointMap x.val))
-    let q : sigma repr ⟶ E := desc fun x ↦ pointMap x.val
-    let q' : sigma fib ⟶ E' := desc fun x ↦ fst v (whiskerLeft _ (pointMap x.val))
-    have hq : IsPointwiseSurjective q := fun A y ↦ ⟨⟨⟨y⟩, ⟨𝟙 A⟩⟩, E.map_id_apply A y⟩
+    have hq : IsPointwiseSurjective (pointCover E) := fun A y ↦ ⟨⟨⟨y⟩, ⟨𝟙 A⟩⟩, E.map_id_apply A y⟩
     -- a point `y` of `E'` is hit by the point `(y, 𝟙)` of the fibre of `v` over `v y`
-    have hq' : IsPointwiseSurjective q' := fun B y ↦
+    have hq' : IsPointwiseSurjective (fiberCover (c := c) v) := fun B y ↦
       ⟨⟨⟨v B y⟩, (y, ⟨𝟙 _⟩), (E.map_id_apply ..).symm⟩, rfl⟩
     -- On the disjoint unions the comparison is the product of the bijections `h_fib`
     -- (`sigma_bijective`: cohomology turns disjoint unions into products).
-    let v₁ : sigma fib ⟶ c.functor ⋙ sigma repr :=
-      desc fun x ↦ snd v (whiskerLeft _ (pointMap x.val)) ≫ whiskerLeft _ (ι repr x)
-    have hv₁ : c.IsBijective (freeAbMap v₁) := by
+    have hv₁ : c.IsBijective (freeAbMap (fiberCoverMap (c := c) v)) := by
       intro n
       refine (bijective_iff_of_comm_sq (fun z ↦ funext fun x ↦ (map_pull_eq_pull_map ?_ n z).symm)
         (sigma_bijective ..) (sigma_bijective ..)).mpr (.piMap fun x ↦ h_fib x.obj x.val n)
-      -- on the summand `x`, the map `v₁` is the second projection of the fibre over `x`
+      -- on the summand `x`, the map `fiberCoverMap v` is the second projection of the fibre
+      -- over `x`
       exact freeAb.hom_ext fun _ _ ↦ rfl
-    have h_sq : q' ≫ v = v₁ ≫ whiskerLeft _ q := by
+    have h_sq : fiberCover (c := c) v ≫ v =
+        fiberCoverMap (c := c) v ≫ whiskerLeft _ (pointCover E) := by
       -- a point of a fibre product has the same image under both of its projections
       ext B ⟨x, ⟨_, h_lies⟩⟩
       exact h_lies
     -- The map of the fibre powers is a base change of `v`, so `ih` applies to it.
-    have h_cech_pullback (m : ℕ) :
-        IsPullback ((cechFunctor m).map (homMk' v₁ v h_sq.symm)) (proj q' m 0 ≫ q')
-          (c.functor.whiskerLeft (proj q m 0 ≫ q)) v := by
-      refine isPullback_iff.mpr
-        ⟨fun B z ↦ (z.val 0).snd.property.symm, fun B y g hg ↦ ⟨?_, ?_, ?_⟩⟩
-      · -- over a point `y` of `E'` and a tuple `g` lies the tuple that puts `y` beside each
-        -- `g i`: each `g i` has the image of `g 0` in `E`, which is `v y`
-        exact ⟨fun i ↦ ⟨(g.val i).fst, (y, (g.val i).snd), hg.symm.trans (g.property 0 i)⟩,
-          fun _ _ ↦ rfl⟩
-      · -- this tuple lies over `y` and over `g`
-        exact ⟨rfl, rfl⟩
-      · -- it is the only one: the points of `E'` in a tuple of the fibre power are all equal
-        rintro z ⟨⟨⟩, ⟨⟩⟩
-        refine Subtype.ext (funext fun i ↦ ?_)
-        exact Sigma.ext rfl (heq_of_eq (Subtype.ext (Prod.ext (z.property i 0) rfl)))
     exact bijectiveUpTo_of_cech_pred h_sq hq.isCover hq'.isCover hv₁ fun m ↦
-      ih (proj q m 0 ≫ q) (h_cech_pullback m) fun A z ↦ h_fib A _
+      ih (proj (pointCover E) m 0 ≫ pointCover E)
+        (isPullback_cechFunctor_fiberCover (c := c) v h_sq m) fun A z ↦ h_fib A _
 
 /-! ### Universal points -/
 
@@ -1051,10 +1071,9 @@ lemma isBijective_of_adj {U : C ⥤ C'} (a : φ ⊣ U) :
     -- and this `g` carries the universal point to `z = f y`
     exact ⟨g, ⟨by simpa using hz.symm, rfl⟩, fun g' ⟨_, h_comp⟩ ↦ h_uniq g' h_comp⟩
   · -- the map on coefficients is the identity, by the triangle identity
-    have h_triangle (x : F.obj (φ.obj A)) :
-        F.map (a.counit.app (φ.obj A)) (F.map (φ.map (a.unit.app A)) x) = x := by
-      simp [← F.map_comp_apply]
-    exact bijective_iff_has_inverse.mpr ⟨fun x ↦ x, h_triangle, h_triangle⟩
+    change Bijective fun x ↦ F.map (a.counit.app (φ.obj A)) (F.map (φ.map (a.unit.app A)) x)
+    simp [← F.map_comp_apply]
+    exact bijective_id
 
 /-- If `p` and `p'` are equivalences for `F` and `F'` and `v` lifts `u` along them
 (`w : p' ≫ u = v ≫ p`), the comparisons along `u` and along `v` satisfy the same conditions of

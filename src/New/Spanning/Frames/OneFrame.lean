@@ -2,6 +2,7 @@ module
 
 import Mathlib.Algebra.Order.Star.Int
 import Mathlib.Topology.Sheaves.Presheaf
+import TauCeti.MeasureTheory.Integral.MeanInequalities
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
 public import New.Spanning.Frames.Densities
@@ -108,6 +109,13 @@ lemma measurable_weightedSquareSum (hk : F.IsPairingKernel j k d) :
     simp only [weightedSquareSum.eq_1 _ _ _ l, hl, ite_false]
     fun_prop
 
+/-- Independent left translations by `unipotentBelow l` preserve the modulus of the correlation
+above floor `l` because they multiply it by a character value of modulus one. -/
+lemma enorm_equivariance (hk : F.IsPairingKernel j k d) {u v : T.G}
+    (hu : u ∈ unipotentBelow l) (hv : v ∈ unipotentBelow l) (g y : T.G) :
+    ‖F.partialCorrelation (l + 1) k (u * g) (v * y)‖ₑ = ‖F.partialCorrelation (l + 1) k g y‖ₑ := by
+  simp [hk.equivariance hu hv, ← ofReal_norm]
+
 /-- Let `k` be a pairing kernel at floor `j`: it obeys the rules of a correlation ⟪W g, W (d y)⟫,
 with `d` commuting with `floorGroup j`. Consider the weighted square `F.weightedSquare j k x`. It is
 left invariant under R^(j+1) = `partialUnitriangularGroup (j + 1)`. It vanishes at the points g that
@@ -124,7 +132,7 @@ lemma fixesLeft_weightedSquare_and_eq_zero (hk : F.IsPairingKernel j k d) :
     simp only [weightedSquare]
     rw [show F.depthWeight j (γ * ν * g) x = F.depthWeight j g x by simp [hs_low]]
     simp [mul_assoc, hk.partialCorrelation_mul_left j.le_succ ⟨hγ_up, hγ⟩,
-      hk.equivariance hν hν, ← ofReal_norm]
+      hk.enorm_equivariance hν hν]
   · simp [not_imp_comm.1 hk.isNear_of_partialCorrelation_ne_zero hg]
 
 /-- Let `k` be a pairing kernel at floor `j`: it obeys the rules of a correlation ⟪W g, W (d y)⟫,
@@ -163,25 +171,19 @@ lemma pivotL1Norm_sq_le (hk : F.IsPairingKernel j k d) {u v : T.G → ENNReal}
       ‖F.partialCorrelation (l + 1) k (σ * g) (σ * y)‖ₑ ^ 2 ≤ u (σ * g) * v σ)
     (hu : Measurable u := by fun_prop) (hv : Measurable v := by fun_prop) :
     F.pivotL1Norm l k g y ^ 2 ≤ K * ∫⁻ σ : T.G, v σ ∂F.floorMeasure l := by
-  -- `F.floorMeasure l` lives on `floorGroup l`, so the integrand may be cut to that group; the cut
-  -- function `f` vanishes outside the set `N` on which `h_mass` bounds the integral of `u`.
-  let f : T.G → ENNReal :=
-    indicator (T.floorGroup l) fun σ ↦ ‖F.partialCorrelation (l + 1) k (σ * g) (σ * y)‖ₑ
+  -- The correlation vanishes outside the near set, where `h_mass` controls the integral of `u`.
+  let f (σ : T.G) := ‖F.partialCorrelation (l + 1) k (σ * g) (σ * y)‖ₑ
   let N : Set T.G := {σ | F.IsNear (l + 1) (σ * g)}
-  have h_supp : f.support ⊆ N := by
-    intro σ hσ
-    obtain ⟨-, h_ne⟩ := indicator_apply_ne_zero.1 hσ
-    exact hk.isNear_of_partialCorrelation_ne_zero (eNorm_ne_zero.1 h_ne)
-  have h_sq (σ : T.G) : f σ ^ 2 ≤ u (σ * g) * v σ := by
-    by_cases hσ : σ ∈ floorGroup l
-    · simpa [f, hσ] using h_bound σ hσ
-    · simp [f, hσ]
+  have h_supp : f.support ⊆ N :=
+    fun _ hσ ↦ hk.isNear_of_partialCorrelation_ne_zero (eNorm_ne_zero.1 hσ)
+  -- Almost every point of the restricted floor measure still belongs to the floor group.
+  have h_sq : ∀ᵐ σ ∂(F.floorMeasure l).restrict N, f σ ^ 2 ≤ u (σ * g) * v σ :=
+    ae_restrict_of_ae (F.ae_floorMeasure_mem.mono h_bound)
   calc
     F.pivotL1Norm l k g y ^ 2 = (∫⁻ σ in N, f σ ∂F.floorMeasure l) ^ 2 := by
-      rw [setLIntegral_eq_of_support_subset h_supp, lintegral_floorMeasure_congr rfl eqOn_indicator,
-        pivotL1Norm]
+      rw [setLIntegral_eq_of_support_subset h_supp, pivotL1Norm]
     _ ≤ (∫⁻ σ in N, u (σ * g) ∂F.floorMeasure l) * ∫⁻ σ in N, v σ ∂F.floorMeasure l :=
-      sq_lintegral_le (by fun_prop) (by fun_prop) h_sq
+      MeasureTheory.sq_lintegral_le (by fun_prop) (by fun_prop) h_sq
     _ ≤ K * ∫⁻ σ, v σ ∂F.floorMeasure l := by grw [h_mass g, setLIntegral_le_lintegral]
 
 /-- Cauchy–Schwarz on floor `l` for a pairing kernel `k`, without a weight: if for every `g` the σ
@@ -354,13 +356,7 @@ lemma PlaceData.IsPairingKernel.enorm_partialCorrelation_mul_of_mem_unipotentBel
     {k : T.G → T.G → ℂ} {d n : T.G} {l : ℕ}
     (hK : F.IsPairingKernel j k d) (hn : n ∈ unipotentBelow l) (g y : T.G) :
     ‖F.partialCorrelation (l + 1) k g (n * y)‖ₑ = ‖F.partialCorrelation (l + 1) k g y‖ₑ := by
-  -- The two correlations differ by a value of `ψ`, which has modulus `1`.
-  have h_law : F.partialCorrelation (l + 1) k (1 * g) (n * y) =
-      ψ (F.levelUnit⁻¹.val * (simpleRootSum (d * n * d⁻¹) - simpleRootSum 1)) *
-        F.partialCorrelation (l + 1) k g y :=
-    hK.equivariance (one_mem _) hn g y
-  rw [one_mul] at h_law
-  simp [h_law, ← ofReal_norm]
+  simpa using hK.enorm_equivariance (one_mem _) hn g y
 
 /-- The measure of the `ν` in the unipotent group of the first `l` floors for which `g⁻¹ ν y` lies
 in the position ball. -/
@@ -528,11 +524,10 @@ lemma Gauge.lintegral_cutSquare_le {k : T.G → T.G → ℂ} {d : T.G} {l : ℕ}
   · -- On the top floor `heisenbergMeasure l` is the unit mass, and Cauchy–Schwarz costs the
     -- constant 1.
     have hl_top : l = 𝔰.ϱ := by lia
-    obtain ⟨-, -, h_mass⟩ := F.measureH_mem_and_invariant_and_le_one
     have h_vol : F.FloorMassLe (l + 1) 1 1 := fun g' ↦ by
-      have h_le : F.measureH {h : T.G | ∃ u ∈ besselU, u * (h * g') ∈ F.boxSet} ≤ 1 := h_mass g'
       -- Without `Subtype.exists` both sets keep the same form.
-      simpa [IsNear, hl_top, -Subtype.exists, Set.univ_inter] using h_le
+      simpa [IsNear, hl_top, -Subtype.exists, Set.univ_inter] using
+        F.measureH_setOf_mul_mem_boxSet_le_one g'
     grw [heisenbergMeasure_eq_dirac_one (by lia),
       ← hK.pivotL1Norm_sq_le_of_floorMassLe_one h_vol, ← hK.enorm_partialCorrelation_le]
     simp

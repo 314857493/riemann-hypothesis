@@ -697,8 +697,8 @@ lemma IsSection.mul (hs : L.IsSection s) {r : κ → PointFn X} (hr : M.IsSectio
     (L.mul M).IsSection fun i : ι × κ ↦ s i.1 * r i.2 := by
   refine ⟨fun i ↦ (hs.1 i.1).mul (hr.1 i.2), ?_⟩
   rintro ⟨a, b⟩ ⟨c, d⟩ A t hi hj
-  obtain ⟨ha, hb⟩ : LandsIn t (L.opens a) ∧ LandsIn t (M.opens b) := by simpa using hi
-  obtain ⟨hc, hd⟩ : LandsIn t (L.opens c) ∧ LandsIn t (M.opens d) := by simpa using hj
+  obtain ⟨ha, hb⟩ := landsIn_inf.1 hi
+  obtain ⟨hc, hd⟩ := landsIn_inf.1 hj
   simp [hs.2 a c A t ha hc, hr.2 b d A t hb hd, mul_mul_mul_comm]
 
 /-- Let `π : Y ⟶ X` be flat, surjective and quasi-compact, let `w` be a section of the pullback of
@@ -829,22 +829,22 @@ lemma exists_isFrame_of_fpqc (π : Y ⟶ X) [Flat π] [Surjective π] [QuasiComp
   have u_frame : ((L.mul one.inv).pull π).IsFrame fun a ↦ u a.1 := by
     aesop (add simp [IsFrame, IsSection, IsRegularOn])
   have one_frame : (one : LineBundle X Unit).IsFrame 1 := by simp [IsFrame, IsSection, IsRegularOn]
-  obtain ⟨s, s_sec, -, s_eq⟩ := exists_isSection_eq_mul π u_frame.1 one_frame.1
+  obtain ⟨s, -, -, hs⟩ := exists_section_mul π u_frame.1 one_frame.1
     fun a B t t' h_image ha ↦ h_fibre a.1 B t t' h_image (landsIn_inf.1 ha).1
-  exact ⟨s, s_sec.isFrame_of_eq_mul π u_frame one_frame s_eq⟩
+  exact ⟨s, hs u_frame one_frame⟩
 
 /-- Every line bundle is isomorphic to itself. -/
 lemma IsIsomorphic.refl : K.IsIsomorphic K := by
   -- the transition functions `transition i j` form a frame of `K ⊗ K⁻¹`
   refine ⟨K.transition.uncurry, ⟨fun i ↦ K.regular i.1 i.2, ?_⟩, ?_⟩
   · rintro ⟨a, b⟩ ⟨c, d⟩ A t hi hj
-    obtain ⟨ha, hb⟩ : LandsIn t (K.opens a) ∧ LandsIn t (K.opens b) := by simpa using hi
-    obtain ⟨hc, hd⟩ : LandsIn t (K.opens c) ∧ LandsIn t (K.opens d) := by simpa using hj
+    obtain ⟨ha, hb⟩ := landsIn_inf.1 hi
+    obtain ⟨hc, hd⟩ := landsIn_inf.1 hj
     simp only [mul_transition, inv_transition, Function.uncurry, Pi.mul_apply]
     rw [← K.transition_trans a c b A t ha hc hb, ← K.transition_trans c d b A t hc hd hb]
     ring
   · rintro ⟨a, b⟩ A t hi
-    obtain ⟨ha, hb⟩ : LandsIn t (K.opens a) ∧ LandsIn t (K.opens b) := by simpa using hi
+    obtain ⟨ha, hb⟩ := landsIn_inf.1 hi
     exact isUnit_transition K ha hb
 
 /-- A line bundle `L` that is isomorphic to a line bundle `M` with a frame has a frame itself. -/
@@ -852,8 +852,8 @@ lemma IsIsomorphic.exists_isFrame (h_iso : L.IsIsomorphic M)
     (h_frame : ∃ s : κ → PointFn X, M.IsFrame s) : ∃ r : ι → PointFn X, L.IsFrame r := by
   obtain ⟨u, hu⟩ := h_iso
   obtain ⟨s, hs⟩ := h_frame
-  obtain ⟨r, r_sec, -, r_eq⟩ := exists_isSection_eq_mul (𝟙 X) hu.1 hs.1 (h_fibre := by simp)
-  exact ⟨r, r_sec.isFrame_of_eq_mul (𝟙 X) hu hs r_eq⟩
+  obtain ⟨r, -, -, hr⟩ := exists_section_mul (𝟙 X) hu.1 hs.1 (h_fibre := by simp)
+  exact ⟨r, hr hu hs⟩
 
 namespace IsFrame
 
@@ -886,7 +886,7 @@ lemma mul {v : κ → PointFn X} (hv : M.IsFrame v) :
     (L.mul M).IsFrame fun i : ι × κ ↦ u i.1 * v i.2 := by
   refine ⟨hu.1.mul hv.1, ?_⟩
   rintro ⟨a, b⟩ A t hi
-  obtain ⟨ha, hb⟩ : LandsIn t (L.opens a) ∧ LandsIn t (M.opens b) := by simpa using hi
+  obtain ⟨ha, hb⟩ := landsIn_inf.1 hi
   exact (hu.2 a A t ha).mul (hv.2 b A t hb)
 
 /-- Let `e : κ → ι` send each open of `M` into an open of `L`, and let the transition function

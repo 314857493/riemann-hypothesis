@@ -190,6 +190,10 @@ lemma vacElem_apply_eq_prod_lineTheta
     exact ⟨y, (h y).trans (one_smul (G E s) _).symm⟩
   simpa using V.theta_omega_rho_vacElem_eq_prod_lineTheta h_one x
 
+/-- In rank zero the vacuum is the empty product. -/
+lemma vacElem_apply_of_isEmpty [IsEmpty n] (V : Space E n s) (x : n → 𝔸 E) : V.vacElem x = 1 := by
+  rw [vacElem_apply_eq_prod_lineTheta (fun _ ↦ Subsingleton.elim _ _), Fintype.prod_empty]
+
 section BlockSum
 
 variable [DecidableEq n₂] {e : n₁ ⊕ n₂ ≃ n} (hs : s ∘ e = s₁ ⊕ᵥ s₂)

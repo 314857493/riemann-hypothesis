@@ -79,11 +79,9 @@ lemma polyAction_aeval {n : Type} [Fintype n] [DecidableEq n] (ρ : G →* Matri
     (P : O[X]) :
     polyAction J ρ (aeval (MonoidAlgebra.single g (1 : MvPolynomial J O)) P) =
       (Algebra.ofId O (MvPolynomial J O)).mapMatrix (aeval (ρ g) P) := by
-  have h_single : (polyAction J ρ).restrictScalars O (MonoidAlgebra.single g 1) =
-      (Algebra.ofId O (MvPolynomial J O)).mapMatrix (ρ g) := by
-    simp [polyAction_single]
-  rw [← aeval_algHom_apply (Algebra.ofId O (MvPolynomial J O)).mapMatrix, ← h_single,
-    aeval_algHom_apply, AlgHom.restrictScalars_apply]
+  change (polyAction J ρ).restrictScalars O (aeval _ P) = _
+  rw [← aeval_algHom_apply, AlgHom.restrictScalars_apply, polyAction_single, one_smul,
+    aeval_algHom_apply]
 
 /-- The action of `O[X j][G]` that extends a character `ξ` of `G` over `O`. -/
 noncomputable def polyChar (J : Type) (ξ : G →* O) :
@@ -208,7 +206,9 @@ variable {p : O} {τ φ : J × Bool → G} {ε : J → O[X]} {ρ₀ : (MvPolynom
 
 /-- What every `u x` kills lies in the tie ideal. -/
 lemma ker_le_tieIdeal :
-    (⨅ x : Y, RingHom.ker (polyAction J (u x))) ≤ tieIdeal u p τ φ ε ρ₀ :=
+    (⨅ x : Y, RingHom.ker
+      (polyAction J (u x) : (MvPolynomial J O)[G] →+* Matrix σ σ (MvPolynomial J O))) ≤
+        tieIdeal u p τ φ ε ρ₀ :=
   TauCeti.iInf_ker_le_tieIdeal
 
 /-- The tie `τ k - 1 - X j * (ε j)(φ k) * (φ k - 1)` of index `k = (j, b)` lies in the tie
@@ -305,8 +305,11 @@ private lemma mem_tiedRows_of_polyAction_eq {r : ι → (MvPolynomial J O)[G]}
     {a : (MvPolynomial J O)[G]} (ha : a ∈ tieIdeal u p τ φ ε ρ₀)
     (h : ∀ x : Y, polyAction J (u x) (rowValue J gen r) = polyAction J (u x) a) :
     r ∈ tiedRows u gen p τ φ ε ρ₀ := by
-  have h_diff : rowValue J gen r - a ∈ ⨅ x : Y, RingHom.ker (polyAction J (u x)) := by
-    simpa only [Submodule.mem_iInf, RingHom.mem_ker, map_sub, sub_eq_zero] using h
+  have h_diff : rowValue J gen r - a ∈
+      ⨅ x : Y, RingHom.ker
+        (polyAction J (u x) : (MvPolynomial J O)[G] →+* Matrix σ σ (MvPolynomial J O)) := by
+    simpa only [Submodule.mem_iInf, RingHom.mem_ker, AlgHom.coe_toRingHom, map_sub, sub_eq_zero]
+      using h
   apply (mem_tiedRows u).2
   simpa only [sub_add_cancel] using add_mem (ker_le_tieIdeal u h_diff) ha
 

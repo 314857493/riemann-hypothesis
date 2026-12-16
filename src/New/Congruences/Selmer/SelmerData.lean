@@ -16,8 +16,8 @@ A lattice `T` is given by matrices `ρ g` over `O`, and `W = (O / a) ^ n` is its
 with `ζ_* ^ 2 - 1` a unit. A class in `H¹(E, W)` is identified with its cocycle that vanishes at
 `γ_*`.
 
-* `New.Selmer.finite_selmerModule`: for finite `S` and `ρ` locally constant modulo `ℓ ^ M`, the
-  Selmer module with coefficients in a finite `O / a`, `a ∣ ℓ ^ M`, is finite.
+* `New.Selmer.finite_selmerModule`: for finite `S` and finite `O / a`, the Selmer module
+  is finite if every orbit map of `ρ` on `(O / a) ^ n` is locally constant.
 * `New.Selmer.SelmerDatum`: a lattice with modules `Z_w` of local cocycles above `ℓ`;
   `New.Selmer.SelmerDatum.β` is the sum of a global term and local terms.
 * `New.Selmer.SelmerDatum.localRelations`,
@@ -57,25 +57,19 @@ section Finite
 open Module Matrix.Module
 
 variable {E n O : Type} [Field E] [EmbeddedNumberField E] [Fintype n] [DecidableEq n] [CommRing O]
-  {ℓ M : ℕ} {ρ : Gal(Ω/E) →* Matrix n n O} {S : Set (FinPlace E)}
+  {ρ : Gal(Ω/E) →* Matrix n n O} {S : Set (FinPlace E)}
 
-/-- Let `E` be a number field embedded in the algebraic closure `Ω` of `ℚ`, let `ρ` be a
-representation of `Gal(Ω/E)` by matrices over `O` that is locally constant modulo `ℓ ^ M`, and let
-`S` be a finite set of primes of `E`. Let `a ∣ ℓ ^ M` with `QuotSpan a = O / a` finite, and let `L`
-be a set of relations `∑ γ, f γ • c γ = 0` on functions `c`. Then the Selmer module of `ρ` with
-coefficients in `O / a` is finite. -/
-theorem finite_selmerModule {a : O} [Finite (QuotSpan a)] (ha : a ∣ ℓ ^ M)
-    (hρ : IsLocallyConstant (reduceModPow ℓ M ρ)) (hS : S.Finite)
-    (L : Set (Gal(Ω/E) →₀ Matrix n n O)) : Finite (selmerModule ρ S L (QuotSpan a)) := by
+/-- Let `E` be a number field embedded in the algebraic closure `Ω` of `ℚ` and let `S` be a finite
+set of primes of `E`. If `O / a` is finite and each orbit map of `ρ` on `(O / a) ^ n` is locally
+constant, the Selmer module with coefficients in `O / a` and relations `L` is finite. -/
+theorem finite_selmerModule {a : O} [Finite (QuotSpan a)]
+    (hρ : ∀ b : n → QuotSpan a, IsLocallyConstant fun g : Gal(Ω/E) ↦ ρ g • b)
+    (hS : S.Finite) (L : Set (Gal(Ω/E) →₀ Matrix n n O)) :
+    Finite (selmerModule ρ S L (QuotSpan a)) := by
   let : TopologicalSpace (QuotSpan a) := ⊥
   have : DiscreteTopology (QuotSpan a) := ⟨rfl⟩
-  -- The ring `O / ℓ ^ M` acts on `O / a`, so `ρ` acts through its reduction, hence continuously.
-  let : Module (QuotSpan (ℓ ^ M : O)) (QuotSpan a) :=
-    Module.IsTorsionBy.module (smul_quot_eq_zero_of_dvd ha)
-  have h_cont (b : n → QuotSpan a) : IsLocallyConstant fun g : Gal(Ω/E) ↦ ρ g • b :=
-    hρ.comp fun m : Matrix n n (QuotSpan (ℓ ^ M : O)) ↦ m • b
   let V : DiscreteModule O Gal(Ω/E) := .of (actionRep O (n → QuotSpan a) ρ)
-    (continuous_prod_of_discrete_right.2 fun b ↦ (h_cont b).continuous)
+    (continuous_prod_of_discrete_right.2 fun b ↦ (hρ b).continuous)
   -- The Selmer module lies in the finite set of cocycles in `V` unramified outside `S`.
   change (selmerModule ρ S L (QuotSpan a) : Set (Gal(Ω/E) → n → QuotSpan a)).Finite
   refine (finite_cocycles_unramified_outside V hS).subset fun z hz ↦ ?_
@@ -701,17 +695,14 @@ lemma length_torsionBy_characterModule_eq {ℓ : ℕ} [ThePrime ℓ] [PadicInteg
     [AddCommGroup X] [Module O X] [Finite X] (ε : O) :
     length O (torsionBy O (CharacterModule X) ε) = length O (torsionBy O X ε) := by
   let δ : X →ₗ[O] X := LinearMap.lsmul O X ε
-  let pullback := CharacterModule.opDual δ.range.mkQ
-  have descends (χ : CharacterModule X) :
-      χ ∈ torsionBy O (CharacterModule X) ε ↔ χ ∈ Set.range pullback :=
-    mem_torsionBy_characterModule_iff_mem_range_opDual ε χ
-  have h_injective : Function.Injective pullback :=
-    CharacterModule.opDual_injective_of_surjective _ δ.range.mkQ_surjective
+  have descends : (torsionBy O (CharacterModule X) ε : Set (CharacterModule X)) =
+      Set.range (CharacterModule.opDual δ.range.mkQ) :=
+    Set.ext (mem_torsionBy_characterModule_iff_mem_range_opDual ε)
   -- The dual has the same cardinality as the quotient, which has the cardinality of `X[ε]`.
-  have : Finite (X ⧸ δ.range) := .of_surjective _ δ.range.mkQ_surjective
   have h_card : Nat.card (torsionBy O (CharacterModule X) ε) = Nat.card (torsionBy O X ε) := calc
-    _ = Nat.card (CharacterModule (X ⧸ δ.range)) := Nat.card_congr
-      ((Equiv.subtypeEquivRight descends).trans (Equiv.ofInjective pullback h_injective).symm)
+    _ = Nat.card (CharacterModule (X ⧸ δ.range)) := by
+      rw [← SetLike.coe_sort_coe, descends, Nat.card_range_of_injective
+        (CharacterModule.opDual_injective_of_surjective _ δ.range.mkQ_surjective)]
     _ = _ := (card_hom_QZ _).trans (AddSubgroup.index_range (f := δ.toAddMonoidHom))
   exact le_antisymm (length_le_of_card_dvd h_card.dvd) (length_le_of_card_dvd h_card.symm.dvd)
 

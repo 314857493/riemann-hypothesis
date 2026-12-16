@@ -4,10 +4,8 @@ import Mathlib.Algebra.Order.Star.Int
 import Mathlib.FieldTheory.Galois.Profinite
 import Mathlib.NumberTheory.DirichletCharacter.Orthogonality
 import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
-import Mathlib.RingTheory.Ideal.Int
 import TauCeti.NumberTheory.EffectiveBounds.ClassNumber.Basic
 import TauCeti.NumberTheory.MulChar.Orthogonality
-import TauCeti.NumberTheory.RamificationInertia.Tower
 import TauCeti.Topology.Algebra.Group.Units
 public import Lib.ClassField.Global.ExistenceTheorem
 public import Lib.Cyclotomic.Voronoi
@@ -97,16 +95,7 @@ open New NumberField Selmer NeZero Nat Function
 
 section DetectingPoints
 
-open IsCyclotomicExtension.Rat Ideal IsDedekindDomain.HeightOneSpectrum
-
-/-- A number field `K` has at most `[K : ℚ]` places above a prime `l`. -/
-lemma New.ncard_placesDividing_le_finrank (K : Type) [Field K] [EmbeddedNumberField K] (l : ℕ)
-    [ThePrime l] : (placesDividing K l).ncard ≤ Module.finrank ℚ K := by
-  have hl : span {(l : ℤ)} ≠ ⊥ := by simp [NeZero.ne l]
-  grw [← RingOfIntegers.rank,
-    ← TauCeti.RamificationInertia.ncard_primesOver_le_finrank (span {(l : ℤ)})]
-  refine (Set.ncard_congr' (.trans (.subtypeEquivRight fun P ↦ ?_) (equivPrimesOver _ hl))).le
-  simp [placesDividing, map_span]
+open IsCyclotomicExtension.Rat
 
 /-- For `K = ℚ(μ_M)`, the class number times the index of the ideles that are `M`-th powers above
 the prime `l` is at most `2 ^ (M³ + 5 M² + M)`. -/
@@ -189,7 +178,7 @@ lemma exists_detecting_points_cocycles :
   have h_fix (g : cycloGalGroup M) : cyclotomicCharMod Ω N (g : Gal(Ω/ℚ)) = 1 :=
     cyclotomicCharMod_eq_one_of_dvd ⟨l ^ 2, hM⟩ g.prop
   let r (g : cycloGalGroup M) : Gal(Ω/E) :=
-    { (g : Gal(Ω/ℚ)) with commutes' := fun x ↦ h_sub x ⟨g, h_fix g⟩ }
+    .ofCommutes (g : Gal(Ω/ℚ)).toRingEquiv fun x ↦ h_sub x ⟨g, h_fix g⟩
   let K : IntermediateField ℚ Ω := cycloField M
   have hM_gt : 2 < M := by nlinarith [pos N, (Fact.out : 1 < l)]
   have hK_complex : IsTotallyComplex K := isTotallyComplex K hM_gt
@@ -478,7 +467,7 @@ lemma New.exists_character_components {N : ℕ} [NeZero N] {E : Type} [Field E] 
   have hι : Topology.IsClosedEmbedding ι :=
     isClosedEmbedding_of_smul_eq_smul (K := ℚ) (L := E) ι fun _ _ ↦ rfl
   have h_lift : ∀ g ∈ cycloGalGroup N, ∃ w : Gal(Ω/E), ι w = g :=
-    fun g hg ↦ ⟨⟨g, g.map_mul', g.map_add', fun x ↦ h_sub x ⟨g, hg⟩⟩, rfl⟩
+    fun g hg ↦ ⟨.ofCommutes g.toRingEquiv fun x ↦ h_sub x ⟨g, hg⟩, rfl⟩
   have h_conj (g : Gal(Ω/E)) : ι (conjGal g) = cmConj * ι g * cmConj := rfl
   have h_cyc : cyclotomicChar Ω l = (cyclotomicChar Ω l).comp ι := rfl
   -- Lifts `σ t` of `t` with `σ 1 = 1`, and lifts `b u g` to `Gal(Ω/E)` of the commutator

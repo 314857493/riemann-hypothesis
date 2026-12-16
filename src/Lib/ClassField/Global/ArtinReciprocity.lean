@@ -131,12 +131,11 @@ lemma map_eq_one_iff_pos {M : Type*} [Monoid M] (F : ℚˣ →* M)
         .mk0 x.val.num.natAbs (Nat.cast_ne_zero.mpr (Int.natAbs_ne_zero.mpr
           (Rat.num_ne_zero.mpr x.ne_zero))) := by
     apply Units.ext
-    rw [Units.val_mul, Units.val_mk0, Rat.mul_den_eq_num, Units.val_mul, Units.val_mk0]
+    rw [Units.val_mul, Units.val_mk0, Rat.mul_den_eq_num, Units.val_mul, Units.val_mk0,
+      Nat.cast_natAbs]
     split_ifs with hx
-    · rw [Units.val_one, one_mul, ← Int.cast_natCast,
-        Int.natAbs_of_nonneg (Rat.num_pos.mpr hx).le]
-    · rw [Units.val_neg, Units.val_one, neg_one_mul, ← Int.cast_natCast, ← Int.cast_neg,
-        Int.ofNat_natAbs_of_nonpos (Rat.num_nonpos.mpr (le_of_not_gt hx)), neg_neg]
+    · simp [abs_of_nonneg (Rat.num_pos.mpr hx).le]
+    · simp [abs_of_nonpos (Rat.num_nonpos.mpr (le_of_not_gt hx))]
   have h_val : F x = F (if 0 < x.val then 1 else -1) := by
     simpa only [F.map_mul, h_nat, mul_one] using congrArg F h_sign
   simp [h_val, apply_ite F, h_neg]

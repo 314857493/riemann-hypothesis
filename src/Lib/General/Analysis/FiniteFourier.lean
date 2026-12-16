@@ -2,6 +2,7 @@ module
 
 import TauCeti.LinearAlgebra.Matrix.Determinant.GaussSum
 
+import Mathlib.LinearAlgebra.Matrix.Vec
 import Mathlib.NumberTheory.MulChar.Lemmas
 import TauCeti.Algebra.Group.AddChar.Basic
 import TauCeti.InformationTheory.Coding.CharacterSum

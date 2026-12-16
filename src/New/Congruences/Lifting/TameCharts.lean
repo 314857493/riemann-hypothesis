@@ -117,6 +117,43 @@ private noncomputable def conjBmaxForm {O : d.Coeffs} {L : d.JumpLattice O}
     (l : L.Carrier →ₗ[ℤ_[p]] Bmax) (g : Γ) : Bmax ⊗[ℤ_[p]] L.Carrier →ₗ[Bmax] Bmax :=
   (DistribSMul.toLinearMap ℤ_[p] Bmax (toGp g)⁻¹ ∘ₗ l ∘ₗ overZp L.ρ g).liftBaseChange Bmax
 
+/-- On a vector of `Bmax ⊗ L` fixed near `1`, applying `conjBmaxForm l 1` after the linearised
+inertia operator for `s ^ k` equals `conjBmaxForm l (s ^ k)`: on such a vector `linearFrob` for
+`s ^ k` acts as `s ^ k`, which moves `conjBmaxForm l 1` to `conjBmaxForm l (s ^ k)` up to the
+scalar `s ^ k`, and that scalar acts trivially because the value is fixed near `1`. -/
+private lemma conjBmaxForm_one_linearFrob_tameGen_pow {O : d.Coeffs} {L : d.JumpLattice O}
+    {μ : L.Functional} (hμ_equiv : μ ∈ L.forms) {l : L.Carrier →ₗ[ℤ_[p]] Bmax}
+    (hl : ∀ t : L.Carrier, μ (DiagTensor.mk 1 t) = algebraMap Bmax BdR (l t))
+    {y : Bmax ⊗[ℤ_[p]] L.Carrier}
+    (hy : ∀ᶠ g in nearOne Γ, tensorAction Bmax (toGp g) (L.ρ g) y = y) (k : ℕ) :
+    conjBmaxForm l 1 (linearFrob L.ρ (d.tameGen ^ k) 0 y) = conjBmaxForm l (d.tameGen ^ k) y := by
+  have h_crys : IsPotentiallyCrystalline L.ρ := L.inClass.isPotentiallyCrystalline
+  have hℓ_act (g g' : Γ) (z : Bmax ⊗[ℤ_[p]] L.Carrier) :
+      conjBmaxForm l g' (tensorAction Bmax (toGp g) (L.ρ g) z) =
+        toGp g • conjBmaxForm l (g' * g) z := by
+    induction z with
+    | tmul b t => simp [conjBmaxForm, tensorAction, mul_smul]
+    | add z z' hz hz' => simp only [map_add, smul_add, hz, hz']
+  have hℓ_coset (u : Γ) (g : d.subgroup) : conjBmaxForm l (u * g) = conjBmaxForm l u := by
+    ext t
+    have h_equiv : conjForm μ u (DiagTensor.mk 1 (L.ρ g t)) =
+        toGp g.val • conjForm μ u (DiagTensor.mk 1 t) :=
+      conjForm_mem_forms (fun h hh ↦ d.normal.conj_mem h hh u) hμ_equiv t g
+    simpa [conjBmaxForm, hl, mul_smul, inv_smul_eq_iff, -map_pow] using h_equiv
+  have h_fixed (u : Γ) : ∀ᶠ g in nearOne Γ, toGp g • conjBmaxForm l u y = conjBmaxForm l u y := by
+    -- It suffices to consider `g ∈ Γ'`, since `Γ'` contains the elements near `1`.
+    refine Filter.Eventually.mp hy (d.nearOne_le fun g hg ↦ ?_)
+    calc toGp g.val • conjBmaxForm l u y
+        = conjBmaxForm l u (tensorAction Bmax (toGp g.val) (L.ρ g) y) := by rw [hℓ_act, hℓ_coset]
+      _ = conjBmaxForm l u y := congrArg (conjBmaxForm l u) hg
+  have hs : IsWeilPair (toGp (d.tameGen ^ k)) 0 := d.isWeilPair_tameGen.pow k
+  have h_frob : linearFrob L.ρ (d.tameGen ^ k) 0 y =
+      tensorAction Bmax (toGp (d.tameGen ^ k)) (L.ρ (d.tameGen ^ k)) y :=
+    linearFrob_apply h_crys hs hy
+  calc conjBmaxForm l 1 (linearFrob L.ρ (d.tameGen ^ k) 0 y)
+      = toGp (d.tameGen ^ k) • conjBmaxForm l (d.tameGen ^ k) y := by rw [h_frob, hℓ_act, one_mul]
+    _ = conjBmaxForm l (d.tameGen ^ k) y := hs.smul_eq_of_fixed_nearOne (h_fixed (d.tameGen ^ k))
+
 /-- If `q` kills `β = linearFrob L.ρ d.tameGen 0`, and `l : L → Bmax` represents a `Γ'`-equivariant
 form `μ` on `1 ⊗ L`, then the conjugate `Bmax`-linear forms satisfy
 `∑ q_k • conjBmaxForm l (d.tameGen ^ k) = 0`. -/
@@ -126,36 +163,12 @@ private lemma sum_coeff_smul_conjBmaxForm_eq_zero {O : d.Coeffs} {L : d.JumpLatt
     (hl : ∀ t : L.Carrier, μ (DiagTensor.mk 1 t) = algebraMap Bmax BdR (l t)) :
     ∑ k ∈ range (q.natDegree + 1), q.coeff k • conjBmaxForm l (d.tameGen ^ k) = 0 := by
   have h_crys : IsPotentiallyCrystalline L.ρ := L.inClass.isPotentiallyCrystalline
-  have hℓ_act (g g' : Γ) (y : Bmax ⊗[ℤ_[p]] L.Carrier) :
-      conjBmaxForm l g' (tensorAction Bmax (toGp g) (L.ρ g) y) =
-        toGp g • conjBmaxForm l (g' * g) y := by
-    induction y with
-    | tmul b t => simp [conjBmaxForm, tensorAction, mul_smul]
-    | add y y' hy hy' => simp only [map_add, smul_add, hy, hy']
-  have hℓ_coset (u : Γ) (g : d.subgroup) : conjBmaxForm l (u * g) = conjBmaxForm l u := by
-    ext t
-    have h_equiv : conjForm μ u (DiagTensor.mk 1 (L.ρ g t)) =
-        toGp g.val • conjForm μ u (DiagTensor.mk 1 t) :=
-      conjForm_mem_forms (fun h hh ↦ d.normal.conj_mem h hh u) hμ_equiv t g
-    simpa [conjBmaxForm, hl, mul_smul, inv_smul_eq_iff, -map_pow] using h_equiv
   -- The relation is tested on the vectors `y` fixed near `1`, which span.
   refine ext_on h_crys fun y hy ↦ ?_
-  have h_fixed (u : Γ) : ∀ᶠ g in nearOne Γ, toGp g • conjBmaxForm l u y = conjBmaxForm l u y := by
-    -- It suffices to consider `g ∈ Γ'`, since `Γ'` contains the elements near `1`.
-    refine Filter.Eventually.mp hy (d.nearOne_le fun g hg ↦ ?_)
-    calc toGp g.val • conjBmaxForm l u y
-        = conjBmaxForm l u (tensorAction Bmax (toGp g.val) (L.ρ g) y) := by rw [hℓ_act, hℓ_coset]
-      _ = conjBmaxForm l u y := congrArg (conjBmaxForm l u) hg
   -- `conjBmaxForm l (s ^ k) y` is fixed near `1`, hence by the inertia element `s ^ k`.
   have h_beta (k : ℕ) :
-      conjBmaxForm l 1 (linearFrob L.ρ (d.tameGen ^ k) 0 y) = conjBmaxForm l (d.tameGen ^ k) y := by
-    have hs : IsWeilPair (toGp (d.tameGen ^ k)) 0 := d.isWeilPair_tameGen.pow k
-    have h_frob : linearFrob L.ρ (d.tameGen ^ k) 0 y =
-        tensorAction Bmax (toGp (d.tameGen ^ k)) (L.ρ (d.tameGen ^ k)) y :=
-      linearFrob_apply h_crys hs hy
-    calc conjBmaxForm l 1 (linearFrob L.ρ (d.tameGen ^ k) 0 y)
-        = toGp (d.tameGen ^ k) • conjBmaxForm l (d.tameGen ^ k) y := by rw [h_frob, hℓ_act, one_mul]
-      _ = conjBmaxForm l (d.tameGen ^ k) y := hs.smul_eq_of_fixed_nearOne (h_fixed (d.tameGen ^ k))
+      conjBmaxForm l 1 (linearFrob L.ρ (d.tameGen ^ k) 0 y) = conjBmaxForm l (d.tameGen ^ k) y :=
+    conjBmaxForm_one_linearFrob_tameGen_pow hμ_equiv hl hy k
   have h_eval : conjBmaxForm l 1 (aeval (linearFrob L.ρ d.tameGen 0) q y) = 0 := by simp [hq_kills]
   simpa [h_beta, ← linearFrob_pow h_crys d.isWeilPair_tameGen, aeval_eq_sum_range] using h_eval
 
@@ -344,17 +357,17 @@ private lemma exists_withOrders_wittMap_eq_of_sum_smul {O : d.Coeffs} {Q : ℤ_[
     (h_sum : ∑ j ∈ range (Q.natDegree + 1), Q.coeff j • (toGp (d.tameGen ^ j) • m) = d.z * b) :
     ∃ y ∈ S.extensionLattice.withOrders i (stdOrders 0),
       S.projTrivial.wittMap y = b • S.constantAt i c := by
-  obtain ⟨hx_loc, hx_exp⟩ := hx_std
-  have hx : x ∈ S.extensionLattice.kisinModule :=
-    ⟨frobKisinAinf_zero.le (mem_withOrders_stdOrders_iff.1 hx_exp).1, hx_loc.2⟩
+  have hx : x ∈ S.extensionLattice.kisinModule := by
+    simpa only [frobKisinAinf_zero] using
+      (mem_valueFieldPoints_and_letterPart_of_mem_stdOrdersPart hx_std).1
   -- `z • y` is the image of `x` under `Q(s)`.
   obtain ⟨y, hy, hzy⟩ := exists_z_smul_eq_sum_tameGen hQ_kills hx
   -- `s ^ j` fixes the constant `c`, so it acts on the projection through `m`.
   have h_act (j : ℕ) :
       S.trivialLattice.letterProj i (S.projTrivial.wittMap (FrobGroup.inr (d.tameGen ^ j) • x)) =
         (toGp (d.tameGen ^ j) • m) • S.constantAt i c := by
-    have h_fix : FrobGroup.inr (d.tameGen ^ j) • S.constantAt i c = S.constantAt i c := by
-      simp [constantAt, smul_letterProj (m := inr _) (d.fixesLambda_tameGen_pow j _), -map_pow]
+    have h_fix : FrobGroup.inr (d.tameGen ^ j) • S.constantAt i c = S.constantAt i c :=
+      smul_constantAt (m := inr _) (d.fixesLambda_tameGen_pow j _) c
     have h_letter : S.trivialLattice.letterProj i (S.constantAt i c) = S.constantAt i c :=
       mem_letterPart_iff_letterProj.1 letterProj_mem_letterPart
     simp [hx_proj, frobGroup_smul_smul, h_fix, h_letter, -map_pow]
@@ -442,8 +455,8 @@ private lemma killsCokernel_of_p_pow_mul_z_pow_mem_liftIdeal {O : d.Coeffs} {S :
   induction k generalizing t with
   | zero =>
     -- As `t ≤ κ`, `p ^ κ` lies in the ideal, and Nakayama's lemma removes the modulus.
-    refine killsCokernel_of_p_pow_mem_liftIdeal (Ideal.mem_of_dvd _ ?_ h_ideal)
-    simpa using pow_dvd_pow (p : Ainf) (le_of_add_le_right ht)
+    refine killsCokernel_of_p_pow_mem_liftIdeal (by
+      simpa using p_pow_mul_z_pow_mem_liftIdeal_mono (le_of_add_le_right ht) le_rfl h_ideal)
   | succ k ih =>
     rw [Nat.count_succ] at ht
     split_ifs at ht with h_bad
@@ -456,7 +469,7 @@ private lemma killsCokernel_of_p_pow_mul_z_pow_mem_liftIdeal {O : d.Coeffs} {S :
           S.liftIdeal (p ^ (κ + 1)) 0 i :=
         p_pow_mul_z_pow_pred_mem_liftIdeal k.succ_pos h_ideal
       have h_lower : p ^ (t + m) * d.z.val ^ k ∈ S.liftIdeal (p ^ (κ + 1)) 0 i :=
-        Ideal.mem_of_dvd _ (mul_dvd_mul_right (pow_dvd_pow _ (by omega)) _) h_down
+        p_pow_mul_z_pow_mem_liftIdeal_mono (by omega) le_rfl h_down
       exact ih hk.le (t := t + m) (by lia) h_lower
     · -- Free step: `Q(tameMultiplier ^ (k + 1))` is a unit.
       have h_unit : IsUnit (algebraMap (WittFq d.f) Ainf (aeval (d.tameMultiplier ^ (k + 1)) Q)) :=

@@ -416,6 +416,9 @@ lemma thetaShift_of_mem (hf : f ∈ B.thetaSpace χ) (hl : l ∈ L) : B.thetaShi
   simp [field]
 
 omit hB in
+/-- Unwinding `B.thetaShift l f = χ l • f` recovers the theta automorphy equation at `z + l`, so a
+differentiable `f` with `B.thetaShift l f = χ l • f` for every `l ∈ L` lies in `B.thetaSpace χ`.
+This is the converse of `thetaShift_of_mem`. -/
 private lemma mem_thetaSpace_of_thetaShift (hf : Differentiable ℂ f)
     (h_shift : ∀ l ∈ L, B.thetaShift l f = χ l • f) : f ∈ B.thetaSpace χ := by
   refine ⟨hf, fun l hl z ↦ ?_⟩

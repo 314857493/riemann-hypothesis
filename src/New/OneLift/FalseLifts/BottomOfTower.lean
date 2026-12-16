@@ -282,17 +282,16 @@ lemma descentPairing_translatedBlockFn_eq_zero (u : (WeylIndex n O.columnCount �
   let v : fockSpace (realSigns E (homSigns O.signs 1)) := polyVector _ P
   let Y : G E (1 : n → ℤˣ) → ℂ := star (algFormCoeff 1 u y.val)
   obtain ⟨c, hc, h_move⟩ := exists_pairWeil_blockDatum_eq_smul hA
-  obtain ⟨L, hL⟩ : ∃ L : G E O.signs → 𝒮 (O.W.hom (stdSpace E n)) →L[ℂ] ℂ,
-      ∀ φ h, lift K φ Y h = L h φ :=
-    K.exists_clm_lift ((isAutomorphic_star_algFormCoeff u y).mem_rapidFunctions fun _ _ ↦ rfl)
   have h_act : K.ω (1, (1, A)) (integrated _ v O.blockDatum.val) =
       c • integrated _ v (schrodingerOp _ O.places (O.translatedBlockFn A) (vacElem _)) := by
     change pairWeil O.W (stdSpace E n) O.charW 1 ((1, A), 1, 1) _ = _
     rw [pairWeil_integrated_fin, h_move, map_smul]
   refine (mul_eq_zero_iff_left hc).1 ?_
   calc c * descentPairing u P g (O.translatedBlockFn A) y
-      = lift K (K.ω (1, (1, A)) (integrated _ v O.blockDatum.val)) Y g := by
-        rw [h_act, descentPairing_apply, hL, hL, map_smul, smul_eq_mul]
+      = descentPairing u P g (c • O.translatedBlockFn A) y := by
+        rw [map_smul, LinearMap.smul_apply, smul_eq_mul]
+    _ = lift K (K.ω (1, (1, A)) (integrated _ v O.blockDatum.val)) Y g := by
+        rw [h_act, descentPairing_apply, map_smul, _root_.smul_apply, map_smul]
     _ = lift K (integrated _ v O.blockDatum.val) Y (g * (1, A)) := by rw [lift_mul_right]
     _ = 0 := congrFun h_datum _
 
@@ -326,7 +325,7 @@ lemma eventually_descentPairing_eq_zero_of_hasIntegralBlockRatio
   -- of `1_C` has `B(Ψ₁, y) = B(1_C, y)` and is a multiple of `Ψ₀`, and `B(Ψ₀, y) = 0`.
   obtain ⟨A, hA_on, hA⟩ : ∃ A ∈ supportedOn r O.places, ∀ j,
       A.atPlace (O.placeAt j) = (GeneralLinearGroup.mk'' _ (hz j).isUnit_det)⁻¹ :=
-    exists_atPlace_eq _
+    exists_atPlace_eq (w := O.placeAt) _
   have h_one : O.translatedBlockFn A z = 1 :=
     translatedBlockFn_eq_one_of_hasIntegralBlockRatio hz fun j ↦ by simp [hA j]
   filter_upwards [IsSchwartzBruhat.eventually_const (S := O.places) (O.translatedBlockFn A) z]
@@ -483,7 +482,7 @@ private lemma exists_stdLevel_rowShear
   have h_unit : IsUnit (rowShear O.incl v l).det :=
     (isUnit_map_iff (residue _) _).1 (h_det.trans_ne s.det_ne_zero).isUnit
   let τ : ∀ i, GL n (LocInt (O.placeAt i)) := Pi.mulSingle j (.mk'' (rowShear O.incl v l) h_unit)
-  obtain ⟨h, h_at⟩ := exists_stdLevel_atPlace_eq τ
+  obtain ⟨h, -, h_at⟩ := exists_stdLevel_atPlace_eq (w := O.placeAt) τ
   refine ⟨v, h, hs, ?_, fun i hi ↦ ?_, ?_, fun i hi ↦ ?_⟩
   · simp [h_at j, τ]
   · simp [h_at i, τ, hi]
@@ -581,12 +580,12 @@ theorem descentsVanish_of_hyperplaneSumsAnnihilate {y : O.FormV}
   -- It suffices to treat the data `v_P ⊗ Ψ ⊗ vac`, and then the small classes around each `z`.
   refine .of_schrodingerOp O.isConjDisjoint_places (isAutomorphic_star_algFormCoeff u y)
     fun P Ψ hΨ ↦ funext fun g ↦ ?_
-  suffices h_small : ∀ z : n × r → 𝔸f E, ∀ᶠ i : ℕ in atTop,
+  suffices h_small : ∀ z : n × r → 𝔸f E, Ψ z ≠ 0 → ∀ᶠ i : ℕ in atTop,
       descentPairing u P g (cosetIndicator O.places (factorialIdele E i) z) y = 0 by
     change descentPairing u P g Ψ y = 0
     exact IsSchwartzBruhat.mem_of_eventually_coset (S := O.places) Ψ
       ((descentPairing u P g).flip y).ker h_small
-  intro z
+  intro z _
   by_cases! hz : ∀ j, HasIntegralBlockRatio O.incl j.isLeft (matrixAt (O.placeAt j) z)
   · exact eventually_descentPairing_eq_zero_of_hasIntegralBlockRatio u P g (h_datum P) hz
   · obtain ⟨j, hj⟩ := hz

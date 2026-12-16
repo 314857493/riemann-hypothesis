@@ -561,18 +561,17 @@ lemma eq_and_eq_of_coset_eq (hN : IsNeat n 𝔑) {i j : DefiniteClass n 𝔑} {y
 lemma isSignedFrame_one_iff (g : GL n (𝔸f E)) :
     IsSignedFrame g 1 ↔
       ∃ (j : DefiniteClass n 𝔑) (y : GL n E), j.coset y = QuotientGroup.mk g := by
+  -- Rational conjugation fixes `1`.
+  have h_mul (y : GL n E) (x : GL n (𝔸f E)) {k} (hk : k ∈ levelGU n 𝔑) :
+      IsSignedFrame (toFinGL y * x * k) 1 ↔ IsSignedFrame x 1 := by
+    rw [isSignedFrame_mul_iff y⁻¹ (mem_GU_of_mem_levelGU hk), ratConj, smul_one, map_inv,
+      inv_mul_cancel_left]
   refine ⟨fun hg ↦ ?_, ?_⟩
   · obtain ⟨c, y, k, rfl⟩ := exists_eq_map_mul_rep_mul toFinGL (levelGU n 𝔑) out_eq g
-    -- Here `g = y x k` with `x = c.out`; moving it by `y⁻¹` and `k⁻¹` gives `x`.
-    have hc : IsSignedFrame c.out 1 := by
-      simpa only [ratConj, smul_one, map_inv, mul_assoc, mul_inv_cancel, mul_one,
-        inv_mul_cancel_left] using hg.mul y⁻¹ (inv_mem (mem_GU_of_mem_levelGU k.prop))
-    exact ⟨⟨c, hc⟩, y, (QuotientGroup.mk_mul_of_mem _ k.prop).symm⟩
+    exact ⟨⟨c, (h_mul y c.out k.prop).mp hg⟩, y, (QuotientGroup.mk_mul_of_mem _ k.prop).symm⟩
   · rintro ⟨j, y, h_coset⟩
-    -- `g = y x_j k⁻¹` with `k = g⁻¹ y x_j` in the level.
-    have h_mem : g⁻¹ * (toFinGL y * j.frame) ∈ levelGU n 𝔑 := coset_eq_mk_iff.mp h_coset
-    simpa only [ratConj, smul_one, mul_inv_rev, inv_inv, mul_assoc, mul_inv_cancel_left] using
-      j.isSignedFrame_frame.mul y (inv_mem (mem_GU_of_mem_levelGU h_mem))
+    have h_mem : (toFinGL y * j.frame)⁻¹ * g ∈ levelGU n 𝔑 := QuotientGroup.eq.mp h_coset
+    simpa only [mul_inv_cancel_left] using (h_mul y j.frame h_mem).mpr j.isSignedFrame_frame
 
 /-- The orbit under `GL n E` of the marked triple `(x_j K, y⁻¹, μ)`. A triple is a coset of
 `levelGU n 𝔑`, an element of `GL n E` and an index in `n`; `γ` sends `(x K, z, μ)` to
