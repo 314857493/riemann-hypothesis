@@ -432,9 +432,6 @@ lemma isLocallyConstant_selfDualAddChar [WeilData E] : IsLocallyConstant (selfDu
   exact AddChar.isLocallyConstant_of_setOf_eq_one_mem_nhds_zero
     ((isOpen_Ô.eventually_mem (zero_mem _)).mono fun _ ↦ selfDualAddChar_eq_one_of_mem)
 
-lemma idem_conjClosure_mul_idem : idem S.conjClosure * idem S = idem S := by
-  rw [idem_mul_idem, Set.inter_eq_right.2 Set.subset_union_left]
-
 include hS in
 /-- For `S` disjoint from its conjugate (hypothesis `hS`), the idempotents of `S` and of `S̄` have
 product zero. -/
