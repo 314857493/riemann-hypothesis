@@ -119,6 +119,30 @@ end IsShellBasic
 variable [F.groupMeasure.IsHaarMeasure] {Γ : Gauge F} {j r : ℕ} {p q : ℕ → Aˣ}
   {W : T.G → EuclideanSpace ℂ I} {f : T.G → ℝ≥0∞} {e V : ℝ≥0∞}
 
+/-- Per-frame bound appearing in `Gauge.IsShell.setLIntegral_le` when covering a shell of height
+`height` by gauges with loss at most `Γ.loss * height ^ 2`. -/
+private noncomputable abbrev Gauge.shellPieceBound (Γ : Gauge F) (W : T.G → EuclideanSpace ℂ I)
+    (e height : ℝ≥0∞) : ℝ≥0∞ :=
+  e * (Γ.loss ^ (1500000 * 𝔰.n ^ 3) * Γ.loss ^ (25000 * 𝔰.n ^ 2) * Γ.loss) *
+    height ^ (50000 * 𝔰.n ^ 2) * F.shellNormalization W
+
+/-- On the intersection of a set `S` with the positions of a gauge `Γ'` satisfying
+`Γ'.loss ≤ Γ.loss * height ^ 2`, a function `f` with gain `e` has weighted integral at most
+`Γ.shellPieceBound W e height`. -/
+private lemma Gauge.headDensity_mul_setLIntegral_inter_le {S : Set T.G} {height : ℝ≥0∞}
+    (Γ' : Gauge F) (hW : F.IsCut W) (hj : j ≤ 𝔰.ϱ) (hq : Γ.IsHead j q)
+    (h_lambda : Γ'.loss ≤ Γ.loss * height ^ 2)
+    (h_gain : ∀ x ∈ S, f x ^ 2 ≤ e ^ 2 * Γ.weightedSquareProduct j p q W x) :
+    F.headDensity j p q * ∫⁻ x in S ∩ Γ'.positionsOfSize, f x ∂F.groupMeasure ≤
+      Γ.shellPieceBound W e height := by
+  -- Cauchy–Schwarz and the bound for one frame cost powers of `Γ.loss` and `Γ'.loss`.
+  have h_gain_piece : ∀ x ∈ S ∩ Γ'.positionsOfSize,
+      f x ^ 2 ≤ e ^ 2 * Γ.weightedSquareProduct j p q W x := fun x hx ↦ h_gain x hx.1
+  grw [Γ.headDensity_mul_lintegral_le_mul_pairingNormSq Γ' hW hj hq Set.inter_subset_right
+    h_gain_piece, h_lambda]
+  simp only [shellPieceBound, shellNormalization]
+  exact le_of_eq (by ring)
+
 /-- Let `S ⊆ T.G` be a shell of height `height` for the gauge `Γ` and the sequences of units `p`,
 `q`. Let `j ≤ 𝔰.ϱ`, and let `W` be a cut Bessel function (`F.IsCut W`). Only `q` is assumed to be a
 head of length `j` for `Γ`. Suppose `f` has the gain `e` at each `x ∈ S`, that is, `f x ^ 2 ≤ e ^
@@ -134,21 +158,12 @@ theorem Gauge.IsShell.setLIntegral_le {S : Set T.G} {height : ℝ≥0∞}
   obtain ⟨𝒢, h_card, h_subset, h_lambda⟩ : ∃ 𝒢 : Finset (Gauge F),
       (#𝒢 : ℝ≥0∞) ≤ 2 * height ^ (9 * 𝔰.n) ∧ S ⊆ ⋃ Γ' ∈ 𝒢, Γ'.positionsOfSize ∧
         ∀ Γ' ∈ 𝒢, Γ'.loss ≤ Γ.loss * height ^ 2 := hS.exists_cover
-  let B : ℝ≥0∞ := e * (Γ.loss ^ (1500000 * 𝔰.n ^ 3) * Γ.loss ^ (25000 * 𝔰.n ^ 2) * Γ.loss) *
-    height ^ (50000 * 𝔰.n ^ 2) * F.shellNormalization W
-  -- Cauchy–Schwarz and the bound for one frame cost powers of `Γ.loss` and `Γ'.loss`.
+  let B : ℝ≥0∞ := Γ.shellPieceBound W e height
   have h_piece (Γ' : 𝒢) :
-      F.headDensity j p q * ∫⁻ x in S ∩ Γ'.val.positionsOfSize, f x ∂F.groupMeasure ≤ B := by
-    have h_gain_piece : ∀ x ∈ S ∩ Γ'.val.positionsOfSize,
-        f x ^ 2 ≤ e ^ 2 * Γ.weightedSquareProduct j p q W x := fun x hx ↦ h_gain x hx.1
-    grw [Γ.headDensity_mul_lintegral_le_mul_pairingNormSq Γ' hW hj hq Set.inter_subset_right
-      h_gain_piece,
-      h_lambda Γ' Γ'.prop]
-    simp only [B, shellNormalization]
-    exact le_of_eq (by ring)
-  have h_cover : S ⊆ ⋃ Γ' : 𝒢, S ∩ Γ'.val.positionsOfSize := fun x hx ↦ by
-    obtain ⟨Γ', hΓ', h_close⟩ := Set.mem_iUnion₂.1 (h_subset hx)
-    exact Set.mem_iUnion.2 ⟨⟨Γ', hΓ'⟩, hx, h_close⟩
+      F.headDensity j p q * ∫⁻ x in S ∩ Γ'.val.positionsOfSize, f x ∂F.groupMeasure ≤ B :=
+    Γ.headDensity_mul_setLIntegral_inter_le Γ'.val hW hj hq (h_lambda Γ' Γ'.prop) h_gain
+  have h_cover : S ⊆ ⋃ Γ' : 𝒢, S ∩ Γ'.val.positionsOfSize := by
+    rw [← Set.inter_iUnion, Set.iUnion_subtype, Set.inter_eq_self_of_subset_left h_subset]
   have h_scale : Γ.loss ^ (1500000 * 𝔰.n ^ 3) * Γ.loss ^ (25000 * 𝔰.n ^ 2) * Γ.loss * Γ.loss ≤
       Γ.loss ^ (2 * 10 ^ 6 * 𝔰.n ^ 3) := by
     rw [← pow_add, ← pow_succ, ← pow_succ]
@@ -167,8 +182,23 @@ theorem Gauge.IsShell.setLIntegral_le {S : Set T.G} {height : ℝ≥0∞}
     _ ≤ e * Γ.loss ^ (2 * 10 ^ 6 * 𝔰.n ^ 3) * height ^ (10 ^ 5 * 𝔰.n ^ 2) * F.shellNormalization
       W := by
         grw [h_card, Γ.two_le_loss, ← h_scale, ← h_height]
-        simp only [B]
+        simp only [B, Gauge.shellPieceBound]
         exact le_of_eq (by ring)
+
+omit [F.groupMeasure.IsHaarMeasure] in
+/-- For a remote shell (`Γ.loss ^ (2400 * 𝔰.n ^ 2) < height`) with `τ ^ (800 * 𝔰.n ^ 2) = height⁻¹`,
+taking square roots gives `Γ.loss ^ (1200 * 𝔰.n ^ 2) ≤ τ ^ (400 * 𝔰.n ^ 2) * height`. -/
+private lemma Gauge.IsShell.loss_pow_le_mul_height {S : Set T.G} {height τ : ℝ≥0∞}
+    (hS : Γ.IsShell j p q W S height) (h_remote : Γ.loss ^ (2400 * 𝔰.n ^ 2) < height)
+    (hτ : τ ^ (800 * 𝔰.n ^ 2) = height⁻¹) :
+    Γ.loss ^ (1200 * 𝔰.n ^ 2) ≤ τ ^ (400 * 𝔰.n ^ 2) * height := by
+  rw [← ENNReal.pow_le_pow_left_iff two_ne_zero]
+  calc (Γ.loss ^ (1200 * 𝔰.n ^ 2)) ^ 2
+      = Γ.loss ^ (2400 * 𝔰.n ^ 2) := by ring
+    _ ≤ τ ^ (800 * 𝔰.n ^ 2) * height * height := by
+        rw [hτ, hS.inv_height_mul_height, one_mul]
+        exact h_remote.le
+    _ = (τ ^ (400 * 𝔰.n ^ 2) * height) ^ 2 := by ring
 
 /-- Let `S` be a shell of height `height` for the gauge `Γ` and `p`, `q`. Let `j ≤ 𝔰.ϱ`, and let
 `p`, `q` be heads of length `j` (`Γ.IsHead`). Let `W` be a cut Bessel function (`F.IsCut W`), and
@@ -187,14 +217,8 @@ theorem Gauge.IsShell.setLIntegral_formMajorant_le {S : Set T.G} {height τ : �
     rw [hτ, one_pow, ENNReal.inv_lt_one]
     exact (one_le_pow₀ Γ.one_le_loss).trans_lt h_remote
   -- This inequality gives every active point a vector of depth at least `τ⁻²` after the head.
-  have h_root : Γ.loss ^ (1200 * 𝔰.n ^ 2) ≤ τ ^ (400 * 𝔰.n ^ 2) * height := by
-    rw [← ENNReal.pow_le_pow_left_iff two_ne_zero]
-    calc (Γ.loss ^ (1200 * 𝔰.n ^ 2)) ^ 2
-        = Γ.loss ^ (2400 * 𝔰.n ^ 2) := by ring
-      _ ≤ τ ^ (800 * 𝔰.n ^ 2) * height * height := by
-          rw [hτ, hS.inv_height_mul_height, one_mul]
-          exact h_remote.le
-      _ = (τ ^ (400 * 𝔰.n ^ 2) * height) ^ 2 := by ring
+  have h_root : Γ.loss ^ (1200 * 𝔰.n ^ 2) ≤ τ ^ (400 * 𝔰.n ^ 2) * height :=
+    hS.loss_pow_le_mul_height h_remote hτ
   refine hS.setLIntegral_le hW hj hq fun x hx ↦ ?_
   have h_deep : F.HasDeepVector j p q W x (τ ^ 2)⁻¹ := hS.hasDeepVector x hx τ τ_lt h_root
   grw [Γ.formMajorant_sq_le_of_hasDeepVector hW hj hp (hS.subset_positions hx) h_mass hV h_deep]

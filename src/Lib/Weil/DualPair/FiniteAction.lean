@@ -275,9 +275,10 @@ lemma pairWeil_schrodingerOp_of_mem (hA : A.IsConjDisjoint) {Ψ : (n' × n → �
           Ψ (matrixToVec ((↑h.2⁻¹ : Matrix n' n' (𝔸f E)) * vecToMatrix x *
             (g.2 : Matrix n n (𝔸f E)))))
         (pairWeil S T a b (g, h) f) := by
-  rw [pairWeil_apply, pairWeil_apply, map_smul,
-    omega_schrodingerOp_of_mem hA fun w _ ↦ onHom_atPlace_mem (mem_stdLevel_iff.1 hg w)
-      (mem_stdLevel_iff.1 hh w)]
+  have h_mem : ∀ w ∈ A, (onHom (g, h)).2.atPlace w ∈ localIntGL (n' × n) w :=
+    fun w _ ↦ onHom_atPlace_mem (p := (g, h)) (mem_stdLevel_iff.1 hg w)
+      (mem_stdLevel_iff.1 hh w)
+  rw [pairWeil_apply, pairWeil_apply, map_smul, omega_schrodingerOp_of_mem hA h_mem]
   simp only [onHom_snd_inv_mulVec]
 
 end PairFinite
@@ -396,6 +397,7 @@ end Sums
 
 /-! ### Negation of the source -/
 
+/-- The inverse of `normNegOne` equals `-star normNegOne` in `𝔸f E`. -/
 lemma normNegOne_inv : normNegOne⁻¹.val.val = -star (normNegOne.val.val : 𝔸f E) := rfl
 
 /-- The negation change of coordinates from Hom(S⁻,T) to Hom(S,T): x ↦ (1, u⁻¹)x, u the chosen
@@ -448,6 +450,7 @@ lemma conj_weilMultiplier_of_eq_neg {g : G E s} {t : n → ℤˣ} {g₁ : G E t}
   ring
 
 omit [WeilData E] in
+/-- The element `g.neg` of signs `-s`, with the same matrix as `g`, has the same determinant. -/
 @[simp]
 lemma G.det_neg : g.neg.det = g.det := by simp [Subtype.ext_iff]
 
@@ -500,7 +503,13 @@ lemma exists_theta_negSource :
 
 /-! ### Change of point -/
 
+omit [WeilData E] in
 open Kronecker in
+/-- Moving both points acts on the Hom space by `x ↦ γ' x γ⁻¹`. -/
+lemma Space.hom_move (γ : G E s) (γ' : G E s') :
+    (S.move γ).hom (T.move γ') = (S.hom T).move (G.onHom (γ, γ')) := by
+  simp [move, Space.hom, Units.ext_iff, mul_kronecker_mul, G.onHom]
+
 /-- Change of point for a pair. If the points of `S` and `T` are moved by `γ` and `γ'`, the theta
 kernel for the characters `a` (of `det h`) and `b` (of `det g⁻¹`) at `(g, h)` becomes
 `b (det γ) a (det γ')⁻¹` times the old kernel at `(γ g, γ' h)`. -/
@@ -508,16 +517,10 @@ lemma Space.pairTheta_move (S : Space E n s) (T : Space E n' s') (a b : AutChar 
     (γ' h : G E s') (f : 𝒮 (S.hom T)) :
     pairTheta (S.move γ) (T.move γ') a b f (g, h) =
       b.val γ.det * (a.val γ'.det : ℂ)⁻¹ * pairTheta S T a b f (γ * g, γ' * h) := by
-  -- The point of the moved space is that of `Hom(S, T)` times `x ↦ γ' x γ⁻¹`. The two spaces have
-  -- the same space of data, so `f` may be read on either.
-  have h_point : (T.x.val * γ'.adeleMatrix) ⊗ₖ (γ⁻¹.adeleMatrix * S.x⁻¹.val)ᵀ =
-      T.x.val ⊗ₖ S.x⁻¹.valᵀ * (G.onHom (γ, γ')).adeleMatrix := by
-    rw [G.adeleMatrix_onHom, ← mul_kronecker_mul, transpose_mul]
-  have h_hom : (S.move γ).hom (T.move γ') = (S.hom T).move (G.onHom (γ, γ')) := by
-    simpa only [hom, move, Space.mk.injEq, true_and] using Units.ext h_point
+  -- The two spaces have the same space of data, so `f` may be read on either.
   have h_theta (f' : 𝒮 (S.hom T)) : ((S.move γ).hom (T.move γ')).θ f' =
-      (S.hom T).θ ((S.hom T).ω (G.onHom (γ, γ')) f') :=
-    (congrArg (fun V : Space E (n' × n) (homSigns s s') ↦ V.θ f') h_hom).trans (theta_move ..)
+      (S.hom T).θ ((S.hom T).ω (G.onHom (γ, γ')) f') := by
+    rw [Space.hom_move, theta_move]
   have h_char : pairChar a b (g, h) =
       b.val γ.det * (a.val γ'.det : ℂ)⁻¹ * pairChar a b (γ * g, γ' * h) := by simp [field]
   calc pairTheta (S.move γ) (T.move γ') a b f (g, h)

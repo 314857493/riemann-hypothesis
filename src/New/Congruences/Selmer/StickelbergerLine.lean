@@ -91,81 +91,6 @@ lemma coe_eval_groupRingEval_universalChar {ℓ : ℕ} [ThePrime ℓ] {E σ : Ty
   rw [hL, ← h_char]
   exact map_groupRingEval L.toLinearMap (universalChar h) a
 
-section Valuation
-
-variable {ℓ : ℕ} [ThePrime ℓ] {a b c : PadicAlgCl ℓ} {M : ℝ≥0∞}
-
-lemma ellVal_eq_of_lt_ellVal_sub (h_lt : ellVal b < ellVal (a - b)) : ellVal a = ellVal b := by
-  have h_norm : ‖a - b‖ < ‖b‖ := lt_of_not_ge fun h_le ↦ h_lt.not_ge (ellVal_le_ellVal h_le)
-  refine ellVal_congr_norm ?_
-  simpa [max_eq_right h_norm.le] using IsUltrametricDist.norm_add_eq_max_of_norm_ne_norm h_norm.ne
-
-/-- For units `a` and `b`, the differences `a⁻¹ - b⁻¹` and `a - b` have the same valuation. -/
-lemma ellVal_inv_sub_inv (ha : ‖a‖ = 1) (hb : ‖b‖ = 1) : ellVal (a⁻¹ - b⁻¹) = ellVal (a - b) := by
-  refine ellVal_congr_norm ?_
-  rw [inv_sub_inv (norm_ne_zero_iff.1 (by simp [ha])) (norm_ne_zero_iff.1 (by simp [hb])),
-    norm_div, norm_mul, ha, hb, mul_one, div_one, norm_sub_rev]
-
-/-- For a unit `a`, the valuation of `a ^ k - 1` is at least that of `a - 1`, for every integer
-`k`. -/
-lemma ellVal_sub_one_le_ellVal_zpow_sub_one (ha : ‖a‖ = 1) (k : ℤ) :
-    ellVal (a - 1) ≤ ellVal (a ^ k - 1) := by
-  have h_nat (n : ℕ) : ellVal (a - 1) ≤ ellVal (a ^ n - 1) := by
-    simpa using dvd_iff_ellVal_le.1 (sub_one_dvd_pow_sub_one (⟨a, ha.le⟩ : intQpBar ℓ) n)
-  obtain ⟨n, rfl | rfl⟩ : ∃ n : ℕ, k = n ∨ k = -n := k.eq_nat_or_neg
-  · simpa using h_nat n
-  · calc ellVal (a - 1) ≤ ellVal (a ^ n - 1) := h_nat n
-      _ = ellVal (a ^ (-n : ℤ) - 1) := by
-        simpa using (ellVal_inv_sub_inv (a := a ^ n) (by simp [ha]) norm_one).symm
-
-/-- If `‖a‖ = 1`, and `a ≡ b` and `c ≡ 1` up to valuation `M > v(b - 1)`, where `v = ellVal`, then
-`v(1 - a * c) = v(b - 1)`. -/
-lemma ellVal_one_sub_mul_eq (ha : ‖a‖ = 1) (hab : M ≤ ellVal (a - b)) (hc : M ≤ ellVal (c - 1))
-    (hb : ellVal (b - 1) < M) : ellVal (1 - a * c) = ellVal (b - 1) := by
-  have h_congr : M ≤ ellVal (a * c - 1 - (b - 1)) := by
-    rw [show a * c - 1 - (b - 1) = a * (c - 1) + (a - b) by ring]
-    exact le_ellVal_add (hc.trans_eq (ellVal_congr_norm (by simp [ha]))) hab
-  rw [ellVal_congr_norm (norm_sub_rev 1 (a * c)), ellVal_eq_of_lt_ellVal_sub (hb.trans_le h_congr)]
-
-/-- Let `a`, `b` and `q` be `ℓ`-adic units with `a ≡ b` and `q ≡ 1` up to valuation
-`M > v(b - 1)`. Then `(1 - a q ^ k) (1 - a⁻¹ q ^ k)` has valuation at most `2 v(b - 1)`, since each
-factor has the valuation of `b - 1`. -/
-lemma ellVal_one_sub_mul_one_sub_inv_le {q : PadicAlgCl ℓ} (k : ℤ) (ha : ‖a‖ = 1) (hb : ‖b‖ = 1)
-    (hq_norm : ‖q‖ = 1) (hab : M ≤ ellVal (a - b)) (hq : M ≤ ellVal (q - 1))
-    (hM : ellVal (b - 1) < M) :
-    ellVal ((1 - a * q ^ k) * (1 - a⁻¹ * q ^ k)) ≤ 2 * ellVal (b - 1) := by
-  have hq_zpow : M ≤ ellVal (q ^ k - 1) :=
-    hq.trans (ellVal_sub_one_le_ellVal_zpow_sub_one hq_norm k)
-  have hab_inv : M ≤ ellVal (a⁻¹ - b⁻¹) := hab.trans (ellVal_inv_sub_inv ha hb).ge
-  have hb_inv : ellVal (b⁻¹ - 1) = ellVal (b - 1) := by
-    rw [← ellVal_inv_sub_inv hb norm_one, inv_one]
-  calc ellVal ((1 - a * q ^ k) * (1 - a⁻¹ * q ^ k))
-      ≤ ellVal (1 - a * q ^ k) + ellVal (1 - a⁻¹ * q ^ k) := ellVal_mul_le
-    _ = ellVal (b - 1) + ellVal (b⁻¹ - 1) := by
-        rw [ellVal_one_sub_mul_eq ha hab hq_zpow hM,
-          ellVal_one_sub_mul_eq (by simp [ha]) hab_inv hq_zpow (hb_inv.trans_lt hM)]
-    _ = 2 * ellVal (b - 1) := by rw [hb_inv, two_mul]
-
-/-- Let `a`, `b` and `q` be `ℓ`-adic units with `a ≡ b` and `q ≡ 1` up to valuation `M`, and let
-`M > 2 r v(b - 1)`, where `r` is the length of the list `exps`. Then the product
-`eulerFactor exps a q` of the factors `1 - a ^ (±1) q ^ (-e)`, `e ∈ exps`, has valuation at most
-`2 r v(b - 1)`. -/
-lemma ellVal_eulerFactor_le {q : ℕ} (exps : List ℤ) (ha : ‖a‖ = 1) (hb : ‖b‖ = 1)
-    (hq_norm : ‖(q : PadicAlgCl ℓ)‖ = 1) (hab : M ≤ ellVal (a - b))
-    (hq : M ≤ ellVal (q - 1 : PadicAlgCl ℓ)) (hM : exps.length * (2 * ellVal (b - 1)) < M) :
-    ellVal (eulerFactor exps a q) ≤ exps.length * (2 * ellVal (b - 1)) := by
-  induction exps with
-  | nil => simp [ellVal, eulerFactor_nil]
-  | cons e exps ih =>
-    rw [List.length_cons, Nat.cast_succ, add_one_mul] at hM ⊢
-    rw [eulerFactor_cons, add_comm]
-    exact ellVal_mul_le.trans (add_le_add
-      (ellVal_one_sub_mul_one_sub_inv_le (-e) ha hb hq_norm hab hq <|
-        (le_self_add.trans_eq (two_mul _).symm).trans_lt (le_add_self.trans_lt hM))
-      (ih (le_self_add.trans_lt hM)))
-
-end Valuation
-
 section Congruence
 
 variable {ℓ : ℕ} [ThePrime ℓ]
@@ -323,7 +248,7 @@ lemma coe_eval_groupRingEval_lineChar [NeZero q] (h : Gal(Ω/E) →* Multiplicat
 lemma coe_eval_zero_groupRingEval_lineChar (h : Gal(Ω/E) →* Multiplicative (ZMod q))
     (a : MonoidAlgebra (intQpBar ℓ) (U1ClassGroup Q)) :
     (((groupRingEval (lineChar h) a : (intQpBar ℓ)[X]).eval 0 : intQpBar ℓ) : PadicAlgCl ℓ) =
-      groupRingEval (1 : Gal(Ω/E) →* PadicAlgCl ℓ) a := by
+      evalOne a := by
   rw [coe_eval_groupRingEval]
   exact congrArg (groupRingEval · a) (funext fun g ↦ by simp [lineChar])
 
@@ -402,6 +327,15 @@ lemma groupRingEval_element_eq_mul_prod_eulerFactor {ζ : PadicAlgCl ℓ} (hζ :
           eulerFactor Y.exponents ((Y.twistChar (x v).1.frob : PadicAlgCl ℓ) * ζ) v.q :=
         congrArg _ (prod_congr rfl fun v hv ↦ by rw [hψ_frob v hv])
 
+/-- The polynomial obtained by evaluating `Θ_Q = Y.element Q` at `(1 + X) ^ h` (`lineChar`), for
+`h = (x P₀).1.character` the character to `ℤ / ℓ ^ N` of the prime `P₀`. At `X = ζ - 1`, with
+`ζ ^ ℓ ^ N = 1`, it gives the value of the character `ζ ^ h` on `Θ_Q`; at `X = 0` it gives the
+value `1(Θ_Q)` of the trivial character. -/
+abbrev lineEval (Y : StickelbergerSystem ℓ S₀ g₀)
+    (x : FinPlace E → AuxPrimeData E (ℓ ^ N) × (ι → O)) (P₀ : FinPlace E)
+    (Q : Finset (FinPlace E)) : (intQpBar ℓ)[X] :=
+  groupRingEval (lineChar (x P₀).1.character) (Y.element Q)
+
 open scoped Classical in
 /-- If for each `v ∈ J.erase P₀` the polynomial `R v` evaluates at `ζ - 1` (`ζ ≠ 0`) to
 `ζ ^ r * eulerFactor Y.exponents (Y.twistChar (x v).1.frob * ζ) v.q`, then `(1 + X) ^ ℓ ^ N - 1`
@@ -412,10 +346,8 @@ private lemma one_add_X_pow_sub_one_dvd_lineChar_element {R : FinPlace E → (in
         eulerFactor Y.exponents ((Y.twistChar (x v).1.frob : PadicAlgCl ℓ) * (ζ : PadicAlgCl ℓ))
           v.q) :
     (1 + X) ^ ℓ ^ N - 1 ∣
-      (1 + X) ^ (Y.exponents.length * #(J.erase P₀)) *
-          groupRingEval (lineChar (x P₀).1.character) (Y.element J) -
-        groupRingEval (lineChar (x P₀).1.character) (Y.element {P₀}) *
-          ∏ v ∈ J.erase P₀, R v := by
+      (1 + X) ^ (Y.exponents.length * #(J.erase P₀)) * Y.lineEval x P₀ J -
+        Y.lineEval x P₀ {P₀} * ∏ v ∈ J.erase P₀, R v := by
   let euler (v : FinPlace E) (ζ : intQpBar ℓ) : PadicAlgCl ℓ :=
     eulerFactor Y.exponents ((Y.twistChar (x v).1.frob : PadicAlgCl ℓ) * (ζ : PadicAlgCl ℓ)) v.q
   refine one_add_X_pow_sub_one_dvd fun ζ hζ ↦ ?_
@@ -425,10 +357,8 @@ private lemma one_add_X_pow_sub_one_dvd_lineChar_element {R : FinPlace E → (in
       (ζ : PadicAlgCl ℓ) ^ (Y.exponents.length * #(J.erase P₀)) * ∏ v ∈ J.erase P₀, euler v ζ := by
     rw [eval_prod, SubmonoidClass.coe_finsetProd, prod_congr rfl fun v hv ↦ hR_eval v hv ζ hζ_ne,
       prod_mul_distrib, prod_const, pow_mul]
-  have h_norm_rel :
-      ((groupRingEval (lineChar (x P₀).1.character) (Y.element J)).eval (ζ - 1) : intQpBar ℓ) =
-        ((groupRingEval (lineChar (x P₀).1.character) (Y.element {P₀})).eval (ζ - 1) : intQpBar ℓ) *
-          ∏ v ∈ J.erase P₀, euler v ζ := by
+  have h_norm_rel : ((Y.lineEval x P₀ J).eval (ζ - 1) : intQpBar ℓ) =
+      ((Y.lineEval x P₀ {P₀}).eval (ζ - 1) : intQpBar ℓ) * ∏ v ∈ J.erase P₀, euler v ζ := by
     rw [coe_eval_groupRingEval_lineChar _ hζ_coe, coe_eval_groupRingEval_lineChar _ hζ_coe,
       Y.groupRingEval_element_eq_mul_prod_eulerFactor h_tied hζ_coe]
   rw [eval_sub, sub_eq_zero, eval_mul, eval_mul, Subtype.ext_iff, MulMemClass.coe_mul,
@@ -445,9 +375,8 @@ lemma exists_congruence_lineChar_element (hN : N ≠ 0) (ρ : ℚ≥0) :
     ∃ R : (intQpBar ℓ)[X],
       gaussVal ρ R ≤ #(J.erase P₀) * (Y.exponents.length * (2 * (ρ : ℝ≥0))) ∧
       (1 + X) ^ ℓ ^ N - 1 ∣
-        (1 + X) ^ (Y.exponents.length * #(J.erase P₀)) *
-            groupRingEval (lineChar (x P₀).1.character) (Y.element J) -
-          groupRingEval (lineChar (x P₀).1.character) (Y.element {P₀}) * R := by
+        (1 + X) ^ (Y.exponents.length * #(J.erase P₀)) * Y.lineEval x P₀ J -
+          Y.lineEval x P₀ {P₀} * R := by
   -- `R` is the product of the polynomials for the Euler factors at the primes `v ≠ P₀`. The
   -- congruence is checked at the roots `ζ - 1` of the modulus, where it is the norm relation.
   have h_poly (v : FinPlace E) (hv : v ∈ J.erase P₀) : ∃ R : (intQpBar ℓ)[X],
@@ -472,10 +401,10 @@ then `v(1(Θ_{P₀})) ≤ β`, since each factor `1 - ϑ(φ) ^ (±1) q ^ (-e)` i
 `1 - ϑ(g₀) ^ (±1)` modulo `ℓ ^ M`. -/
 lemma ellVal_one_element_singleton_le {M : ℕ} (hM : Y.β < M) (hMN : M ≤ N)
     (h_frob : (M : ℝ≥0∞) ≤ ellVal (Y.twistChar (x P₀).1.frob - Y.twistChar g₀ : PadicAlgCl ℓ)) :
-    ellVal (groupRingEval (1 : Gal(Ω/E) →* PadicAlgCl ℓ) (Y.element {P₀})) ≤ Y.β := by
+    ellVal (evalOne (Y.element {P₀})) ≤ Y.β := by
   classical
   have h_data := h_tied.isAuxPrimeDataAt P₀ h_tied.first_mem
-  rw [← insert_empty_eq P₀, Y.element_insert ∅ P₀ (notMem_empty P₀)
+  rw [← insert_empty_eq P₀, evalOne, Y.element_insert ∅ P₀ (notMem_empty P₀)
     (h_tied.auxiliary.mono (singleton_subset_iff.2 h_tied.first_mem)) 1 IsFromU1.one _
     h_data.isPlaceOver _ h_data.isFrob, MonoidHom.one_apply, mul_one, β]
   exact ellVal_mul_le.trans (add_le_add le_rfl (ellVal_eulerFactor_le Y.exponents
@@ -483,6 +412,21 @@ lemma ellVal_one_element_singleton_le {M : ℕ} (hM : Y.β < M) (hMN : M ≤ N)
     (norm_natCast_eq_one_of_modEq ((Nat.cast_pos.1 hM.pos).trans_le hMN).ne' h_data.norm_modEq)
     h_frob ((Nat.cast_le.2 hMN).trans (le_ellVal_natCast_sub_one h_data.norm_modEq))
     (le_add_self.trans_lt hM)))
+
+omit [Field E] [EmbeddedNumberField E] [NumberField.IsCMField E] [CommRing O] h_tied in
+/-- Reassociating `#(J.erase P₀) * (r * (2 * ρ))` and using `#(J.erase P₀) ≤ #J` bounds
+`gaussVal ρ R₁` by `s₀ * ρ` whenever `2 * r * #J ≤ s₀`. -/
+private lemma gaussVal_le_mul_of_card_le {α : Type*} [DecidableEq α] {J : Finset α} {P₀ : α}
+    {r s₀ : ℕ} {ρ : ℚ≥0} {R₁ : (intQpBar ℓ)[X]}
+    (hR₁_le : gaussVal ρ R₁ ≤ #(J.erase P₀) * (r * (2 * (ρ : ℝ≥0)))) (h_card : 2 * r * #J ≤ s₀) :
+    gaussVal ρ R₁ ≤ s₀ * (ρ : ℝ≥0) := by
+  have h_count : #(J.erase P₀) * (r * 2) ≤ s₀ :=
+    calc #(J.erase P₀) * (r * 2) ≤ #J * (r * 2) := Nat.mul_le_mul_right _ card_erase_le
+      _ = 2 * r * #J := by ring
+      _ ≤ s₀ := h_card
+  calc gaussVal ρ R₁ ≤ #(J.erase P₀) * (r * 2) * (ρ : ℝ≥0) := by
+        rwa [mul_assoc, mul_assoc]
+    _ ≤ s₀ * (ρ : ℝ≥0) := mul_le_mul_left (mod_cast h_count) _
 
 /-- Let `J` be tied auxiliary primes with first prime `P₀`, let `β = Y.β < M ≤ N`, let
 `ϑ = Y.twistChar` and `φ_{P₀}` the Frobenius at `P₀`, let `r` be the length of `Y.exponents` and
@@ -494,43 +438,32 @@ private lemma exists_congruence_gaussVal_mul_le {M s₀ : ℕ} (hM : Y.β < M) (
     (h_frob : (M : ℝ≥0∞) ≤ ellVal (Y.twistChar (x P₀).1.frob - Y.twistChar g₀ : PadicAlgCl ℓ))
     (h_card : 2 * Y.exponents.length * #J ≤ s₀) (ρ : ℚ≥0) :
     ∃ (j : ℕ) (R₁ : (intQpBar ℓ)[X]),
-      (1 + X) ^ ℓ ^ N - 1 ∣
-        (1 + X) ^ j * groupRingEval (lineChar (x P₀).1.character) (Y.element J) -
-          groupRingEval (lineChar (x P₀).1.character) (Y.element {P₀}) * R₁ ∧
-      gaussVal ρ (groupRingEval (lineChar (x P₀).1.character) (Y.element {P₀}) * R₁) ≤
-        Y.β + s₀ * (ρ : ℝ≥0) := by
+      (1 + X) ^ ℓ ^ N - 1 ∣ (1 + X) ^ j * Y.lineEval x P₀ J - Y.lineEval x P₀ {P₀} * R₁ ∧
+      gaussVal ρ (Y.lineEval x P₀ {P₀} * R₁) ≤ Y.β + s₀ * (ρ : ℝ≥0) := by
   classical
   have hN : N ≠ 0 := ((Nat.cast_pos.1 hM.pos : 0 < M).trans_le hMN).ne'
-  let R₀ : (intQpBar ℓ)[X] := groupRingEval (lineChar (x P₀).1.character) (Y.element {P₀})
-  obtain ⟨R₁, _, h_congr⟩ : ∃ R₁ : (intQpBar ℓ)[X],
+  let R₀ : (intQpBar ℓ)[X] := Y.lineEval x P₀ {P₀}
+  obtain ⟨R₁, hR₁_le, h_congr⟩ : ∃ R₁ : (intQpBar ℓ)[X],
       gaussVal ρ R₁ ≤ #(J.erase P₀) * (Y.exponents.length * (2 * (ρ : ℝ≥0))) ∧
-      (1 + X) ^ ℓ ^ N - 1 ∣ (1 + X) ^ (Y.exponents.length * #(J.erase P₀)) *
-        groupRingEval (lineChar (x P₀).1.character) (Y.element J) - R₀ * R₁ :=
+      (1 + X) ^ ℓ ^ N - 1 ∣
+        (1 + X) ^ (Y.exponents.length * #(J.erase P₀)) * Y.lineEval x P₀ J - R₀ * R₁ :=
     Y.exists_congruence_lineChar_element h_tied hN ρ
   have hR₀ : gaussVal ρ R₀ ≤ Y.β := by
     refine (gaussVal_le_eval_zero R₀).trans ?_
     rw [coe_eval_zero_groupRingEval_lineChar]
     exact Y.ellVal_one_element_singleton_le h_tied hM hMN h_frob
-  have hR₁ : gaussVal ρ R₁ ≤ s₀ * (ρ : ℝ≥0) := by
-    have h_count : #(J.erase P₀) * (Y.exponents.length * 2) ≤ s₀ :=
-      calc #(J.erase P₀) * (Y.exponents.length * 2) ≤ #J * (Y.exponents.length * 2) :=
-          Nat.mul_le_mul_right _ card_erase_le
-        _ = 2 * Y.exponents.length * #J := by ring
-        _ ≤ s₀ := h_card
-    calc gaussVal ρ R₁ ≤ #(J.erase P₀) * (Y.exponents.length * 2) * (ρ : ℝ≥0) := by
-          rwa [mul_assoc, mul_assoc]
-      _ ≤ s₀ * (ρ : ℝ≥0) := mul_le_mul_left (mod_cast h_count) _
+  have hR₁ : gaussVal ρ R₁ ≤ s₀ * (ρ : ℝ≥0) := gaussVal_le_mul_of_card_le hR₁_le h_card
   exact ⟨_, R₁, h_congr, (gaussVal_mul _ _).trans_le (add_le_add hR₀ hR₁)⟩
 
 /-- The system `Y`, for a set `S₀` of places and `g₀ ∈ Gal(Ω/E)`, gives elements `Θ_Q = Y.element Q`
 of the group rings of class groups `Cl_Q` with a norm relation, a character `ϑ = Y.twistChar` and
 `r` integers (`Y.exponents`); `β = v(1(Θ_∅)) + 2 r v(ϑ(g₀) - 1)`, with `v = ellVal`. Suppose
-`ϑ(φ_{P₀}) ≡ ϑ(g₀)` modulo `ℓ ^ M`, `β + 1 < M ≤ N ρ`, and a natural number `s₀ ≥ 1` satisfies
-`2 r #J ≤ s₀` and `s₀ ρ < 1`. Then `v(P(y)) ≤ β + s₀ ρ` at some point `y` whose coordinates have
-valuation at least `ρ`. -/
-theorem exists_point_ellVal_universalChar_le {M s₀ : ℕ} {ρ : ℚ≥0} (hM : Y.β + 1 < M)
+`ϑ(φ_{P₀}) ≡ ϑ(g₀)` modulo `ℓ ^ M`, `ρ ≤ 1`, `2 r #J ≤ s₀` and `β + s₀ ρ < M ≤ N ρ`. Then
+`v(P(y)) ≤ β + s₀ ρ` at some point `y` whose coordinates have valuation at least `ρ`. -/
+theorem exists_point_ellVal_universalChar_le {M s₀ : ℕ} {ρ : ℚ≥0}
+    (hM : Y.β + s₀ * (ρ : ℝ≥0) < M)
     (h_frob : (M : ℝ≥0∞) ≤ ellVal (Y.twistChar (x P₀).1.frob - Y.twistChar g₀ : PadicAlgCl ℓ))
-    (hs₀ : 1 ≤ s₀) (h_card : 2 * Y.exponents.length * #J ≤ s₀) (hρ : s₀ * ρ < 1)
+    (hρ_le : ρ ≤ 1) (h_card : 2 * Y.exponents.length * #J ≤ s₀)
     (h_level : M ≤ N * ρ) :
     ∃ y : J → intQpBar ℓ, (∀ j : J, (ρ : ℝ≥0) ≤ ellVal (y j : PadicAlgCl ℓ)) ∧
       ellVal (MvPolynomial.eval y
@@ -539,22 +472,16 @@ theorem exists_point_ellVal_universalChar_le {M s₀ : ℕ} {ρ : ℚ≥0} (hM :
   -- The point lies on the line on which all variables but the one of `P₀` vanish. There `P` is
   -- congruent to `R₀ R₁` up to a power of `1 + X`, and `v_ρ(R₀ R₁) ≤ β + s₀ ρ < N ρ`.
   classical
-  have hρ_le : ρ ≤ 1 := (le_mul_of_one_le_left zero_le (mod_cast hs₀)).trans hρ.le
   have hMN : M ≤ N := mod_cast h_level.trans (mul_le_of_le_one_right zero_le hρ_le)
-  let R₀ : (intQpBar ℓ)[X] := groupRingEval (lineChar (x P₀).1.character) (Y.element {P₀})
+  let R₀ : (intQpBar ℓ)[X] := Y.lineEval x P₀ {P₀}
   obtain ⟨j, R₁, h_congr, hR⟩ : ∃ (j : ℕ) (R₁ : (intQpBar ℓ)[X]),
-      (1 + X) ^ ℓ ^ N - 1 ∣ (1 + X) ^ j *
-        groupRingEval (lineChar (x P₀).1.character) (Y.element J) - R₀ * R₁ ∧
+      (1 + X) ^ ℓ ^ N - 1 ∣ (1 + X) ^ j * Y.lineEval x P₀ J - R₀ * R₁ ∧
       gaussVal ρ (R₀ * R₁) ≤ Y.β + s₀ * (ρ : ℝ≥0) :=
     Y.exists_congruence_gaussVal_mul_le h_tied (le_self_add.trans_lt hM) hMN h_frob h_card ρ
   have hR_lt : gaussVal ρ (R₀ * R₁) < N * (ρ : ℝ≥0) :=
-    calc gaussVal ρ (R₀ * R₁) ≤ Y.β + s₀ * (ρ : ℝ≥0) := hR
-      _ ≤ Y.β + 1 := add_le_add le_rfl (mod_cast hρ.le)
-      _ < M := hM
-      _ ≤ N * (ρ : ℝ≥0) := mod_cast h_level
+    (hR.trans_lt hM).trans_le (mod_cast h_level)
   obtain ⟨y, hy, hP⟩ : ∃ y : intQpBar ℓ, (ρ : ℝ≥0) ≤ ellVal (y : PadicAlgCl ℓ) ∧
-      ellVal ((groupRingEval (lineChar (x P₀).1.character) (Y.element J)).eval y).val ≤
-        gaussVal ρ (R₀ * R₁) :=
+      ellVal ((Y.lineEval x P₀ J).eval y).val ≤ gaussVal ρ (R₀ * R₁) :=
     exists_ellVal_eval_le_gaussVal hρ_le h_congr hR_lt
   refine ⟨Pi.single ⟨P₀, h_tied.first_mem⟩ y, fun j ↦ ?_, ?_⟩
   · obtain rfl | hj := eq_or_ne j ⟨P₀, h_tied.first_mem⟩

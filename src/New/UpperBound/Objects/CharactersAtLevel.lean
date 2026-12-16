@@ -125,10 +125,7 @@ theorem tensorChainLift_eq_zero_of_ramified
       (D.liftKernel ϑ i).ω (1, scalarFin (D.X (i + 1)) (D.scalingGenerator w)) else 1) m t = t)
     {φ : D.SourceForm} (hφ : φ ∈ D.ramifiedSourceForms) :
     TensorChain.lift (fun i : ℕ ↦ (D.liftKernel ϑ i).lift) φ.val m t = 0 := by
-  obtain ⟨ψ, hψ⟩ : ∃ ψ : D.SourceForm, φ.val =
-      ψ.val - algFormRep D.columnCount (D.lastEntry 0) (scalarFin (D.X 0) (D.scalingGenerator w))
-        ψ.val :=
-    D.exists_eq_sub_scalingGenerator w hφ
+  obtain ⟨ψ, hψ⟩ := D.exists_eq_sub_scalingGenerator w hφ
   rw [hψ]
   exact D.tensorChainLift_sub_scaling_eq_zero ϑ w hl t (D.isScalingAt_scalingGenerator w) h_fix ψ
 
@@ -147,11 +144,10 @@ private lemma tensorChain_map_ofPairs_eq_self
       TensorChain.ofPairs τ p := by
   rw [TensorChain.map_ofPairs]
   congr! with l
+  rw [ite_eq_right (by omega)]
   obtain rfl | _ := eq_or_ne l i
-  · rw [ite_eq_right (by omega), ite_eq_left rfl]
-    exact h_fix
-  · rw [ite_eq_right (by omega), ite_eq_right (by omega), TensorProduct.map_one,
-      one_apply_eq_self]
+  · rwa [ite_eq_left rfl]
+  · rw [ite_eq_right (by omega), TensorProduct.map_one, one_apply_eq_self]
 
 /-- For each `l`, the finite adelic unitary groups of the definite spaces `X_l` and `X_{l+1}` act
 by the twisted Weil action `ω` on the data (Schwartz functions in `(D.homX l).finitePart`) of the

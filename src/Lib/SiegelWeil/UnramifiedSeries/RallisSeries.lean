@@ -72,7 +72,7 @@ partial sums over finite sets of cosets tend to it uniformly. -/
 lemma tendstoUniformly_rallisSeries (hy : ∃ C : ℝ, ∀ g : G E s, ‖y g‖ ≤ C) :
     TendstoUniformly
       (fun (Q : Finset (Gf E n ⧸ localLevel n A)) (g : G E s) ↦
-        ∑ q ∈ Q, vacuumCoeff (card m) b (cosetRep q).val * y (g * (1, (cosetRep q).val)))
+        ∑ q ∈ Q, rallisTerm (card m) b A y g q)
       (rallisSeries (card m) b A y) Filter.atTop := by
   obtain ⟨C, hC⟩ := hy
   exact tendstoUniformly_tsum ((summable_norm_vacuumCoeff h_rank b A).mul_right C)
@@ -103,7 +103,26 @@ applied to `g' ↦ y (x * g')` and evaluated at `g`, it equals `rallisSeries M b
 lemma rallisSeries_comp_mul_left (M : ℕ) (b : AutChar E) (A : Set (FinPlace E)) (y : G E s → ℂ)
     (x g : G E s) :
     rallisSeries M b A (fun g' : G E s ↦ y (x * g')) g = rallisSeries M b A y (x * g) := by
-  simp only [rallisSeries, mul_assoc]
+  simp only [rallisSeries, rallisTerm, mul_assoc]
+
+/-- Translating `g` by `(1, a * d)` with `a` integral and supported on `A` and its conjugate, and
+`d` trivial at `A` and fixing `y`, permutes the terms of `rallisSeries M b A y` by left
+multiplication by `a` on the coset space `Gf E n ⧸ localLevel n A`. -/
+private lemma rallisTerm_mul_eq_smul (hb : IsUnramifiedOn b n A) (M : ℕ)
+    (hy : HasLevel y (stdLevel E n ⊓ supportedOn n A)) {a d : Gf E n}
+    (ha_level : a ∈ stdLevel E n ⊓ supportedOn n A) (hd : d ∈ trivialOn n A)
+    (d_fix : ∀ g : G E s, y (g * (1, d)) = y g) (g : G E s) (q : Gf E n ⧸ localLevel n A) :
+    rallisTerm M b A y (g * (1, a * d)) q = rallisTerm M b A y g (a • q) := by
+  set r : Gf E n := (cosetRep q).val with h_rep
+  have hr : r ∈ supportedOn n A := (cosetRep q).property
+  have h_coset : a • q = (a * r : Gf E n) := by
+    rw [← smul_eq_mul, ← MulAction.Quotient.smul_mk, mk_cosetRep]
+  have h_coeff : vacuumCoeff M b (a * r) = vacuumCoeff M b r := by
+    simpa using vacuumCoeff_mul_mul_of_mem hb M ha_level (one_mem _) r
+  have h_comm : g * (1, a * d) * (1, r) = g * (1, a * r) * (1, d) := by
+    simp [mul_assoc, (commute_supportedOn_trivialOn hr hd).eq]
+  simp only [h_coset, vacuumCoeff_mul_apply_cosetRep hb M hy (mul_mem ha_level.2 hr), rallisTerm,
+    ← h_rep, h_coeff, h_comm, d_fix]
 
 /-- Let `b ∘ det` be trivial on the integral points supported on `A` and its conjugate, and let `y`
 be fixed by these points. A finite point `k` integral at `A` that fixes `y` also fixes
@@ -124,22 +143,11 @@ lemma rallisSeries_mul_of_mem_localLevel (hb : IsUnramifiedOn b n A) (M : ℕ)
   have d_fix (g : G E s) : y (g * (1, d)) = y g := by
     rw [show g * (1, d) = g * (1, a⁻¹) * (1, a * d) by simp [mul_assoc], hk_fix,
       hy a⁻¹ (inv_mem a_level)]
-  let term (g : G E s) (q : Gf E n ⧸ localLevel n A) : ℂ :=
-    vacuumCoeff M b (cosetRep q).val * y (g * (1, (cosetRep q).val))
-  have h_term (q : Gf E n ⧸ localLevel n A) : term (g * (1, a * d)) q = term g (a • q) := by
-    set r : Gf E n := (cosetRep q).val with h_rep
-    have hr : r ∈ supportedOn n A := (cosetRep q).property
-    have h_coset : a • q = (a * r : Gf E n) := by
-      rw [← smul_eq_mul, ← MulAction.Quotient.smul_mk, mk_cosetRep]
-    have h_coeff : vacuumCoeff M b (a * r) = vacuumCoeff M b r := by
-      simpa using vacuumCoeff_mul_mul_of_mem hb M a_level (one_mem _) r
-    have h_comm : g * (1, a * d) * (1, r) = g * (1, a * r) * (1, d) := by
-      simp [mul_assoc, (commute_supportedOn_trivialOn hr hd).eq]
-    simp only [term, h_coset, vacuumCoeff_mul_apply_cosetRep hb M hy (mul_mem ha hr), ← h_rep,
-      h_coeff, h_comm, d_fix]
   rw [rallisSeries, rallisSeries]
-  calc ∑' q, term (g * (1, a * d)) q = ∑' q, term g (a • q) := tsum_congr h_term
-    _ = ∑' q, term g q := (MulAction.toPerm a).tsum_eq (term g)
+  calc ∑' q, rallisTerm M b A y (g * (1, a * d)) q
+      = ∑' q, rallisTerm M b A y g (a • q) :=
+        tsum_congr (rallisTerm_mul_eq_smul hb M hy a_level hd d_fix g)
+    _ = ∑' q, rallisTerm M b A y g q := (MulAction.toPerm a).tsum_eq (rallisTerm M b A y g)
 
 /-- The series `rallisSeries M b A y` (the sum over cosets `q` of the points integral at `A` of the
 right translates `R(cosetRep q) y`, weighted by `vacuumCoeff M b (cosetRep q)`) keeps the level. Let
@@ -170,23 +178,22 @@ lemma hasSum_integral_mul_rallisSeries {Z : Type*} [MeasurableSpace Z]
   obtain ⟨C, hC⟩ := hy.bounded
   let term (q : Gf E n ⧸ localLevel n A) (z : Z) : ℂ :=
     vacuumCoeff (card m) b (cosetRep q).val * (f z * y (j z * (1, (cosetRep q).val)))
-  have h_int (q : Gf E n ⧸ localLevel n A) : Integrable (term q) μ :=
+  have h_int (q) : Integrable (term q) μ :=
     (hy.integrable_mul_comp hf (fun z ↦ j z * (1, (cosetRep q).val)) (hj.mul_const _)).const_mul _
-  have h_le (q : Gf E n ⧸ localLevel n A) : ∫ z, ‖term q z‖ ∂μ ≤
-      ‖vacuumCoeff (card m) b (cosetRep q).val‖ * ∫ z, ‖f z‖ * C ∂μ := by
-    rw [← integral_const_mul]
-    refine integral_mono (h_int q).norm ((hf.norm.mul_const C).const_mul _) fun z ↦ ?_
-    simp only [term, norm_mul]
-    gcongr
-    exact hC _
-  have h_summable : Summable fun q ↦ ∫ z, ‖term q z‖ ∂μ :=
-    ((summable_norm_vacuumCoeff h_rank b A).mul_right _).of_nonneg_of_le
-      (fun q ↦ integral_nonneg fun z ↦ norm_nonneg _) h_le
-  have h_series (z : Z) : ∑' q, term q z = f z * rallisSeries (card m) b A y (j z) := by
-    simp [term, rallisSeries, ← tsum_mul_left, mul_left_comm]
+  have h_bound (q) (z) :
+      ‖term q z‖ ≤ ‖vacuumCoeff (card m) b (cosetRep q).val‖ * (‖f z‖ * C) :=
+    norm_mul_le_of_le le_rfl (norm_mul_le_of_le le_rfl (hC _))
+  have h_series (z : Z) : HasSum (term · z) (f z * rallisSeries (card m) b A y (j z)) := by
+    have h : HasSum (rallisTerm (card m) b A y (j z)) (rallisSeries (card m) b A y (j z)) :=
+      (tendstoUniformly_rallisSeries h_rank b A hy.bounded).tendsto_at (j z)
+    simpa only [term, rallisTerm, mul_left_comm (f z)] using h.mul_left (f z)
   have : Countable (Gf E n ⧸ localLevel n A) := countable_quotient_localLevel A
-  simpa only [h_series, term, integral_const_mul] using
-    hasSum_integral_of_summable_integral_norm h_int h_summable
+  simp_rw [← integral_const_mul]
+  refine hasSum_integral_of_dominated_convergence (F := term)
+    _ (fun q ↦ (h_int q).aestronglyMeasurable) (fun q ↦ .of_forall (h_bound q))
+    (.of_forall fun z ↦ (summable_norm_vacuumCoeff h_rank b A).mul_right _) ?_ (.of_forall h_series)
+  simp_rw [tsum_mul_right]
+  exact (hf.norm.mul_const C).const_mul _
 
 /-- For `2 * card n < card m` and `y` bounded and measurable, the series `rallisSeries` commutes
 with `realConv κ`, the right convolution by an integrable function `κ` on the real points. -/
@@ -199,7 +206,7 @@ lemma realConv_rallisSeries {κ : GInf E s → ℂ} (hκ : Integrable κ) :
         ∫ x, κ x * y (g * (x, 1) * (1, (cosetRep q).val)) =
       ∫ x, κ x * rallisSeries (card m) b A y (g * (x, 1)) :=
     (hasSum_integral_mul_rallisSeries h_rank b A hy hκ (by fun_prop)).tsum_eq
-  simpa only [rallisSeries, realConv, h_comm] using h_sum.symm
+  simpa only [rallisSeries, rallisTerm, realConv, h_comm] using h_sum.symm
 
 /-- The Petersson product with the series `rallisSeries` may be taken term by term. Let `S` be a
 hermitian space of rank `card n` over `E` with signs `s` and adelic points `G E s`, and let
@@ -294,23 +301,21 @@ lemma rallisSeries_union {A₁ A₂ : Set (FinPlace E)} (h_rank : 2 * card n < c
       rallisSeries (card m) b A₁ (rallisSeries (card m) b A₂ y) := by
   ext g
   let e := localLevelUnionEquiv (n := n) h_disj
-  let term (q : Gf E n ⧸ localLevel n (A₁ ∪ A₂)) : ℂ :=
-    vacuumCoeff (card m) b (cosetRep q).val * y (g * (1, (cosetRep q).val))
+  let term := rallisTerm (card m) b (A₁ ∪ A₂) y g
   have h_summable : Summable term :=
     ⟨_, (tendstoUniformly_rallisSeries h_rank b (A₁ ∪ A₂) hy_bdd).tendsto_at g⟩
   have h_term (q₁ : Gf E n ⧸ localLevel n A₁) (q₂ : Gf E n ⧸ localLevel n A₂) :
       term (e (q₁, q₂)) = vacuumCoeff (card m) b (cosetRep q₁).val *
-        (vacuumCoeff (card m) b (cosetRep q₂).val *
-          y (g * (1, (cosetRep q₁).val) * (1, (cosetRep q₂).val))) := by
+        rallisTerm (card m) b A₂ y (g * (1, (cosetRep q₁).val)) q₂ := by
     have h_supp : (cosetRep q₁).val * (cosetRep q₂).val ∈ supportedOn n (A₁ ∪ A₂) :=
       mul_mem (supportedOn_mono Set.subset_union_left (cosetRep _).property)
         (supportedOn_mono Set.subset_union_right (cosetRep _).property)
     simp only [term, e, localLevelUnionEquiv_apply, vacuumCoeff_mul_apply_cosetRep hb _ hy h_supp,
       vacuumCoeff_mul_of_disjoint h_disj _ b (cosetRep q₁).property (cosetRep q₂).property,
-      mul_assoc, Prod.mk_mul_mk, mul_one]
+      rallisTerm, mul_assoc, Prod.mk_mul_mk, mul_one]
   calc rallisSeries (card m) b (A₁ ∪ A₂) y g = ∑' p, term (e p) := (e.tsum_eq term).symm
     _ = ∑' q₁, ∑' q₂, term (e (q₁, q₂)) := (e.summable_iff.2 h_summable).tsum_prod
-    _ = _ := by simp only [h_term, tsum_mul_left, rallisSeries]
+    _ = _ := by simp only [h_term, tsum_mul_left, rallisSeries, rallisTerm]
 
 /-! ### The sum of the coefficients as a product over the places -/
 
@@ -328,13 +333,6 @@ lemma rallisSeries_const (M : ℕ) (b : AutChar E) (A : Set (FinPlace E)) (c : �
     rallisSeries M b A (fun _ : G E s ↦ c) = fun _ : G E s ↦ vacuumSum n M b A * c :=
   funext fun _ ↦ tsum_mul_right
 
-omit [WeilData E] in
-/-- If `b ∘ det` is unramified on the set `A` of finite places (`IsUnramifiedOn b n A`), then it is
-unramified on every subset `A'` of `A`. -/
-lemma IsUnramifiedOn.mono (hb : IsUnramifiedOn b n A) {A' : Set (FinPlace E)} (h_sub : A' ⊆ A) :
-    IsUnramifiedOn b n A' :=
-  fun k hk ↦ hb k (inf_le_inf_left (stdLevel E n) (supportedOn_mono h_sub) hk)
-
 /-- Let `b ∘ det` be unramified on `A`. The sum `vacuumSum` may be computed with any points `r γ`
 that are supported on `A` and its conjugate and represent the cosets of the points integral at
 `A`. -/
@@ -343,18 +341,14 @@ lemma vacuumSum_eq_tsum (hb : IsUnramifiedOn b n A) (M : ℕ) {ι : Type*} {r : 
     (h_rep : ∀ g : Gf E n, ∃! γ : ι, (r γ)⁻¹ * g ∈ localLevel n A) :
     vacuumSum n M b A = ∑' γ : ι, vacuumCoeff M b (r γ) := by
   have h_bij : Function.Bijective fun γ : ι ↦ (r γ : Gf E n ⧸ localLevel n A) := by
-    refine (Function.bijective_iff_existsUnique _).2 fun q ↦ ?_
-    obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
-    simpa only [QuotientGroup.eq] using h_rep g
+    rw [Function.bijective_iff_existsUnique, QuotientGroup.forall_mk]
+    simpa only [QuotientGroup.eq] using h_rep
   rw [vacuumSum, ← (Equiv.ofBijective _ h_bij).tsum_eq]
   exact tsum_congr fun γ ↦ vacuumCoeff_cosetRep_mk hb M (h_supp γ)
 
 /-- Over the empty set of places there is one coset, and the sum `vacuumSum` is `1`. -/
 lemma vacuumSum_empty (M : ℕ) (b : AutChar E) : vacuumSum n M b ∅ = 1 := by
-  have hb : IsUnramifiedOn b n ∅ := by
-    rintro k ⟨-, hk_supp⟩
-    have hk_one : k = 1 := eq_of_supportedOn hk_supp (one_mem _) (by simp)
-    simp [hk_one, Prod.mk_one_one]
+  have hb : IsUnramifiedOn b n ∅ := IsUnramifiedOn.empty b n
   rw [vacuumSum_eq_tsum hb M (r := fun _ : Unit ↦ 1) (fun _ ↦ one_mem _) (by simp [mem_localLevel]),
     vacuumCoeff_eq_one_of_mem hb M (one_mem _), tsum_const, Nat.card_unique, one_smul]
 
@@ -428,13 +422,13 @@ lemma tendsto_vacuumSum_inter (h_rank : 2 * card n < card m) (hb : IsUnramifiedO
   obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
   exact tendsto_const_nhds.congr' ((h_exhaust g).mono fun R hR ↦ (Set.indicator_of_mem hR c).symm)
 
-open scoped Classical
-
+open scoped Classical in
 omit [WeilData E] in
 /-- The finite set of finite places in `R` and their complex conjugates. -/
 private def finsetConjClosure (R : Finset (FinPlace E)) : Finset (FinPlace E) :=
   R.image star ∪ R
 
+open scoped Classical in
 /-- The sum `vacuumSum n (card m) b (A ∩ ({w, star w} ∪ S))` equals
 `(∏ u ∈ {w, star w}, loc u) * vacuumSum n (card m) b (A ∩ S)` for a finite set `S` of finite
 places disjoint from `{w, star w}`. The equality holds when `2 * card n < card m`, `b ∘ det` is
@@ -462,6 +456,7 @@ private lemma vacuumSum_inter_union_pair (h_rank : 2 * card n < card m) {w : Fin
       Finset.prod_eq_one (by simp [h_off, hw_mem, hw_star])
     simp [h_one, Set.inter_insert_of_notMem hw_mem, hw_star]
 
+open scoped Classical in
 /-- For each finite set `R` of finite places, `vacuumSum n (card m) b (A ∩ finsetConjClosure R)`
 equals `∏ u ∈ finsetConjClosure R, loc u`. The equality holds when `2 * card n < card m`, `A` is
 stable under conjugation, `b ∘ det` is unramified on `A`, `loc` equals `1` outside `A`, and
@@ -489,6 +484,7 @@ private lemma vacuumSum_inter_finsetConjClosure (h_rank : 2 * card n < card m)
     rw [h_insert, Finset.prod_union h_disj, ← ih]
     exact vacuumSum_inter_union_pair h_rank (hA w) hb h_disj (fun u _ ↦ h_off u) (h_pair w)
 
+open scoped Classical in
 /-- Let `vacuumSum n (card m) b A` be the sum, over the cosets `q` in `Gf E n` of the points
 integral at `A`, of the vacuum coefficients `(b(det g) * finMultiplier g ^ card m)⁻¹` at
 `g = cosetRep q`. It is a product over the pairs of conjugate places: let `2 * card n < card m`, let

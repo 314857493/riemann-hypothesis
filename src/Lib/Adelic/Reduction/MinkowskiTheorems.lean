@@ -11,6 +11,7 @@ public import Lib.Adelic.Adeles.IdeleModulus
 public import Lib.Adelic.Unitary.Defs
 import Lib.Adelic.Adeles.StrongApproximation
 import Lib.General.Algebra.IntegerPowerProducts
+public import Mathlib.Data.Fin.Tuple.Sort
 
 /-!
 # Adelic Minkowski theorems and counts of rational points in boxes
@@ -91,15 +92,15 @@ lemma lintegral_encard_rat_points {S : Set (n → 𝔸 E)} (hS : MeasurableSet S
   exact_mod_cast encard_congr e.subtypeEquivOfSubtype.symm
 
 omit [DecidableEq n] in
-/-- The box of radius `r`, the adelic vectors with all entries of absolute value below `r` at the
-`f = numInfPlaces E` infinite places and integral at the finite places, has volume
+/-- For `0 ≤ r`, the box of adelic vectors with entries of absolute value below `r` at the
+`f = numInfPlaces E` infinite places and integral at the finite places has volume
 `((r ^ 2 * π * (2 / rd)) ^ f) ^ card n`, where `rd = rootDiscr E` is the root discriminant. -/
-lemma volume_pi_ball_prod_integral {r : ℝ} (hr : 0 < r) :
+lemma volume_pi_ball_prod_integral {r : ℝ} (hr : 0 ≤ r) :
     volume (univ.pi fun _ : n ↦ (ball 0 r ×ˢ Ô E : Set (𝔸 E))) = ENNReal.ofReal
       (((r ^ 2 * Real.pi * (2 / rootDiscr E)) ^ Core.numInfPlaces E) ^ card n) := by
   have h_inf : volume (ball (0 : InfinitePlace E → ℂ) r) =
       ENNReal.ofReal (r ^ 2 * Real.pi) ^ Core.numInfPlaces E := by
-    simp [volume_pi, ball_pi _ hr, ofReal_mul (sq_nonneg r), ofReal_pow hr.le, ← NNReal.coe_real_pi]
+    simp [volume_pi, ball_pi' _ r, ofReal_mul (sq_nonneg r), ofReal_pow hr, ← NNReal.coe_real_pi]
   have h_entry : volume (ball 0 r ×ˢ Ô E : Set (𝔸 E)) =
       ENNReal.ofReal ((r ^ 2 * Real.pi * (2 / rootDiscr E)) ^ Core.numInfPlaces E) := by
     rw [volume_eq_prod, prod_prod, h_inf, volume_Ô, mul_pow (r ^ 2 * Real.pi), ← inv_div, inv_pow,
@@ -190,7 +191,8 @@ lemma sum_norm_sq_mulVec_of_isometry {m : Type*} [Fintype m] {Q : Matrix m n ℂ
 /-- The adelic absolute value of the determinant of the adelic matrix with components `a w` at the
 infinite places `w` and finite part `b` (`mkAdelicGL`) is the product of the `‖det (a w)‖ ^ 2` and
 of the absolute value `finIdeleAbs` of the finite idele `det b`. -/
-lemma ideleAbs_det_mkAdelicGL (a : InfinitePlace E → GL n ℂ) (b : GL n (𝔸f E)) :
+lemma ideleAbs_det_mkAdelicGL {E : Type _} [Field E] [NumberField E]
+    (a : InfinitePlace E → GL n ℂ) (b : GL n (𝔸f E)) :
     ideleAbs (mkAdelicGL (a, b)).det =
       (∏ w : InfinitePlace E, ‖(a w).val.det‖ ^ 2) * finIdeleAbs b.det := by
   simp [finIdeleAbs, ideleAbs, det_apply, fst_sum, fst_prod, snd_sum, snd_prod]
@@ -207,14 +209,14 @@ def profileBases (M : Set (GL n (𝔸 E))) (x : n → ℤ) (y : GL n (𝔸 E)) :
 
 /-- The adeles with components of absolute value at most `r` (by default `1`) at the infinite places
 and integral at the finite places form a compact set. -/
-lemma isCompact_closedBall_prod_integral (r : ℝ := 1) :
+lemma isCompact_closedBall_prod_integral {E : Type _} [Field E] [NumberField E] (r : ℝ := 1) :
     IsCompact (closedBall 0 r ×ˢ Ô E : Set (𝔸 E)) :=
   (isCompact_closedBall 0 r).prod isCompact_Ô
 
 /-- The matrix `dyadicDiag x`, with diagonal entries `2 ^ x i` at the infinite places and `1` at
 the finite ones, has determinant of adelic absolute value `(2 ^ (2 f)) ^ ∑ i, x i`, with `f` the
 number of infinite places. -/
-lemma ideleAbs_det_dyadicDiag (x : n → ℤ) :
+lemma ideleAbs_det_dyadicDiag {E : Type _} [Field E] [NumberField E] (x : n → ℤ) :
     ideleAbs (dyadicDiag x : GL n (𝔸 E)).det = (2 ^ (2 * numInfPlaces E)) ^ ∑ i : n, x i := by
   have h_two : ideleAbs (twoAtInfinity E) = 2 ^ (2 * numInfPlaces E) := by
     simp [ideleAbs, twoAtInfinity, pow_mul]
@@ -224,7 +226,7 @@ lemma ideleAbs_det_dyadicDiag (x : n → ℤ) :
 
 /-- The matrix `dyadicDiag x` for natural exponents `x i` has determinant of adelic absolute value
 `((2 ^ f) ^ ∑ i, x i) ^ 2`, with `f` the number of infinite places. -/
-lemma ideleAbs_det_dyadicDiag_natCast (x : n → ℕ) :
+lemma ideleAbs_det_dyadicDiag_natCast {E : Type _} [Field E] [NumberField E] (x : n → ℕ) :
     ideleAbs (dyadicDiag fun i : n ↦ (x i : ℤ) : GL n (𝔸 E)).det =
       ((2 ^ numInfPlaces E) ^ ∑ i : n, x i) ^ 2 := by
   rw [ideleAbs_det_dyadicDiag, ← Nat.cast_sum, zpow_natCast]
@@ -233,7 +235,7 @@ lemma ideleAbs_det_dyadicDiag_natCast (x : n → ℕ) :
 /-- For natural exponents `x i`, all entries of the inverse of `dyadicDiag x` (the diagonal matrix
 with entries `2 ^ x i` at the infinite places and `1` at the finite ones) have absolute value at
 most `1` at the infinite places and lie in the ring `Ô E` of integral finite adeles. -/
-lemma dyadicDiag_inv_mem (x : n → ℕ) :
+lemma dyadicDiag_inv_mem {E : Type _} [Field E] [NumberField E] (x : n → ℕ) :
     (dyadicDiag fun i : n ↦ (x i : ℤ) : GL n (𝔸 E))⁻¹.val ∈
       Set.matrix (closedBall (0 : InfinitePlace E → ℂ) 1 ×ˢ Ô E) := by
   simpa [dyadicDiag, diagonal_mem_matrix_iff, Pi.pow_def, twoAtInfinity, ← map_inv] using
@@ -241,7 +243,8 @@ lemma dyadicDiag_inv_mem (x : n → ℕ) :
 
 /-- The inverse of `dyadicDiag x` multiplies the `i`-th entry of an adelic vector by
 `twoAtInfinity E ^ (-x i)`. -/
-lemma dyadicDiag_inv_mulVec_apply (x : n → ℤ) (v : n → 𝔸 E) (i : n) :
+lemma dyadicDiag_inv_mulVec_apply {E : Type _} [Field E] [NumberField E] (x : n → ℤ) (v : n → 𝔸 E)
+    (i : n) :
     ((dyadicDiag x)⁻¹.val *ᵥ v) i = (twoAtInfinity E ^ (-x i)).val * v i := by
   simp [dyadicDiag, diagGL, mulVec_diagonal, ← map_inv, -map_zpow]
 
@@ -347,18 +350,23 @@ private instance : IsZLattice ℝ (archLattice z) := by
     ⟨N • ξ, h_lat, by rw [LinearMap.restrictScalars_apply, map_nsmul, Nat.cast_smul_eq_nsmul]⟩
   exact (Submodule.smul_mem_iff _ (Nat.cast_ne_zero.2 hN)).1 (Submodule.subset_span h_mem)
 
+/-- The `ℝ`-basis of `ArchSpace E n` obtained from the canonical `ℤ`-basis of `archLattice z`. -/
+private noncomputable abbrev archLatticeBasis :
+    Module.Basis (Fin (Module.finrank ℤ (archLattice z))) ℝ (ArchSpace E n) :=
+  (Module.finBasis ℤ (archLattice z)).ofZLatticeBasis ℝ (archLattice z)
+
+/-- The adelic fundamental box `F × Ô ^ n` pulled back to `n → 𝔸 E`, where `F` is the fundamental
+domain of `archLattice z` with respect to `archLatticeBasis z`. -/
+private noncomputable abbrev fundamentalBox : Set (n → 𝔸 E) :=
+  MeasurableEquiv.arrowProdEquivProdArrow _ _ n ⁻¹'
+    (ZSpan.fundamentalDomain (archLatticeBasis z) ×ˢ Set.univ.pi fun _ : n ↦ (Ô E : Set (𝔸f E)))
+
 open MeasureTheory MeasurableEquiv in
 /-- Let `z ∈ GL n (𝔸 E)` and let `F` be the fundamental domain of `archLattice z` for a `ℤ`-basis
 of it. For every adelic vector `x`, at most one rational vector `ξ` has `z⁻¹ (ξ + x)` in
 `F × Ô ^ n`. -/
 private lemma subsingleton_setOf_inv_mulVec_add_mem (x : n → 𝔸 E) :
-    {ξ : n → E | z⁻¹.val *ᵥ (toAdele ∘ ξ + x) ∈ (arrowProdEquivProdArrow _ _ n ⁻¹'
-      (ZSpan.fundamentalDomain ((Module.finBasis ℤ (archLattice z)).ofZLatticeBasis ℝ
-        (archLattice z)) ×ˢ Set.univ.pi fun _ : n ↦ (Ô E : Set (𝔸f E))) :
-      Set (n → 𝔸 E))}.Subsingleton := by
-  let b := Module.finBasis ℤ (archLattice z)
-  let β := b.ofZLatticeBasis ℝ (archLattice z)
-  let F : Set (ArchSpace E n) := ZSpan.fundamentalDomain β
+    {ξ : n → E | z⁻¹.val *ᵥ (toAdele ∘ ξ + x) ∈ fundamentalBox z}.Subsingleton := by
   intro ξ₁ h₁ ξ₂ h₂
   let y (ξ : n → E) : n → 𝔸 E := z⁻¹.val *ᵥ (toAdele ∘ ξ + x)
   have h_diff : y ξ₁ - y ξ₂ = frameMap z (ξ₁ - ξ₂) := by
@@ -367,13 +375,14 @@ private lemma subsingleton_setOf_inv_mulVec_add_mem (x : n → 𝔸 E) :
     change (frameMap z (ξ₁ - ξ₂) i).2 ∈ Ô E
     rw [← h_diff]
     exact (Ô E).sub_mem (h₁.2 i trivial) (h₂.2 i trivial)
-  have h_lat : archMap z (ξ₁ - ξ₂) ∈ Submodule.span ℤ (Set.range β) := by
-    rw [b.ofZLatticeBasis_span ℝ]
+  have h_lat : archMap z (ξ₁ - ξ₂) ∈ Submodule.span ℤ (Set.range (archLatticeBasis z)) := by
+    rw [(Module.finBasis ℤ (archLattice z)).ofZLatticeBasis_span ℝ]
     exact ⟨ξ₁ - ξ₂, h_fin, rfl⟩
-  have h_mem₁ : (fun i ↦ (y ξ₁ i).1) - 0 ∈ F := by
+  have h_mem₁ : (fun i ↦ (y ξ₁ i).1) - 0 ∈ ZSpan.fundamentalDomain (archLatticeBasis z) := by
     rw [sub_zero]
     exact h₁.1
-  have h_mem₂ : (fun i ↦ (y ξ₁ i).1) - archMap z (ξ₁ - ξ₂) ∈ F := by
+  have h_mem₂ : (fun i ↦ (y ξ₁ i).1) - archMap z (ξ₁ - ξ₂) ∈
+      ZSpan.fundamentalDomain (archLatticeBasis z) := by
     have h_eq : (fun i ↦ (y ξ₁ i).1) - archMap z (ξ₁ - ξ₂) = fun i ↦ (y ξ₂ i).1 := by
       funext i
       rw [Pi.sub_apply, archMap_apply]
@@ -383,7 +392,7 @@ private lemma subsingleton_setOf_inv_mulVec_add_mem (x : n → 𝔸 E) :
     rw [h_eq]
     exact h₂.1
   have h_zero : 0 = archMap z (ξ₁ - ξ₂) :=
-    ZSpan.eq_of_sub_mem_fundamentalDomain β (zero_mem _) h_lat h_mem₁ h_mem₂
+    ZSpan.eq_of_sub_mem_fundamentalDomain (archLatticeBasis z) (zero_mem _) h_lat h_mem₁ h_mem₂
   exact sub_eq_zero.1 ((map_eq_zero_iff (archMap z) (archMap_injective z)).1 h_zero.symm)
 
 open MeasureTheory MeasurableEquiv in
@@ -395,14 +404,9 @@ private lemma ideleAbs_det_mul_covolume_le :
       ((rootDiscr E / 2) ^ numInfPlaces E) ^ card n := by
   -- A fundamental domain `F` of `archLattice z` times `Ô ^ n` contains `z⁻¹ (ξ + x)` for at most
   -- one rational `ξ`, so `lintegral_encard_rat_points` bounds `|det z| * covolume * volÔ ^ n ≤ 1`.
-  let b := Module.finBasis ℤ (archLattice z)
-  let β := b.ofZLatticeBasis ℝ (archLattice z)
-  let F : Set (ArchSpace E n) := ZSpan.fundamentalDomain β
-  let S : Set (n → 𝔸 E) :=
-    arrowProdEquivProdArrow _ _ n ⁻¹' (F ×ˢ Set.univ.pi fun _ : n ↦ (Ô E : Set (𝔸f E)))
-  have hS : MeasurableSet S := (arrowProdEquivProdArrow ..).measurable
+  have hS : MeasurableSet (fundamentalBox z) := (arrowProdEquivProdArrow ..).measurable
     ((ZSpan.fundamentalDomain_measurableSet _).prod (.univ_pi fun _ ↦ isOpen_Ô.measurableSet))
-  have h_vol : (ENNReal.ofReal (ideleAbs z.det) * volume S).toReal ≤ 1 :=
+  have h_vol : (ENNReal.ofReal (ideleAbs z.det) * volume (fundamentalBox z)).toReal ≤ 1 :=
     ENNReal.toReal_mono ENNReal.one_ne_top <|
       (lintegral_encard_rat_points z hS).trans_le <| lintegral_le_const <|
         .of_forall fun x ↦ mod_cast Set.encard_le_one_iff_subsingleton.2
@@ -412,8 +416,43 @@ private lemma ideleAbs_det_mul_covolume_le :
     Measure.volume_eq_prod, Measure.prod_prod, volume_pi_pi, Finset.prod_const, Finset.card_univ,
     volume_Ô, ENNReal.toReal_mul, ENNReal.toReal_pow, ENNReal.coe_toReal, volÔ_eq, inv_pow,
     ← mul_assoc] at h_vol
-  rw [ZLattice.covolume_eq_measure_fundamentalDomain _ volume (ZLattice.isAddFundamentalDomain b _)]
-  simpa [F, β, Measure.real] using (mul_inv_le_iff₀ (by positivity [rootDiscr_pos E])).1 h_vol
+  rw [ZLattice.covolume_eq_measure_fundamentalDomain _ volume
+    (ZLattice.isAddFundamentalDomain (Module.finBasis ℤ (archLattice z)) _)]
+  simpa [Measure.real] using (mul_inv_le_iff₀ (by positivity [rootDiscr_pos E])).1 h_vol
+
+/-- The squared `L²` frame length of `ξ` is at most `numInfPlaces E * card n` times the squared sup
+norm of `archMap z ξ`. -/
+private lemma sq_frameLength_le_mul_sq_norm_archMap (ξ : n → E) :
+    frameLength z ξ ^ 2 ≤ (numInfPlaces E * Fintype.card n : ℝ) * ‖archMap z ξ‖ ^ 2 := by
+  rw [frameLength, PiLp.norm_sq_eq_of_L2]
+  exact (Finset.sum_le_sum fun p _ ↦ pow_le_pow_left₀ (norm_nonneg _)
+    (by simpa [archMap_apply] using
+      (norm_le_pi_norm _ p.1).trans (norm_le_pi_norm (archMap z ξ) p.2))
+    2).trans_eq (by simp [numInfPlaces, mul_assoc])
+
+open MeasureTheory in
+/-- By Minkowski's second theorem applied to the closed unit ball in `ArchSpace E n`, the product
+of the successive minima of `archLattice z` is at most `4 ^ (f * card n) * covolume (archLattice z)`
+where `f = numInfPlaces E`. -/
+private lemma prod_successiveMin_archLattice_le :
+    ∏ i, ZLattice.successiveMin (archLattice z) (.closedUnitBall _) i ≤
+      4 ^ (numInfPlaces E * Fintype.card n) * ZLattice.covolume (archLattice z) := by
+  let K : ConvexBody (ArchSpace E n) := .closedUnitBall _
+  have h_volK : 1 ≤ volume.real (K : Set (ArchSpace E n)) := by
+    simpa [K, Measure.real, ArchSpace, volume_pi, closedBall_pi _ zero_le_one,
+      NNReal.coe_real_pi] using one_le_pow₀ (one_le_pow₀ (by linarith [Real.two_le_pi]))
+  have h_two_pow : (2 : ℝ) ^ Module.finrank ℝ (ArchSpace E n) =
+      4 ^ (numInfPlaces E * Fintype.card n) := by
+    have h_rank : Module.finrank ℝ (ArchSpace E n) = 2 * (numInfPlaces E * Fintype.card n) := by
+      simp [ArchSpace, Module.finrank_pi_fintype, Complex.finrank_real_complex, numInfPlaces,
+        mul_comm, mul_assoc]
+    rw [h_rank, pow_mul]
+    norm_num
+  have h_symm : ∀ x ∈ K, -x ∈ K := fun x hx ↦ by
+    simpa [← SetLike.mem_coe, K] using hx
+  exact (le_mul_of_one_le_right (Finset.prod_nonneg fun i _ ↦ ZLattice.successiveMin_nonneg _ _ i)
+    h_volK).trans ((ZLattice.prod_successiveMin_mul_measureReal_le_two_pow_mul_covolume
+    (archLattice z) volume h_symm).trans_eq (by rw [h_two_pow]))
 
 open MeasureTheory in
 /-- Given any tuple `y : Fin (card n) → n → E` whose sup-norm product in `ArchSpace E n` satisfies
@@ -427,37 +466,15 @@ private lemma ideleAbs_det_mul_prod_frameLength_le (y : Fin (Fintype.card n) →
       (2 * (numInfPlaces E * Fintype.card n) * rootDiscr E) ^
         (numInfPlaces E * Fintype.card n) := by
   -- Compare `frameLength` with the sup norm and apply Minkowski's 2nd theorem to `archLattice z`.
-  let K : ConvexBody (ArchSpace E n) := .closedUnitBall _
   set f := numInfPlaces E with hf
-  have h_l2 (ξ : n → E) : frameLength z ξ ^ 2 ≤ (f * card n : ℝ) * ‖archMap z ξ‖ ^ 2 := by
-    rw [frameLength, PiLp.norm_sq_eq_of_L2]
-    exact (Finset.sum_le_sum fun p _ ↦ pow_le_pow_left₀ (norm_nonneg _)
-      (by simpa [archMap_apply] using
-        (norm_le_pi_norm _ p.1).trans (norm_le_pi_norm (archMap z ξ) p.2))
-      2).trans_eq (by simp [f, mul_assoc])
-  have h_volK : 1 ≤ volume.real (K : Set (ArchSpace E n)) := by
-    simpa [K, Measure.real, ArchSpace, volume_pi, closedBall_pi _ zero_le_one,
-      NNReal.coe_real_pi] using one_le_pow₀ (one_le_pow₀ (by linarith [Real.two_le_pi]))
-  have h_two_pow : (2 : ℝ) ^ Module.finrank ℝ (ArchSpace E n) = 4 ^ (f * card n) := by
-    have h_rank : Module.finrank ℝ (ArchSpace E n) = 2 * (f * card n) := by
-      simp [ArchSpace, Module.finrank_pi_fintype, Complex.finrank_real_complex, f, numInfPlaces,
-        mul_comm, mul_assoc]
-    rw [h_rank, pow_mul]
-    norm_num
-  have h_symm : ∀ x ∈ K, -x ∈ K := fun x hx ↦ by
-    simpa [← SetLike.mem_coe, K] using hx
-  have h_min : ∏ i, ZLattice.successiveMin (archLattice z) K i ≤
-      4 ^ (f * card n) * ZLattice.covolume (archLattice z) :=
-    (le_mul_of_one_le_right (Finset.prod_nonneg fun i _ ↦ ZLattice.successiveMin_nonneg _ _ i)
-      h_volK).trans ((ZLattice.prod_successiveMin_mul_measureReal_le_two_pow_mul_covolume
-      (archLattice z) volume h_symm).trans_eq (by rw [h_two_pow]))
   have h_det_nonneg : 0 ≤ ideleAbs z.det := ideleAbs_pos.le
   calc ideleAbs z.det * ∏ j, frameLength z (y j) ^ (2 * f)
       ≤ ideleAbs z.det * ∏ j, ((f * card n : ℝ) * ‖archMap z (y j)‖ ^ 2) ^ f :=
         mul_le_mul_of_nonneg_left (Finset.prod_le_prod₀
           (fun _ _ ↦ pow_nonneg (norm_nonneg _) _) fun j _ ↦ by
             rw [pow_mul]
-            exact pow_le_pow_left₀ (sq_nonneg _) (h_l2 _) f) h_det_nonneg
+            exact pow_le_pow_left₀ (sq_nonneg _) (sq_frameLength_le_mul_sq_norm_archMap z (y j)) f)
+          h_det_nonneg
     _ = (f * card n : ℝ) ^ (f * card n) *
           (ideleAbs z.det * (∏ j, ‖archMap z (y j)‖) ^ (2 * f)) := by
         simp only [mul_pow, prod_mul_distrib, prod_const, card_univ, Fintype.card_fin, ← pow_mul,
@@ -466,7 +483,7 @@ private lemma ideleAbs_det_mul_prod_frameLength_le (y : Fin (Fintype.card n) →
     _ ≤ (f * card n : ℝ) ^ (f * card n) *
           (4 ^ (f * card n) * (ideleAbs z.det * ZLattice.covolume (archLattice z))) := by
         rw [hf, ← finrank_eq_two_mul_card_infinitePlace]
-        grw [h_prod, h_min]
+        grw [h_prod, prod_successiveMin_archLattice_le z]
         exact le_of_eq (by ring)
     _ ≤ (2 * (f * card n) * rootDiscr E) ^ (f * card n) := by
         grw [ideleAbs_det_mul_covolume_le]
@@ -479,7 +496,10 @@ the rational `ξ` with `z⁻¹ ξ` integral at the finite places, contains a bas
 of `E ^ n`, ordered by length, with `|det z| * ∏ j, ‖y j‖ ^ (2 f) ≤ (2 f n rd) ^ (f n)`. Here
 `‖ξ‖ = frameLength z ξ` is the Euclidean norm of `z⁻¹ ξ` at all infinite places together, `f` is
 the number of infinite places, `n` stands for `card n`, `rd` is the root discriminant and
-`|det z|` the adelic absolute value. Only the upper bound of the theorem is proved. -/
+`|det z|` the adelic absolute value. Only the upper bound of the theorem is proved.
+
+This is a special case of [Bombieri and Vaaler, *On Siegel's Lemma*
+(Theorem 3, p. 18)][bombieri-vaaler1983]. -/
 theorem minkowski_second_theorem :
     ∃ y : Fin (Fintype.card n) → n → E,
       LinearIndependent E y ∧
@@ -596,6 +616,7 @@ lemma dyadicDiag_toNat_inv_mulVec_add_mem {B F : Set (n → 𝔸 E)} (x : n → 
     (Set.mul_mem_mul (pow_mem _ (neg_nonpos.2 (posPart_nonneg x))) hv)
 
 open Pointwise in
+omit [DecidableEq n] in
 /-- Counting rational points in a box. For a compact set `B` of adelic vectors there is a finite `C`
 with the following property. For every `x : n → ℤ`, let `f a` (`a ∈ S`) be a family of distinct
 rational vectors such that the vector with entries `twoAtInfinity E ^ (-x i) * f a i` lies in `B`
@@ -608,6 +629,7 @@ lemma encard_le_of_dyadic_box {α : Type*} {B : Set (n → 𝔸 E)} (hB : IsComp
         (h_inj : InjOn f S) →
         (h_mem : ∀ a ∈ S, (fun i : n ↦ (twoAtInfinity E ^ (-x i)).val * toAdele (f a i)) ∈ B) →
         S.encard ≤ C * ENNReal.ofReal (((2 ^ numInfPlaces E) ^ ∑ i : n, (x i).toNat) ^ 2) := by
+  classical
   -- Let `F` be a compact set into which every `v` is moved by a rational vector. Translate the
   -- points `f a` so that all land in `D K`, with `K = box * B + box * F` and `D = dyadicDiag x⁺`,
   -- and count the rational points there on average (`lintegral_encard_rat_points`).

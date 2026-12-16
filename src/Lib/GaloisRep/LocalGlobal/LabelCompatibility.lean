@@ -1,5 +1,7 @@
 module
 
+import TauCeti.RingTheory.Valuation.ValuationSubring
+
 import Mathlib.Algebra.AffineMonoid.UniqueSums
 import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
 import Mathlib.Tactic.Linter.Style
@@ -128,7 +130,8 @@ lemma IsTameExponent.pow_apply_charName [IsFaithfulMulChar K T]
   have h_res : ρ t ^ k = algebraMap (ResField w) K (residue (LocInt w) ⟨u, hu.le⟩) := by
     have h_sym : A.valuation (s (z ^ k) / z ^ k - algebraMap E Ω x) < 1 :=
       (h_exp.isPlaceOver.valuation_sub_lt_one_iff_of_localArtin_eq hw.isUniformiser hu h_artin
-        (by rw [← pow_mul', ← hk, hw.pow_eq])).1 (residue_eq_iff_valuation_sub_lt_one.1 hx.symm)
+        (by rw [← pow_mul', ← hk, hw.pow_eq])).1
+        ((Valuation.residue_eq_residue_iff_sub_lt_one _).1 hx.symm)
     rw [map_pow, ← div_pow, ← hw.coe_eq] at h_sym
     have h_cong : t ^ k - algebraMap (𝓞 E) (𝓞 Ω) x ∈ centerPrime Ω A := mem_centerPrime.2 h_sym
     simpa [← hx, hw.commutes, sub_eq_zero] using hw.centrePrime_le_ker h_cong
@@ -390,6 +393,37 @@ private lemma New.GaloisRep.exists_baseChange_productLabel_of_inertStep {p : ℕ
   exact ⟨f', P', r', hf', he', hr', h_bc.descendsAt hr' he' he hr A,
     ⟨h_label.map _, h_sep', h_deg, h_has'⟩⟩
 
+omit [ThePrime ℓ] [PadicIso ℓ] [Nonempty n] [Fintype n] [DecidableEq n] [WeilData E] in
+/-- An inert prime-degree step at `w` with `w.q ^ p = u.q` induces a residue-field homomorphism
+`ResField w →+* ResField u` compatible with `𝓞 E` whose extension degree is `p`. -/
+private lemma New.GaloisRep.exists_resField_hom_of_inertStep {p : ℕ} {μ : QZChar Gal(Ω/E)}
+    {u : FinPlace (stepField μ)} {η : (LocField w)ˣ →* Multiplicative QZ}
+    (h_step : GaloisRep.IsStepOfLocalChar A η p μ u) (hq : w.q ^ p = u.q) :
+    ∃ j₀ : ResField w →+* ResField u,
+      (∀ x : 𝓞 E, j₀ (algebraMap (𝓞 E) (ResField w) x) =
+        algebraMap (𝓞 (stepField μ)) (ResField u) (algebraMap (𝓞 E) _ x)) ∧
+      letI : Algebra (ResField w) (ResField u) := j₀.toAlgebra
+      finrank (ResField w) (ResField u) = p := by
+  have h_below : u.below E = w := (h_step.below_eq_iff u).2 rfl
+  obtain ⟨j₀, h_res⟩ := GaloisRep.exists_resField_hom w
+    ((algebraMap (𝓞 (stepField μ)) (ResField u)).comp (algebraMap (𝓞 E) _))
+    fun _ hx ↦ algebraMap_ResField_eq_zero.2 (by rwa [← h_below] at hx)
+  algebraize [j₀]
+  refine ⟨j₀, h_res, Nat.pow_right_injective w.one_lt_q ?_⟩
+  change w.q ^ _ = w.q ^ p
+  rw [hq, ← card_ResField, ← card_ResField, ← natCard_eq_pow_finrank]
+
+omit [ThePrime ℓ] [PadicIso ℓ] [Nonempty n] [CMType E] [Fintype n] [DecidableEq n] [WeilData E] in
+/-- Mapping the product label polynomial `c * ∏ l, (X - C (charName T (χ l)).val) ^ t l` along
+`j : ResField w →+* k'` transports each character `χ l` along `j`. -/
+private lemma map_mul_prod_X_sub_C_charName {k' : Type} [Field k'] [Finite k']
+    [Algebra (ResField w) k'] [Algebra k' K] :
+    let j : ResField w →+* k' := algebraMap (ResField w) k'
+    c.map j * ∏ l : Fin s, (X - C (charName T ((charName T).symm
+        (Units.map j.toMonoidHom (charName T (χ l))))).val) ^ t l =
+      (c * ∏ l : Fin s, (X - C (charName T (χ l)).val) ^ t l).map j := by
+  simp [Polynomial.map_prod]
+
 /-- Level-`g` case (`g ≠ 0`) of `New.GaloisRep.Attached.isLabelledAt`. -/
 private lemma New.GaloisRep.Attached.isLabelledAt_of_root_pow_eq_one {g : ℕ}
     (hf : f ∈ (stdSpace E n).forms κ) (he : IsEigenform f P) (hr : Attached P r)
@@ -408,14 +442,9 @@ private lemma New.GaloisRep.Attached.isLabelledAt_of_root_pow_eq_one {g : ℕ}
     obtain ⟨_⟩ := h_step.nonempty_weilData
     have hAu : IsPlaceOver A u := h_step.isPlaceOver
     have h_below : u.below E = w := (h_step.below_eq_iff u).2 rfl
-    obtain ⟨j₀, h_res⟩ := GaloisRep.exists_resField_hom w
-      ((algebraMap (𝓞 (stepField μ)) (ResField u)).comp (algebraMap (𝓞 E) _))
-      fun _ hx ↦ algebraMap_ResField_eq_zero.2 (by rwa [← h_below] at hx)
+    obtain ⟨j₀, h_res, h_res_rank⟩ := New.GaloisRep.exists_resField_hom_of_inertStep h_step hq
     algebraize [j₀]
     let j : ResField w →+* ResField u := algebraMap (ResField w) (ResField u)
-    have h_res_rank : finrank (ResField w) (ResField u) = p := Nat.pow_right_injective w.one_lt_q <|
-      by change w.q ^ _ = w.q ^ p; rw [hq, ← card_ResField, ← card_ResField,
-        ← natCard_eq_pow_finrank]
     -- Given any `ResField w`-embedding `ResField u → K`, Shintani base change descends to `E`.
     have descend [Algebra (ResField u) K] [IsScalarTower (ResField w) (ResField u) K] :
         (IsFiniteTypeAt r A ∧ HasJumpsAt r A (jumps κ (Fintype.card n))) ∧
@@ -430,10 +459,7 @@ private lemma New.GaloisRep.Attached.isLabelledAt_of_root_pow_eq_one {g : ℕ}
           rw [← hq, ← pow_mul]
           exact h_roots x ((c.aeval_map_algebraMap (ResField u) x).symm.trans hx)
       refine ⟨⟨h_down.isFiniteTypeAt h_fin, h_down.hasJumpsAt _ h_jump⟩, r', h_down, ?_⟩
-      rwa [show c.map j * ∏ l, (X - C (charName T ((charName T).symm
-          (Units.map j.toMonoidHom (charName T (χ l))))).val) ^ t l =
-          (c * ∏ l, (X - C (charName T (χ l)).val) ^ t l).map j by
-            simp [Polynomial.map_prod]] at h_lab
+      rwa [map_mul_prod_X_sub_C_charName (T := T)] at h_lab
     obtain ⟨h_fin, h_jump⟩ : IsFiniteTypeAt r A ∧ HasJumpsAt r A (jumps κ (Fintype.card n)) := by
       let φ : ResField u →ₐ[ResField w] K := IsAlgClosed.lift
       algebraize [φ.toRingHom]
@@ -443,7 +469,8 @@ private lemma New.GaloisRep.Attached.isLabelledAt_of_root_pow_eq_one {g : ℕ}
     refine ⟨h_fin, h_jump, fun σ a h_tame ↦ ?_⟩
     have hσ := h_tame.mem_inertiaGroup
     obtain ⟨_, _, h_tame'⟩ := h_tame.of_unramified T
-      (σ := { σ with commutes' := fun x ↦ x.property ⟨σ, h_unram hσ⟩ }) h_below hAu h_ram hq h_res
+      (σ := .ofCommutes σ.toRingEquiv fun x ↦ x.property ⟨σ, h_unram hσ⟩) h_below hAu h_ram hq
+      h_res
     obtain ⟨-, r', h_down, h_lab⟩ := descend
     exact h_down.polyKillsAt ⟨σ, h_unram hσ,
       (hA.artinAt_trivial_iff_decompGroup_le μ).1 h_step.abelianLift_artinAt hσ.1⟩ _ <| by
@@ -462,7 +489,10 @@ a split place and to depth-zero types.
 
 Clause (c) is a weak form of what this compatibility (Barnet-Lamb–Gee–Geraghty–Taylor, Caraiani)
 gives together with the description of the inertial parameters of depth-zero representations of
-`GL_n` (see Emerton–Gee–Herzig). -/
+`GL_n` (see Emerton–Gee–Herzig).
+
+This is a special case of [Barnet-Lamb, Gee, Geraghty and Taylor, *Local-global compatibility for
+l=p, II* (Theorem 1.1, p. 170)][barnet-lamb-gee-geraghty-taylor2014]. -/
 lemma New.GaloisRep.Attached.isLabelledAt (hf : f ∈ (stdSpace E n).forms κ) (he : IsEigenform f P)
     (hr : Attached P r) (h_prod_label : HasProductLabel f hw T d c χ t) (hA : IsPlaceOver A w) :
     IsFiniteTypeAt r A ∧

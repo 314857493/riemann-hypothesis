@@ -1,13 +1,15 @@
 module
 
 import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
-import Mathlib.NumberTheory.SumFourSquares
 import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
-import TauCeti.RingTheory.MvPowerSeries.CopySubst
+import TauCeti.Data.Finsupp.Prod
+public import TauCeti.RingTheory.MvPowerSeries.CopySubst
 import TauCeti.RingTheory.MvPowerSeries.Derivative
+public import TauCeti.RingTheory.MvPowerSeries.LowestTerm
 import TauCeti.RingTheory.MvPowerSeries.Rescale
 import TauCeti.RingTheory.PowerSeries.Rescale
+import TauCeti.NumberTheory.Padics.FourSquares
 public import Lib.CM.FormalGroup.PrimeNotation
 public import New.Derivatives.FormalGroup.Resolution
 import New.Derivatives.FormalGroup.ThetaProducts
@@ -39,6 +41,8 @@ The imported notions used in the statements are:
 
 ## Main definitions and results
 
+* `New.valFactorial p ν`: the `p`-adic valuation `v(ν!) = ∑_x v((ν x)!)` of `ν! = ∏_x (ν x)!` for a
+  multi-index `ν`.
 * `New.CMLattice.LeastValLE`: the relation `val_n(ν) ≤ r` for the least valuation of a coefficient
   of degree `ν` in a product `∏ (H_c Θ)(z_c)` over `n` copies of the variables.
 * `New.CMLattice.LeastValLE.add`, `New.CMLattice.leastValLE_of_copySubst`: the two rules, for
@@ -68,33 +72,7 @@ open MvPowerSeries Finset Nat
 namespace New
 
 section LowestTerm
-variable {X R : Type} [Semiring R]
-
-/-- `c z ^ m` is the lowest term of `f` for the weight `w`: in weight at most that of `m`, the
-coefficients of `f` are those of the monomial `c z ^ m` (here `c = 0` is allowed). -/
-def IsLowestTerm (w : X → ℕ) (f : MvPowerSeries X R) (m : X →₀ ℕ) (c : R) : Prop :=
-  ∀ d : X →₀ ℕ, d.weight w ≤ m.weight w → coeff d f = (monomial m c).coeff d
-
-/-- The lowest term of a product is the product of the lowest terms: if `f` has lowest term
-`c * z ^ D` and `g` has lowest term `d * z ^ D'` for the weights `w`, then `f * g` has lowest term
-`(c * d) * z ^ (D + D')`. -/
-lemma IsLowestTerm.mul {w : X → ℕ} {f g : MvPowerSeries X R} {D D' : X →₀ ℕ} {c d : R}
-    (hf : IsLowestTerm w f D c) (hg : IsLowestTerm w g D' d) :
-    IsLowestTerm w (f * g) (D + D') (c * d) := by
-  classical
-  intro e he
-  -- Compare the coefficients of the two products at `e` term by term, over all `x + y = e`.
-  rw [← monomial_mul_monomial, coeff_mul, coeff_mul]
-  refine Finset.sum_congr rfl fun ⟨x, y⟩ hxy ↦ ?_
-  obtain rfl : x + y = e := mem_antidiagonal.1 hxy
-  rw [map_add, map_add] at he
-  by_cases hx : x.weight w ≤ D.weight w
-  · by_cases hy : y.weight w ≤ D'.weight w
-    · rw [hf x hx, hg y hy]
-    · -- `y` is heavier than `D'`, so `x` is lighter than `D` and both first factors vanish.
-      rw [hf x hx, coeff_monomial_ne (fun h ↦ by subst h; omega), zero_mul, zero_mul]
-  · -- `x` is heavier than `D`, so `y` is lighter than `D'` and both second factors vanish.
-    rw [hg y (by omega), coeff_monomial_ne (fun h ↦ by subst h; omega), mul_zero, mul_zero]
+variable {X R : Type} [CommSemiring R]
 
 /-- If `c z^m` is the lowest term of `f` for `w`, the coefficient at `m` after right
 multiplication by `g` is `c` times the constant coefficient of `g`. -/
@@ -111,95 +89,30 @@ lemma IsLowestTerm.coeff_mul_right {w : X → ℕ}
       have ha : a.weight w ≤ m.weight w := by
         rw [← hsum, map_add]
         exact Nat.le_add_right _ _
-      rw [hf a ha]
+      rw [isLowestTerm_iff.mp hf a ha]
     _ = c * g.constantCoeff := by simp [coeff_monomial_mul, coeff_zero_eq_constantCoeff_apply]
 
 end LowestTerm
 
-/-- If each factor `f i` has lowest term `c i * z ^ α i` for the weights `w`, then the product of
-the `f i` has lowest term `(∏ c i) * z ^ (∑ α i)`. -/
-lemma IsLowestTerm.prod {X R ι : Type} [CommSemiring R] {w : X → ℕ} {s : Finset ι}
-    {f : ι → MvPowerSeries X R} {α : ι → X →₀ ℕ} {c : ι → R}
-    (hf : ∀ i ∈ s, IsLowestTerm w (f i) (α i) (c i)) :
-    IsLowestTerm w (∏ i ∈ s, f i) (∑ i ∈ s, α i) (∏ i ∈ s, c i) := by
-  induction s using cons_induction with
-  | empty => simp [IsLowestTerm]
-  | cons i s _ ih =>
-    simp only [prod_cons, sum_cons]
-    exact (hf i (mem_cons_self i s)).mul (ih fun j hj ↦ hf j (mem_cons_of_mem hj))
+section valFactorial
+variable (p : ℕ) {X : Type*} [Fintype X]
 
-/-- If `f` has lowest term `c * z ^ α`, then `f ^ k` has lowest term `c ^ k * z ^ (k • α)`. -/
-lemma IsLowestTerm.pow {X R : Type} [CommSemiring R] {w : X → ℕ} {f : MvPowerSeries X R}
-    {α : X →₀ ℕ} {c : R} (hf : IsLowestTerm w f α c) (k : ℕ) :
-    IsLowestTerm w (f ^ k) (k • α) (c ^ k) := by
-  simpa using IsLowestTerm.prod (s := range k) fun _ _ ↦ hf
+/-- `v_p(ν!) = ∑_x v_p((ν x)!)`, the `p`-adic valuation of `ν! = ∏_x (ν x)!` for a multi-index
+`ν`. -/
+noncomputable def valFactorial (ν : X →₀ ℕ) : ℝ :=
+  ∑ x, (padicValNat p (ν x)! : ℝ)
 
-/-- The substitution `F ↦ F (∑ a_k z_k)` of a linear combination of copies `z_k` of the variables
-`z`, with the same coefficients `a_k` for all variables. The copy `k` of the variable `x` is the
-variable `(x, k)`. -/
-noncomputable def copySubst {X K R : Type} [Fintype X] [Fintype K] [CommRing R] (a : K → R) :
-    MvPowerSeries X R →ₐ[R] MvPowerSeries (X × K) R :=
-  substAlgHom (a := fun x : X ↦ ∑ k : K, a k • MvPowerSeries.X (x, k))
-    (hasSubst_of_constantCoeff_zero (by simp))
+lemma valFactorial_nonneg (ν : X →₀ ℕ) : 0 ≤ valFactorial p ν := by
+  unfold valFactorial
+  positivity
 
-section copySubst
-variable {X K R : Type} [Fintype X] [Fintype K] [CommRing R]
+/-- Each factor `(ν x)!` has norm `p ^ (-v_p((ν x)!))` in `ℂ_p` and the norm is multiplicative, so
+the norm of `ν! = ∏_x (ν x)!` is `p ^ (-v_p(ν!))`. -/
+lemma norm_prod_factorial [Fact p.Prime] (ν : X →₀ ℕ) :
+    ‖∏ x, ((ν x)! : ℂ_[p])‖ = (p : ℝ) ^ (-valFactorial p ν) :=
+  norm_prod_natCast_eq_rpow_neg_sum fun x ↦ (ν x).factorial_ne_zero
 
-lemma copySubst_apply (a : K → R) (F : MvPowerSeries X R) :
-    copySubst a F = F.subst fun x : X ↦ ∑ k : K, a k • MvPowerSeries.X (x, k) :=
-  substAlgHom_apply _ F
-
-private lemma copySubst_eq_tauCeti (a : K → R) (F : MvPowerSeries X R) :
-    copySubst a F = MvPowerSeries.copySubst a F :=
-  (copySubst_apply a F).trans (MvPowerSeries.copySubst_apply a F).symm
-
-/-- The chain rule: the derivative of `F (∑ a_l z_l)` in the `k`-th copy of the variable `x` is
-`a_k` times `(∂_x F) (∑ a_l z_l)`. -/
-lemma pderiv_copySubst (a : K → R) (F : MvPowerSeries X R) (x : X) (k : K) :
-    pderiv (x, k) (copySubst a F) = a k • copySubst a (pderiv x F) := by
-  simpa only [copySubst_eq_tauCeti] using MvPowerSeries.pderiv_copySubst a F x k
-
-/-- The substitution of copies commutes with a change of coefficients along a ring map. -/
-lemma map_copySubst {S : Type} [CommRing S] (f : R →+* S) (a : K → R) (F : MvPowerSeries X R) :
-    map f (copySubst a F) = copySubst (fun k : K ↦ f (a k)) (map f F) := by
-  simpa only [copySubst_eq_tauCeti] using MvPowerSeries.map_copySubst f a F
-
-/-- Setting all copies but the `k`-th to zero turns `F (∑ a_l z_l)` into `F (a_k z)`. -/
-lemma killCompl_copySubst (a : K → R) (F : MvPowerSeries X R) (k : K) :
-    killCompl (Function.Embedding.sectL X k) (copySubst a F) = rescale (fun _ : X ↦ a k) F := by
-  simpa only [copySubst_eq_tauCeti] using MvPowerSeries.killCompl_copySubst a F k
-
-/-- Scaling all variables by `r` commutes with the substitution of copies: both composites send
-`F` to `F (∑ r a_k z_k)`. -/
-lemma rescale_copySubst (a : K → R) (r : R) (F : MvPowerSeries X R) :
-    rescale (fun _ : X × K ↦ r) (copySubst a F) = copySubst a (rescale (fun _ : X ↦ r) F) := by
-  simpa only [copySubst_eq_tauCeti] using MvPowerSeries.rescale_copySubst a r F
-
-/-- The exponent `γ.mapDomain Prod.fst` adds up the copies of each variable in `γ`. -/
-lemma mapDomain_fst_apply (γ : X × K →₀ ℕ) (x : X) :
-    γ.mapDomain Prod.fst x = ∑ k : K, γ (x, k) := by
-  classical simp [Finsupp.mapDomain, Finsupp.sum_fintype, Finsupp.single_apply,
-    Fintype.sum_prod_type]
-
-/-- A coefficient of `F (∑ a_k z_k)` with integral `a_k` is at most as large as the coefficient of
-`F` of the same degree, of which it is an integral multiple. The degree of the exponent `γ` adds up
-the copies of each variable. -/
-lemma norm_coeff_copySubst_le {p : ℕ} [Fact p.Prime] {a : K → ℂ_[p]} (ha : ∀ k : K, ‖a k‖ ≤ 1)
-    (F : MvPowerSeries X ℂ_[p]) (γ : X × K →₀ ℕ) :
-    ‖coeff γ (copySubst a F)‖ ≤ ‖coeff (γ.mapDomain Prod.fst) F‖ := by
-  simpa only [copySubst_eq_tauCeti] using MvPowerSeries.norm_coeff_copySubst_le ha F γ
-
-end copySubst
-
-/-- Every `p`-adic integer is a sum of four squares, by Lagrange's theorem and compactness. -/
-lemma padicInt_sum_four_squares {p : ℕ} [Fact p.Prime] (x : ℤ_[p]) :
-    ∃ a : Fin 4 → ℤ_[p], ∑ i : Fin 4, a i ^ 2 = x := by
-  -- The range of the sum of four squares is closed and contains the dense set of naturals.
-  change x ∈ Set.range fun a : Fin 4 → ℤ_[p] ↦ ∑ i : Fin 4, a i ^ 2
-  refine PadicInt.denseRange_natCast.induction_on x
-    (isCompact_range (by fun_prop)).isClosed fun k : ℕ ↦ ?_
-  obtain ⟨a, b, c, e, h_sum⟩ := k.sum_four_squares
-  exact ⟨![a, b, c, e], by simp [Fin.sum_univ_four, ← h_sum]⟩
+end valFactorial
 
 namespace CMLattice
 
@@ -301,7 +214,7 @@ lemma leastValLE_of_rescale {ν : X →₀ ℕ} {r : ℝ} {δ : Fin n → ℂ_[p
     C.LeastValLE μ m n ν r := by
   have h_deg : (ν.embDomain (Function.Embedding.sectL X ())).mapDomain Prod.fst = ν := by
     ext
-    simp [mapDomain_fst_apply, ← Function.Embedding.sectL_apply]
+    simp [Finsupp.mapDomain_fst_apply, ← Function.Embedding.sectL_apply]
   rw [← h_deg]
   -- substitute `z_c = δ_c z`, with a single new copy `z` of the variables
   refine leastValLE_of_copySubst (A := fun c _ ↦ δ c) (fun c _ ↦ hδ c) hH ?_
@@ -320,20 +233,18 @@ lemma LeastValLE.exists_monomial {ν : X →₀ ℕ} {r : ℝ} (hν : C.LeastVal
         ((∏ i : J, (taylorVia ιₚ C.translatedY).subst (linearSeries (μ i)) ^ e c i) *
           C.thetaProd μ m)‖ := by
   obtain ⟨H, hH, α, rfl, h_le⟩ := hν
-  -- the monomial with exponents `e β` in the `y(μ_j z)`, times `Θ`, has the largest coefficient
-  -- at `β`
-  let y (i : J) : MvPowerSeries X ℂ_[p] := (taylorVia ιₚ C.translatedY).subst (linearSeries (μ i))
-  have h_exists : ∀ β : X →₀ ℕ, ∃ e : J →₀ ℕ, e.degree ≤ β.degree ∧
-      ∀ G : MvPowerSeries J (valRingCp p), ‖coeff β ((seriesToCp G).subst y * C.thetaProd μ m)‖ ≤
-        ‖coeff β ((∏ i : J, y i ^ e i) * C.thetaProd μ m)‖ :=
-    exists_monomial_max_norm_coeff (C.hasSubst_translatedY_subst μ) (C.thetaProd μ m)
-  choose e he_deg he_max using h_exists
-  refine ⟨α, fun c ↦ e (α c), rfl, fun c ↦ (he_deg _).trans ?_, h_le.trans ?_⟩
+  -- For each factor c, choose a monomial maximizing the norm of the coefficient
+  -- at α c after multiplication by Θ.
+  choose e he_deg he_max using fun c ↦
+    exists_monomial_max_norm_coeff (C.hasSubst_translatedY_subst μ) (C.thetaProd μ m) (α c)
+  refine ⟨α, e, rfl, fun c ↦ (he_deg c).trans ?_, h_le.trans ?_⟩
   · exact Finsupp.degree_mono (single_le_sum (f := α) (fun _ _ ↦ zero_le) (mem_univ c))
   · refine prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) fun c _ ↦ ?_
-    obtain ⟨G, hG⟩ : ∃ G : MvPowerSeries J (valRingCp p), (seriesToCp G).subst y = H c :=
-      C.mem_multiSeriesRing_iff.1 (hH c)
-    simpa only [hG] using he_max (α c) G
+    obtain ⟨G, hG⟩ : ∃ G : MvPowerSeries J (valRingCp p),
+        (seriesToCp G).subst (fun i ↦ (taylorVia ιₚ C.translatedY).subst (linearSeries (μ i))) =
+          H c := C.mem_multiSeriesRing_iff.1 (hH c)
+    rw [← hG]
+    exact he_max c G
 
 end LeastVal
 
@@ -449,12 +360,11 @@ lemma exists_scaledThetaProd_mem_mul_eq_one (μ : J → X → ℂ_[p]) (m : J �
     (∃ V ∈ C.multiSeriesRing μ, C.scaledThetaProd μ m δ * V = 1) ∧
     constantCoeff (C.scaledThetaProd μ m δ) = 1 := by
   -- the squares of `1`, four numbers with square sum `-1`, and `0` add up to zero
-  obtain ⟨a, ha⟩ : ∃ a : Fin 4 → ℤ_[p], ∑ i : Fin 4, a i ^ 2 = -1 := padicInt_sum_four_squares _
-  let δ : Fin 6 → ℤ_[p] := ![1, a 0, a 1, a 2, a 3, 0]
+  obtain ⟨a, b, c, d, h_sum⟩ := PadicInt.sum_four_squares (-1 : ℤ_[p])
+  let δ : Fin 6 → ℤ_[p] := ![1, a, b, c, d, 0]
   have hδ : ∑ c : Fin 6, δ c ^ 2 = 0 := by
-    rw [Fin.sum_univ_four] at ha
     simp only [δ, Fin.sum_univ_succ, Fin.sum_univ_zero, Matrix.cons_val_zero, Matrix.cons_val_succ]
-    linear_combination ha
+    linear_combination h_sum
   exact ⟨δ, rfl, C.scaledThetaProd_mem μ m hδ, C.exists_scaledThetaProd_mul_eq_one μ m hδ,
     C.constantCoeff_scaledThetaProd μ m δ⟩
 
@@ -467,7 +377,7 @@ with `Θ = C.thetaProd μ m = ∏ θ(μ_j z) ^ m j` and `H_c ∈ C.multiSeriesRi
 lemma leastValLE_of_unit_coefficients {μ : J → X → ℂ_[p]} (m : J → ℕ) {i₀ : J}
     (h_unit : ∀ x : X, ‖μ i₀ x‖ = 1) (ν : X →₀ ℕ) :
     C.LeastValLE μ m 6 ν
-      (gammaPrime d p * ν.degree - ∑ x : X, (padicValNat p (ν x)! : ℝ)) := by
+      (gammaPrime d p * ν.degree - valFactorial p ν) := by
   have hp : (0 : ℝ) < p := mod_cast (Fact.out : p.Prime).pos
   obtain ⟨g, hg, hg_deriv⟩ := C.katz_divisibility_limit (p := p) ν.degree
   -- `δ 0 = 1`, and `V` is an inverse of `∏ Θ(δ_c z)` in `C.multiSeriesRing μ`
@@ -488,21 +398,17 @@ lemma leastValLE_of_unit_coefficients {μ : J → X → ℂ_[p]} (m : J → ℕ)
   refine leastValLE_of_rescale (δ := fun c ↦ algebraMap ℚ_[p] ℂ_[p] (δ c))
     (fun c ↦ by simpa using (δ c).norm_le_one) hH ?_
   rw [h_prod]
-  set vFactorial : ℝ := ∑ x : X, (padicValNat p (ν x)! : ℝ) with hv_factorial
-  calc (p : ℝ) ^ (-(gammaPrime d p * ν.degree - vFactorial))
-      = ((p : ℝ) ^ (-gammaPrime d p)) ^ ν.degree * p ^ vFactorial := by
+  calc (p : ℝ) ^ (-(gammaPrime d p * ν.degree - valFactorial p ν))
+      = ((p : ℝ) ^ (-gammaPrime d p)) ^ ν.degree * p ^ valFactorial p ν := by
         rw [← Real.rpow_mul_natCast hp.le, ← Real.rpow_add hp]
         ring_nf
-    _ ≤ ‖(ν.degree ! * g.coeff ν.degree : ℂ_[p])‖ * p ^ vFactorial := by grw [hg_deriv]
+    _ ≤ ‖(ν.degree ! * g.coeff ν.degree : ℂ_[p])‖ * p ^ valFactorial p ν := by grw [hg_deriv]
     _ = ‖coeff ν G‖ := by
         -- the coefficient is a unit times the `|ν|`-th derivative of `g` at `0`, divided by `ν!`
         symm
         rw [coeff_subst_linearSeries, norm_div, norm_mul, norm_prod,
           prod_eq_one fun x _ ↦ by rw [norm_pow, h_unit, one_pow], one_mul,
-          norm_prod, prod_congr rfl fun x _ ↦
-            norm_natCast_eq_inv_pow_padicValNat (factorial_ne_zero (ν x)),
-          prod_pow_eq_pow_sum, inv_pow, div_inv_eq_mul, hv_factorial, ← cast_sum,
-          Real.rpow_natCast]
+          norm_prod_factorial, Real.rpow_neg hp.le, div_inv_eq_mul]
 
 omit [PadicPlace p] in
 /-- If a power series `y` over `ℂ_p` has constant coefficient `0` and linear coefficient `1`, and
@@ -513,6 +419,7 @@ private lemma isLowestTerm_sum_smul_subst_linearSeries [DecidableEq X]
     {μ : J → X → ℂ_[p]} {c : J → ℂ_[p]} {x : X} {s : ℂ_[p]}
     (hc : ∀ x' : X, ∑ i : J, c i * μ i x' = if x = x' then s else 0) :
     IsLowestTerm (fun _ : X ↦ 1) (∑ i, c i • y.subst (linearSeries (μ i))) (.single x 1) s := by
+  rw [isLowestTerm_iff]
   intro β hβ
   have hβ_deg : β.degree ≤ 1 := by
     rwa [← Finsupp.degree_eq_weight_one, Finsupp.degree_single] at hβ
@@ -575,7 +482,7 @@ lemma leastValLE_zero_of_span [DecidableEq X] {μ : J → X → ℂ_[p]}
   have h_one_copy : C.LeastValLE μ m 1 ν 0 :=
     ⟨fun _ ↦ ∏ x, G x ^ ν x, fun _ ↦ prod_mem fun x _ ↦ pow_mem (hG_mem x) _, fun _ ↦ ν,
       Fin.sum_univ_one _, by
-        rw [neg_zero, Real.rpow_zero, Fin.prod_univ_one, h_low.coeff_mul_right,
+        rw [neg_zero, Real.rpow_zero, Fin.prod_univ_one, IsLowestTerm.coeff_mul_right h_low _,
           constantCoeff_thetaProd, mul_one, norm_prod,
           prod_eq_one fun x _ ↦ by rw [norm_pow, hs, one_pow]]⟩
   rw [← add_zero ν, ← add_zero (0 : ℝ)]

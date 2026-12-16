@@ -152,10 +152,10 @@ Then R is trivial on every inertia group above a place of E that is outside S an
 ℓM. -/
 lemma IsConjSelfDualOfLevel.eq_one_of_mem_inertiaAbove
     (h_selfDual : IsConjSelfDualOfLevel D t τ S R) :
-    ∀ g ∈ inertiaAbove (placesDividing D.E ℓ ∪ placesAboveM D ∪ S)ᶜ, R g = 1 := by
+    ∀ g ∈ inertiaAbove (placesAboveEllM D ℓ ∪ S)ᶜ, R g = 1 := by
   -- at such a place `GaloisRep.IsGoodAt R A` holds and `ℓ` is a unit, so `R` is trivial on inertia
   rintro g ⟨v, hv, A, hA, hg⟩
-  simp only [Set.mem_compl_iff, Set.mem_union, not_or] at hv
+  simp only [Set.mem_compl_iff, Set.mem_union, mem_placesAboveEllM, not_or] at hv
   obtain ⟨⟨hvℓ, hvM⟩, hvS⟩ := hv
   obtain ⟨-, -, h_good⟩ := h_selfDual.local_conditions v (by simp [hvS]) hA
   have h_unit : A.valuation (ℓ : Ω) = 1 := by

@@ -47,12 +47,6 @@ lemma exists_dvd_ell_pow (ℓ : ℕ) [ThePrime ℓ] {O : CoeffRing ℓ} {a : ↑
   refine ⟨_, dvd_pow_addVal_of_not_isUnit ha ?_⟩
   exact fun hu ↦ (PadicAlgCl.norm_p_lt_one ℓ).ne ((O.isUnit_iff_norm_eq_one (ℓ : ↑O)).1 hu)
 
-/-- A length `k` over `O` whose normalisation `O.normLength k` has a finite bound is finite. -/
-lemma ne_top_of_normLength_le {ℓ : ℕ} [ThePrime ℓ] {O : CoeffRing ℓ} {k : ℕ∞} {b : ENNReal}
-    (hk : O.normLength k ≤ b) (hb : b ≠ ⊤) : k ≠ ⊤ := by
-  rintro rfl
-  exact hb (top_le_iff.1 hk)
-
 variable {P : Parameters} {D : Data P} {ℓ : ℕ} [ThePrime ℓ] {n : Type} [Fintype n]
   [DecidableEq n] {t : ℕ} {J : (D.E →+* ℂ) → Multiset ℤ} {R : GalRep ℓ D.E n}
   {O : CoeffRing ℓ} {u : AbsGal D →* Matrix n n O}
@@ -66,6 +60,7 @@ lemma IsLatticeIn.normLength_addVal_det_sub_one (hu : IsLatticeIn R u) (g : AbsG
 
 variable [PadicIso ℓ]
 
+/-- The index type `n` of a main summand `R` (`IsMainSummandLike`) is nonempty. -/
 lemma IsMainSummandLike.nonempty (hrow : IsMainSummandLike D t J R) : Nonempty n :=
   card_pos_iff.1 hrow.rank_mem.1
 
@@ -99,11 +94,16 @@ lemma conjGal_inv_eq_smul_one (hu : IsLatticeIn R u)
     (f := traceLinearMap n O O ∘ₗ mulRight O _)
     (g := traceLinearMap n O O ∘ₗ mulRight O _)).1 (ext_on_range h_span_top fun x ↦ ?_))
   -- Self-duality at `x^c g⁻¹` and at `x^c`: both traces are multiples of `tr u (x^c)⁻¹`.
-  have h₁ := hrow.trace_lattice_conjGal hu (conjGal x * g⁻¹)
-  have h₂ := hrow.trace_lattice_conjGal hu (conjGal x)
-  simp [hy, map_mul] at h₁ h₂ ⊢
-  rw [h₁, h₂]
-  ring
+  have h₁ : (u x * u (conjGal g)⁻¹).trace =
+      (cyclotomicInv ℓ D.E O (conjGal x) * cyclotomicInv ℓ D.E O g⁻¹) ^ (t - 1) *
+        (y * (u (conjGal x)⁻¹).trace) := by
+    simpa [hy, map_mul] using hrow.trace_lattice_conjGal hu (conjGal x * g⁻¹)
+  have h₂ : (u x).trace =
+      cyclotomicInv ℓ D.E O (conjGal x) ^ (t - 1) * (u (conjGal x)⁻¹).trace := by
+    simpa using hrow.trace_lattice_conjGal hu (conjGal x)
+  calc (u x * u (conjGal g)⁻¹).trace
+      = (cyclotomicInv ℓ D.E O g⁻¹ ^ (t - 1) * y) * (u x).trace := by rw [h₁, h₂]; ring
+    _ = (u x * ((cyclotomicInv ℓ D.E O g⁻¹ ^ (t - 1) * y) • 1)).trace := by simp
 
 /-- A scalar by which a Galois element acts through `u` is a unit. The hypothesis `hrow` is used
 only to know that `n` is not empty. -/
@@ -117,13 +117,10 @@ of infinite places of `D.E` times `card n`. -/
 lemma sum_countP_neg_le :
     ∑ σ : D.E →+* ℂ, (J σ).countP (· < 0) ≤ Core.numInfPlaces D.E * card n := by
   -- An embedding and its conjugate have at most `card n` negative jumps together.
-  let neg (σ : D.E →+* ℂ) : ℕ := (J σ).countP (· < 0)
-  have h_star : ∑ σ, neg (star σ) = ∑ σ, neg σ := star_involutive.bijective.sum_comp neg
-  refine Nat.le_of_mul_le_mul_left ?_ two_pos
-  calc 2 * ∑ σ, neg σ = ∑ σ, (neg σ + neg (star σ)) := by rw [sum_add_distrib, h_star, two_mul]
-    _ ≤ ∑ _ : D.E →+* ℂ, card n := sum_mono hrow.card_neg_le
-    _ = 2 * (Core.numInfPlaces D.E * card n) := by
-      simp [Embeddings.card, finrank_eq_two_mul_card_infinitePlace, mul_assoc]
+  rw [Variety.sum_embeddings_eq_sum_pairs]
+  calc
+    _ ≤ ∑ _ : InfinitePlace D.E, card n := sum_mono fun v ↦ hrow.card_neg_le (Φ v)
+    _ = Core.numInfPlaces D.E * card n := by simp
 
 /-- The rank inequality for an `O`-lattice `u` (`IsLatticeIn R u`) in a main summand `R`. For a
 place `v` above `ℓ` let `crysCocyclesAt v u` be the `O`-module of crystalline cocycles of the
@@ -232,7 +229,7 @@ of `D.chosenGroupOrder`, the product of the orders of `GL (D.r * D.t)` over the 
 the chosen places above `p₀` and `p₁`; `f = D.f` is the number of infinite places. -/
 lemma IsMainSummandLike.normLength_placeTerms_add_firstPrimeTerms_le
     (hrow : IsMainSummandLike D t J R) (hu : IsLatticeIn R u)
-    {S : Finset (FinPlace D.E)} (hS : ↑S = placesDividing D.E ℓ ∪ placesAboveM D) {w : FinPlace D.E}
+    {S : Finset (FinPlace D.E)} (hS : ↑S = placesAboveEllM D ℓ) {w : FinPlace D.E}
     (hw_chosen : D.IsChosen w) (hw : w ∈ placesAboveM D \ placesDividing D.E ℓ) :
     O.normLength (placeTerms ℓ u S +
         firstPrimeTerms ℓ u w.isPlaceOver_placeOver.tameGenerator) ≤
@@ -260,16 +257,57 @@ lemma IsMainSummandLike.exists_mem_inertiaAbove_eq_smul_one_isUnit
     ∃ γ ∈ inertiaAbove (placesAboveM D \ placesDividing D.E ℓ), ∃ ζ : ↑O,
       u γ = ζ • 1 ∧ IsUnit (ζ ^ 2 - 1) := by
   obtain ⟨i⟩ := hrow.nonempty
-  obtain ⟨Φ, hΦ_inj, hΦ_u : ∀ g, Φ (u g) = R g, -⟩ := hu.exists_algHom
   obtain ⟨γ, hγ, y, hRγ : (R γ).val = y • 1, hy⟩ := hrow.exists_scalar_inertia
   have hy_unit : ‖y ^ 2 - 1‖ = 1 := hy 0 2 ⟨one_le_two, le_add_self⟩
   -- The scalar `y` lies in `O`, being a diagonal entry of `u γ`, a conjugate of `R γ`.
-  obtain ⟨ζ, rfl⟩ : ∃ ζ : ↑O, (ζ : PadicAlgCl ℓ) = y := by
-    obtain ⟨Q, hQ⟩ := hu
-    have h_conj : (u γ).map O.val.val = y • 1 := (hQ γ).symm.trans (by simp [hRγ])
-    exact ⟨u γ i i, by simpa using congrFun₂ h_conj i i⟩
-  exact ⟨γ, hγ, ζ, hΦ_inj (by simpa [hΦ_u]),
-    (O.isUnit_iff_norm_eq_one _).2 hy_unit⟩
+  obtain ⟨Q, hQ⟩ := hu
+  have h_conj : (u γ).map O.val.val = y • 1 := (hQ γ).symm.trans (by simp [hRγ])
+  obtain rfl : y = (u γ i i : PadicAlgCl ℓ) := by simpa using (congrFun₂ h_conj i i).symm
+  refine ⟨γ, hγ, u γ i i, ?_, (O.isUnit_iff_norm_eq_one _).2 hy_unit⟩
+  refine Matrix.ext fun j k ↦ Subtype.ext ?_
+  simpa [Matrix.one_apply, apply_ite Subtype.val] using congrFun₂ h_conj j k
+
+/-- Given an `O`-lattice `u` in `R` spanning all `n × n` matrices over `O` and a finite set `S` of
+places equal to `placesAboveEllM D ℓ` whose global and local terms are finite, package `u` with
+its crystalline local relations into a `SelmerDatum` with `T.ρ = u` and `T.places = S`. -/
+private lemma IsMainSummandLike.exists_selmerDatum_of_ne_top (hrow : IsMainSummandLike D t J R)
+    (hu : IsLatticeIn R u) {w : FinPlace D.E} {S : Finset (FinPlace D.E)}
+    (hS : ↑S = placesAboveEllM D ℓ)
+    (h_span_top : Submodule.span O (Set.range u) = ⊤)
+    (h_global_ne : congruenceTerm ℓ u ≠ ⊤)
+    (h_local_ne :
+      placeTerms ℓ u S + firstPrimeTerms ℓ u w.isPlaceOver_placeOver.tameGenerator ≠ ⊤) :
+    ∃ T : SelmerDatum ℓ (badPlaces D ℓ) w.isPlaceOver_placeOver.tameGenerator O n,
+      T.ρ = u ∧ T.places = S ∧ T.localRelations = crysRelations T.ρ := by
+  obtain ⟨γ, ⟨v, ⟨hv_M, hv_ℓ⟩, hγ⟩, ζ, hζ : u γ = ζ • 1, h_unit : IsUnit (ζ ^ 2 - 1)⟩ :=
+    hrow.exists_mem_inertiaAbove_eq_smul_one_isUnit hu
+  -- The cyclotomic character is trivial at `γ`, so `γ^{-c}` acts by the same scalar.
+  have hζ' : u (conjGal γ)⁻¹ = ζ • 1 := by
+    simp [hrow.conjGal_inv_eq_smul_one hu h_span_top hζ, cyclotomicInv,
+      cyclotomicChar_eq_one_of_mem_inertiaAbove ⟨v, hv_ℓ, hγ⟩]
+  refine ⟨{
+    nonempty := hrow.nonempty
+    ρ := u
+    isLocallyConstant M s := (isOpen_discrete s).preimage
+      ((hu.continuous hrow.continuous).matrix_map continuous_quot_mk)
+    places := S
+    subset := coe_subset.1 (hS.le.trans (placesAboveEllM_subset_badPlaces D ℓ))
+    placesDividing_subset := Set.subset_union_left.trans hS.ge
+    unramified s hs := hu.eq_one (hrow.eq_one_of_mem_inertiaAbove s (by simpa [hS] using hs))
+    Z v' := crysCocyclesAt v' u
+    finite_Z v' :=
+      crysCocycles.fg (hrow.toIsConjSelfDualOfLevel.inClass_localLattice hrow hu
+        v').isPotentiallyCrystalline
+    coboundary_mem_Z _ b := crysCocycles.coboundary_mem b
+    span_range_eq_top := h_span_top
+    sum_finrank_Z_le := hrow.sum_finrank_crysCocyclesAt_le hu
+    congruenceTerm_ne_top := h_global_ne
+    localTerms_ne_top := h_local_ne
+    γ := γ
+    ζ := ζ
+    γ_mem_inertiaAbove := ⟨v, ⟨hS.superset (.inr hv_M), hv_ℓ⟩, hγ⟩
+    ρ_eq_smul_one := Bool.forall_bool.2 ⟨hζ', hζ⟩
+    isUnit_sq_sub_one := h_unit }, rfl, rfl, rfl⟩
 
 /-- Given an `O`-lattice `u` in `R` whose range spans all `n × n` matrices over `O` and whose
 congruence term satisfies the global bound `h_global`, construct a `SelmerDatum` for `u` with
@@ -282,50 +320,27 @@ private lemma IsMainSummandLike.exists_selmerDatum_of_lattice (hrow : IsMainSumm
     (h_global : O.normLength (congruenceTerm ℓ u) ≤ card n * padicValNat ℓ D.chosenGroupOrder) :
     ∃ T : SelmerDatum ℓ (badPlaces D ℓ) w.isPlaceOver_placeOver.tameGenerator O n,
       IsLatticeIn R T.ρ ∧
-      ↑T.places = placesDividing D.E ℓ ∪ placesAboveM D ∧
+      ↑T.places = placesAboveEllM D ℓ ∧
       T.localRelations = crysRelations T.ρ ∧
       O.normLength T.β ≤ (4 * D.f + 3) * card n * padicValNat ℓ D.chosenGroupOrder := by
-  obtain ⟨γ, ⟨v, ⟨hv_M, hv_ℓ⟩, hγ⟩, ζ, hζ : u γ = ζ • 1, h_unit : IsUnit (ζ ^ 2 - 1)⟩ :=
-    hrow.exists_mem_inertiaAbove_eq_smul_one_isUnit hu
-  have h_bad : placesDividing D.E ℓ ∪ placesAboveM D ⊆ badPlaces D ℓ :=
-    placesDividing_union_subset_badPlaces D ℓ
-  let S : Finset (FinPlace D.E) := ((finite_toSet _).subset h_bad).toFinset
-  have hS : ↑S = placesDividing D.E ℓ ∪ placesAboveM D := Set.Finite.coe_toFinset _
+  let S : Finset (FinPlace D.E) :=
+    ((finite_toSet _).subset (placesAboveEllM_subset_badPlaces D ℓ)).toFinset
+  have hS : ↑S = placesAboveEllM D ℓ := Set.Finite.coe_toFinset _
   have h_local : O.normLength (placeTerms ℓ u S +
       firstPrimeTerms ℓ u w.isPlaceOver_placeOver.tameGenerator) ≤
         (4 * D.f + 2) * card n * padicValNat ℓ D.chosenGroupOrder :=
     hrow.normLength_placeTerms_add_firstPrimeTerms_le hu hS hw_chosen hw
-  -- The cyclotomic character is trivial at `γ`, so `γ^{-c}` acts by the same scalar.
-  have hζ' : u (conjGal γ)⁻¹ = ζ • 1 := by
-    simp [hrow.conjGal_inv_eq_smul_one hu h_span_top hζ, cyclotomicInv,
-      cyclotomicChar_eq_one_of_mem_inertiaAbove ⟨v, hv_ℓ, hγ⟩]
-  let T : SelmerDatum ℓ (badPlaces D ℓ) w.isPlaceOver_placeOver.tameGenerator O n :=
-    { nonempty := hrow.nonempty
-      ρ := u
-      isLocallyConstant M s := (isOpen_discrete s).preimage
-        ((hu.continuous hrow.continuous).matrix_map continuous_quot_mk)
-      places := S
-      subset := coe_subset.1 (hS.le.trans h_bad)
-      placesDividing_subset := Set.subset_union_left.trans hS.ge
-      unramified s hs := hu.eq_one (hrow.eq_one_of_mem_inertiaAbove s (by simpa [hS] using hs))
-      Z v' := crysCocyclesAt v' u
-      finite_Z v' :=
-        crysCocycles.fg (hrow.toIsConjSelfDualOfLevel.inClass_localLattice hrow hu
-          v').isPotentiallyCrystalline
-      coboundary_mem_Z _ b := crysCocycles.coboundary_mem b
-      span_range_eq_top := h_span_top
-      sum_finrank_Z_le := hrow.sum_finrank_crysCocyclesAt_le hu
-      congruenceTerm_ne_top := ne_top_of_normLength_le h_global (by finiteness)
-      localTerms_ne_top := ne_top_of_normLength_le h_local (by finiteness)
-      γ := γ
-      ζ := ζ
-      γ_mem_inertiaAbove := ⟨v, ⟨hS.superset (.inr hv_M), hv_ℓ⟩, hγ⟩
-      ρ_eq_smul_one := Bool.forall_bool.2 ⟨hζ', hζ⟩
-      isUnit_sq_sub_one := h_unit }
-  refine ⟨T, hu, hS, rfl, ?_⟩
+  obtain ⟨T, hT_ρ, hT_places, hT_rel⟩ := hrow.exists_selmerDatum_of_ne_top hu hS h_span_top
+    (O.ne_top_of_normLength_le h_global (by finiteness))
+    (O.ne_top_of_normLength_le h_local (by finiteness))
+  refine ⟨T, hT_ρ.symm ▸ hu, hT_places.symm ▸ hS, hT_rel, ?_⟩
   calc O.normLength T.β = O.normLength T.globalTerm + O.normLength T.localTerms := map_add ..
     _ ≤ card n * padicValNat ℓ D.chosenGroupOrder +
-        (4 * D.f + 2) * card n * padicValNat ℓ D.chosenGroupOrder := add_le_add h_global h_local
+        (4 * D.f + 2) * card n * padicValNat ℓ D.chosenGroupOrder := by
+      change O.normLength (congruenceTerm ℓ T.ρ) +
+          O.normLength (placeTerms ℓ T.ρ T.places + firstPrimeTerms ℓ T.ρ _) ≤ _
+      rw [hT_ρ, hT_places]
+      exact add_le_add h_global h_local
     _ = (4 * D.f + 3) * card n * padicValNat ℓ D.chosenGroupOrder := by ring
 
 /-- Main summands are Selmer data. Let `D` be the data for the parameters `P`, with field `D.E`, and
@@ -349,7 +364,7 @@ theorem IsMainSummandLike.eventually_exists_selmerDatum (hrow : IsMainSummandLik
     ∀ᶠ O : CoeffRing ℓ in .atTop,
       ∃ T : SelmerDatum ℓ (badPlaces D ℓ) w.isPlaceOver_placeOver.tameGenerator O n,
         IsLatticeIn R T.ρ ∧
-        ↑T.places = placesDividing D.E ℓ ∪ placesAboveM D ∧
+        ↑T.places = placesAboveEllM D ℓ ∧
         T.localRelations = crysRelations T.ρ ∧
         O.normLength T.β ≤ (4 * D.f + 3) * card n * padicValNat ℓ D.chosenGroupOrder := by
   filter_upwards [hrow.eventually_span_eq_top_and_exists_eq_smul_one,

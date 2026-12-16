@@ -150,7 +150,7 @@ include hW
 
 section OddWeight
 
-variable (hd : ∀ b : ι', d (Y'.stringReversal b) = -d b)
+variable (hd : Y'.IsOddWeight d)
 
 include hd
 
@@ -237,8 +237,8 @@ end OddWeight
 /-- Let `W` be equivariant and `d` odd. If the chosen representative of `w` does not survive
 (`New.Grading.Survives`), left translation by some `u` multiplies the term of `w` by a constant
 `c ≠ 1` of modulus one. -/
-lemma exists_classTerm_mul_eq_of_not_survives (hd : ∀ b : ι', d (Y'.stringReversal b) = -d b)
-    (h : G E ε') {w : ratMatrices E ι' ι ⧸ Y.nonnegMaps d} (h_killed : ¬Y.Survives Y' d w.out) :
+lemma exists_classTerm_mul_eq_of_not_survives (hd : Y'.IsOddWeight d) (h : G E ε')
+    {w : ratMatrices E ι' ι ⧸ Y.nonnegMaps d} (h_killed : ¬Y.Survives Y' d w.out) :
     ∃ (u : Y.besselGroup) (c : ℂ), ‖c‖ = 1 ∧ c ≠ 1 ∧
       ∀ r : Y.besselGroup, classTerm α Φ W w h (u * r) = c • classTerm α Φ W w h r := by
   obtain ⟨u, hu, ⟨u_deg, wu_deg⟩, phase_ne⟩ : ∃ u ∈ Y.unipotent,
@@ -252,61 +252,82 @@ lemma exists_classTerm_mul_eq_of_not_survives (hd : ∀ b : ι', d (Y'.stringRev
   exact ⟨u', _, by simp [Heisenberg.norm_eq_one], div_ne_one_of_ne phase_ne,
     fun r ↦ hW.unipotent_mul_constTerm hd (u := u') u_deg wu_deg r h⟩
 
+omit hW in
+/-- The `Y.ratBessel`-action on a `Y.ratBessel`-stable set `S` of classes of rational matrices
+modulo `Y.nonnegMaps d`, acting through the first factor of `Y.ratBessel × V'.ratParabolic d`. -/
+@[instance_reducible]
+private def ratBesselMulAction (S : Set (ratMatrices E ι' ι ⧸ Y.nonnegMaps d))
+    (h_stable : ∀ w ∈ S, ∀ γ : Y.ratBessel, (γ, (1 : V'.ratParabolic d)) • w ∈ S) :
+    MulAction Y.ratBessel S :=
+  letI := compHom (ratMatrices E ι' ι ⧸ Y.nonnegMaps d) (.inl Y.ratBessel (V'.ratParabolic d))
+  (⟨S, fun γ w hw ↦ h_stable w hw γ⟩ :
+    SubMulAction Y.ratBessel (ratMatrices E ι' ι ⧸ Y.nonnegMaps d)).mulAction
+
+/-- Let `W` on `Y.besselGroup` be equivariant (`New.Grading.IsEquivariant`) and let `d` be odd under
+`Y'.stringReversal`. Let `S` be a `Y.ratBessel`-stable set of classes of rational matrices modulo
+`Y.nonnegMaps d`, and `o ∈ S` a class whose chosen representative does not survive
+(`New.Grading.Survives`). Then for every `h`, the sum over the `Y.ratBessel`-orbit of `o` of the
+integrals of `classTerm α Φ W w h` for `Y.besselMeasure` is `0`. -/
+private lemma tsum_integral_classTerm_orbit_eq_zero (hd : Y'.IsOddWeight d) (h : G E ε')
+    {S : Set (ratMatrices E ι' ι ⧸ Y.nonnegMaps d)}
+    (h_stable : ∀ w ∈ S, ∀ γ : Y.ratBessel, (γ, (1 : V'.ratParabolic d)) • w ∈ S)
+    (o : S) (h_killed : ¬Y.Survives Y' d o.val.out) :
+    letI : MulAction Y.ratBessel S := ratBesselMulAction S h_stable
+    ∑' w : Quot.mk (orbitRel Y.ratBessel S) ⁻¹' {Quot.mk _ o},
+      ∫ r : Y.besselGroup, classTerm α Φ W w.val.val h r ∂Y.besselMeasure = 0 := by
+  have term_cont (w : ratMatrices E ι' ι ⧸ Y.nonnegMaps d) : Continuous ↿(classTerm α Φ W w) :=
+    continuous_classTerm Y' α Φ hW hd w
+  -- `Y.ratBessel` acts on `S`, and embeds by `i` in the Bessel group; the terms are equivariant.
+  -- the action on `S`, given once so that instance search does not look for it again
+  let : MulAction Y.ratBessel S := ratBesselMulAction S h_stable
+  let i : Y.ratBessel →* Y.besselGroup := Subgroup.inclusion inf_le_right
+  have term_smul (γ : Y.ratBessel) (w : S) (r : Y.besselGroup) :
+      classTerm α Φ W (γ • w : S).val h (i γ * r) = classTerm α Φ W w.val h r := by
+    have h_eq := classTerm_smul Y' α Φ hW hd γ 1 w h r
+    rw [OneMemClass.coe_one, one_mul] at h_eq
+    exact h_eq
+  -- The orbit unfolds to an integral over the quotient by the stabiliser; there left translation by
+  -- some `u` multiplies the term by a constant `c ≠ 1` of modulus one.
+  obtain ⟨u, c, c_norm, c_ne, twist⟩ :=
+    exists_classTerm_mul_eq_of_not_survives Y' α Φ hW hd h h_killed
+  -- The stabiliser is written as an intersection so that it is seen to be discrete.
+  have stab_eq : (stabilizer Y.ratBessel o).map i =
+      Y.ratBessel.subgroupOf Y.besselGroup ⊓ (stabilizer Y.ratBessel o).map i :=
+    right_eq_inf.2 ((map_le_range ..).trans (inclusion_range _).le)
+  have mem_orbit (w : S) :
+      w ∈ Quot.mk (orbitRel Y.ratBessel S) ⁻¹' {Quot.mk _ o} ↔ o ∈ orbit Y.ratBessel w :=
+    Quotient.eq.trans comm
+  obtain ⟨fixes, unfold⟩ := integral_tsum_orbit (μ := .haar)
+    (k := fun w : S ↦ classTerm α Φ W w.val h) (inclusion_injective _) (inclusion_range _)
+    (fun w ↦ ((term_cont w).comp (continuous_const.prodMk continuous_id)).measurable)
+    term_smul stab_eq mem_orbit
+  obtain ⟨-, -, sum_eq⟩ := unfold (.inl (lintegral_tsum_enorm_classTerm_lt_top Y' α Φ hW hd h S))
+  exact sum_eq.trans
+    (integral_quotMeasure_eq_zero_of_twist _ fixes (by fun_prop) c_norm c_ne twist)
+
 /-- Let `W` on `Y.besselGroup` be equivariant (`New.Grading.IsEquivariant`) and let `d` be odd under
 `Y'.stringReversal`. Let `S` be a set of classes of rational matrices modulo `Y.nonnegMaps d` that
 is stable under `Y.ratBessel` and such that no chosen representative survives
 (`New.Grading.Survives`). Then for every `h`, the sum over `S` of the terms `classTerm α Φ W w h`
 (`W r` times a constant term of the Weil translate of `Φ`) has integral `0` for
 `Y.besselMeasure`. -/
-lemma integral_tsum_classTerm_eq_zero (hd : ∀ b : ι', d (Y'.stringReversal b) = -d b) (h : G E ε')
+lemma integral_tsum_classTerm_eq_zero (hd : Y'.IsOddWeight d) (h : G E ε')
     {S : Set (ratMatrices E ι' ι ⧸ Y.nonnegMaps d)} (h_killed : ∀ w ∈ S, ¬Y.Survives Y' d w.out)
     (h_stable : ∀ w ∈ S, ∀ γ : Y.ratBessel, (γ, (1 : V'.ratParabolic d)) • w ∈ S) :
     ∫ r : Y.besselGroup, ∑' w : S, classTerm α Φ W w.val h r ∂Y.besselMeasure = 0 := by
-  have term_cont (w : ratMatrices E ι' ι ⧸ Y.nonnegMaps d) : Continuous ↿(classTerm α Φ W w) :=
-    continuous_classTerm Y' α Φ hW hd w
-  -- `Y.ratBessel` acts on `S`, and embeds by `i` in the Bessel group; the terms are equivariant.
-  let := compHom (ratMatrices E ι' ι ⧸ Y.nonnegMaps d) (.inl Y.ratBessel (V'.ratParabolic d))
-  let Z : SubMulAction Y.ratBessel (ratMatrices E ι' ι ⧸ Y.nonnegMaps d) :=
-    ⟨S, fun γ w hw ↦ h_stable w hw γ⟩
-  -- the action on `Z`, given once so that instance search does not look for it again
-  let : MulAction Y.ratBessel Z := Z.mulAction
-  let i : Y.ratBessel →* Y.besselGroup := Subgroup.inclusion inf_le_right
-  have term_smul (γ : Y.ratBessel) (w : Z) (r : Y.besselGroup) :
-      classTerm α Φ W (γ • w : Z).val h (i γ * r) = classTerm α Φ W w.val h r := by
-    have h_eq := classTerm_smul Y' α Φ hW hd γ 1 w h r
-    rw [OneMemClass.coe_one, one_mul] at h_eq
-    exact h_eq
-  -- Each orbit unfolds to an integral over the quotient by the stabiliser; there left translation
-  -- by some `u` multiplies the term by a constant `c ≠ 1` of modulus one.
-  have orbit_zero (q : Quot (orbitRel Y.ratBessel Z)) : ∑' w : Quot.mk _ ⁻¹' {q},
-      ∫ r : Y.besselGroup, classTerm α Φ W (w.val : Z).val h r ∂Y.besselMeasure = 0 := by
-    obtain ⟨o⟩ := q
-    obtain ⟨u, c, c_norm, c_ne, twist⟩ :=
-      exists_classTerm_mul_eq_of_not_survives Y' α Φ hW hd h (h_killed _ o.property)
-    -- The stabiliser is written as an intersection so that it is seen to be discrete.
-    have stab_eq : (stabilizer Y.ratBessel o).map i =
-        Y.ratBessel.subgroupOf Y.besselGroup ⊓ (stabilizer Y.ratBessel o).map i :=
-      right_eq_inf.2 ((map_le_range ..).trans (inclusion_range _).le)
-    have mem_orbit (w : Z) :
-        w ∈ Quot.mk (orbitRel Y.ratBessel Z) ⁻¹' {Quot.mk _ o} ↔ o ∈ orbit Y.ratBessel w :=
-      Quotient.eq.trans comm
-    obtain ⟨fixes, unfold⟩ := integral_tsum_orbit (μ := .haar)
-      (k := fun w : Z ↦ classTerm α Φ W w.val h) (inclusion_injective _) (inclusion_range _)
-      (fun w ↦ ((term_cont w).comp (continuous_const.prodMk continuous_id)).measurable)
-      term_smul stab_eq mem_orbit
-    obtain ⟨-, -, sum_eq⟩ := unfold (.inl (lintegral_tsum_enorm_classTerm_lt_top Y' α Φ hW hd h S))
-    exact sum_eq.trans
-      (integral_quotMeasure_eq_zero_of_twist _ fixes (by fun_prop) c_norm c_ne twist)
-  -- Integrate term by term and group the terms by orbits.
+  -- Integrate term by term and group the terms by `Y.ratBessel`-orbits; each orbit sums to zero.
+  let : MulAction Y.ratBessel S := ratBesselMulAction S h_stable
   rw [← ((hasSum_integral_classTerm Y' α Φ hW hd h S).tsum_fiberwise
-    (Quot.mk (orbitRel Y.ratBessel Z))).tsum_eq]
-  exact (tsum_congr orbit_zero).trans tsum_zero
+    (Quot.mk (orbitRel Y.ratBessel S))).tsum_eq]
+  exact (tsum_congr fun q ↦ Quot.inductionOn q fun o ↦
+    tsum_integral_classTerm_orbit_eq_zero Y' α Φ hW hd h h_stable o
+      (h_killed _ o.property)).trans tsum_zero
 
 /-- Let `W` be equivariant and `d` odd. Let `A ⊆ B` be sets of classes such that `B \ A` is stable
 under `Y.ratBessel` and no chosen representative of a class in `B \ A` survives
 (`New.Grading.Survives`). Then `B \ A` may be dropped: the sum over `A` of the integrals of the
 terms is the integral of the sum over `B`. -/
-lemma tsum_integral_eq_of_not_survives (hd : ∀ b : ι', d (Y'.stringReversal b) = -d b) (h : G E ε')
+lemma tsum_integral_eq_of_not_survives (hd : Y'.IsOddWeight d) (h : G E ε')
     {A B : Set (ratMatrices E ι' ι ⧸ Y.nonnegMaps d)} (hAB : A ⊆ B)
     (h_killed : ∀ w ∈ B \ A, ¬Y.Survives Y' d w.out)
     (h_stable : ∀ w ∈ B \ A, ∀ γ : Y.ratBessel, (γ, (1 : V'.ratParabolic d)) • w ∈ B \ A) :
@@ -355,24 +376,32 @@ lemma tsum_classTerm (h : G E ε') (r : Y.besselGroup) :
   simp [classTerm, tsum_mul_left,
     (tsum_univ _).trans (Y.hasSum_constTerm_out (Y' := Y') (d := 0) (by simp)).tsum_eq]
 
+omit hW in
+/-- A class `w` outside `Y.agreeingTranslates Y'` does not survive for the weights `d = 0`:
+if `w.out` survived, some rational `δ ∈ V'.Γ` would move it into `Y.agreeingClasses Y' 0`. -/
+private lemma not_survives_of_notMem_agreeingTranslates
+    {w : ratMatrices E ι' ι ⧸ Y.nonnegMaps 0} (hw : w ∉ Y.agreeingTranslates Y') :
+    ¬Y.Survives Y' 0 w.out := by
+  intro survives
+  obtain ⟨δ, δ_rat, agrees⟩ : ∃ δ ∈ V'.Γ,
+      Y.AgreesWithStringMap Y' (V'.ratCoordMatrix δ * (w.out : Matrix ι' ι (𝔸 E))) :=
+    Y.exists_agreesWithStringMap Y' w.out w.out.property survives
+  let δ₀ : V'.ratParabolic 0 := ⟨δ, δ_rat, nofun⟩
+  have δ₀_smul : ((1 : Y.ratBessel), δ₀) • w ∈ Y.agreeingClasses Y' 0 :=
+    (agreesWithStringMap_out_smul Y' (by simp) (1, δ₀) w).2 (by
+      rw [show (((1 : Y.ratBessel), δ₀)⁻¹.1 : G E ε) = 1 from inv_one, map_one, Matrix.mul_one]
+      exact agrees)
+  exact hw ⟨δ₀, δ₀_smul⟩
+
 /-- Take the weights `d = 0` and `W` equivariant. Only the classes in `Y.agreeingTranslates Y'`, the
 rational translates of the classes that agree with `T = Y.stringMap Y'`, contribute: the integrals
 of their terms `classTerm α Φ W w h` add up to the period of `W` against the theta kernel. -/
 lemma tsum_agreeingTranslates (h : G E ε') :
     ∑' w : Y.agreeingTranslates Y', ∫ r : Y.besselGroup, classTerm α Φ W w.1 h r ∂Y.besselMeasure =
       ∫ r : Y.besselGroup, W r * θ (V.hom V') (twistedPairWeil α (r.1, h) Φ) ∂Y.besselMeasure := by
-  have h_killed : ∀ w ∈ univ \ Y.agreeingTranslates Y', ¬Y.Survives Y' 0 w.out := by
-    -- If `w` survives, some rational `δ` makes `δ w` agree with `T`.
-    rintro w ⟨-, hw⟩ survives
-    obtain ⟨δ, δ_rat, agrees⟩ : ∃ δ ∈ V'.Γ,
-        Y.AgreesWithStringMap Y' (V'.ratCoordMatrix δ * (w.out : Matrix ι' ι (𝔸 E))) :=
-      Y.exists_agreesWithStringMap Y' w.out w.out.property survives
-    let δ₀ : V'.ratParabolic 0 := ⟨δ, δ_rat, nofun⟩
-    have δ₀_smul : ((1 : Y.ratBessel), δ₀) • w ∈ Y.agreeingClasses Y' 0 :=
-      (agreesWithStringMap_out_smul Y' (by simp) (1, δ₀) w).2 (by
-        rw [show (((1 : Y.ratBessel), δ₀)⁻¹.1 : G E ε) = 1 from inv_one, map_one, Matrix.mul_one]
-        exact agrees)
-    exact hw ⟨δ₀, δ₀_smul⟩
+  -- If `w` survives, some rational `δ` makes `δ w` agree with `T`.
+  have h_killed : ∀ w ∈ univ \ Y.agreeingTranslates Y', ¬Y.Survives Y' 0 w.out :=
+    fun _ hw ↦ not_survives_of_notMem_agreeingTranslates Y' hw.2
   have h_stable : ∀ w ∈ univ \ Y.agreeingTranslates Y', ∀ γ : Y.ratBessel,
       (γ, (1 : V'.ratParabolic 0)) • w ∈ univ \ Y.agreeingTranslates Y' := by
     -- If `(γ, δ) • w` agrees with `T`, so does `(1, δ) • w`: apply `(γ⁻¹, 1)`.
@@ -398,10 +427,12 @@ lemma tsum_integral_classTerm_agreeingClasses (h : G E ε') :
         (hasSum_integral_classTerm Y' α Φ hW (by simp) h _).tsum_eq
     _ = ∫ r, ∑' w : Y.agreeingClasses Y' Y'.gradeOf, classTerm α Φ W w.1 h r ∂Y.besselMeasure := by
         -- Both sums give the same Fourier coefficient, which does not depend on the weights.
-        simp (disch := simp) only [classTerm, tsum_mul_left, Y.tsum_constTerm_agreesWithStringMap]
+        simp only [classTerm, tsum_mul_left,
+          Y.tsum_constTerm_agreesWithStringMap Y'.isOddWeight_zero le_sup_right,
+          Y.tsum_constTerm_agreesWithStringMap Y'.isOddWeight_gradeOf le_sup_left]
     _ = ∑' w : ({↑T} : Set (ratMatrices E ι' ι ⧸ Y.nonnegMaps Y'.gradeOf)),
           ∫ r, classTerm α Φ W w.val h r ∂Y.besselMeasure := by
-        refine (tsum_integral_eq_of_not_survives Y' α Φ hW Y'.gradeOf_stringReversal h
+        refine (tsum_integral_eq_of_not_survives Y' α Φ hW Y'.isOddWeight_gradeOf h
           (singleton_subset_iff.2 T_mem)
           (fun w ⟨agrees, ne_T⟩ survives ↦ ne_T ?_) fun w ⟨agrees, ne_T⟩ γ ↦ ?_).symm
         · -- A class of `𝒞` that survives is the class of `T`.
@@ -412,7 +443,7 @@ lemma tsum_integral_classTerm_agreeingClasses (h : G E ε') :
             ((MulAction.injective _).ne ne_T).trans_eq (T_fixed γ)⟩
     _ = Y.unfoldStep Y' α Φ W h := by
         simp only [(hasSum_unique _).tsum_eq, default_coe_singleton, classTerm,
-          constTerm_out Y'.gradeOf_stringReversal, unfoldStep, T]
+          constTerm_out Y'.isOddWeight_gradeOf, unfoldStep, T]
 
 /-- Let `W` be equivariant and `𝒞 = Y.agreeingClasses Y' 0`. The union of the translates of `𝒞` is
 in bijection with the pairs of a left coset `q` of `Y'.ratBessel` in `V'.Γ` and a class `w` of `𝒞`,
@@ -448,7 +479,10 @@ lemma exists_equiv_agreeingTranslates :
 
 /-- For `W` equivariant and every `h`, the period of `W` against the theta kernel at `h` is the sum
 of the values of the unfolded function `Y.unfoldStep Y' α Φ W` at `γ h`, over `γ` in
-`Y'.ratBessel \ V'.Γ`. Here `γ` is the inverse of the chosen representative of a left coset `q`. -/
+`Y'.ratBessel \ V'.Γ`. Here `γ` is the inverse of the chosen representative of a left coset `q`.
+
+The proof follows [Wang, *Global theta lifting and automorphic periods associated to nilpotent
+orbits* (Proposition 3.2, p. 17 (arXiv v1))][wang2025]. -/
 lemma hasSum_unfoldStep (h : G E ε') :
     HasSum (fun q : V'.Γ ⧸ Y'.ratBessel.subgroupOf V'.Γ ↦
         Y.unfoldStep Y' α Φ W ((q.out : G E ε')⁻¹ * h))
@@ -597,7 +631,10 @@ automorphic function of rapid decay on `U(V')(𝔸)`. Write `Y.unfoldStep Y' α 
 of `W r * Y.constTermAtStringMap Y' α Φ r h` over the Bessel group of `Y` modulo its rational
 points. Then `h ↦ Y.unfoldStep Y' α Φ W h * y h` is integrable over `Y'.ratBessel \ U(V')(𝔸)`, and
 its integral there equals `∫ W(r) ∫ θ(ω(r, h) Φ) y(h) dh dr`, where `ω = twistedPairWeil α`, `h`
-runs over `V'.Γ \ U(V')(𝔸)` and `r` over the Bessel group of `Y` modulo its rational points. -/
+runs over `V'.Γ \ U(V')(𝔸)` and `r` over the Bessel group of `Y` modulo its rational points.
+
+The proof follows [Wang, *Global theta lifting and automorphic periods associated to nilpotent
+orbits* (Theorem 4.5, p. 22 (arXiv v1))][wang2025]. -/
 lemma integral_besselGroup_unfold {y : G E ε' → ℂ} (hy : V'.IsAutomorphic y)
     (hy_rapid : V'.IsRapid y) :
     Integrable (fun h : G E ε' ↦ Y.unfoldStep Y' α Φ W h * y h) Y'.ratBessel.quotMeasure ∧

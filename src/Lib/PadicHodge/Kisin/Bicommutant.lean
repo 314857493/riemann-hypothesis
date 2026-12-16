@@ -102,6 +102,7 @@ lemma mem_bicommutant_iff {y : BPlus} :
   forall₂_congr fun _ _ ↦ LinearMap.ext_iff
 
 variable {c} in
+/-- The image of an element of `c.S` in `BPlus` lies in `c.bicommutant`. -/
 @[simp]
 lemma ainfToBPlus_mem_bicommutant (s : c.S) : ainfToBPlus s ∈ c.bicommutant :=
   c.bicommutant.algebraMap_mem' s
@@ -118,25 +119,36 @@ private lemma p_pow_dvd_map_of_dvd {n : ℕ} {a : Ainf}
       Ideal.map_sup, map_span] using (span {↑p, c.E} ^ n).smul_top_le_comap_smul_top f (x := a)
   exact p_pow_dvd_of_mem_pow (h_mem_pow (mem_span_pow_of_p_pow_dvd ha))
 
-/-- Every `y ∈ Amax` is congruent modulo `p` to some `x ∈ Amax` for which `(x, z)` lies in the
-`p`-saturation of the graph of `f` (meaning `p ^ d * (x, z) = (a, f a)` for some `d` and
-`a ∈ Ainf`). -/
+/-- The `p`-saturation in `Amax × Amax` of the image of the graph of `f : Ainf →ₗ[c.S] Ainf`. -/
+private def graphSaturation : Submodule c.S (Amax × Amax) :=
+  let i : Ainf →ₗ[c.S] Amax := (toAlgHom c.S Ainf Amax).toLinearMap
+  (primaryComponent _ (span {↑p})).comap (i.prod (i ∘ₗ f)).range.mkQ
+
+/-- A pair `(x, z)` in `Amax × Amax` lies in `c.graphSaturation f` if and only if
+`p ^ d * (x, z) = (a, f a)` in `Amax × Amax` for some `d : ℕ` and `a : Ainf`. -/
+private lemma mem_graphSaturation_iff (x z : Amax) :
+    (x, z) ∈ c.graphSaturation f ↔ ∃ (d : ℕ) (a : Ainf),
+      algebraMap Ainf Amax a = p ^ d * x ∧ algebraMap Ainf Amax (f a) = p ^ d * z := by
+  simp [graphSaturation, primaryComponent_mem, ← Submodule.Quotient.mk_smul,
+    smul_def (A := Amax), span_singleton_pow]
+
+/-- Every `y ∈ Amax` is congruent modulo `p` to the first coordinate of some element of
+`c.graphSaturation f`, the `p`-saturation of the graph of `f`. -/
 private lemma exists_graph_approx_mod_p (y : Amax) :
-    ∃ x : Amax, (∃ (z : Amax) (d : ℕ) (a : Ainf), algebraMap Ainf Amax a = p ^ d * x ∧
-      algebraMap Ainf Amax (f a) = p ^ d * z) ∧ (p : Amax) ∣ x - y := by
+    ∃ q ∈ c.graphSaturation f, (p : Amax) ∣ q.1 - y := by
   obtain ⟨d, a, w, hw⟩ : ∃ (d : ℕ) (a : Ainf) (w : Amax),
       algebraMap Ainf Amax a = p ^ d * (y - p ^ 1 * w) :=
     y.exists_algebraMap_eq_p_pow_mul_sub 1
   obtain ⟨z, hz⟩ : (p : Amax) ^ d ∣ algebraMap Ainf Amax (f a) :=
     c.p_pow_dvd_map_of_dvd f ⟨y - p ^ 1 * w, hw⟩
-  exact ⟨y - p ^ 1 * w, ⟨z, d, a, hw, hz⟩, ⟨-w, by ring⟩⟩
+  exact ⟨(y - p ^ 1 * w, z), (c.mem_graphSaturation_iff f _ _).mpr ⟨d, a, hw, hz⟩, ⟨-w, by ring⟩⟩
 
-/-- `p`-adic continuity on the `p`-saturation of the graph of `f`: if
-`p ^ d * (x, z) = (a, f a)` and `p ^ n ∣ x`, then `p ^ n ∣ z`. -/
-private lemma p_pow_dvd_of_graph_p_pow_dvd {n d : ℕ} {x z : Amax}
-    {a : Ainf} (hx : algebraMap Ainf Amax a = p ^ d * x)
-    (hz : algebraMap Ainf Amax (f a) = p ^ d * z) (h_dvd_x : (p : Amax) ^ n ∣ x) :
+/-- `p`-adic continuity on `c.graphSaturation f`, the `p`-saturation of the graph of `f`: if
+`(x, z) ∈ c.graphSaturation f` and `p ^ n ∣ x`, then `p ^ n ∣ z`. -/
+private lemma p_pow_dvd_of_graph_p_pow_dvd {n : ℕ} {x z : Amax}
+    (hq : (x, z) ∈ c.graphSaturation f) (h_dvd_x : (p : Amax) ^ n ∣ x) :
     (p : Amax) ^ n ∣ z := by
+  obtain ⟨d, a, hx, hz⟩ := (c.mem_graphSaturation_iff f x z).mp hq
   have h_dvd_a : (p : Amax) ^ (d + n) ∣ algebraMap Ainf Amax a := by
     rw [hx, pow_add]
     exact mul_dvd_mul_left _ h_dvd_x
@@ -151,31 +163,25 @@ the graph of `f`. -/
 private lemma exists_extendToAmax :
     ∃ G₀ : Amax →ₗ[c.S] Amax, ∀ a : Ainf,
       G₀ (algebraMap Ainf Amax a) = algebraMap Ainf Amax (f a) := by
-  let i : Ainf →ₗ[c.S] Amax := (toAlgHom c.S Ainf Amax).toLinearMap
-  -- Form the `p`-saturation of the graph of `f`; by `exists_adic_extension` the second projection
-  -- factors through the first, using density modulo `p` and `p`-adic continuity.
-  let saturation : Submodule c.S (Amax × Amax) :=
-    (primaryComponent _ (span {↑p})).comap (i.prod (i ∘ₗ f)).range.mkQ
-  have h_mem (x z : Amax) : (x, z) ∈ saturation ↔ ∃ (d : ℕ) (a : Ainf),
-      algebraMap Ainf Amax a = p ^ d * x ∧ algebraMap Ainf Amax (f a) = p ^ d * z := by
-    simp [saturation, i, primaryComponent_mem, ← Submodule.Quotient.mk_smul,
-      smul_def (A := Amax), span_singleton_pow]
+  -- On `c.graphSaturation f`, `exists_adic_extension` factors the second projection through the
+  -- first, using density modulo `p` and `p`-adic continuity.
   have h_smul_top (n : ℕ) (y : Amax) :
       y ∈ (span {(p : c.S)} ^ n • ⊤ : Submodule c.S Amax) ↔ (p : Amax) ^ n ∣ y := by
     simp [span_singleton_pow, map_span, mem_span_singleton]
-  obtain ⟨G₀, hG₀⟩ : ∃ G₀ : Amax →ₗ[c.S] Amax, ∀ q : saturation, G₀ q.val.1 = q.val.2 := by
-    refine exists_adic_extension (span {↑p}) (LinearMap.fst c.S Amax Amax ∘ₗ saturation.subtype)
-      (LinearMap.snd c.S Amax Amax ∘ₗ saturation.subtype) ?_ fun n q hq ↦ ?_
+  obtain ⟨G₀, hG₀⟩ : ∃ G₀ : Amax →ₗ[c.S] Amax,
+      ∀ q : c.graphSaturation f, G₀ q.val.1 = q.val.2 := by
+    refine exists_adic_extension (span {↑p})
+      (LinearMap.fst c.S Amax Amax ∘ₗ (c.graphSaturation f).subtype)
+      (LinearMap.snd c.S Amax Amax ∘ₗ (c.graphSaturation f).subtype) ?_ fun n q hq ↦ ?_
     · rintro ⟨y⟩
-      obtain ⟨x, ⟨z, d, a, ha, hz⟩, hxy⟩ := c.exists_graph_approx_mod_p f y
-      refine ⟨⟨(x, z), (h_mem x z).mpr ⟨d, a, ha, hz⟩⟩, (Submodule.Quotient.eq _).mpr ?_⟩
-      simpa using (h_smul_top 1 (x - y)).mpr (by simpa using hxy)
-    · obtain ⟨d, a, ha, hz⟩ := (h_mem q.val.1 q.val.2).mp q.prop
-      have h_dvd_x : (p : Amax) ^ n ∣ q.val.1 :=
+      obtain ⟨q, hq, hxy⟩ := c.exists_graph_approx_mod_p f y
+      refine ⟨⟨q, hq⟩, (Submodule.Quotient.eq _).mpr ?_⟩
+      simpa using (h_smul_top 1 (q.1 - y)).mpr (by simpa using hxy)
+    · have h_dvd_x : (p : Amax) ^ n ∣ q.val.1 :=
         (pow_dvd_pow _ (Nat.le_add_right n n)).trans ((h_smul_top (n + n) _).mp hq)
-      exact (h_smul_top n _).mpr (c.p_pow_dvd_of_graph_p_pow_dvd f ha hz h_dvd_x)
+      exact (h_smul_top n _).mpr (c.p_pow_dvd_of_graph_p_pow_dvd f q.prop h_dvd_x)
   exact ⟨G₀, fun a ↦ hG₀ ⟨(algebraMap Ainf Amax a, algebraMap Ainf Amax (f a)),
-    (h_mem _ _).mpr ⟨0, a, by simp, by simp⟩⟩⟩
+    (c.mem_graphSaturation_iff f _ _).mpr ⟨0, a, by simp, by simp⟩⟩⟩
 
 /-- Every `c.S`-linear map `f` from A_inf to itself extends along `ainfToBPlus` to a `c.S`-linear
 map from B^+ to itself that keeps `amaxImage`, the image of A_max in B^+. Here `c.S` is the subring
@@ -209,6 +215,7 @@ lemma extendToBPlus_ainfToBPlus (a : Ainf) :
     c.extendToBPlus f (ainfToBPlus a) = ainfToBPlus (f a) :=
   (c.exists_extendToBPlus f).choose_spec.left a
 
+/-- The extension `c.extendToBPlus f` preserves `amaxImage`, the image of `Amax` in `BPlus`. -/
 lemma extendToBPlus_mem_amaxImage :
     ∀ y ∈ amaxImage, c.extendToBPlus f y ∈ amaxImage :=
   (c.exists_extendToBPlus f).choose_spec.right
@@ -383,10 +390,9 @@ lemma exists_bicommutant_mul_phi_E_eq_one : ∃ u ∈ c.bicommutant, u * ainfToB
   -- `φ E` is associated to `φ ξ`, hence to `p` in `Amax`, and `p` is a unit of `BPlus`.
   have h_assoc : Associated (p : Amax) (algebraMap Ainf Amax (frobEnd c.E.val)) :=
     associated_p_frobEnd_xi.trans ((c.associated_E_xi.map frobEnd).map (algebraMap Ainf Amax)).symm
-  have h_unit : IsUnit (ainfToBPlus (c.φ c.E)) := by
-    -- `ainfToBPlus` is the composite of the maps `Ainf → Amax → BPlus`.
-    change IsUnit (algebraMap Amax BPlus (algebraMap Ainf Amax (frobEnd c.E.val)))
-    exact (h_assoc.map (algebraMap Amax BPlus)).isUnit (by rw [map_natCast]; exact isUnit_p)
+  -- In `BPlus = Amax[1/p]`, every divisor of `p` is a unit.
+  have h_unit : IsUnit (ainfToBPlus (c.φ c.E)) :=
+    IsLocalization.Away.isUnit_of_dvd (p : Amax) h_assoc.symm.dvd
   exact c.exists_bicommutant_mul_eq_one (ainfToBPlus_mem_bicommutant (c.φ c.E)) h_unit
 
 /-- Let `ν` in `c.S` have `ξ ∈ (p, ν)` in A_inf, and let `b` be in A_max. For every `M`, the
@@ -463,16 +469,16 @@ lemma eq_zero_of_z_pow_dvd {y : BPlus} (h_dvd : ∀ n : ℕ, ainfToBPlus c.z ^ n
   simp_all (maxDischargeDepth := 4) [← hu, add_mul, ← pow_mul, mul_pow, IsUnit.map, z, IsUnit.pow,
     -isUnit_map_iff]
 
-/-- A_inf ∩ y B^+[1/E] = y A_inf, where `E = c.E` is ξ times a unit. Let `y` in A_inf not be
-divisible by `p`, let ξ lie in the ideal `(p, y)`, and let `θ y ≠ 0`. If `a` is in A_inf and `y`
-divides `E ^ k * a` in B^+, then `y` divides `a` in A_inf. -/
-lemma dvd_of_dvd_E_pow_mul {y a : Ainf} {k : ℕ} (hy_p : ¬(p : Ainf) ∣ y)
+/-- A_inf ∩ y B^+[1/E] = y A_inf, where `E = c.E` is ξ times a unit. Suppose ξ lies in the ideal
+`(p, y)` of A_inf and `θ y ≠ 0`. If `y` divides `E ^ k * a` in B^+,
+then `y` divides `a` in A_inf. -/
+lemma dvd_of_dvd_E_pow_mul {y a : Ainf} {k : ℕ}
     (hy_xi : ∃ b : Ainf, y ∣ xi - p * b) (hy_theta : theta y ≠ 0)
     (h_dvd : ainfToBPlus y ∣ ainfToBPlus (c.E ^ k * a)) : y ∣ a := by
   have h_bplus : ainfToBPlus y ∣ ainfToBPlus (xi ^ k * a) := by
     grw [c.associated_E_xi.dvd] at h_dvd
     exact h_dvd
-  have h_ainf : y ∣ xi ^ k * a := dvd_of_algebraMap_BPlus_dvd hy_p hy_xi h_bplus
+  have h_ainf : y ∣ xi ^ k * a := dvd_of_algebraMap_BPlus_dvd hy_xi h_bplus
   -- The prime ξ does not divide `y`, since `θ y ≠ 0`.
   have hxi_y : ¬xi ∣ y := mt theta_eq_zero_iff_xi_dvd.mpr hy_theta
   exact dvd_of_dvd_prime_pow_mul Ainf.prime_xi hxi_y h_ainf
@@ -483,7 +489,7 @@ image of `E ^ k * a` in B^+, then `z` divides `a` in A_inf. -/
 lemma z_dvd_of_dvd_E_pow_mul {k : ℕ} {a : Ainf}
     (h : ainfToBPlus c.z ∣ ainfToBPlus (c.E ^ k * a)) :
     c.z.val ∣ a :=
-  c.dvd_of_dvd_E_pow_mul c.not_p_dvd_z c.exists_z_dvd_xi_sub_p_mul c.theta_z_ne_zero h
+  c.dvd_of_dvd_E_pow_mul c.exists_z_dvd_xi_sub_p_mul c.theta_z_ne_zero h
 
 end Chart
 

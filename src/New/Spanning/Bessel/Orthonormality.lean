@@ -57,6 +57,22 @@ private lemma integral_dotProduct_mul_conj {X I : Type*} [MeasurableSpace X] [Fi
     simp [dotProduct, Finset.mul_sum, Finset.sum_mul, mul_assoc, mul_comm (conj (W y _))]
   simp (disch := fun_prop) only [expand, integral_finsetSum, integral_mul_const, integral_const_mul]
 
+/-- If the coordinate integrals `∫ y, W y i * conj (W y j) ∂μ` form a real scalar multiple `c` of
+the identity matrix, then `∫ y, ‖⟪v, W y⟫‖ ^ 2 ∂μ = c * ‖v‖ ^ 2` for every vector `v`. -/
+private lemma integral_norm_inner_sq_eq_mul_norm_sq {X I : Type*} [MeasurableSpace X] [Fintype I]
+    [DecidableEq I] {μ : Measure X} {W : X → EuclideanSpace ℂ I} {c : ℝ}
+    (h_int : ∀ i j, Integrable (fun y ↦ W y i * conj (W y j)) μ)
+    (h_scalar : ∀ i j, ∫ y, W y i * conj (W y j) ∂μ = if i = j then (c : ℂ) else 0)
+    (v : EuclideanSpace ℂ I) :
+    ∫ y, ‖inner ℂ v (W y)‖ ^ 2 ∂μ = c * ‖v‖ ^ 2 := by
+  apply ofReal_injective
+  rw [← integral_complex_ofReal]
+  simp_rw [ofReal_pow, ← mul_conj', EuclideanSpace.inner_eq_star_dotProduct,
+    dotProduct_comm _ (star v.ofLp)]
+  rw [integral_dotProduct_mul_conj h_int]
+  simp [h_scalar, PiLp.norm_sq_eq_of_L2, Finset.mul_sum, mul_comm (c : ℂ),
+    mul_right_comm _ (c : ℂ), conj_mul']
+
 namespace New.IsBesselFunction
 
 variable {𝔰 : Shape} {I : Type} [Fintype I] [DecidableEq I]
@@ -96,23 +112,25 @@ private lemma integrable_mul_conj (h_int : Integrable W besselQuotMeasure) (i j 
     Integrable (fun y ↦ W y i * conj (W y j)) besselQuotMeasure :=
   (h_int.eval_piLp i).mul_of_top_left (hW.memLp_top.eval_piLp j).star
 
-/-- The matrix of integrals `(∫ y, W y k * conj (W y l))_{k, l}` of an integrable Bessel function
-`W` of type `rep` commutes with `rep s` for every `s ∈ U(κ)`. -/
+/-- The matrix of integrals `(∫ y, W y k * conj (W y l))_{k, l}` of a function `W` over 𝖴∖G₁. -/
+private noncomputable abbrev integralMulConjMatrix (W : 𝔰.G₁ → EuclideanSpace ℂ I) : Matrix I I ℂ :=
+  of fun k l ↦ ∫ y, W y k * conj (W y l) ∂besselQuotMeasure
+
+/-- The matrix of integrals `integralMulConjMatrix W` of an integrable Bessel function `W` of type
+`rep` commutes with `rep s` for every `s ∈ U(κ)`. -/
 private lemma commute_integral_mul_conj_rep (h_int : Integrable W besselQuotMeasure)
     (s : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ)) :
-    Commute (of fun k l ↦ ∫ y, W y k * conj (W y l) ∂besselQuotMeasure)
-      (rep s : Matrix I I ℂ) := by
-  let M : Matrix I I ℂ := of fun k l ↦ ∫ y, W y k * conj (W y l) ∂besselQuotMeasure
+    Commute (integralMulConjMatrix W) (rep s : Matrix I I ℂ) := by
   let R : Matrix I I ℂ := rep s
-  suffices h_conj : R * M * star R = M from
+  suffices h_conj : R * integralMulConjMatrix W * star R = integralMulConjMatrix W from
     ((commute_unitary_iff_star_right_conjugate (SetLike.coe_mem (rep s))).2 h_conj).symm
   ext p q
-  calc (R * M * star R) p q
+  calc (R * integralMulConjMatrix W * star R) p q
       = ∫ y, W (RealPlace.embedH s * y) p * conj (W (RealPlace.embedH s * y) q)
           ∂besselQuotMeasure := by
-        simpa [R, hW.map_unitary_mul, mulVec, M, Matrix.mul_apply, Finset.sum_mul] using
+        simpa [R, hW.map_unitary_mul, mulVec, Matrix.mul_apply, Finset.sum_mul] using
           (integral_dotProduct_mul_conj (hW.integrable_mul_conj h_int) (R p) (R q)).symm
-    _ = M p q := hW.integral_mul_conj_embedH_mul s p q
+    _ = integralMulConjMatrix W p q := hW.integral_mul_conj_embedH_mul s p q
 
 /-- Let `W : 𝔰.G₁ → ℂ^I` be a Bessel function of type `rep`: it is bounded and measurable,
 `W (u y) = ψ(u) W y` for `u` in the unipotent subgroup 𝖴 of `𝔰.G₁`, with ψ a fixed character, and
@@ -129,14 +147,16 @@ lemma integral_mul_conj_eq (h_int : Integrable W besselQuotMeasure)
       if i = j then (((∫ y : 𝔰.G₁, ‖W y‖ ^ 2 ∂besselQuotMeasure) / Fintype.card I : ℝ) : ℂ)
       else 0 := by
   have : Nonempty I := ⟨i⟩
-  -- The matrix `M` of these integrals commutes with `rep`, so it is scalar; its trace is the
+  -- The matrix `integralMulConjMatrix W` commutes with `rep`, so it is scalar; its trace is the
   -- squared norm of the function.
-  let M : Matrix I I ℂ := of fun k l ↦ ∫ y, W y k * conj (W y l) ∂besselQuotMeasure
-  have h_trace : M.trace = (∫ y, ‖W y‖ ^ 2 ∂besselQuotMeasure : ℝ) := by
-    calc M.trace = ∫ y, ∑ k, W y k * conj (W y k) ∂besselQuotMeasure :=
-        (integral_finsetSum _ fun k _ ↦ hW.integrable_mul_conj h_int k k).symm
+  have h_trace :
+      (integralMulConjMatrix W).trace = (∫ y, ‖W y‖ ^ 2 ∂besselQuotMeasure : ℝ) := by
+    calc (integralMulConjMatrix W).trace
+        = ∫ y, ∑ k, W y k * conj (W y k) ∂besselQuotMeasure :=
+          (integral_finsetSum _ fun k _ ↦ hW.integrable_mul_conj h_int k k).symm
       _ = _ := by simp [mul_conj', PiLp.norm_sq_eq_of_L2, ← integral_complex_ofReal]
-  obtain ⟨c, hc⟩ : ∃ c : ℂ, scalar I c = M := h_irred M (hW.commute_integral_mul_conj_rep h_int)
+  obtain ⟨c, hc⟩ : ∃ c : ℂ, scalar I c = integralMulConjMatrix W :=
+    h_irred (integralMulConjMatrix W) (hW.commute_integral_mul_conj_rep h_int)
   have h_scalar : c = (∫ y, ‖W y‖ ^ 2 ∂besselQuotMeasure : ℝ) / Fintype.card I := by
     simp [← h_trace, ← hc]
   calc _ = scalar I c i j := (congrFun₂ hc i j).symm
@@ -198,14 +218,9 @@ theorem lintegral_sq_inner_cut_le (v : EuclideanSpace ℂ I) :
   obtain ⟨c, ⟨-, hc_le⟩, h_scalar⟩ : ∃ c ∈ Set.Icc (0 : ℝ) 1, ∀ i j : I,
       ∫ y : 𝔰.G₁, W .cut y i * conj (W .cut y j) ∂besselQuotMeasure =
         if i = j then (c : ℂ) else 0 := hW.exists_integral_cut_mul_conj_eq h_irred
-  have h_integral : ∫ y, ‖inner ℂ v (W .cut y)‖ ^ 2 ∂besselQuotMeasure = c * ‖v‖ ^ 2 := by
-    apply ofReal_injective
-    rw [← integral_complex_ofReal]
-    simp_rw [ofReal_pow, ← mul_conj', EuclideanSpace.inner_eq_star_dotProduct,
-      dotProduct_comm _ (star v.ofLp)]
-    rw [integral_dotProduct_mul_conj ((hW.isBesselFunction .cut).integrable_mul_conj h_int)]
-    simp [h_scalar, PiLp.norm_sq_eq_of_L2, Finset.mul_sum, mul_comm (c : ℂ),
-      mul_right_comm _ (c : ℂ), conj_mul']
+  have h_integral : ∫ y, ‖inner ℂ v (W .cut y)‖ ^ 2 ∂besselQuotMeasure = c * ‖v‖ ^ 2 :=
+    integral_norm_inner_sq_eq_mul_norm_sq ((hW.isBesselFunction .cut).integrable_mul_conj h_int)
+      h_scalar v
   grw [lintegral_enorm_sq (h_int.const_inner (𝕜 := ℂ) v) (h_memLp_top.const_inner (𝕜 := ℂ) v),
     h_integral, hc_le, one_mul, ENNReal.ofReal_pow (norm_nonneg v), ofReal_norm]
 

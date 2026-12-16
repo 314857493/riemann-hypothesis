@@ -3,11 +3,8 @@ module
 import TauCeti.Algebra.Group.Semiconj
 import TauCeti.RepresentationTheory.Irreducible.ConjugatePow
 import TauCeti.RepresentationTheory.Character.TraceIdentities
-import TauCeti.RepresentationTheory.Semisimple.TraceForm
-import Mathlib.LinearAlgebra.Matrix.FiniteDimensional
+import TauCeti.Topology.Algebra.ApproximatingMonoid
 public import Lib.GaloisRep.Pseudocharacter.SemisimpleRepresentations
-import Lib.General.LinearAlgebra.Eigenvalues
-import Lib.PadicComparison.Descent.TestCategory
 
 /-!
 # Spanning criteria, limits of traces and pseudorepresentations
@@ -89,6 +86,31 @@ private lemma Matrix.exists_eq_smul_one_of_commute_of_span_eq_top {R n ι : Type
   simpa [eq_comm, smul_one_eq_diagonal] using
     mem_range_scalar_of_commute_of_span_eq_top h_span h_comm
 
+/-- The tame monomial `φ ^ i * γ ^ j` for `(i, j) : Fin (card n) × Fin (card n)`. -/
+private abbrev tameMonomial {G : Type} [Group G] (n : Type) [Fintype n] (φ γ : G)
+    (p : Fin (card n) × Fin (card n)) : G :=
+  φ ^ (p.fst : ℕ) * γ ^ (p.snd : ℕ)
+
+/-- If `u` is an `O`-lattice in `R` with `u γ * u φ = u φ * u γ ^ q` and `R γ` has an eigenvalue
+`ζ ∈ O` whose `q ^ i`-th powers (`i < card n`) differ by units, then the images of the monomials
+`φ ^ i * γ ^ j` span all `n × n` matrices over `O`. -/
+private lemma New.Selmer.IsLatticeIn.span_tameMonomial_eq_top {G n : Type} [Group G]
+    [Fintype n] [DecidableEq n] {γ φ : G} {q ℓ : ℕ} [ThePrime ℓ] {O : CoeffRing ℓ}
+    {R : G →* GL n (PadicAlgCl ℓ)} {u : G →* Matrix n n O} {ζ : ↑O} (h_lattice : IsLatticeIn R u)
+    (h_mul : u γ * u φ = u φ * u γ ^ q)
+    (h_dist : ∀ i < card n, ∀ j < card n, i ≠ j → ‖ζ.val ^ q ^ i - ζ ^ q ^ j‖ = 1)
+    (h_root : (R γ).val.charpoly.IsRoot ζ) :
+    Submodule.span O (range (u ∘ tameMonomial n φ γ)) = ⊤ := by
+  -- Tau Ceti's spanning criterion lifts the residual eigenvalue argument by Nakayama's lemma.
+  have hζ_u : ((u γ).charpoly.map O.val.val).IsRoot (ζ : PadicAlgCl ℓ) := by
+    rwa [h_lattice.charpoly_eq_map γ] at h_root
+  have h_root_u : ((u γ).map (residue O)).charpoly.IsRoot (residue O ζ) := by
+    rw [charpoly_map]
+    exact .map (residue O) (.of_map hζ_u O.val.subtype_injective)
+  simpa [Function.comp_def, tameMonomial, map_mul, map_pow] using
+    IsLocalRing.span_range_pow_mul_pow_eq_top_of_mul_eq_mul_pow h_mul
+      ((Group.isUnit φ).map u) h_root_u (injective_residue_pow_pow_of_norm_sub_eq_one h_dist)
+
 /-- A tame pair with incongruent conjugate eigenvalues spans all matrices. Let `u` be an
 `O`-lattice in `R`, `d = card n`, let conjugation by `φ` raise `R γ` to the power `q`, let
 `R (γ ^ q ^ d) = R γ`, and let `R γ` have an eigenvalue `ζ ∈ O` whose powers `ζ ^ q ^ i`, `i < d`,
@@ -104,16 +126,10 @@ lemma New.Selmer.IsLatticeIn.span_range_eq_top_of_map_pow_eq_map_conj {G n : Typ
     span O (range u) = ⊤ ∧
     -- (b) `φ⁻¹ ^ card n` acts by a scalar
     ∃ α : ↑O, u (φ⁻¹ ^ card n) = α • 1 := by
-  -- Tau Ceti's spanning criterion lifts the residual eigenvalue argument by Nakayama's lemma.
-  have hζ_u : ((u γ).charpoly.map O.val.val).IsRoot (ζ : PadicAlgCl ℓ) := by
-    rwa [h_lattice.charpoly_eq_map γ] at h_root
-  obtain ⟨P, hP⟩ := h_lattice
+  have ⟨P, hP⟩ := h_lattice
   -- `u` is determined by `R`: `u a` is `R a` conjugated by `P`, read in `O`.
   have u_congr {a b : G} (hab : R a = R b) : u a = u b :=
     map_injective (f := O.val.val) Subtype.val_injective (by simp only [← hP, hab])
-  have h_root_u : ((u γ).map (residue O)).charpoly.IsRoot (residue O ζ) := by
-    rw [charpoly_map]
-    exact .map (residue O) (.of_map hζ_u O.val.subtype_injective)
   -- Iterating `h_tame`: conjugation by `φ ^ k` raises `R γ` to the power `q ^ k`.
   have h_semiconj : SemiconjBy (R φ) (R γ ^ q) (R γ) := by
     rw [SemiconjBy, h_tame, ← map_mul, ← map_mul]
@@ -122,22 +138,21 @@ lemma New.Selmer.IsLatticeIn.span_range_eq_top_of_map_pow_eq_map_conj {G n : Typ
     simpa [map_mul, map_pow] using (h_semiconj.pow_left_pow_pow k).eq.symm
   have h_mul : u γ * u φ = u φ * u γ ^ q := by
     simpa [map_mul, map_pow] using u_congr (h_conj 1)
-  let w (p : Fin (card n) × Fin (card n)) : G := φ ^ (p.fst : ℕ) * γ ^ (p.snd : ℕ)
-  have h_span : Submodule.span O (range (u ∘ w)) = ⊤ := by
-    simpa [Function.comp_def, w, map_mul, map_pow] using
-      IsLocalRing.span_range_pow_mul_pow_eq_top_of_mul_eq_mul_pow h_mul
-        ((Group.isUnit φ).map u) h_root_u (injective_residue_pow_pow_of_norm_sub_eq_one h_dist)
-  refine ⟨eq_top_mono (span_mono (range_comp_subset_range w u)) h_span, ?_⟩
+  have h_span : Submodule.span O (range (u ∘ tameMonomial n φ γ)) = ⊤ :=
+    New.Selmer.IsLatticeIn.span_tameMonomial_eq_top h_lattice h_mul h_dist h_root
+  refine ⟨eq_top_mono (span_mono (range_comp_subset_range (tameMonomial n φ γ) u)) h_span, ?_⟩
   -- By `h_conj` and `h_fix`, `R γ` commutes with `R φ ^ card n`, so `R (φ⁻¹ ^ card n)` commutes
-  -- with every `R (w p)`. As `u` is `R` conjugated by `P`, read in `O`, also `u (φ⁻¹ ^ card n)`
-  -- commutes with every `u (w p)`.
+  -- with every `R (tameMonomial n φ γ p)`. As `u` is `R` conjugated by `P`, read in `O`, also
+  -- `u (φ⁻¹ ^ card n)` commutes with every `u (tameMonomial n φ γ p)`.
   have h_comm_φ : Commute (R γ) (R φ ^ card n) := by
     rw [commute_iff_eq, ← map_pow, ← map_mul, ← map_mul, h_conj, map_mul, map_mul, h_fix]
-  have h_comm (p : Fin (card n) × Fin (card n)) : Commute (u (w p)) (u (φ⁻¹ ^ card n)) := by
-    have h_R : R (w p * φ⁻¹ ^ card n) = R (φ⁻¹ ^ card n * w p) := by
-      have h_pow :=
-          (Commute.pow_pow_self (R φ) p.1.val (card n)).mul_left (h_comm_φ.pow_left p.2.val)
-      simpa only [w, map_mul, map_pow, map_inv, inv_pow] using h_pow.inv_right.eq
+  have h_comm (p : Fin (card n) × Fin (card n)) :
+      Commute (u (tameMonomial n φ γ p)) (u (φ⁻¹ ^ card n)) := by
+    have h_R : R (tameMonomial n φ γ p * φ⁻¹ ^ card n) = R (φ⁻¹ ^ card n * tameMonomial n φ γ p) :=
+      by
+        have h_pow :=
+            (Commute.pow_pow_self (R φ) p.1.val (card n)).mul_left (h_comm_φ.pow_left p.2.val)
+        simpa only [tameMonomial, map_mul, map_pow, map_inv, inv_pow] using h_pow.inv_right.eq
     simpa only [map_mul, commute_iff_eq] using u_congr h_R
   exact Matrix.exists_eq_smul_one_of_commute_of_span_eq_top h_span h_comm
 
@@ -267,40 +282,10 @@ lemma IsApproximatingMonoid.tendstoUniformly_eval {P : Type*} {s : Set.Ioi (0 : 
       (fun (η : Set.Ioi (0 : ℝ)) (p : P) ↦
         ∑ i : Fin (s η), c η i * B.eval fun x : ι ↦ (f p x).val.snd ⟨η, i⟩)
       (fun p : P ↦ B.eval fun x : ι ↦ (f p x).val.fst) atBot := by
-  induction B using MvPolynomial.induction_on' with
-  | monomial m a =>
-    -- the monomial `m` is evaluated at a product of points of the monoid `N`; scale by `a`
-    have h_prod : TendstoUniformly
-        (fun (η : Set.Ioi (0 : ℝ)) (p : P) ↦
-          ∑ i : Fin (s η), c η i * (m.prod fun x e ↦ f p x ^ e).val.snd ⟨η, i⟩)
-        (fun p : P ↦ (m.prod fun x e ↦ f p x ^ e).val.fst) atBot :=
-      h_apx.tendstoUniformly.comp fun p ↦ m.prod fun x e ↦ f p x ^ e
-    simpa [mul_left_comm, eval_monomial, Finsupp.prod, Function.comp_def, Prod.snd_prod, mul_sum,
-      Prod.fst_prod] using (uniformContinuous_mul_left' a).comp_tendstoUniformly h_prod
-  | add B B' hB hB' => simpa [mul_add, sum_add_distrib, Pi.add_def] using hB.add hB'
-
-/-- A semisimple representation on `n → k` has a non-degenerate matrix trace pairing
-on the span of its image. -/
-private lemma isTraceNondeg_of_isSemisimpleRepresentation [CharZero k] (r : G →* GL n k)
-    [h : (Representation.ofGL r).IsSemisimpleRepresentation] : IsTraceNondeg r := by
-  intro x hx htrace
-  let e : Matrix n n k ≃ₐ[k] Module.End k (n → k) := Matrix.toLinAlgEquiv'
-  have hspan : e x ∈ Submodule.span k (Set.range (Representation.ofGL r)) := by
-    have hm : e x ∈ (Submodule.span k (Set.range fun g : G ↦ (r g).val)).map e.toLinearMap :=
-      Submodule.mem_map_of_mem hx
-    have he : e.toLinearMap ∘ (fun g : G ↦ (r g).val) = Representation.ofGL r := by
-      funext g
-      rw [Representation.ofGL_apply]
-      rfl
-    rwa [Submodule.map_span, ← Set.range_comp, he] at hm
-  have hzero : e x = 0 := by
-    apply (Representation.ofGL r).eq_zero_of_mem_span_of_forall_trace_mul_eq_zero hspan
-    intro g
-    rw [Representation.ofGL_apply]
-    change LinearMap.trace k (n → k) (e x * e (r g).val) = 0
-    rw [← map_mul]
-    exact (Matrix.trace_toLin'_eq (x * (r g).val)).trans (htrace g)
-  exact e.injective (hzero.trans e.map_zero.symm)
+  have hN : N.IsApproximating atBot c :=
+    ⟨h_apx.1, tendstoUniformlyOn_iff_tendstoUniformly_comp_coe.2 h_apx.2⟩
+  exact tendstoUniformlyOn_univ.1 <|
+    ((hN.tendstoUniformlyOn_eval B).comp fun p x ↦ (f p x).val).mono fun p _ x _ ↦ (f p x).prop
 
 /-- A weak form of the Procesi–Taylor theorem: over an algebraically closed field `k` of
 characteristic `0`, a function `T : G → k` that satisfies every polynomial identity holding among
@@ -311,8 +296,7 @@ lemma exists_rep_of_trace_identities [IsAlgClosed k] [CharZero k] {T : G → k}
       (∀ x : G →* GL n k, eval (fun g : G ↦ (x g).val.trace) B = 0) → eval T B = 0) :
     ∃ r : G →* GL n k, IsTraceNondeg (n := n) r ∧ ∀ g : G, (r g).val.trace = T g := by
   obtain ⟨r, hr, htrace⟩ := TauCeti.exists_gl_trace_eq_of_trace_identities h_identities
-  let := hr
-  exact ⟨r, isTraceNondeg_of_isSemisimpleRepresentation r, htrace⟩
+  exact ⟨r, (isTraceNondeg_iff_isSemisimpleRepresentation r).2 hr, htrace⟩
 
 /-- Let `N` be an approximating monoid (`IsApproximatingMonoid s c N`) and `F` a nontrivial filter
 on `N` along which each coordinate `p.val.snd x` tends to `a x`. Then the first components are

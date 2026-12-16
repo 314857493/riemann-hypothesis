@@ -16,7 +16,10 @@ open Complex DirichletCharacter
 variable {N : ℕ} [NeZero N] (χ : DirichletCharacter ℂ N)
 
 /-- Every complex Dirichlet character χ mod N, with N ≥ 1, is induced by a primitive character ψ
-mod M for some divisor M ≥ 1 of N. -/
+mod M for some divisor M ≥ 1 of N.
+
+This is a special case of [Strömbergsson, *Analytic Number Theory -- Lecture Notes Based on
+Davenport's Book* (§4.6, Lemma 4.21, p. 63)][strombergsson2023]. -/
 lemma New.exists_isPrimitive_changeLevel_eq :
     ∃ (M : ℕ) (hM : M ∣ N) (ψ : DirichletCharacter ℂ M),
       NeZero M ∧ IsPrimitive ψ ∧ changeLevel hM ψ = χ :=

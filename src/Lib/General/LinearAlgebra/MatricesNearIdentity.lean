@@ -3,6 +3,7 @@ module
 public import TauCeti.Analysis.Matrix.Frobenius
 import TauCeti.Analysis.Normed.Algebra.MatrixExponential
 public import Mathlib.Analysis.LocallyConvex.AbsConvexOpen
+import Mathlib.Analysis.CStarAlgebra.Basic
 import Mathlib.Analysis.CStarAlgebra.Module.Constructions
 import Mathlib.Analysis.Matrix.Order
 import Mathlib.LinearAlgebra.Matrix.FiniteDimensional
@@ -92,10 +93,8 @@ lemma trace_star_mul_self_eq_norm_sq : (Xᴴ * X).trace = ((‖X‖ ^ 2 : ℝ) :
   rfl
 
 /-- Left multiplication by a unitary matrix preserves the Hilbert–Schmidt norm. -/
-lemma frobenius_norm_mul_of_unitary (hX : Xᴴ * X = 1) (Y : Matrix n n ℂ) : ‖X * Y‖ = ‖Y‖ := by
-  have h_gram : (X * Y)ᴴ * (X * Y) = Yᴴ * Y := by simp [mul_assoc, ← mul_assoc Xᴴ, hX]
-  rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), ← ofReal_inj, ← trace_star_mul_self_eq_norm_sq,
-    h_gram, trace_star_mul_self_eq_norm_sq]
+lemma frobenius_norm_mul_of_unitary (hX : Xᴴ * X = 1) (Y : Matrix n n ℂ) : ‖X * Y‖ = ‖Y‖ :=
+  UnitaryGroup.frobenius_norm_mul_left ⟨X, mem_unitaryGroup_iff'.2 hX⟩ Y
 
 /-- If `‖X‖ < 1`, then the determinant of `1 + X` is nonzero. -/
 lemma det_one_add_ne_zero (hX : ‖X‖ < 1) : (1 + X).det ≠ 0 := by
@@ -211,6 +210,22 @@ lemma inv_one_add_smul_mul_mul_one_add_smul {s : ℝ} (hs : s ∈ Set.Icc (0 : �
   rw [← (commute_inv_one_add_smul (.refl X) s).eq, mul_assoc,
     nonsing_inv_mul _ (det_one_add_smul_ne_zero hX hs).isUnit, mul_one]
 
+/-- If `‖X‖ ≤ 1 / 2` and `t ↦ NormedSpace.exp (-L t)` has derivative
+`NormedSpace.exp (-L s) * -((1 + s • X)⁻¹ * X)` at `s ∈ [0, 1]`, then
+`t ↦ NormedSpace.exp (-L t) * (1 + t • X)` has derivative `0` at `s`. -/
+private lemma hasDerivWithinAt_exp_neg_mul_one_add_smul {L : ℝ → Matrix n n ℂ} {s : ℝ}
+    (hs : s ∈ Set.Icc (0 : ℝ) 1)
+    (h_exp : HasDerivWithinAt (fun t ↦ NormedSpace.exp (-L t))
+      (NormedSpace.exp (-L s) * -((1 + s • X)⁻¹ * X)) (Set.Icc 0 1) s) :
+    HasDerivWithinAt (fun t ↦ NormedSpace.exp (-L t) * (1 + t • X)) 0 (Set.Icc 0 1) s := by
+  have h_line : HasDerivAt (fun t : ℝ ↦ 1 + t • X) X s := by
+    -- `using!`: the two instances of the topology on matrices agree only up to defeq.
+    simpa only [one_smul] using! ((hasDerivAt_id' s).smul_const X).const_add (1 : Matrix n n ℂ)
+  have h_cancel : (1 + s • X)⁻¹ * X * (1 + s • X) = X :=
+    inv_one_add_smul_mul_mul_one_add_smul hX hs
+  refine (h_exp.fun_mul h_line.hasDerivWithinAt).congr_deriv ?_
+  simp [mul_assoc, h_cancel]
+
 /-- If the Hilbert–Schmidt norm of `X` is at most `1 / 2`, then `logOneAdd X`, the integral of
 `(1 + s • X)⁻¹ * X` over `[0, 1]`, is a logarithm of `1 + X`. -/
 lemma exp_logOneAdd : NormedSpace.exp (logOneAdd X) = 1 + X := by
@@ -226,13 +241,8 @@ lemma exp_logOneAdd : NormedSpace.exp (logOneAdd X) = 1 + X := by
     hasDerivWithinAt_exp_neg_of_commute (hasDerivAt_integral_inv_one_add_smul_mul hX hs)
       fun t _ ↦ hLL s t
   have h_deriv (s : ℝ) (hs : s ∈ Set.Icc (0 : ℝ) 1) : HasDerivWithinAt
-      (fun t ↦ NormedSpace.exp (-L t) * (1 + t • X)) 0 (Set.Icc 0 1) s := by
-    have h_line : HasDerivAt (fun t : ℝ ↦ 1 + t • X) X s := by
-      -- `using!`: the two instances of the topology on matrices agree only up to defeq.
-      simpa only [one_smul] using! ((hasDerivAt_id' s).smul_const X).const_add (1 : Matrix n n ℂ)
-    have h_cancel : G s * (1 + s • X) = X := inv_one_add_smul_mul_mul_one_add_smul hX hs
-    refine ((h_exp s hs).fun_mul h_line.hasDerivWithinAt).congr_deriv ?_
-    simp [mul_assoc, h_cancel]
+      (fun t ↦ NormedSpace.exp (-L t) * (1 + t • X)) 0 (Set.Icc 0 1) s :=
+    hasDerivWithinAt_exp_neg_mul_one_add_smul hX hs (h_exp s hs)
   have h_const : NormedSpace.exp (-L 1) * (1 + (1 : ℝ) • X) =
       NormedSpace.exp (-L 0) * (1 + (0 : ℝ) • X) :=
     eq_of_norm_sub_le_zero (norm_image_sub_le_of_norm_deriv_le_segment_01' h_deriv (by simp))
@@ -270,12 +280,9 @@ lemma norm_proj_mul_le (hP : IsStarProjection P) (hX : ‖X‖ ≤ ρ) : ‖P * 
 /-- Conjugating by a sign matrix preserves the Frobenius norm. -/
 lemma norm_signMatrix_conj (ε : n → ℤˣ) (A : Matrix n n ℂ) :
     ‖signMatrix ε * A * signMatrix ε‖ = ‖A‖ := by
-  have hs_unit : signMatrix ε ∈ Matrix.unitaryGroup n ℂ :=
-    mem_unitaryGroup_iff'.2 (by
-      rw [star_eq_conjTranspose, conjTranspose_signMatrix, signMatrix_mul_self])
-  have hs_sq := Matrix.frobenius_norm_sq_conj_unitary (signMatrix ε) A hs_unit
-  rw [conjTranspose_signMatrix] at hs_sq
-  exact (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 hs_sq
+  let S : Matrix.unitaryGroup n ℂ := ⟨signMatrix ε, mem_unitaryGroup_iff'.2 (by
+    rw [star_eq_conjTranspose, conjTranspose_signMatrix, signMatrix_mul_self])⟩
+  rw [UnitaryGroup.frobenius_norm_mul_right S, UnitaryGroup.frobenius_norm_mul_left S]
 
 /-- The diagonal matrix whose entry at `i` is `1` if `p i` holds and `0` otherwise. It is the
 coordinate projection onto the indices satisfying `p`. -/
@@ -310,6 +317,7 @@ lemma pos_of_mem_spectrum_add_star (h_near : ‖X - 1‖ < 1) {x : ℝ}
   rw [Real.norm_eq_abs] at hnorm
   linarith [neg_le_abs (x - 2)]
 
+open scoped ComplexOrder in
 /-- A matrix `X` at Hilbert–Schmidt distance less than `1` from the identity is accretive, that is,
 `X + Xᴴ` is positive definite. -/
 lemma isAccretive_of_norm_sub_one_lt (h_near : ‖X - 1‖ < 1) : X.IsAccretive := by

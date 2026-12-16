@@ -6,6 +6,7 @@ public import Lib.Weil.Construction.FiniteMultiplier
 public import Lib.ClassField.Global.CMSplittingCharacters -- shake: keep (needed public by an exposed definition)
 import Lib.ClassField.HeckeCharacter.AlgebraicValues
 import TauCeti.NumberTheory.NumberField.Cyclotomic.ConjugateQuotient
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.MulIndicator
 
 /-!
 # Weil data of the CM field E = K(ζ) and the number s₀
@@ -189,23 +190,21 @@ variable {E : Type*} [Field E] [NumberField E] (S : Set (FinPlace E))
 
 /-- The multiplicative map `E → 𝔸f E` that puts `x` at the places of `S` and `1` at the other
 places. With `e` the idempotent of `S` it is `x ↦ e x + (1 - e)`. -/
-noncomputable def diagonalAtPlaces : E →* 𝔸f E where
-  toFun x := idem S * algebraMap E (𝔸f E) x + (1 - idem S)
-  map_one' := by simp
-  map_mul' x y := by
-    rw [map_mul]
-    linear_combination
-      -(algebraMap E (𝔸f E) x - 1) * (algebraMap E (𝔸f E) y - 1) * idem_mul_self S
-
-@[simp]
-lemma diagonalAtPlaces_eq (x : E) :
-    diagonalAtPlaces S x = idem S * algebraMap E (𝔸f E) x + (1 - idem S) := rfl
+noncomputable def diagonalAtPlaces : E →* 𝔸f E :=
+  (FiniteAdeleRing.mulIndicator S).comp (algebraMap E (𝔸f E)).toMonoidHom
 
 open scoped Classical in
 /-- The component of `diagonalAtPlaces S x` at `w` is `x` if `w ∈ S` and `1` otherwise. -/
 lemma diagonalAtPlaces_apply (x : E) (w : FinPlace E) :
-    diagonalAtPlaces S x w = if w ∈ S then algebraMap E (𝔸f E) x w else 1 := by
-  by_cases hw : w ∈ S <;> simp [hw]
+    diagonalAtPlaces S x w = if w ∈ S then algebraMap E (𝔸f E) x w else 1 :=
+  FiniteAdeleRing.mulIndicator_apply S _ w
+
+/-- Unfolding lemma for `diagonalAtPlaces S x` in terms of the idempotent `idem S`. -/
+@[simp]
+lemma diagonalAtPlaces_eq (x : E) :
+    diagonalAtPlaces S x = idem S * algebraMap E (𝔸f E) x + (1 - idem S) := by
+  ext w
+  by_cases hw : w ∈ S <;> simp [diagonalAtPlaces_apply, hw]
 
 end New
 
@@ -245,14 +244,9 @@ lemma valuation_star_relDifferentGen (w : FinPlace (P.E s)) :
 lemma betaKInE_mem_or_star_mem {w : FinPlace (P.E s)} (h_mem : P.relDifferentGen s ∈ w.asIdeal) :
     P.betaKInE s ∈ w.asIdeal ∨ star (P.betaKInE s) ∈ w.asIdeal := by
   -- `relDifferentGen` divides `q₁`, whose primes divide `(d + 1) / 4 = betaKInE * star betaKInE`
-  have h_q₁_dvd : P.q₁ s ∣ ((P.d + 1) / 4) ^ P.q₁ s := by
-    have h_ne : (P.d + 1) / 4 ≠ 0 := by grind [P.sixty_four_lt_d]
-    refine (Nat.dvd_pow_self_iff (NeZero.ne _) h_ne).2 fun q hq ↦ ?_
-    obtain ⟨hq_prime, hq_dvd, -⟩ := mem_primeFactors.1 hq
-    exact hq_prime.mem_primeFactors (P.dvd_d_add_one_div_four_of_dvd_q₁ hq_prime hq_dvd) h_ne
   have h_dvd : P.relDifferentGen s ∣ (P.betaKInE s * star (P.betaKInE s)) ^ P.q₁ s := by
     rw [star_betaKInE, betaKInE_mul_one_sub, ← cast_pow]
-    exact relDifferentGen_dvd_q₁.trans (cast_dvd_cast h_q₁_dvd)
+    exact relDifferentGen_dvd_q₁.trans (cast_dvd_cast (P.q₁_dvd_pow_q₁ s))
   exact w.isPrime.mem_or_mem (w.isPrime.mem_of_pow_mem _ (mem_of_dvd _ h_dvd h_mem))
 
 variable (P s) in
@@ -311,22 +305,18 @@ lemma v_star_alpha_apply (w : FinPlace (P.E s)) :
 lemma v_alpha_mul_star_mul_relDifferentGen (w : FinPlace (P.E s)) :
     Valued.v ((P.α s * star (P.α s).val * (P.relDifferentGen s).val) w) = 1 := by
   classical
-  set t : WithZero (Multiplicative ℤ) := w.valuation (P.E s) (P.relDifferentGen s).val with ht
-  have ht_ne : t ≠ 0 := by simp [ht]
-  suffices h_cases : (if P.betaKInE s ∈ w.asIdeal then t⁻¹ else 1) *
-      (if star (P.betaKInE s) ∈ w.asIdeal then t⁻¹ else 1) * t = 1 by
-    rw [FiniteAdeleRing.mul_apply, FiniteAdeleRing.mul_apply, map_mul, map_mul, v_alpha_apply,
-      v_star_alpha_apply]
-    simpa [ht] using h_cases
+  rw [FiniteAdeleRing.mul_apply, FiniteAdeleRing.mul_apply, map_mul, map_mul, v_alpha_apply,
+    v_star_alpha_apply]
   -- No place divides both `betaKInE` and its conjugate `1 - betaKInE`. At a place dividing one of
   -- them, one of `α`, `star α` cancels `relDifferentGen`; elsewhere `relDifferentGen` is a unit.
   split_ifs with h_mem h_star h_star
   · rw [star_betaKInE, w.asIdeal.sub_mem_iff_left h_mem] at h_star
     exact absurd h_star w.isPrime.one_notMem
-  · rw [mul_one, inv_mul_cancel₀ ht_ne]
-  · rw [one_mul, inv_mul_cancel₀ ht_ne]
+  · simp [field]
+  · simp [field]
   · rw [one_mul, one_mul]
-    exact (valuation_eq_one_iff_notMem w).2 fun h ↦ (betaKInE_mem_or_star_mem h).elim h_mem h_star
+    simpa using (valuation_eq_one_iff_notMem (K := P.E s) w).2 fun h ↦
+      (betaKInE_mem_or_star_mem h).elim h_mem h_star
 
 /-- Let `α = P.α s` be the finite idele of `E` whose component is `1 / P'(ζ)` at the places dividing
 `betaKInE = (1 + √-d) / 2` and `1` elsewhere. The order `q₁` of `ζ` is a denominator of `α`: the
@@ -491,6 +481,15 @@ lemma ideleAbs_alpha_eq_prod :
     _ = ∏ v : P.Φ s, ‖x.val.fst v‖ ^ 2 := ideleAbs_eq_prod_of_v_eq_one h_unit
     _ = (∏ v : P.Φ s, v (P.relDifferentGen s).val) ^ 2 := by simp [x, a, y, prod_pow, ← apply]
 
+/-- If a positive power of `z : ℂ` lies in `K P`, then every automorphism `σ : Gal(ℂ/K P)`
+preserves `‖z‖`. -/
+private lemma norm_gal_eq_of_pow_mem (σ : Gal(ℂ/K P)) {z : ℂ} (hz : ∃ n : ℕ, 0 < n ∧ z ^ n ∈ K P) :
+    ‖σ z‖ = ‖z‖ := by
+  obtain ⟨n, hn_pos, h_mem⟩ := hz
+  have h_fixed : σ (z ^ n) = z ^ n := σ.commutes ⟨_, h_mem⟩
+  rw [← pow_left_inj₀ (norm_nonneg _) (norm_nonneg _) hn_pos.ne', ← norm_pow, ← map_pow, h_fixed,
+    norm_pow]
+
 /-- Let `E = K(ζ)` with `K = ℚ(√-d)`, and let `f` be the number of infinite places of `E`. Let
 `α = P.α s` be the finite idele of `E` with component `1 / P'(ζ)` at the places dividing
 `(1 + √-d) / 2` and `1` elsewhere. The number `s₀ = vacuumRoot P s` is the principal `f`-th root of
@@ -499,11 +498,8 @@ square `‖σ s₀‖ ^ 2` is the root discriminant of `E` divided by `√d`. -/
 lemma norm_gal_vacuumRoot (σ : Gal(ℂ/K P)) :
     ‖σ (vacuumRoot P s)‖ ^ 2 = rootDiscr (P.E s) / √P.d := by
   -- A power of `s₀` lies in `K`, so `σ` fixes it and preserves the absolute value of `s₀`.
-  have h_norm : ‖σ (vacuumRoot P s)‖ = ‖vacuumRoot P s‖ := by
-    obtain ⟨n, hn_pos, h_mem⟩ := exists_vacuumRoot_pow_mem P s
-    have h_fixed : σ (vacuumRoot P s ^ n) = vacuumRoot P s ^ n := σ.commutes ⟨_, h_mem⟩
-    rw [← pow_left_inj₀ (norm_nonneg _) (norm_nonneg _) hn_pos.ne', ← norm_pow, ← map_pow, h_fixed,
-      norm_pow]
+  have h_norm : ‖σ (vacuumRoot P s)‖ = ‖vacuumRoot P s‖ :=
+    norm_gal_eq_of_pow_mem P σ (exists_vacuumRoot_pow_mem P s)
   -- Raise both sides to the number `f` of infinite places. As `vacuumRoot ^ f = (chiFin α)⁻¹`, the
   -- left side becomes the idele norm of `α`; as `rootDiscr ^ f = ∏ v, v deltaE` and
   -- `v deltaE = v relDifferentGen * √d`, the right side becomes `∏ v, v relDifferentGen`.

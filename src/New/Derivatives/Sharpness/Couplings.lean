@@ -1,5 +1,6 @@
 module
 
+public import TauCeti.NumberTheory.Padics.Coupling.Substitution
 import TauCeti.RingTheory.Derivation.Basic
 import TauCeti.RingTheory.MvPowerSeries.Derivative
 public import New.Derivatives.Sharpness.LeastValuation
@@ -41,6 +42,7 @@ Notions from other files:
 * `C.LeastValLE μ m n ν r` says `val_n(ν) ≤ r` for the least valuation `val_n(ν)` of a coefficient
   of degree `ν` in a product `∏ (H_c Θ)(z_c)` over `n` copies, where `Θ = C.thetaProd μ m` and the
   `H_c` run through the ring `C.multiSeriesRing μ`.
+* `valFactorial p ν` is `v(ν!) = ∑_x v((ν x)!)`.
 -/
 
 @[expose] public section
@@ -78,11 +80,6 @@ lemma powerDegree_apply_of_mem {p : ℕ} {Φ₀ : Finset Φ} {e j : Φ → ℕ} 
     powerDegree p Φ₀ e j (τ, ()) = p ^ e τ * j τ := by
   classical simp [powerDegree, Finsupp.finsetSum_apply, Finsupp.single_apply, hτ]
 
-/-- For `τ ∉ Φ₀`, the degree `powerDegree p Φ₀ e j` has the exponent `0` at `τ`. -/
-lemma powerDegree_apply_of_notMem {p : ℕ} {Φ₀ : Finset Φ} {e j : Φ → ℕ} {τ : Φ} (hτ : τ ∉ Φ₀) :
-    powerDegree p Φ₀ e j (τ, ()) = 0 := by
-  classical simp [powerDegree, Finsupp.finsetSum_apply, Finsupp.single_apply, hτ]
-
 /-- The exponent of the degree `partnerDegree pr Φ₀ e j` at a place `t` is the sum of the `j τ`
 over the `τ ∈ Φ₀` whose partner `pr (e τ) τ` is `t`. -/
 lemma partnerDegree_apply {pr : ℕ → Φ → Φ} {Φ₀ : Finset Φ} {e j : Φ → ℕ} [DecidableEq Φ] (t : Φ) :
@@ -98,13 +95,6 @@ lemma partnerDegree_apply_of_injOn {pr : ℕ → Φ → Φ} {Φ₀ : Finset Φ} 
   rw [partnerDegree_apply]
   exact Finset.sum_eq_single_of_mem τ (Finset.mem_filter.2 ⟨hτ, rfl⟩)
     fun a ha hne ↦ (hne (hinj (Finset.mem_filter.1 ha).1 hτ (Finset.mem_filter.1 ha).2)).elim
-
-/-- A place outside the image of the selected partners has degree zero. -/
-lemma partnerDegree_apply_of_notMem_image {pr : ℕ → Φ → Φ} {Φ₀ : Finset Φ} {e j : Φ → ℕ}
-    [DecidableEq Φ] {t : Φ} (ht : t ∉ Φ₀.image (fun τ ↦ pr (e τ) τ)) :
-    partnerDegree pr Φ₀ e j (t, ()) = 0 := by
-  rw [partnerDegree_apply, Finset.filter_eq_empty_iff.2
-    (fun τ hτ h ↦ ht (Finset.mem_image.2 ⟨τ, hτ, h⟩)), Finset.sum_empty]
 
 /-- The total degree of `powerDegree p Φ₀ e j` is the sum of the `p ^ e τ * j τ` over `τ ∈ Φ₀`. -/
 lemma degree_powerDegree {p : ℕ} {Φ₀ : Finset Φ} {e j : Φ → ℕ} :
@@ -148,7 +138,7 @@ lemma exists_pderiv_mul_expSubst {W Ξ : MvPowerSeries X (valRingCp p)} (hW : Is
     simp [hΞ, PowerSeries.subst, pderiv_subst, hasSubst_of_constantCoeff_zero,
       ← PowerSeries.derivative.eq_def, PowerSeries.derivative_exp, smul_eq_C_mul]
   refine ⟨B, ?_⟩
-  rw [Derivation.leibniz, h_exp, ← map_pderiv, hB, map_mul, smul_eq_mul, smul_eq_mul]
+  rw [Derivation.leibniz, h_exp, pderiv_map, hB, map_mul, smul_eq_mul, smul_eq_mul]
   ring
 
 /-- Let `κ ∈ ℂ_[p]` have norm greater than `1`, and let `∂` be the derivative in the variable `y`.
@@ -168,9 +158,9 @@ lemma exists_pderiv_mul_eq_smul {κ : ℂ_[p]} (hκ : 1 < ‖κ‖) {G : MvPower
   have h_cancel : C κ * seriesToCp (C κInv) = (1 : MvPowerSeries Y ℂ_[p]) := by
     simp [κInv, ← map_mul, norm_pos_iff.1 (one_pos.trans hκ)]
   refine ⟨g * A + C κInv * (pderiv y g + g * B), ?_, by simp [h_residue]⟩
-  simp only [Derivation.leibniz, hG, smul_eq_mul, smul_eq_C_mul, map_add, map_mul, map_pderiv]
+  simp only [Derivation.leibniz, hG, smul_eq_mul, smul_eq_C_mul, map_add, map_mul, pderiv_map]
   linear_combination
-    -(pderiv y (seriesToCp g) + seriesToCp g * seriesToCp B) * G * h_cancel
+    -(seriesToCp (pderiv y g) + seriesToCp g * seriesToCp B) * G * h_cancel
 
 /-- Let `κ ∈ ℂ_[p]` have norm greater than `1`. If `∂_(t i) G = (κ A_i + B_i) G` with `A_i`, `B_i`
 integral, then `(∏_(i ∈ T) ∂_(t i)) G = κ ^ #T g G` with `g` integral and congruent to `∏ A_i`
@@ -237,6 +227,7 @@ lemma IsCouplingFamily.isLowestTerm_pderiv_couplingSum {pr : ℕ → Φ → Φ} 
       (.single (τ, ()) (p ^ e τ)) (residue (valRingCp p) (l (e τ) 0)) := by
   have hp : 1 < p := Fact.out (p := p.Prime).one_lt
   have h_zero : 0 ∉ {a : ℕ | Odd a} := by simp
+  rw [isLowestTerm_iff]
   intro d hd
   rw [coeff_rescale, coeff_map]
   by_cases hd_eq : d = .single (τ, ()) (p ^ e τ)
@@ -285,7 +276,7 @@ lemma IsCouplingFamily.norm_coeff_powerDegree {pr : ℕ → Φ → Φ} {Φ₀ : 
       coeff (powerDegree p Φ₀ e j) (Z ((g * U).map (residue (valRingCp p)))) = lead := by
     have hU_const : (Z (U.map (residue (valRingCp p)))).constantCoeff = 1 := by
       simp [← coeff_zero_eq_constantCoeff_apply, Z, hU]
-    rw [map_mul, map_mul, hg_low.coeff_mul_right, hU_const, mul_one]
+    rw [map_mul, map_mul, IsLowestTerm.coeff_mul_right hg_low _, hU_const, mul_one]
   rw [coeff_rescale, coeff_map] at h_coeff
   rw [coeff_map, Subring.coe_subtype, ← isUnit_integer_iff_norm_eq_one]
   exact (residue_ne_zero_iff_isUnit _).1 (right_ne_zero_of_mul (h_coeff.trans_ne h_lead))
@@ -293,41 +284,28 @@ lemma IsCouplingFamily.norm_coeff_powerDegree {pr : ℕ → Φ → Φ} {Φ₀ : 
 /-- The coefficients of the substitution `z_0 = δ_0 z' + z''`, `z_c = δ_c z'` for `c ≠ 0`, in two
 copies `z'`, `z''` of the variables. -/
 noncomputable def couplingSubst {R : Type} [CommRing R] {n : ℕ} (δ : Fin (n + 1) → R)
-    (c : Fin (n + 1)) : Fin 2 → R :=
-  ![δ c, if c = 0 then 1 else 0]
+    (c : Fin (n + 1)) : Fin 2 → R := TauCeti.couplingSubst δ 0 c
 
 /-- The coefficients of `couplingSubst δ` are integral if the `δ_c` are. -/
 lemma norm_couplingSubst_le_one {n : ℕ} {δ : Fin (n + 1) → ℂ_[p]}
     (hδ : ∀ c : Fin (n + 1), ‖δ c‖ ≤ 1) (c : Fin (n + 1)) (k : Fin 2) :
-    ‖couplingSubst δ c k‖ ≤ 1 := by
-  fin_cases k <;> simp [couplingSubst, hδ, apply_ite (‖·‖), ite_le_one]
+    ‖couplingSubst δ c k‖ ≤ 1 :=
+  TauCeti.nnNorm_couplingSubst_le_one (δ := δ) (c := c) (hδ c) (by simp) 0 k
 
 /-- Let `δ 0 = 1` and let `G = ∏_c copySubst (couplingSubst δ c) F`, that is,
 `G(z', z'') = F(z' + z'') ∏_(c ≠ 0) F(δ_c z')` in two copies `z'`, `z''` of the variables. Only the
 first factor involves `z''`, so if `∂_x F = L F`, then the derivative of `G` in `z''_x` is
 `L(z' + z'') G`. -/
-lemma pderiv_prod_copySubst_couplingSubst {X R : Type} [Fintype X] [CommRing R] {n : ℕ}
+lemma pderiv_prod_copySubst_couplingSubst {X R : Type} [CommRing R] {n : ℕ}
     {δ : Fin (n + 1) → R} (hδ : δ 0 = 1) {F L : MvPowerSeries X R} {x : X}
     (hF : pderiv x F = L * F) :
     pderiv (x, 1) (∏ c : Fin (n + 1), copySubst (couplingSubst δ c) F) =
       copySubst 1 L * ∏ c : Fin (n + 1), copySubst (couplingSubst δ c) F := by
   have h_first : couplingSubst δ 0 = 1 := by
     simp [funext_iff, Fin.forall_fin_two, couplingSubst, hδ]
-  have h_rest : pderiv (x, 1) (∏ c : Fin n, copySubst (couplingSubst δ c.succ) F) = 0 := by
-    simp [Derivation.leibniz_prod, pderiv_copySubst, couplingSubst]
-  have h_deriv : pderiv (x, (1 : Fin 2)) (copySubst 1 F) = copySubst 1 L * copySubst 1 F := by
-    simp [pderiv_copySubst, hF]
-  rw [Fin.prod_univ_succ, Derivation.leibniz, h_rest, h_first, h_deriv, smul_zero, zero_add,
-    smul_eq_mul, mul_comm, mul_assoc]
-
-/-- Scaling the variables by `ϖ` in each factor of `∏ F(∑ A c k z_k)` (product over `c`) multiplies
-the coefficient of `z ^ γ` by `ϖ ^ γ.degree`, the total degree of `γ`. -/
-lemma coeff_prod_copySubst_rescale {X K I R : Type} [Fintype X] [Fintype K] [Fintype I]
-    [CommRing R] (A : I → K → R) (F : MvPowerSeries X R) (ϖ : R) (γ : X × K →₀ ℕ) :
-    coeff γ (∏ c : I, copySubst (A c) (F.rescale fun _ : X ↦ ϖ)) =
-      ϖ ^ γ.degree * coeff γ (∏ c : I, copySubst (A c) F) := by
-  simp only [← rescale_copySubst, ← map_prod, coeff_rescale]
-  rw [Finsupp.prod_fintype _ _ (by simp), prod_pow_eq_pow_sum, ← Finsupp.degree_eq_sum]
+  rw [← h_first]
+  exact TauCeti.pderiv_prod_copySubst_couplingSubst_of_pderiv_eq_mul δ
+    (Finset.mem_univ (0 : Fin (n + 1))) (F := fun _ ↦ F) hF
 
 omit [Fintype Φ] in
 /-- The monomial `z' ^ ν'` times the product, over `τ ∈ Φ₀`, of `j τ` copies of `z''_(τ⁺)`, where
@@ -344,7 +322,7 @@ lemma monomial_mul_prod_X_partner {R : Type*} [CommSemiring R] (pr : ℕ → Φ 
 unit and `Ξ(0) = 0`, let `δ 0 = 1` and let `G = F(z' + z'') ∏_(c ≠ 0) F(δ_c z')` in two copies `z'`,
 `z''` of the variables. Differentiating `G` in the variables `z''_(t i)`, `i ∈ T`, gives
 `κ ^ #T g G` with `g` integral and `g(z', 0) ≡ ∏ ∂_(t i) Ξ` modulo the maximal ideal. -/
-lemma exists_jet_prod_copySubst_couplingSubst {X ι : Type} [Fintype X] {κ : ℂ_[p]} (hκ : 1 < ‖κ‖)
+lemma exists_jet_prod_copySubst_couplingSubst {X ι : Type} {κ : ℂ_[p]} (hκ : 1 < ‖κ‖)
     {W Ξ : MvPowerSeries X (valRingCp p)} (hW : IsUnit W) (hΞ : Ξ.constantCoeff = 0)
     {F : MvPowerSeries X ℂ_[p]} (hF : F = seriesToCp W * expSubst (κ • seriesToCp Ξ))
     {n : ℕ} {δ : Fin (n + 1) → ℂ_[p]} (hδ : δ 0 = 1) {G : MvPowerSeries (X × Fin 2) ℂ_[p]}
@@ -363,6 +341,34 @@ lemma exists_jet_prod_copySubst_couplingSubst {X ι : Type} [Fintype X] {κ : �
   obtain ⟨g, hg_res, hg_jet⟩ := exists_jet_mul_prod_X hκ h_log T
   exact ⟨g, by simp [← killCompl_map, hg_res, map_copySubst, killCompl_copySubst, ← Pi.one_def],
     hg_jet⟩
+
+/-- Setting `z'' = 0` sends `G = ∏ c, copySubst (couplingSubst δ c) F` to `seriesToCp U` and
+identifies the `z' ^ ν'`-coefficient of `seriesToCp g * G` as a unit in `ℂ_[p]`. -/
+private lemma IsCouplingFamily.norm_coeff_mapDomain_mul_prod_copySubst {pr : ℕ → Φ → Φ}
+    {Φ₀ : Finset Φ} {e : Φ → ℕ} {l : ℕ → ℕ → valRingCp p} (he : IsCouplingFamily pr Φ₀ e)
+    (hl : ∀ a : ℕ, Odd a → IsUnit (l a 0)) {U : MvPowerSeries (Φ × Unit) (valRingCp p)}
+    (hU : U.constantCoeff = 1) {F : MvPowerSeries (Φ × Unit) ℂ_[p]} {n : ℕ}
+    {δ : Fin (n + 1) → ℂ_[p]}
+    (h_prod : ∏ c : Fin (n + 1), F.rescale (fun _ : Φ × Unit ↦ δ c) = seriesToCp U)
+    {j : Φ → ℕ} {g : MvPowerSeries ((Φ × Unit) × Fin 2) (valRingCp p)}
+    (hg_res : (killCompl (Function.Embedding.sectL (Φ × Unit) 0) g).map (residue (valRingCp p)) =
+      ∏ i ∈ Φ₀.sigma fun τ : Φ ↦ range (j τ),
+        (pderiv (pr (e i.1) i.1, ()) (couplingSum {a : ℕ | Odd a} pr l)).map
+          (residue (valRingCp p))) :
+    ‖coeff ((powerDegree p Φ₀ e j).mapDomain fun x : Φ × Unit ↦ (x, 0))
+      (seriesToCp g * ∏ c : Fin (n + 1), copySubst (couplingSubst δ c) F)‖ = 1 := by
+  let ι : Φ × Unit ↪ (Φ × Unit) × Fin 2 := Function.Embedding.sectL (Φ × Unit) 0
+  have hG_zero : killCompl ι (∏ c : Fin (n + 1), copySubst (couplingSubst δ c) F) =
+      seriesToCp U := by
+    simp [ι, killCompl_copySubst, couplingSubst, ← h_prod]
+  have hg_zero : (killCompl ι g).map (residue (valRingCp p)) = ∏ τ ∈ Φ₀,
+      (pderiv (pr (e τ) τ, ()) (couplingSum {a : ℕ | Odd a} pr l)).map
+        (residue (valRingCp p)) ^ j τ := by
+    simp only [ι, hg_res, prod_sigma, prod_const, card_range]
+  rw [show ((powerDegree p Φ₀ e j).mapDomain fun x : Φ × Unit ↦ (x, 0)) =
+      (powerDegree p Φ₀ e j).embDomain ι from (Finsupp.embDomain_eq_mapDomain ι _).symm,
+    ← coeff_killCompl, map_mul, hG_zero, killCompl_map, ← map_mul,
+    he.norm_coeff_powerDegree hl hg_zero hU]
 
 /-- Let `Ξ = ∑ l a b • Γ_a ^ p ^ b` be the coupling sum over odd `a`, where `Γ_a` is the sum of all
 `z_τ ^ p ^ a * z_(pr a τ)`, and let `ν' = powerDegree p Φ₀ e j`, `ν'' = partnerDegree pr Φ₀ e j` be
@@ -403,17 +409,8 @@ lemma IsCouplingFamily.norm_coeff_pairExponent {pr : ℕ → Φ → Φ} {Φ₀ :
     simp only [← monomial_mul_prod_X_partner pr Φ₀ e j ν', hg_jet, card_sigma, card_range, ν'',
       hν'₀]
   -- Step 2: put `z'' = 0`.
-  let ι : Φ × Unit ↪ (Φ × Unit) × Fin 2 := Function.Embedding.sectL (Φ × Unit) 0
-  have hG_zero : killCompl ι G = seriesToCp U := by
-    simp [G, ι, killCompl_copySubst, couplingSubst, ← h_prod]
-  have hg_zero : (killCompl ι g).map (residue (valRingCp p)) = ∏ τ ∈ Φ₀,
-      (pderiv (pr (e τ) τ, ()) (couplingSum {a : ℕ | Odd a} pr l)).map
-        (residue (valRingCp p)) ^ j τ := by
-    simp only [ι, hg_res, prod_sigma, prod_const, card_range]
-  have h_unit : ‖coeff ν'₀ (seriesToCp g * G)‖ = 1 := by
-    rw [show ν'₀ = ν'.embDomain ι from (Finsupp.embDomain_eq_mapDomain ι ν').symm,
-      ← coeff_killCompl, map_mul, hG_zero, killCompl_map, ← map_mul,
-      he.norm_coeff_powerDegree hl hg_zero hU]
+  have h_unit : ‖coeff ν'₀ (seriesToCp g * G)‖ = 1 :=
+    he.norm_coeff_mapDomain_mul_prod_copySubst hl hU h_prod hg_res
   -- Step 3: pass from jets to coefficients and divide by `ν'!`.
   have h_fact : (ν'₀.prod fun (_ : (Φ × Unit) × Fin 2) (n : ℕ) ↦ (n ! : ℂ_[p])) =
       ∏ x : Φ × Unit, ((ν' x)! : ℂ_[p]) := by
@@ -520,25 +517,29 @@ private lemma leastValLE_of_norm_coeff_pairExponent_rescale [PadicPlace p] {J X 
         (∏ c : Fin 6, copySubst (couplingSubst δ c) ((C.thetaProd μ m).rescale fun _ ↦ ϖ))‖ =
       ‖ϖ ^ (p + 1) / p‖ ^ n) :
     C.LeastValLE μ m 6 (ν' + ν'')
-      ((n : ℝ) / (p - 1) - (n : ℝ) - ρ * (ν' + ν'').degree -
-        ∑ x : X, (padicValNat p (ν'' x)! : ℝ)) := by
+      ((n : ℝ) / (p - 1) - (n : ℝ) - ρ * (ν' + ν'').degree - valFactorial p ν'') := by
   have hp_pos : (0 : ℝ) < p := cast_pos.2 (Fact.out : p.Prime).pos
   set G : MvPowerSeries (X × Fin 2) ℂ_[p] :=
     ∏ c : Fin 6, copySubst (couplingSubst δ c) (C.thetaProd μ m) with hG
-  set valFact : ℝ := ∑ x : X, (padicValNat p (ν'' x)! : ℝ)
   have h_degree : (pairExponent ν' ν'').degree = (ν' + ν'').degree := by
     rw [← mapDomain_fst_pairExponent, Finsupp.degree_mapDomain]
-  have h_fact : ‖∏ x : X, ((ν'' x)! : ℂ_[p])‖ = p ^ (-valFact) :=
-    norm_prod_natCast_eq_rpow_neg_sum (fun x ↦ (ν'' x).factorial_ne_zero)
-  have h_rpow : p ^ (-valFact + -ρ * (ν' + ν'').degree) * ‖coeff (pairExponent ν' ν'') G‖ =
-      p ^ ((1 - 1 / (p - 1)) * (n : ℝ)) := by
-    rw [coeff_prod_copySubst_rescale, norm_mul, norm_pow, h_degree, h_fact, hϖ, h_norm] at h_scaled
+  have h_coeff :
+      coeff (pairExponent ν' ν'')
+          (∏ c : Fin 6, copySubst (couplingSubst δ c) ((C.thetaProd μ m).rescale fun _ ↦ ϖ)) =
+        ϖ ^ (pairExponent ν' ν'').degree * coeff (pairExponent ν' ν'') G := by
+    exact MvPowerSeries.coeff_prod_copySubst_rescale Finset.univ (couplingSubst δ)
+        (fun _ : Fin 6 ↦ C.thetaProd μ m) ϖ (pairExponent ν' ν'')
+  have h_rpow :
+      p ^ (-valFactorial p ν'' + -ρ * (ν' + ν'').degree) * ‖coeff (pairExponent ν' ν'') G‖ =
+        p ^ ((1 - 1 / (p - 1)) * (n : ℝ)) := by
+    rw [h_coeff, norm_mul, norm_pow, h_degree, norm_prod_factorial, hϖ, h_norm] at h_scaled
     rw [Real.rpow_add hp_pos, Real.rpow_mul_natCast hp_pos.le, mul_assoc, h_scaled,
       Real.rpow_mul_natCast hp_pos.le]
   -- Solve for the norm of the coefficient.
   rw [mul_comm, ← eq_div_iff (by positivity), ← Real.rpow_sub hp_pos] at h_rpow
   -- The substitution is integral, so this coefficient bounds `val₆(ν)`.
-  have h_le : (p : ℝ) ^ (-((n : ℝ) / (p - 1) - (n : ℝ) - ρ * (ν' + ν'').degree - valFact)) ≤
+  have h_le :
+      (p : ℝ) ^ (-((n : ℝ) / (p - 1) - (n : ℝ) - ρ * (ν' + ν'').degree - valFactorial p ν'')) ≤
       ‖coeff (pairExponent ν' ν'') (∏ c, copySubst (couplingSubst δ c) (1 * C.thetaProd μ m))‖ := by
     simp only [one_mul, ← hG, h_rpow]
     exact le_of_eq (by ring_nf)
@@ -574,7 +575,7 @@ lemma leastValLE_partnerDegree_of_isCouplingFamily :
     C.LeastValLE μ m 6 (powerDegree p Φ₀ e j + partnerDegree pr Φ₀ e j)
       ((∑ τ ∈ Φ₀, (j τ : ℝ)) / (p - 1) - ∑ τ ∈ Φ₀, (j τ : ℝ) -
         varpiValuation d p * (powerDegree p Φ₀ e j + partnerDegree pr Φ₀ e j).degree -
-        ∑ x : Φ × Unit, (padicValNat p (partnerDegree pr Φ₀ e j x)! : ℝ)) := by
+        valFactorial p (partnerDegree pr Φ₀ e j)) := by
   -- Substitute `z_0 = z' + z''` and `z_c = δ_c z'` in `∏ Θ(z_c)` and scale by `ϖ`; the coefficient
   -- of `z' ^ ν' * z'' ^ ν''` is given by `norm_coeff_pairExponent`.
   set ν' : Φ × Unit →₀ ℕ := powerDegree p Φ₀ e j
@@ -617,15 +618,14 @@ lemma leastValLE_six_of_isCouplingFamily :
     C.LeastValLE μ m 6 (powerDegree p Φ₀ e j + partnerDegree pr Φ₀ e j) (-∑ τ ∈ Φ₀, (j τ : ℝ)) ∧
     C.LeastValLE μ m 6 (powerDegree p Φ₀ e j + partnerDegree pr Φ₀ e j)
       (gammaPrime d p * (powerDegree p Φ₀ e j + partnerDegree pr Φ₀ e j).degree -
-        ∑ τ ∈ Φ₀, (j τ : ℝ) -
-        ∑ x : Φ × Unit, (padicValNat p (powerDegree p Φ₀ e j x)! : ℝ) -
-        ∑ x : Φ × Unit, (padicValNat p (partnerDegree pr Φ₀ e j x)! : ℝ)) := by
+        ∑ τ ∈ Φ₀, (j τ : ℝ) - valFactorial p (powerDegree p Φ₀ e j) -
+        valFactorial p (partnerDegree pr Φ₀ e j)) := by
   set ν' : Φ × Unit →₀ ℕ := powerDegree p Φ₀ e j
   set ν'' : Φ × Unit →₀ ℕ := partnerDegree pr Φ₀ e j
   set ρ : ℝ := varpiValuation d p
   set sumJ : ℝ := ∑ τ ∈ Φ₀, (j τ : ℝ) with h_sumJ
-  have h_val : C.LeastValLE μ m 6 (ν' + ν'') (sumJ / (p - 1) - sumJ - ρ * (ν' + ν'').degree -
-      ∑ x : Φ × Unit, (padicValNat p (ν'' x)! : ℝ)) :=
+  have h_val : C.LeastValLE μ m 6 (ν' + ν'')
+      (sumJ / (p - 1) - sumJ - ρ * (ν' + ν'').degree - valFactorial p ν'') :=
     C.leastValLE_partnerDegree_of_isCouplingFamily h_inert hμ hϖ hl hΘ he j
   have h_degree : ((ν' + ν'').degree : ℝ) = ν'.degree + sumJ := by
     simp [ν'', sumJ, degree_partnerDegree]
@@ -639,10 +639,10 @@ lemma leastValLE_six_of_isCouplingFamily :
       rw [h_degree, ← one_div_mul_eq_div, ← varpiValuation_mul_add_one_of_inert h_inert, mul_assoc,
         _root_.add_one_mul]
       exact mul_le_mul_of_nonneg_left (add_le_add_left h_power _) (varpiValuation_nonneg d p)
-    linarith [show 0 ≤ ∑ x : Φ × Unit, (padicValNat p (ν'' x)! : ℝ) by positivity]
+    linarith [valFactorial_nonneg p ν'']
   · -- `v(ν'!) ≤ |ν'| / (p - 1)` and `|ν| = |ν'| + |j|`
-    have h_legendre : ∑ x : Φ × Unit, (padicValNat p (ν' x)! : ℝ) ≤ ν'.degree / (p - 1) := by
-      rw [Finsupp.degree_eq_sum, cast_sum, Finset.sum_div]
+    have h_legendre : valFactorial p ν' ≤ ν'.degree / (p - 1) := by
+      rw [valFactorial, Finsupp.degree_eq_sum, cast_sum, Finset.sum_div]
       exact sum_le_sum fun x _ ↦
         (padicValNat_factorial_mem_Icc (Nat.lt_pow_self (Fact.out : p.Prime).one_lt)).2
     rw [gammaPrime, sub_mul, one_div_mul_eq_div, h_degree, add_div]

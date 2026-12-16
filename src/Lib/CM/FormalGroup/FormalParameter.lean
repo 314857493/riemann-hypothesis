@@ -187,6 +187,21 @@ lemma isUnit_coeff_primeNorm_of_rescale_formalParam_eq {g : (valRingCp p)⟦X⟧
   · rw [add_mul, add_mul] at hn
     omega
 
+omit [PadicPlace p] in
+/-- If an integral power series `g` has zero constant term and equals its congruence part
+`congruencePart m 1 (seriesToCp g)` modulo `m`, then every nonzero coefficient of `g` lies in a
+degree of the form `1 + i * m`. -/
+private lemma exists_eq_one_add_mul_of_congruencePart_eq {g : (valRingCp p)⟦X⟧} {m : ℕ}
+    (hg₀ : coeff 0 g = 0) (h_part : congruencePart m 1 (seriesToCp g) = seriesToCp g)
+    {n : ℕ} (hn : coeff n g ≠ 0) : ∃ i : ℕ, n = 1 + i * m := by
+  have h_mod : n ≡ 1 [MOD m] := by
+    by_contra h_mod
+    refine hn ?_
+    rw [← ZeroMemClass.coe_eq_zero, ← coeff_seriesToCp, ← h_part, coeff_congruencePart,
+      ite_eq_right h_mod]
+  have h_pos : 1 ≤ n := Nat.pos_of_ne_zero fun hn₀ ↦ hn (by rw [hn₀, hg₀])
+  exact ((Nat.modEq_iff_exists_eq_add h_pos).1 h_mod.symm).imp fun i hi ↦ by simp [hi, mul_comm]
+
 /-- Let `d` be a prime `≡ 7 mod 8`, `p` a prime with fixed `p`-adic place `ιₚ`, `q = primeNorm d p`
 (`p²` if `(p/d) = -1`, else `p`), `π = piPrime d p` (`√-d` if `p = d`, else `p`; `piPrimeInt d` is
 `ιₚ π` in the valuation ring of `ℂ_[p]`), and `T = C.formalParam` the part in degrees `≡ 1` mod
@@ -215,14 +230,8 @@ lemma exists_rescale_piPrime_formalParam_eq : ∃ g : (valRingCp p)⟦X⟧,
     simpa [← Subtype.coe_inj, coe_piPrimeInt, coeff_seriesToCp, coeff_rescale,
       coeff_one_subst C.constantCoeff_formalParam, coeff_one_formalParam]
       using (congrArg (coeff 1) hg).symm
-  have h_degree (n : ℕ) (hn : coeff n g ≠ 0) : ∃ i : ℕ, n = 1 + i * (primeNorm d p - 1) := by
-    have h_mod : n ≡ 1 [MOD primeNorm d p - 1] := by
-      by_contra h_mod
-      refine hn ?_
-      rw [← ZeroMemClass.coe_eq_zero, ← coeff_seriesToCp, ← h_part, coeff_congruencePart,
-        ite_eq_right h_mod]
-    have h_pos : 1 ≤ n := Nat.pos_of_ne_zero fun hn₀ ↦ hn (by rw [hn₀, hg₀])
-    exact ((Nat.modEq_iff_exists_eq_add h_pos).1 h_mod.symm).imp fun i hi ↦ by simp [hi, mul_comm]
+  have h_degree (n : ℕ) (hn : coeff n g ≠ 0) : ∃ i : ℕ, n = 1 + i * (primeNorm d p - 1) :=
+    exists_eq_one_add_mul_of_congruencePart_eq hg₀ h_part hn
   exact ⟨g, hg, h_degree, hg₁, C.isUnit_coeff_primeNorm_of_rescale_formalParam_eq hg h_degree hg₁⟩
 
 omit [PadicPlace p] in

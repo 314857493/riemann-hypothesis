@@ -7,6 +7,7 @@ public import New.Congruences.FirstOrder.EvenClasses
 import Lib.ClassField.GaloisCohomology.TameSelmerCocycles
 import Lib.ClassField.Global.AlbertBrauerHasseNoether
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
+public import Mathlib.GroupTheory.IndexNormal
 
 /-!
 # Kummer maps
@@ -83,10 +84,9 @@ def toGalPlus : Gal(Ω/E) →* Gal(Ω/maximalRealSubfield E) :=
 variable (E) in
 /-- The chosen complex conjugation `c` (`New.cmConj`) as an element of `G_F`. -/
 def conjPlus : Gal(Ω/maximalRealSubfield E) :=
-  { cmConj with
-    commutes' x := by
-      change cmConj (algebraMap E Ω x) = algebraMap E Ω x
-      rw [cmConj_algebraMap, mem_maximalRealSubfield_iff_star_eq.1 x.property] }
+  .ofCommutes cmConj.toRingEquiv fun x ↦ by
+    change cmConj (algebraMap E Ω x) = algebraMap E Ω x
+    rw [cmConj_algebraMap, mem_maximalRealSubfield_iff_star_eq.1 x.property]
 
 /-- The restriction map `toGalPlus` is an open embedding of topological groups. -/
 lemma isOpenEmbedding_toGalPlus : Topology.IsOpenEmbedding (toGalPlus E) :=
@@ -198,6 +198,8 @@ lemma ofGalPlus_mul_eq_or (g h : Gal(Ω/maximalRealSubfield E)) :
   · refine .inr (isOpenEmbedding_toGalPlus.injective ?_)
     simp [-MonoidHom.mem_range, toGalPlus_conjGal, toGalPlus_ofGalPlus, h_mem, hg, mul_assoc,
       h_cancel, conjPlus_mul_self]
+    by_cases hh : ∃ y, toGalPlus E y = h <;> simp_all
+    exact fun h' ↦ (h' _ hh.choose_spec).elim
 
 /-- Let `E` be a CM field in the algebraic closure `Ω` of `ℚ` that contains a primitive `5040`-th
 root of unity, and let `F` be its maximal real subfield. Then `E / F` is unramified at the finite
@@ -211,7 +213,7 @@ lemma inertiaGroup_le_range_toGalPlus (A : ClosurePlace) {v : FinPlace (maximalR
   -- Otherwise `g` acts on `E` as complex conjugation. There is an integer `y` of `E` such that
   -- `y - star y` is a unit, and this unit would lie in the prime below `A`.
   obtain ⟨w, hw, -⟩ := hA.exists_above (L := E)
-  obtain ⟨y, hy⟩ : ∃ y : 𝓞 E, IsUnit (y - star y) := HasPrimitiveRoot5040.exists_isUnit_sub_star
+  obtain ⟨y, hy⟩ : ∃ y : 𝓞 E, IsUnit (y - star y) := HasEnoughRootsOfUnity.exists_isUnit_sub_star
   have g_star : g (algebraMap E Ω (star (y : E))) = algebraMap E Ω y := by
     have h_fix : toGalPlus E (ofGalPlus g) (algebraMap E Ω y) = algebraMap E Ω y :=
       (ofGalPlus g).commutes y
@@ -713,6 +715,11 @@ lemma exists_isTameGeneratorFor_toGalPlus (m : ℕ) [NeZero m] (w : FrobeniusDat
   obtain ⟨γ, rfl⟩ := inertiaGroup_le_range_toGalPlus _ h_place hδ.1
   exact ⟨γ, hδ⟩
 
+/-- The `ZMod (ℓ ^ ν)`-module structure on `Unit → O / ℓ ^ ν` induced by `ℓ ^ ν`-torsion. -/
+private abbrev zmodQuotSpanModule (ν : ℕ) (O : CoeffRing ℓ) :
+    Module (ZMod (ℓ ^ ν)) (Unit → QuotSpan (ℓ ^ ν : ↑O)) :=
+  AddCommGroup.zmodModule (nsmul_pi_quot_eq_zero dvd_rfl)
+
 /-- Let `w` consist of a prime of `E` of prime norm not above `ℓ`, a place of `Ω` above it and a
 Frobenius element, and let `γ ∈ G` be a tame generator at that place, normalised over `F`. Let `O`
 be the ring of integers of a finite Galois extension of `ℚ_ℓ` and `z` an even class for `S`: a
@@ -731,8 +738,7 @@ lemma exists_apply_eq_nsmul_of_mem_evenClasses {ν e : ℕ} {w : FrobeniusDatum 
     w.isPlaceOver.isPlaceOver_below
   have h_notMem : ↑(ℓ ^ ν) ∉ (primeBelowPlus w.place).asIdeal :=
     fun h ↦ hℓ (w.place.isPrime.mem_of_pow_mem ν (by simpa using h))
-  let : Module (ZMod (ℓ ^ ν)) (Unit → QuotSpan (ℓ ^ ν : ↑O)) :=
-    AddCommGroup.zmodModule (nsmul_pi_quot_eq_zero dvd_rfl)
+  let := zmodQuotSpanModule ν O
   obtain ⟨h_coc, -, -, h_locallyConstant⟩ := mem_selmerModule_iff.1 hz.1
   have h_add : ∀ g ∈ inertiaGroup Gal(Ω/maximalRealSubfield E) w.valuationSubring,
       ∀ k ∈ inertiaGroup Gal(Ω/maximalRealSubfield E) w.valuationSubring,
@@ -774,8 +780,7 @@ theorem IsKummerMap.nsmul_apply_tameGenerator_eq_zero {ν e : ℕ} {I : Type} [F
   obtain ⟨m, hm⟩ : ∃ m : ℕ, z (w j).isPlaceOver.tameGenerator = m • z (γ j) :=
     exists_apply_eq_nsmul_of_mem_evenClasses (hw j).1 (hγ j) (w j).isPlaceOver.tameGenerator.2 hz
   -- The values of `z` form a module over `ℤ/ℓ^ν`, in which `n = 2 ψ(φ_j) a`.
-  let : Module (ZMod (ℓ ^ ν)) (Unit → QuotSpan (ℓ ^ ν : ↑O)) :=
-    AddCommGroup.zmodModule (nsmul_pi_quot_eq_zero dvd_rfl)
+  let := zmodQuotSpanModule ν O
   obtain ⟨a, ha⟩ : ∃ a : ZMod (ℓ ^ ν), (n : ZMod (ℓ ^ ν)) = 2 * ψ (w j).frob * a := hn
   have h_kill : (2 * ψ (w j).frob) • z (γ j) = 0 := by
     rwa [← Nat.cast_smul_eq_nsmul (ZMod (ℓ ^ ν)), ZMod.natCast_zmod_val,

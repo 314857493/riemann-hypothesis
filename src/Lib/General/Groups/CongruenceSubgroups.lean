@@ -11,6 +11,7 @@ public import TauCeti.Topology.Instances.Matrix
 public import TauCeti.Topology.MetricSpace.Polish.Matrix
 import Mathlib.Topology.Algebra.Group.Matrix
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 public import Lib.Speed
 
 /-!
@@ -158,11 +159,11 @@ lemma gram_replicateCol {ι A : Type*} [Fintype ι] [Semiring A] [Star A]
   ext ⟨⟩ ⟨⟩
   exact (dotProduct_mulVec (star x) J y).symm
 
-variable [Fintype n] [CommRing R] [CommRing S] {O : Subring R}
-
 /-- Multiplying M on the right by the inclusion matrix of u selects the columns u(j) of M. -/
-lemma mul_inclMatrix {l : Type*} (M : Matrix l n R) (u : m → n) :
+lemma mul_inclMatrix [Fintype n] [Semiring R] {l : Type*} (M : Matrix l n R) (u : m → n) :
     M * inclMatrix R u = M.submatrix id u := mul_submatrix_one (Equiv.refl n) u M
+
+variable [Fintype n] [CommRing R] [CommRing S] {O : Subring R}
 
 /-- Multiplying on the left by the adjoint of an inclusion matrix selects rows. -/
 lemma conjTranspose_inclMatrix_mul [StarRing R] {l : Type*} (u : l → n) (M : Matrix n m R) :
@@ -185,6 +186,7 @@ lemma conjTranspose_inclMatrix_mul_mul_inclMatrix [StarRing R] {l p : Type*} [Fi
     Function.comp_id, Function.id_comp]
 
 omit [Fintype n] in
+/-- A ring homomorphism `f` maps the identity matrix to the identity matrix. -/
 lemma one_map_ringHom (f : R →+* S) : (1 : Matrix n n R).map f = 1 :=
   Matrix.map_one f f.map_zero f.map_one
 
@@ -227,11 +229,8 @@ def intGL (n : Type*) [Fintype n] [DecidableEq n] (O : Subring R) : Subgroup (GL
 
 /-- A matrix lies in GL_n(O) if and only if its entries and those of its inverse lie in O. -/
 lemma mem_intGL {g : GL n R} :
-    g ∈ intGL n O ↔ (∀ i j : n, g i j ∈ O) ∧ ∀ i j : n, g⁻¹ i j ∈ O := by
-  refine ⟨fun ⟨k, hk⟩ ↦ by simp [← hk, ← map_inv], fun ⟨h_val, h_inv⟩ ↦ ?_⟩
-  exact exists_units_map_eq (u := g) O.subtype.mapMatrix.toMonoidHom
-    (Matrix.map_injective O.subtype_injective)
-    ⟨of fun i j ↦ (⟨g i j, h_val i j⟩ : O), rfl⟩ ⟨of fun i j ↦ (⟨g⁻¹ i j, h_inv i j⟩ : O), rfl⟩
+    g ∈ intGL n O ↔ (∀ i j : n, g i j ∈ O) ∧ ∀ i j : n, g⁻¹ i j ∈ O :=
+  GeneralLinearGroup.mem_range_map_subtype_iff O
 
 namespace intGL
 

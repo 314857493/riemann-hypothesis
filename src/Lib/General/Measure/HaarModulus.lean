@@ -9,7 +9,6 @@ import Mathlib.RingTheory.HopfAlgebra.Basic
 import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.RingTheory.RegularLocalRing.Defs
 import Mathlib.RingTheory.SimpleRing.Principal
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.SpanningColumns
 import TauCeti.Topology.Instances.Matrix
 public import Lib.General.LinearAlgebra.IntegralLattices
 
@@ -49,10 +48,9 @@ Notions from other files:
 @[expose] public section
 
 /-!
-## Units along non-unital ring maps and invertible matrices from spanning sets
+## Units along non-unital ring maps
 
 `New.unitsMapNonUnital` maps units along a ring map that need not preserve 1.
-`New.exists_GL_col_mem_of_span` picks the columns of an invertible matrix from a spanning set.
 -/
 
 section NonUnitalUnits
@@ -66,15 +64,6 @@ def New.unitsMapNonUnital {K R : Type*} [Ring K] [Ring R] (f : K →ₙ+* R) : K
       map_one' := by simp
       -- with `a = x - 1` and `b = y - 1`: `(1 + f a) (1 + f b) = 1 + f (a + b + a b)`
       map_mul' := by noncomm_ring [← map_mul, ← map_add, implies_true] }
-
-open Matrix Module Basis Submodule
-
-/-- If a set `s` spans `n → K` over a field `K`, then some invertible matrix has all its columns
-in `s`. -/
-lemma New.exists_GL_col_mem_of_span {K n : Type*} [Field K] [Fintype n] [DecidableEq n]
-    (s : Set (n → K)) (h_span : ⊤ ≤ span K s) :
-    ∃ U : GL n K, ∀ i : n, U.val.col i ∈ s :=
-  TauCeti.exists_gl_forall_col_mem_of_span h_span
 
 end NonUnitalUnits
 
@@ -248,6 +237,7 @@ noncomputable def genIndex : MulChar R ℝ :=
 lemma genIndex_eq_inv_distribHaarChar (a : Rˣ) :
     genIndex (a : R) = (distribHaarChar R a : ℝ)⁻¹ := by simp [genIndex]
 
+/-- The generalised index `genIndex (a : R)` of a unit `a : Rˣ` is positive. -/
 lemma genIndex_pos (a : Rˣ) : 0 < genIndex (a : R) := by simp [genIndex, distribHaarChar_pos]
 
 /-- Let `L` be a compact open additive subgroup of `R` and `u` a unit. The generalised index
@@ -315,8 +305,8 @@ lemma distribHaarChar_eq_one_of_mem_intGL (hO_open : IsOpen (O : Set R))
 product of the factors by which the `d i` scale Haar measure on `R`. -/
 lemma distribHaarChar_diagGL (d : n → Rˣ) :
     distribHaarChar (n → R) (diagGL d) = ∏ i : n, distribHaarChar R (d i) := by
-  have hd : diagGL d = TauCeti.diagGL d :=
-    Units.ext ((coe_diagGL d).trans (TauCeti.diagGL_coe d).symm)
+  have hd : diagGL d = Matrix.GeneralLinearGroup.diagonal d :=
+    Units.ext ((coe_diagGL d).trans (Matrix.GeneralLinearGroup.coe_diagonal_apply d).symm)
   simpa only [hd] using MeasureTheory.distribHaarChar_diagGL d
 
 /-- Let `R` be a locally compact Polish commutative ring with a compact open subring `O` satisfying
@@ -365,6 +355,7 @@ variable {A : Type*} [CommRing A] {R : Subring A} {n : Type*} [Fintype n] [Decid
 
 /-! ### Integral matrices -/
 
+/-- The determinant of an integral matrix over `R` lies in `R`. -/
 lemma IsIntMatrix.det_mem {M : Matrix n n A} (hM : IsIntMatrix R M) : M.det ∈ R := by
   let N : Matrix n n R := fun i j ↦ ⟨M i j, hM i j⟩
   have h_det : N.det = M.det := R.subtype.map_det N

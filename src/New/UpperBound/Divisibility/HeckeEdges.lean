@@ -153,6 +153,36 @@ lemma mem_parahoric_twoBlock_iff {W : Type} [CommRing W] [IsLocalRing W] {β : G
   rw [h_blocks, and_imp, IsLocalRing.residue_eq_zero_iff]
 
 /-- Let `p` be a uniformizer at `l`, with valuation ring `W`, and let `d = diag(p, …, p, 1, …, 1)`
+have `r` entries `p`. For `x` in `GL_k(W)`, every entry of `d⁻¹ x d` lies in `W` if and only if
+`x` is parahoric for the blocks of sizes `r` and `k - r`. -/
+private lemma conj_blockScaling_entries_mem_iff (q : n ≃ Fin k) (hp : l.valuation E p = exp (-1))
+    (x : GL (Fin k) (valuationRingAt l)) :
+    (∀ i j : n, ((blockScaling E q p r)⁻¹ * latticeGL q l x * blockScaling E q p r) i j ∈
+        (valuationRingAt l).toSubring) ↔
+      x ∈ parahoric (valuationRingAt l) (twoBlock k r) := by
+  set d : GL n E := blockScaling E q p r
+  -- Conjugation divides one off-diagonal block by `p`, multiplies the other by `p` and fixes
+  -- the diagonal blocks.
+  rw [mem_parahoric_twoBlock_iff]
+  refine q.forall₂_congr q fun {i j} ↦ ?_
+  have h_entry : l.valuation E ((d⁻¹ * latticeGL q l x * d) i j) =
+      (if q i < r then exp 1 else 1) * l.valuation E (x (q i) (q j)) *
+        if q j < r then exp (-1) else 1 := by
+    -- `-coe_units_inv`: the inverse stays that of a unit, so that `coe_blockScaling_inv` applies
+    simp [d, -coe_units_inv, coe_blockScaling, coe_blockScaling_inv, latticeGL_apply, hp,
+      apply_ite (l.valuation E)]
+  change l.valuation E _ ≤ 1 ↔ _
+  rw [h_entry, Valuation.mem_maximalIdeal_iff]
+  have h_int : l.valuation E (x (q i) (q j)) ≤ 1 := (x (q i) (q j)).property
+  split_ifs with hi hj hj
+  · simpa [mul_right_comm, ← exp_add, hj.not_ge] using h_int
+  · -- the block that is divided by `p`
+    rw [mul_one, ← le_inv_mul_iff₀ exp_pos, ← WithZero.exp_neg, ← lt_mul_exp_iff_le (by simp)]
+    simp [hi, not_lt.1 hj, ← exp_add]
+  · simpa [hi] using mul_le_one' h_int (exp_le_exp.2 (by norm_num : (-1 : ℤ) ≤ 0))
+  · simpa [hi] using h_int
+
+/-- Let `p` be a uniformizer at `l`, with valuation ring `W`, and let `d = diag(p, …, p, 1, …, 1)`
 have `r` entries `p`. For `β` in `GL_k(W)`, the conjugate `d⁻¹ β d` is integral at `l`, together
 with its inverse, exactly if `β` is parahoric for the blocks of sizes `r` and `k - r`, that is, if
 its entries at `(i, j)` with `i < r ≤ j` lie in the maximal ideal of `W`. -/
@@ -161,31 +191,10 @@ lemma conj_blockScaling_mem_localIntGL_iff (q : n ≃ Fin k) (hp : l.valuation E
     localGL l ((blockScaling E q p r)⁻¹ * latticeGL q l β * blockScaling E q p r) ∈ localIntGL n l ↔
       β ∈ parahoric (valuationRingAt l) (twoBlock k r) := by
   set d : GL n E := blockScaling E q p r
-  have h_entries (x : GL (Fin k) (valuationRingAt l)) :
-      (∀ i j : n, (d⁻¹ * latticeGL q l x * d) i j ∈ (valuationRingAt l).toSubring) ↔
-        x ∈ parahoric (valuationRingAt l) (twoBlock k r) := by
-    -- Conjugation divides one off-diagonal block by `p`, multiplies the other by `p` and fixes
-    -- the diagonal blocks.
-    rw [mem_parahoric_twoBlock_iff]
-    refine q.forall₂_congr q fun {i j} ↦ ?_
-    have h_entry : l.valuation E ((d⁻¹ * latticeGL q l x * d) i j) =
-        (if q i < r then exp 1 else 1) * l.valuation E (x (q i) (q j)) *
-          if q j < r then exp (-1) else 1 := by
-      -- `-coe_units_inv`: the inverse stays that of a unit, so that `coe_blockScaling_inv` applies
-      simp [d, -coe_units_inv, coe_blockScaling, coe_blockScaling_inv, latticeGL_apply, hp,
-        apply_ite (l.valuation E)]
-    change l.valuation E _ ≤ 1 ↔ _
-    rw [h_entry, Valuation.mem_maximalIdeal_iff]
-    have h_int : l.valuation E (x (q i) (q j)) ≤ 1 := (x (q i) (q j)).property
-    split_ifs with hi hj hj
-    · simpa [mul_right_comm, ← exp_add, hj.not_ge] using h_int
-    · -- the block that is divided by `p`
-      rw [mul_one, ← le_inv_mul_iff₀ exp_pos, ← WithZero.exp_neg, ← lt_mul_exp_iff_le (by simp)]
-      simp [hi, not_lt.1 hj, ← exp_add]
-    · simpa [hi] using mul_le_one' h_int (exp_le_exp.2 (by norm_num : (-1 : ℤ) ≤ 0))
-    · simpa [hi] using h_int
   have h_inv : (d⁻¹ * latticeGL q l β * d)⁻¹ = d⁻¹ * latticeGL q l β⁻¹ * d := by simp [mul_assoc]
-  rw [localGL_mem_localIntGL_iff, mem_intGL, h_inv, h_entries, h_entries, inv_mem_iff, and_self]
+  rw [localGL_mem_localIntGL_iff, mem_intGL, h_inv,
+    conj_blockScaling_entries_mem_iff q hp, conj_blockScaling_entries_mem_iff q hp, inv_mem_iff,
+    and_self]
 
 /-- Let `p` be a uniformizer at `l` and let `d = diag(p, …, p, 1, …, 1)` have `r` entries `p`. If
 `gᵀ g'ᵀ⁻¹` is parahoric for the blocks of sizes `r` and `k - r`, then `d g⁻¹ g' d⁻¹` is integral
@@ -224,8 +233,8 @@ def edgeStep (q : n ≃ Fin k) (p r : ℕ) [Fact p.Prime] {l : FinPlace E} (g : 
 
 variable {p r : ℕ} [Fact p.Prime] {l : FinPlace E}
 
-omit [Fact p.Prime] in
-lemma natCast_mem_of_valuation_eq (hp : l.valuation E p = exp (-1)) : (p : 𝓞 E) ∈ l.asIdeal :=
+lemma natCast_mem_of_valuation_eq {E : Type} [Field E] [NumberField E] {p : ℕ} {l : FinPlace E}
+    (hp : l.valuation E p = exp (-1)) : (p : 𝓞 E) ∈ l.asIdeal :=
   (l.valuation_lt_one_iff_mem (K := E) p).1 (hp.trans_lt (exp_lt_exp.2 (by norm_num)))
 
 /-- Let `p` be a uniformizer at `l`, let `q` number the `k` coordinates, and let `r < k`. Let the
@@ -238,9 +247,8 @@ lemma edgeStep_mem_basicDoubleCoset (q : n ≃ Fin k) (hp : l.valuation E p = ex
     edgeStep q p r g β ∈ basicDoubleCoset n l r := by
   have h_left : (g.atPlace l)⁻¹ * localGL l (latticeGL q l β) ∈ localIntGL n l :=
     mul_mem (inv_mem hg) (localGL_latticeGL_mem_localIntGL q l β)
-  rw [basicDoubleCoset_eq (blockScaling_mem_basicDoubleCoset q hp hr), edgeStep, map_mul,
-    ← mul_assoc]
-  exact DoubleCoset.mem_doubleCoset.2 ⟨_, h_left, 1, one_mem _, (mul_one _).symm⟩
+  simpa only [edgeStep, map_mul, ← mul_assoc, mul_one] using
+    mul_mul_mem_basicDoubleCoset (blockScaling_mem_basicDoubleCoset q hp hr) h_left (one_mem _)
 
 /-- Let `p` be a uniformizer at `l`, and recall that `edgeStep q p r g β = g_l⁻¹ β d`. These
 elements for `β` and `β'` lie in the same coset of the maximal compact subgroup at `l` exactly if
@@ -603,7 +611,8 @@ lemma kroneckerPi_symPowMatrix_eq_letterRep [NeZero N] (T : FrobeniusCycle N (va
       (T.letterRep a g * T.depthPower k a r * T.letterRep a β).map O.subtype := by
   -- Symmetric powers and tensor products are multiplicative.
   simp only [smul_transpose_map_eq_letterMatrix T hTp q _ _ (hι _) hγ, symPowMatrix_map,
-    kroneckerPi_map, letterRep_apply, depthPower, diagonal_pow_depth, ← kroneckerPi_mul, ← map_mul]
+    ← map_kroneckerPi, letterRep_apply, depthPower, diagonal_pow_depth,
+    ← kroneckerPi_mul, ← map_mul]
 
 end Variables
 
@@ -621,12 +630,11 @@ lemma exists_schur_eq_symPowMatrix {P : Parameters} {D : Data P} (q : D.X 0 ≃ 
         (i j : WeylIndex (D.X 0) fun _ : Unit ↦ D.columnCount τ),
         c ^ b * schur (fun _ : Unit ↦ D.columnCount τ) (fun _ : Unit ↦ z) i j =
           symPowMatrix b (c • zᵀ.submatrix q.symm q.symm) (ψ j) (ψ i) := by
-  have h_card : Fintype.card (D.X 0) = D.k := by simpa using Fintype.card_congr q
   have h_row : ∀ i > 0, i < Fintype.card (D.X 0) → D.columnCount τ i = if i = 1 then b else 0 := by
     -- by the definition of the weight `D.columnCount`, given the value `hb` of `b`
-    grind only [columnCount]
+    grind only [columnCount, D.card_X₀]
   exact exists_equiv_schur_one_row_eq_symPowMatrix q.symm
-    ((D.nat_le_of_hasLogBound (by scale_grind D)).trans_eq h_card.symm) h_row
+    ((D.nat_le_of_hasLogBound (by scale_grind D)).trans_eq D.card_X₀.symm) h_row
 
 /-- Let `q` number the `D.k` coordinates `D.X 0`, and let `t` number a set `Q` of a-places among the
 infinite places `D.Φ` of `D.E`. At an a-place the weight `D.columnCount` is one row of length
@@ -648,14 +656,8 @@ lemma exists_weylIndex_equiv {P : Parameters} {D : Data P} {N : ℕ} [NeZero N] 
             kroneckerPi
               (fun s : ZMod N ↦ symPowMatrix D.a (c s • (z (t s))ᵀ.submatrix q.symm q.symm))
               (J j).1 (J i).1 := by
-  have h_place (s : ZMod N) :
-      ∃ ψ : WeylIndex (D.X 0) (fun _ : Unit ↦ D.columnCount (t s).val) ≃ Monomials (Fin D.k) D.a,
-        ∀ (c : ℂ) (z : Matrix (D.X 0) (D.X 0) ℂ)
-          (i j : WeylIndex (D.X 0) fun _ : Unit ↦ D.columnCount (t s).val),
-          c ^ D.a * schur (fun _ : Unit ↦ D.columnCount (t s).val) (fun _ : Unit ↦ z) i j =
-            symPowMatrix D.a (c • zᵀ.submatrix q.symm q.symm) (ψ j) (ψ i) :=
-    exists_schur_eq_symPowMatrix q (ite_eq_left (h_aPlace s))
-  choose ψ hψ using h_place
+  -- Choose the Schur-to-symmetric-power index equivalence at each selected place.
+  choose ψ hψ using fun s ↦ exists_schur_eq_symPowMatrix q (ite_eq_left (h_aPlace s))
   let J : WeylIndex (D.X 0) D.columnCount ≃
       Exponents N D.k D.a × WeylIndex (D.X 0) fun τ : {τ : D.Φ // ¬Q τ} ↦ D.columnCount τ :=
     (Equiv.piEquivPiSubtypeProd Q _).trans
@@ -668,7 +670,7 @@ lemma exists_weylIndex_equiv {P : Parameters} {D : Data P} {N : ℕ} [NeZero N] 
   rw [schur_apply_eq_prod .refl, schur_apply_eq_prod .refl,
     ← Fintype.prod_subtype_mul_prod_subtype Q, ← t.prod_comp, ← mul_assoc, ← prod_pow,
     ← prod_mul_distrib, mul_comm]
-  simp only [hψ, kroneckerPi, of_apply, hJ_fst, hJ_snd]
+  simp only [hψ, kroneckerPi_apply, hJ_fst, hJ_snd]
 
 /-- Let `S` be a set of infinite places of `E = D.E`. A place `τ` has a chosen complex embedding
 `Φ τ`, and with `ιₚ : ℂ → ℂ_p` it induces a prime `inducedPlace τ` above `p`. Let `γ` be an

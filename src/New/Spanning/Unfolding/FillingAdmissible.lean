@@ -424,10 +424,6 @@ lemma filling_mainSecondMoment_eq :
   rw [mainSecondMoment, sourceDim, Nat.cast_mul, card_classes_eq_card_mul_pow_mul_mass, Shape.r,
     D.card_rowIndex]
 
-/-- Since the prime level `N` is at least `2`, the number `N ^ k - 1` is positive. -/
-lemma pow_sub_one_pos : (0 : ℝ) < D.N ^ D.k - 1 :=
-  sub_pos.mpr (one_lt_pow₀ (mod_cast D.N_prime.one_lt) D.k_pos.ne')
-
 /-- For the filling data of admissible data `D`, let `H̄` be the reduced image of `besselH`, `d_v`
 and `deg_v` the dimension and the degree of the Bessel system at `v`, `fr_v` the frame mass, `sph_k`
 the mass of the sphere in rank `k`, `mass_l` the mass `New.mass` in rank `l` and
@@ -492,6 +488,30 @@ theorem card_mul_card_classes_mul_prod_le :
       rw [← D.prod_unitSphereMass_mul_div_eq]
       exact D.card_sq_mul_mass_mul_prod_le
 
+/-- The order of the reduced unipotent group `Ū` of `D.filling`, cast to `ℝ`, is
+`M ^ (f * (ϱ * (2 * k + 2 * ϱ + 1)))`. -/
+private lemma unipotentOrder_eq :
+    (D.filling.unipotentOrder : ℝ) = D.M ^ (D.f * (D.ϱ * (2 * D.k + 2 * D.ϱ + 1))) := by
+  rw [unipotentOrder, Shape.k, card_X₀, Nat.cast_pow]
+  rfl
+
+/-- The product of `unipotentCovolume` and `frameScaleProd` simplifies by cancelling
+`frameScaleProd` and expressing the unipotent row-exponent power of `M` in terms of
+`unipotentOrder`. -/
+private lemma unipotentCovolume_mul_frameScaleProd_eq :
+    D.filling.unipotentCovolume * D.filling.frameScaleProd =
+      D.filling.unipotentOrder / (D.N ^ D.k) ^ D.f / volÔ D.E ^ (D.ϱ * (D.ϱ + D.k)) *
+        √√|NumberField.discr D.E| ^ D.ϱ := by
+  have h_order : ((D.filling.M : ℝ) ^ (2 * (D.ϱ * (D.ϱ + D.k)) + D.ϱ)) ^ D.f =
+      D.filling.unipotentOrder := by
+    rw [← pow_mul, D.unipotentOrder_eq]
+    congr 1
+    ring
+  -- The factor `frameScaleProd` cancels from the definition of the covolume.
+  rw [Filling.unipotentCovolume, div_mul_cancel₀ _ D.filling.frameScaleProd_pos.ne', Shape.k,
+    card_X₀, sum_unipotent_row_exponents, div_pow, h_order]
+  rfl
+
 /-- For the filling data of admissible data `D`, the scaled Siegel constant `|S̄| |Ū| n_X c_S` is at
 most `(1 + b⁻⁹)` times the main second moment `(n_X d)² / (deg mass_r)` times
 `deg c^f / vol^n (cov Λ / d)²`. Here `S̄` is the reduced image of the Bessel subgroup `besselS`,
@@ -516,18 +536,6 @@ lemma scaledSiegelConst_le : D.filling.scaledSiegelConst ≤
     rw [volÔ_eq]
     positivity [rootDiscr_pos D.E]
   have N_pos : (0 : ℝ) < D.N := mod_cast D.N_prime.pos
-  have h_covolume : D.filling.unipotentCovolume * D.filling.frameScaleProd =
-      D.filling.unipotentOrder / (D.N ^ D.k) ^ D.f / volÔ D.E ^ (D.ϱ * (D.ϱ + D.k)) *
-        √√|NumberField.discr D.E| ^ D.ϱ := by
-    have h_order : ((D.filling.M : ℝ) ^ (2 * (D.ϱ * (D.ϱ + D.k)) + D.ϱ)) ^ D.f =
-        D.filling.unipotentOrder := by
-      rw [← pow_mul, unipotentOrder, Shape.k, card_X₀, Nat.cast_pow]
-      ring
-    -- The factor `frameScaleProd` cancels from the definition of the covolume.
-    rw [Filling.unipotentCovolume, div_mul_cancel₀ _ D.filling.frameScaleProd_pos.ne', Shape.k,
-      card_X₀, sum_unipotent_row_exponents, div_pow]
-    rw [h_order]
-    rfl
   have h_siegel : D.filling.siegelConst = (∏ v : D.Φ, D.frameMass v) *
       (D.shape.openCellConst ^ D.f * (√√|NumberField.discr D.E| ^ D.ϱ) ^ 2) /
         (((D.N ^ D.k) ^ D.f) ^ 2 * volÔ D.E ^ (D.ϱ + 1 + 2 * (D.ϱ * (D.ϱ + D.k)))) := by
@@ -538,7 +546,7 @@ lemma scaledSiegelConst_le : D.filling.scaledSiegelConst ≤
           (D.filling.besselSystem v).deg) * scale := by
       -- Insert the constants; the powers of N, of the volume and of the discriminant cancel.
       rw [prod_frameMass_mul_div_eq, scaledSiegelConst, card_reducedImage_besselS, h_siegel]
-      simp only [scale, h_covolume, Shape.n]
+      simp only [scale, D.unipotentCovolume_mul_frameScaleProd_eq, Shape.n]
       push_cast
       field
     _ ≤ (1 + D.b⁻¹ ^ 9) * D.filling.mainSecondMoment * scale :=
@@ -579,6 +587,15 @@ lemma mainSecondMoment_div_identitySecondMoment_eq :
         card_classes_eq_card_mul_pow_mul_mass]
       field_simp
 
+/-- The remaining logarithmic terms in the ratio of `mainSecondMoment` to `identitySecondMoment`
+are bounded by `f k log b / 4` minus the mass-ratio, weight-sum and level-target error terms. -/
+private lemma abs_rest_mainSecondMoment_le :
+    |D.f * (D.m - 1) * (D.ϱ * log (D.M * D.rootDisc / 2 / π) + log (√D.rootDisc / 2 / π)) -
+      D.m * ∑ v : D.Φ, log (D.weight v)| ≤ D.f * D.k * D.logB / 4 - (log (1 + D.b⁻¹ ^ 9) +
+        D.m * (D.m * ∑ v : D.Φ, log (D.weight v) + D.f * D.r * D.x⁻¹) + D.f * D.k * √D.logB) :=
+  -- The default `h_exp` tactic (`scale_arith`) splits all the `max` cases and times out here.
+  le_sub_iff_add_le.mpr (D.le_of_hasLogBound (h_exp := by scale_grind D))
+
 /-- Up to a factor `b ^ (± k f / 4)`, the ratio of the main second moment to the identity second
 moment is `(M b ^ (-15 / 2)) ^ (k f) d ((k - 1)!) ^ f`. Here `b` is the weight at the `b`-places of
 the admissible data `D`, `M = p₀ p₁` is the principal level, `d` is the number of coordinates of the
@@ -600,10 +617,6 @@ lemma abs_log_mainSecondMoment_div_identitySecondMoment_sub_le :
   have rd_pos : 0 < rootDiscr D.E := rootDiscr_pos D.E
   have mass_k_pos : 0 < mass D.E D.k := mass_pos D.E D.k
   have mass_r_pos : 0 < mass D.E D.r := mass_pos D.E D.r
-  have h_order : (D.filling.unipotentOrder : ℝ) =
-      D.M ^ (D.f * (D.ϱ * (2 * D.k + 2 * D.ϱ + 1))) := by
-    rw [unipotentOrder, Shape.k, card_X₀, Nat.cast_pow]
-    rfl
   -- The range of `N`, and `N ^ k - 1` against `N ^ k`.
   have log_N : (D.f * D.k) • log D.N ∈
       Set.Icc ((D.f * D.k) • D.logLevelTarget) ((D.f * D.k) • (D.logLevelTarget + √D.logB)) :=
@@ -626,16 +639,8 @@ lemma abs_log_mainSecondMoment_div_identitySecondMoment_sub_le :
   have first_factorial : D.f * ∑ i ∈ Ico (D.k - 1) D.k, log i.factorial =
       D.f * ∑ i ∈ {D.k - 1}, log i.factorial := by rw [D.k.Ico_pred_singleton k_pos]
   -- The remaining terms are small against `f k log b`.
-  have rest_small :
-      |D.f * (D.m - 1) * (D.ϱ * log (D.M * D.rootDisc / 2 / π) + log (√D.rootDisc / 2 / π)) -
-      D.m * ∑ v : D.Φ, log (D.weight v)| ≤ D.f * D.k * D.logB / 4 - (log (1 + D.b⁻¹ ^ 9) +
-        D.m * (D.m * ∑ v : D.Φ, log (D.weight v) + D.f * D.r * D.x⁻¹) + D.f * D.k * √D.logB) :=
-    -- The default `h_exp` tactic (`scale_arith`) splits all the `max` cases and times out here.
-    le_sub_iff_add_le.mpr (D.le_of_hasLogBound (h_exp := by
-      clear_aux_decl
-      clear * - D
-      scale_grind D))
-  rw [mainSecondMoment_div_identitySecondMoment_eq, h_order]
+  have rest_small := abs_rest_mainSecondMoment_le D
+  rw [mainSecondMoment_div_identitySecondMoment_eq, D.unipotentOrder_eq]
   simp only [eq_tsub_of_add_eq D.r_add_one] at *
   -- Expand the logarithms and the sums: `sum_range_sub` telescopes the mass terms, and
   -- `sum_range_id` evaluates the sums of the indices. What is left is linear in the logarithms, in
@@ -708,9 +713,8 @@ instance : D.filling.IsAdmissible := by
   have h_rank : D.shape.k = D.k := D.card_X₀
   have h_b : D.filling.b = D.b := rfl
   have h_varpi (v : InfinitePlace D.E) : ‖Φ v D.filling.deltaE.val‖ = v
-    (P.deltaE D.towerExp).val := by
-    rw [← InfinitePlace.apply, mk_Φ]
-    rfl
+    (P.deltaE D.towerExp).val :=
+    PlaceEmbedding.norm_apply v _
   have h_kappa (v : InfinitePlace D.E) :
       |D.filling.realM v| = D.M * v (P.deltaE D.towerExp).val / (2 * π) := by
     rw [abs_realM_eq, ← h_varpi v]

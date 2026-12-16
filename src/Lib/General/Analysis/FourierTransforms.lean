@@ -124,9 +124,11 @@ include hχ
 lemma apply_ne_zero (i : I) (x : B) : χ i x ≠ 0 := by
   simp [← norm_pos_iff, hχ.norm_eq_one]
 
+/-- The trivial character `χ 0` of a dual family is identically `1`. -/
 lemma zero_apply (x : B) : χ 0 x = 1 :=
   (left_eq_mul₀ (hχ.apply_ne_zero 0 x)).1 (by simpa using hχ.add_left 0 0 x)
 
+/-- The complex conjugate of a character `χ i` of a dual family equals `χ (-i)`. -/
 lemma conj_apply (i : I) (x : B) :
     starRingEnd ℂ (χ i x) = χ (-i) x := by
   rw [← RCLike.inv_eq_conj (hχ.norm_eq_one i x), inv_eq_of_mul_eq_one_left]
@@ -188,44 +190,42 @@ lemma mul_quotMean_translate (hF : IsContPeriodic B₀ F) (i : I) (a : B) :
   rw [← quotMean_translate (isContPeriodic_mul hF i) a, ← quotMean_const_mul]
   simp only [hχ.add_right, mul_assoc, mul_left_comm (χ i a)]
 
+omit [IsTopologicalAddGroup B] in
+/-- By Stone–Weierstrass, the `ℂ`-linear span of a dual family `c` of continuous characters on
+the compact quotient `B ⧸ B₀` is dense in `C(B ⧸ B₀, ℂ)`. -/
+private lemma dense_span_range_char (c : AddChar I C(B ⧸ B₀, ℂ))
+    (c_apply : ∀ i q, c i q = χ (-i) q.out) :
+    Dense (span ℂ (range c) : Set C(B ⧸ B₀, ℂ)) := by
+  have star_c (i : I) : c (-i) = star (c i) := by simp [ext_iff, c_apply, hχ.conj_apply]
+  have h_separates (p q : B ⧸ B₀) (hpq : ∀ i : I, c i p = c i q) : p = q :=
+    hχ.eq_of_forall_apply_out_eq fun i ↦ by simpa [c_apply] using hpq (-i)
+  exact stone_weierstrass_span (MonoidHom.mrange c.toMonoidHom)
+    (by simpa using fun i ↦ ⟨-i, star_c i⟩) (by simpa using h_separates)
+
 /-- For a dual family `χ` of characters of `B` modulo `B₀` on a compact quotient, the span
 of the `L²` images of `c` is dense in `Lp ℂ 2 (.addHaarMeasure ⊤)`. -/
 private lemma dense_toLp_span_char (c : AddChar I C(B ⧸ B₀, ℂ))
     (c_apply : ∀ i q, c i q = χ (-i) q.out) :
     ⊤ ≤ (span ℂ (range (toLp 2 (Measure.addHaarMeasure ⊤) ℂ ∘ c))).topologicalClosure := by
   classical
-  have h_dense : Dense (span ℂ (range c) : Set C(B ⧸ B₀, ℂ)) := by
-    have star_c (i : I) : c (-i) = star (c i) := by simp [ext_iff, c_apply, hχ.conj_apply]
-    have h_separates (p q : B ⧸ B₀) (hpq : ∀ i : I, c i p = c i q) : p = q :=
-      hχ.eq_of_forall_apply_out_eq fun i ↦ by simpa [c_apply] using hpq (-i)
-    have h_span_eq : (span ℂ (range ⇑c) : Set C(B ⧸ B₀, ℂ)) =
-        span ℂ (MonoidHom.mrange c.toMonoidHom : Set C(B ⧸ B₀, ℂ)) := by
-      congr 2
-    rw [h_span_eq]
-    exact stone_weierstrass_span (MonoidHom.mrange c.toMonoidHom)
-      (by simpa using fun i ↦ ⟨-i, star_c i⟩) (by simpa using h_separates)
+  have h_dense : Dense (span ℂ (range c) : Set C(B ⧸ B₀, ℂ)) :=
+    dense_span_range_char c c_apply
   let μ : Measure (B ⧸ B₀) := .addHaarMeasure ⊤
   let toL2 : C(B ⧸ B₀, ℂ) →L[ℂ] Lp ℂ 2 μ := toLp 2 μ ℂ
   rw [top_le_iff, ← dense_iff_topologicalClosure_eq_top]
   exact (toLp_denseRange ℂ μ ℂ (by simp)).dense_span_range_comp
     (f := toL2.toLinearMap) toL2.continuous h_dense
 
-/-- Fourier inversion for a dual family `χ` of characters of `B` modulo `B₀` (characters `χ i`
-trivial on `B₀`, with `i ↦ χ i` an injective homomorphism, separating `B ⧸ B₀`): if `F` is
-continuous and `B₀`-periodic and its Fourier coefficients `a i` (the means of `χ i * F` over
-`B ⧸ B₀`) are summable, then the series `∑' i, χ (-i) x * a i` has sum `F x` for every `x`. -/
-lemma fourier_inversion (hF : IsContPeriodic B₀ F) {a : I → ℂ}
-    (ha : Summable a) (h_coef : ∀ i : I, a i = quotMean B₀ fun y : B ↦ χ i y * F y) (x : B) :
-    HasSum (fun i : I ↦ χ (-i) x * a i) (F x) := by
+/-- The `L²` Fourier expansion on the compact quotient `B ⧸ B₀`: the conjugate characters `c` are
+orthonormal and, by Stone–Weierstrass, span a dense subspace, forming a Hilbert basis of
+`L²(B ⧸ B₀)` for its probability Haar measure. Hence the series of `a i • c i` converges in `L²` to
+`F'` when `a i` is the mean of `χ i * F'`. -/
+private lemma hasSum_toLp_of_quotMean (c : AddChar I C(B ⧸ B₀, ℂ))
+    (c_apply : ∀ i q, c i q = χ (-i) q.out) {F' : C(B ⧸ B₀, ℂ)} {a : I → ℂ}
+    (h_coef : ∀ i : I, a i = ∫ q : B ⧸ B₀, χ i q.out * F' q ∂Measure.addHaarMeasure ⊤) :
+    HasSum (fun i ↦ toLp 2 (Measure.addHaarMeasure ⊤) ℂ (a i • c i))
+      (toLp 2 (Measure.addHaarMeasure ⊤) ℂ F') := by
   classical
-  -- The conjugate characters `c i` on the compact quotient are orthonormal and, by
-  -- Stone–Weierstrass, span a dense subspace: a Hilbert basis of `L²`. The `L²` expansion of `F`
-  -- converges uniformly, as the coefficients are summable.
-  let c : AddChar I C(B ⧸ B₀, ℂ) :=
-    { toFun i := star ⟨fun q ↦ χ i q.out, (hχ.periodic i).continuous_out⟩
-      map_zero_eq_one' := by simp [ext_iff, hχ.zero_apply]
-      map_add_eq_mul' i j := by simp [ext_iff, hχ.add_left] }
-  have c_apply (i : I) (q : B ⧸ B₀) : c i q = χ (-i) q.out := hχ.conj_apply i q.out
   let μ : Measure (B ⧸ B₀) := .addHaarMeasure ⊤
   let toL2 : C(B ⧸ B₀, ℂ) →L[ℂ] Lp ℂ 2 μ := toLp 2 μ ℂ
   -- The inner product with `c i` is the Fourier coefficient of index `i`.
@@ -238,15 +238,33 @@ lemma fourier_inversion (hF : IsContPeriodic B₀ F) {a : I → ℂ}
       quotMean_eq_ite (B₀ := B₀) (i + -j)
   have h_dense_L2 : ⊤ ≤ (span ℂ (range (toL2 ∘ c))).topologicalClosure :=
     dense_toLp_span_char c c_apply
+  have h_inner (i : I) : inner ℂ (toL2 (c i)) (toL2 F') = a i := by
+    simp [inner_c, h_coef, μ]
+  simpa [HilbertBasis.repr_apply_apply, h_inner] using
+    (HilbertBasis.mk h_orthonormal h_dense_L2).hasSum_repr (toL2 F')
+
+/-- Fourier inversion for a dual family `χ` of characters of `B` modulo `B₀` (characters `χ i`
+trivial on `B₀`, with `i ↦ χ i` an injective homomorphism, separating `B ⧸ B₀`): if `F` is
+continuous and `B₀`-periodic and its Fourier coefficients `a i` (the means of `χ i * F` over
+`B ⧸ B₀`) are summable, then the series `∑' i, χ (-i) x * a i` has sum `F x` for every `x`. -/
+lemma fourier_inversion (hF : IsContPeriodic B₀ F) {a : I → ℂ}
+    (ha : Summable a) (h_coef : ∀ i : I, a i = quotMean B₀ fun y : B ↦ χ i y * F y) (x : B) :
+    HasSum (fun i : I ↦ χ (-i) x * a i) (F x) := by
+  classical
+  -- The conjugate characters `c i` on the compact quotient form a Hilbert basis of `L²`, so the
+  -- `L²` expansion of `F` converges uniformly as the coefficients are summable.
+  let c : AddChar I C(B ⧸ B₀, ℂ) :=
+    { toFun i := star ⟨fun q ↦ χ i q.out, (hχ.periodic i).continuous_out⟩
+      map_zero_eq_one' := by simp [ext_iff, hχ.zero_apply]
+      map_add_eq_mul' i j := by simp [ext_iff, hχ.add_left] }
+  have c_apply (i : I) (q : B ⧸ B₀) : c i q = χ (-i) q.out := hχ.conj_apply i q.out
   -- `F` as a function on the quotient; the terms of its Fourier series are `a i • c i`.
   let F' : C(B ⧸ B₀, ℂ) := ⟨fun q ↦ F q.out, hF.continuous_out⟩
   have h_summable : Summable fun i ↦ a i • c i :=
     .of_norm (by simp [c_apply, hχ.norm_eq_one, norm_eq_iSup_norm, ha.norm])
-  have h_inner (i : I) : inner ℂ (toL2 (c i)) (toL2 F') = a i := by
-    simp [inner_c, h_coef, quotMean, F', μ]
-  have h_sum_L2 : HasSum (fun i ↦ toL2 (a i • c i)) (toL2 F') := by
-    simpa [HilbertBasis.repr_apply_apply, h_inner] using
-      (HilbertBasis.mk h_orthonormal h_dense_L2).hasSum_repr (toL2 F')
+  have h_sum_L2 : HasSum (fun i ↦ toLp 2 (Measure.addHaarMeasure ⊤) ℂ (a i • c i))
+      (toLp 2 (Measure.addHaarMeasure ⊤) ℂ F') :=
+    hasSum_toLp_of_quotMean c c_apply h_coef
   simpa [F', c_apply, (hχ.periodic _).apply_out_mk, hF.apply_out_mk, mul_comm] using
     hasSum_apply (hasSum_of_hasSum_Lp h_summable h_sum_L2) (x : B ⧸ B₀)
 
@@ -312,6 +330,12 @@ lemma fderiv_mul_exp_div_apply {E : Type*} [NormedAddCommGroup E] [NormedSpace �
   rw [(hg.hasFDerivAt.fun_mul (hh.hasFDerivAt.mul_const a⁻¹).cexp).fderiv]
   simp [add_comm, mul_comm]
 
+/-- The amplitude after one integration by parts: the scaled first-order operator differentiates
+the old amplitude and the phase separately, after factoring out the exponential. -/
+private noncomputable def fourierPartsAmplitude {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (c q : E → ℂ) (a : ℂ) (v x : E) : ℂ :=
+  a * (I * c x + fderiv ℝ c x v) + c x * fderiv ℝ q x v
+
 universe u
 
 variable {V : Type u} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
@@ -339,7 +363,7 @@ omit [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V] hK in
 private lemma schwartz_mul_exp_div_lineDeriv {c q : V → ℂ} (hc : ContDiff ℝ ∞ c)
     (hq : ContDiff ℝ ∞ q) {a : ℂ} (ha : a ≠ 0) {F : 𝓢(V, ℂ)}
     (hF : (F : V → ℂ) = fun y ↦ c y * (q y / a).exp) (v x : V) :
-    (a * (I * c x + fderiv ℝ c x v) + c x * fderiv ℝ q x v) * (q x / a).exp =
+    fourierPartsAmplitude c q a v x * (q x / a).exp =
       (a • (I • F + ∂_{v} F)) x := by
   have hc_diff : Differentiable ℝ c := hc.differentiable (by simp)
   have hq_diff : Differentiable ℝ q := hq.differentiable (by simp)
@@ -349,7 +373,7 @@ private lemma schwartz_mul_exp_div_lineDeriv {c q : V → ℂ} (hc : ContDiff �
     rw [hF]
     exact fderiv_mul_exp_div_apply (by fun_prop) (by fun_prop) a v
   change _ = a * (I * (F : V → ℂ) x + ∂_{v} F x)
-  rw [hF, h_leibniz]
+  rw [hF, h_leibniz, fourierPartsAmplitude]
   field
 
 /-- One integration by parts in the direction `v = ‖b‖⁻¹ • b`: for smooth `c, q : V → ℂ` with `c`
@@ -360,8 +384,8 @@ private lemma New.mul_norm_fourier_le_of_contDiff {c q : V → ℂ}
     (hc : ContDiff ℝ ∞ c) (hq : ContDiff ℝ ∞ q) (h_zero : ∀ x : V, x ∉ K → c x = 0)
     (b : V) {a : ℂ} :
     ‖a‖ * (1 + ‖b‖) * ‖𝓕 (fun x : V ↦ c x * Complex.exp (q x / a)) b‖ ≤
-      ‖𝓕 (fun x : V ↦ (a * (I * c x + fderiv ℝ c x (‖b‖⁻¹ • b)) +
-        c x * fderiv ℝ q x (‖b‖⁻¹ • b)) * Complex.exp (q x / a)) b‖ := by
+      ‖𝓕 (fun x : V ↦ fourierPartsAmplitude c q a (‖b‖⁻¹ • b) x *
+        Complex.exp (q x / a)) b‖ := by
   rcases eq_or_ne a 0 with rfl | _
   · simp
   let v : V := ‖b‖⁻¹ • b
@@ -371,7 +395,7 @@ private lemma New.mul_norm_fourier_le_of_contDiff {c q : V → ℂ}
   -- With `F = c · exp (q / a)` one has
   -- `a • (I • F + ∂_{v} F) = (a * (I * c + ∂_{v} c) + c * ∂_{v} q) · exp (q / a)`.
   have h_parts (x : V) :
-      (a * (I * c x + fderiv ℝ c x v) + c x * fderiv ℝ q x v) * (q x / a).exp =
+      fourierPartsAmplitude c q a v x * (q x / a).exp =
         (a • (I • F + ∂_{v} F)) x :=
     schwartz_mul_exp_div_lineDeriv hc hq (by assumption) rfl v x
   -- On the Fourier side the operator is multiplication by `a * (I + 2 π I ⟪b, v⟫)`.
@@ -415,15 +439,15 @@ lemma New.exists_pow_mul_norm_fourier_le {T : Type u} [NormedAddCommGroup T]
     -- The new amplitude `c'` after one integration by parts is smooth in `x` and in the parameters
     -- `(s, v, a)`, and vanishes off `K`.
     let c' : (T × V × ℂ) × V → ℂ := fun ((s, v, a), x) ↦
-      a * (I * c (s, x) + fderiv ℝ (fun y ↦ c (s, y)) x v) +
-        c (s, x) * fderiv ℝ (fun y ↦ q (s, y)) x v
+      fourierPartsAmplitude (fun y ↦ c (s, y)) (fun y ↦ q (s, y)) a v x
     have h_supp : ∀ (p : T × V × ℂ) (x : V), x ∉ K →
         c' (p, x) = 0 := fun (s, v, a) x hx ↦ by
       have h_near : (fun y ↦ c (s, y)) =ᶠ[nhds x] fun _ ↦ 0 :=
         Filter.eventuallyEq_of_mem (hK.isClosed.compl_mem_nhds hx) (h_zero s)
-      simp [c', h_near.fderiv_eq, h_zero s x hx]
+      simp [c', fourierPartsAmplitude, h_near.fderiv_eq, h_zero s x hx]
     obtain ⟨C, hC⟩ :=
-      ih (c := c') (q := fun ((s, _), x) ↦ q (s, x)) (by fun_prop) (by fun_prop) h_supp
+      ih (c := c') (q := fun ((s, _), x) ↦ q (s, x))
+        (by simp only [c', fourierPartsAmplitude]; fun_prop) (by fun_prop) h_supp
     refine ⟨C, fun b s a D hs ha_le hD ↦ ?_⟩
     let v : V := ‖b‖⁻¹ • b
     -- Absorb one factor `‖a‖ * (1 + ‖b‖)` by integration by parts, then apply `ih` to `c'`.

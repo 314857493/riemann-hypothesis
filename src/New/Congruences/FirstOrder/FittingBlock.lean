@@ -88,19 +88,21 @@ private lemma map_functionModule_eq_formsMod {O R G n ι : Type} [CommRing O] [C
         formsMod Φ z N p := by
   let e := LinearEquiv.funUnique Unit O (QuotSpan p)
   ext c
-  constructor
-  · rintro ⟨d, hd, rfl⟩
-    obtain ⟨Ψ, hΨ, heval⟩ := Submodule.mem_functionModule.mp hd
-    refine mem_formsMod.mpr ⟨e.symm.toLinearMap.comp Ψ, fun v hv ↦ ?_, ?_⟩
-    · simp [hΨ v hv]
-    · exact funext fun g ↦ funext fun _ ↦ heval g
-  · intro h
-    obtain ⟨Ψ, hΨ, rfl⟩ := mem_formsMod.mp h
-    refine ⟨fun g ↦ Ψ (z g) (), Submodule.mem_functionModule.mpr
-      ⟨(LinearMap.proj ()).comp Ψ, fun v hv ↦ congrFun (hΨ hv) (), fun _ ↦ rfl⟩, ?_⟩
-    ext g u
-    cases u
-    rfl
+  refine (Submodule.mem_map_equiv _ (e := LinearEquiv.piCongrRight fun _ : G ↦ e.symm)).trans ?_
+  rw [Submodule.mem_functionModule, mem_formsMod]
+  refine ((LinearEquiv.refl O (n → O)).arrowCongr e.symm).toEquiv.exists_congr fun Ψ ↦ ?_
+  refine and_congr (forall_congr' fun v ↦ imp_congr_right fun _ ↦ ?_) ?_
+  · exact (map_eq_zero_iff e.symm e.symm.injective).symm
+  · rw [funext_iff]
+    exact forall_congr' fun g ↦ e.symm_apply_eq.symm
+
+/-- An injective linear map reflects the elements killed by a scalar. -/
+private lemma comap_torsionBy {R M P : Type*} [CommRing R] [AddCommGroup M]
+    [Module R M] [AddCommGroup P] [Module R P] (f : M →ₗ[R] P) (hf : Function.Injective f) (r : R) :
+    (torsionBy R P r).comap f = torsionBy R M r := by
+  ext x
+  change r • f x = 0 ↔ r • x = 0
+  rw [← map_smul, map_eq_zero_iff f hf]
 
 /-- A change of coefficient coordinates preserves the triangle inequalities and their two
 quotient lengths. -/
@@ -114,15 +116,11 @@ private lemma triangleCost_of_map_equiv {O G J : Type} {B B' : Type*} [CommRing 
   have hvan : (pi A (⊥ : G → Submodule O B')).comap f = pi A (fun _ ↦ ⊥) := by
     ext c
     simp [Submodule.mem_pi, f, LinearMap.compLeft]
-  have htor : (torsionBy O (G → B') C).comap f = torsionBy O (G → B) C := by
-    ext c
-    change C • f c = 0 ↔ C • c = 0
-    rw [← map_smul, map_eq_zero_iff f e.injective.comp_left]
   refine Submodule.hasTriangleCost_iff.mpr ⟨A, ?_, ?_⟩
   · intro j hj c hc hτ hφ
     apply e.injective
     rw [map_smul, map_smul]
-    have hv : c ∈ (pi A (⊥ : G → Submodule O B')).comap f := hvan.symm ▸ hc.2
+    have hv : c ∈ (pi A (⊥ : G → Submodule O B')).comap f := hvan.ge hc.2
     exact htri j hj (f c) ⟨mem_map_of_mem (f := f) hc.1, hv⟩
       fun i hi ↦ ⟨congrArg e (hτ i hi), fun hI ↦ congrArg e (hφ i hI hi)⟩
   · intro S hS hτ hφ
@@ -134,14 +132,9 @@ private lemma triangleCost_of_map_equiv {O G J : Type} {B B' : Type*} [CommRing 
       exact ⟨fun j ↦ ⟨e.map_eq_zero_iff.mpr (hτ d hd j).1,
         e.map_eq_zero_iff.mpr (hτ d hd j).2⟩,
         fun j hj ↦ congrArg e (hφ d hd j hj)⟩
-    rw [← relLength_comap Z f, ← relLength_comap S f, hvan, htor] at bound
-    have sub_torsion : (torsionBy O (G → B) C).submoduleOf S = torsionBy O S C := by
-      ext c
-      change C • (c : G → B) = 0 ↔ C • c = 0
-      exact ⟨fun h ↦ Subtype.ext h, fun h ↦ congrArg Subtype.val h⟩
-    unfold relLength at bound
-    rw [sub_torsion] at bound
-    exact bound
+    rw [← relLength_comap Z f, ← relLength_comap S f, hvan,
+      comap_torsionBy f e.injective.comp_left C] at bound
+    rwa [← comap_torsionBy S.subtype S.subtype_injective C]
 
 /-- Let `O` be a discrete valuation ring, `R` the polynomial ring over `O` in the variables `X j`,
 let `Φ : O^n → R^s` and put `y g = Φ (z g)`. Suppose `p ≠ 0` and `Φ (p • O^n) ⊆ N`. Suppose that
@@ -308,49 +301,20 @@ lemma exists_common_unit_row {Λ A E ι κ : Type} [CommRing Λ] [Ring A] [Algeb
       simp [w', hw_eq e' he']
     exact ⟨w', hw', (forall_mem_insert ..).2 ⟨h_new, h_old⟩⟩
 
-/-- Let `R` be a `Λ`-algebra with characters `χ e : R →ₐ[Λ] Λ`, and let `π e` have `χ e (π e) = μ e`
-and `χ e' (π e) = 0` for `e' ≠ e`. Let `N` be a module of relations among generators indexed by
-`ι₀ ⊕ ι`. Suppose that the generators in `ι` suffice modulo the kernel of each `χ e`: for each `e`
-and `i : ι₀` some `w ∈ N` is, under `χ e`, the unit vector `i` on `ι₀`. Let each row of `B e` be
-`χ e` of the `ι`-part of some `w ∈ N` whose `ι₀`-part `χ e` kills. Then there is a square matrix `M`
-with rows in `N` such that `det (χ e M) = μ e ^ #ι det (B e)` for all `e`. -/
-lemma exists_rows_det_eq_pow_mul_det {Λ R E ι₀ ι : Type} [CommRing Λ] [Ring R] [Algebra Λ R]
-    [Fintype E] [DecidableEq E] [Fintype ι₀] [DecidableEq ι₀] [Fintype ι] [DecidableEq ι]
-    (χ : E → R →ₐ[Λ] Λ) {π : E → R} {μ : E → Λ}
-    (hπ : ∀ e e' : E, χ e' (π e) = if e' = e then μ e else 0) (N : Submodule R (ι₀ ⊕ ι → R))
-    (h_gen : ∀ (e : E) (i : ι₀), ∃ w ∈ N, ∀ j : ι₀, χ e (w (.inl j)) = if j = i then 1 else 0)
-    (B : E → Matrix ι ι Λ)
-    (hB : ∀ (e : E) (l : ι), ∃ w ∈ N,
-      (∀ j : ι₀, χ e (w (.inl j)) = 0) ∧ ∀ i : ι, χ e (w (.inr i)) = B e l i) :
-    ∃ M : Matrix (ι₀ ⊕ ι) (ι₀ ⊕ ι) R,
-      (∀ k : ι₀ ⊕ ι, M k ∈ N) ∧
-      ∀ e : E, (M.map (χ e)).det = μ e ^ Fintype.card ι * (B e).det := by
-  -- The rows of `ι₀`: one relation that is the unit vector on every character at once
-  -- (`exists_common_unit_row`). The rows of `ι`: `∑ e π e w e l` with `w e l` from `hB`, which is
-  -- `μ e` times row `l` of `B e` on `χ e`, and zero on `ι₀`.
-  choose w hw hw_zero hw_eq using hB
-  have unit_row (i : ι₀) :
-      ∃ v ∈ N, ∀ (e : E) (j : ι₀), χ e (v (.inl j)) = if j = i then 1 else 0 :=
-    exists_common_unit_row χ N Sum.inl h_gen i
-  choose v hv hv_eq using unit_row
-  let M : Matrix (ι₀ ⊕ ι) (ι₀ ⊕ ι) R := Sum.elim v fun l ↦ ∑ e', π e' • w e' l
-  have h_first (e : E) (i j : ι₀) : χ e (M (.inl i) (.inl j)) = if j = i then 1 else 0 :=
-    hv_eq i e j
-  have h_last (e : E) (l : ι) (k : ι₀ ⊕ ι) :
-      χ e (M (.inr l) k) = μ e * χ e (w e l k) := by
-    simp [M, Finset.sum_apply, hπ]
-  refine ⟨M, fun k ↦ ?_, fun e ↦ ?_⟩
-  · rcases k with i | l
-    · exact hv i
-    · exact sum_mem fun e' _ ↦ N.smul_mem _ (hw e' l)
-  -- On `χ e` the matrix is block triangular, with `1` and `μ e • B e` on the diagonal.
-  have h_blocks : M.map (χ e) = fromBlocks 1 ((M.map (χ e)).toBlocks₁₂) 0 (μ e • B e) := by
-    ext (i | l) (j | j)
-    · simp [h_first, Matrix.one_apply, eq_comm (a := i)]
+/-- The determinant of a block upper triangular matrix with diagonal blocks one and `c • B`. -/
+lemma det_eq_pow_mul_of_unit_block {Λ I J : Type*} [CommRing Λ] [Fintype I] [DecidableEq I]
+    [Fintype J] [DecidableEq J] (A : Matrix (I ⊕ J) (I ⊕ J) Λ) (c : Λ) (B : Matrix J J Λ)
+    (h₁ : ∀ i j : I, A (.inl i) (.inl j) = if j = i then 1 else 0)
+    (h₂ : ∀ (i : J) (j : I), A (.inr i) (.inl j) = 0)
+    (h₃ : ∀ i j : J, A (.inr i) (.inr j) = c * B i j) :
+    A.det = c ^ Fintype.card J * B.det := by
+  have h : A = fromBlocks 1 A.toBlocks₁₂ 0 (c • B) := by
+    ext1 (i | i) (j | j)
+    · simpa [Matrix.one_apply, eq_comm (a := i)] using h₁ i j
     · rfl
-    · simp [h_last, hw_zero]
-    · simp [h_last, hw_eq]
-  rw [h_blocks, det_fromBlocks_zero₂₁, det_one, one_mul, det_smul]
+    · exact h₂ i j
+    · exact h₃ i j
+  rw [h, det_fromBlocks_zero₂₁, det_one, one_mul, det_smul]
 
 /-- If each of finitely many `ψ x` kills an element on which all characters `η e` are `1`, then one
 such element is killed by all `ψ x`. -/
@@ -452,6 +416,23 @@ lemma X_mem_colon_nonDivisorIdeal [Fintype J] {t : ℕ} {ty : J → Fin t} {i : 
   have hne : Finsupp.single i 1 ≠ d := fun h ↦ by simp [← h] at hi
   simp [MvPolynomial.coeff_X, hne]
 
+/-- If each `ζ e` is multiplied into `nonDivisorIdeal O J` by `∏ j with ty j < e, X j` and
+`d e + ζ e = Γ e * ∏ j with ty j = e, X j`, then the difference
+`(∏ e, (d e + ζ e)) - ∏ e, d e` lies in `nonDivisorIdeal O J`. -/
+private lemma prod_add_sub_prod_mem_nonDivisorIdeal [Fintype J] {t : ℕ}
+    (ty : J → Fin t) {d ζ Γ : Fin t → MvPolynomial J O}
+    (hζ : ∀ e : Fin t, ζ e ∈ (nonDivisorIdeal O J).colon {∏ j : J with ty j < e, MvPolynomial.X j})
+    (hdζ : ∀ e : Fin t, d e + ζ e = Γ e * ∏ j : J with ty j = e, MvPolynomial.X j) :
+    ∏ e : Fin t, (d e + ζ e) - ∏ e : Fin t, d e ∈ nonDivisorIdeal O J := by
+  -- The factor `∏ k < e, (d k + ζ k)` is a multiple of `∏ j with ty j < e, X j`, which
+  -- multiplies `ζ e` into `nonDivisorIdeal O J`.
+  have h_dvd (e : Fin t) :
+      ∏ j : J with ty j < e, MvPolynomial.X j ∣ ∏ k : Fin t with k < e, (d k + ζ k) := by
+    simp [hdζ, prod_fiberwise_eq_prod_filter, prod_mul_distrib]
+  rw [sub_eq_of_eq_add' (prod_add_ordered univ d ζ)]
+  refine sum_mem fun e _ ↦ (nonDivisorIdeal O J).mem_of_dvd ?_ (mem_colon_singleton.1 (hζ e))
+  exact (mul_dvd_mul_left (ζ e) (h_dvd e)).mul_right _
+
 /-- Let each of finitely many variables `X j` over a commutative ring `O` have a type
 `ty j : Fin t`. Suppose that `d e` is `Γ e * ∏ j with ty j = e, X j` up to an error `ζ e` that
 `∏ j with ty j < e, X j` multiplies into `nonDivisorIdeal O J`, the ideal spanned by the monomials
@@ -464,26 +445,16 @@ lemma coeff_mul_prod_of_mem_colon [Fintype J] [DecidableEq J] {t : ℕ} (ty : J 
     (F : MvPolynomial J O) {i : J →₀ ℕ} (hi : i ≤ ∑ j : J, Finsupp.single j 1) :
     (F * ∏ e : Fin t, d e).coeff i =
       if ∑ j : J, Finsupp.single j 1 = i then constantCoeff (F * ∏ e : Fin t, Γ e) else 0 := by
-  set 𝔫 : Ideal (MvPolynomial J O) := nonDivisorIdeal O J
-  let error : MvPolynomial J O :=
-    ∑ e : Fin t, ζ e * (∏ k : Fin t with k < e, (d k + ζ k)) * ∏ k : Fin t with e < k, d k
-  -- The factor `∏ k < e, (d k + ζ k)` is a multiple of `∏ j with ty j < e, X j`, which
-  -- multiplies `ζ e` into `𝔫`.
-  have h_dvd (e : Fin t) :
-      ∏ j : J with ty j < e, MvPolynomial.X j ∣ ∏ k : Fin t with k < e, (d k + ζ k) := by
-    simp [hdζ, prod_fiberwise_eq_prod_filter, prod_mul_distrib]
-  have h_error : error ∈ 𝔫 := by
-    refine sum_mem fun e _ ↦ 𝔫.mem_of_dvd ?_ (mem_colon_singleton.1 (hζ e))
-    exact (mul_dvd_mul_left (ζ e) (h_dvd e)).mul_right _
-  have h_prod : ∏ e : Fin t, d e = ∏ e : Fin t, (d e + ζ e) - error :=
-    eq_sub_of_add_eq (prod_add_ordered univ d ζ).symm
-  have h_zero : (F * error).coeff i = 0 :=
-    mem_nonDivisorIdeal_iff_coeff_eq_zero.1 (𝔫.mul_mem_left F h_error) i hi
+  have h_zero : (F * (∏ e : Fin t, (d e + ζ e) - ∏ e : Fin t, d e)).coeff i = 0 :=
+    mem_nonDivisorIdeal_iff_coeff_eq_zero.1
+      ((nonDivisorIdeal O J).mul_mem_left F (prod_add_sub_prod_mem_nonDivisorIdeal ty hζ hdζ)) i hi
+  -- The error has zero coefficient in the range under consideration, so the products agree there.
+  have h_coeff : (F * ∏ e : Fin t, (d e + ζ e)).coeff i = (F * ∏ e : Fin t, d e).coeff i := by
+    simpa only [mul_sub, AddMonoidAlgebra.coeff_sub_apply, sub_eq_zero] using h_zero
   have h_main : F * ∏ e : Fin t, (d e + ζ e) =
       (F * ∏ e : Fin t, Γ e) * monomial (∑ j : J, Finsupp.single j 1) 1 := by
     simp [hdζ, sum_fiberwise, MvPolynomial.X, ← mul_assoc, ← monomial_sum_one, prod_mul_distrib]
-  rw [h_prod, mul_sub, AddMonoidAlgebra.coeff_sub_apply, h_zero, sub_zero, h_main,
-    coeff_mul_monomial']
+  rw [← h_coeff, h_main, coeff_mul_monomial']
   simp +contextual [hi.ge_iff_eq', ← constantCoeff_eq]
 
 /-- Let `χ x` (`x : Y`) be representations of the group algebra `Λ[G]` by `σ × σ` matrices and `η₀`
@@ -661,8 +632,8 @@ every `m` with `E (v m)` in the image of `N` under `E`. Suppose that every funct
 vanishes on `s` is zero. Then for each `i : S₀` some row in `N` is, under `η`, the unit vector `i`
 on the `S₀`-coordinates. -/
 lemma exists_unit_row {O G : Type} [CommRing O] [DVR O] {Λ A W S₀ : Type} [CommRing Λ]
-    [Algebra O Λ] [Ring A] [Algebra Λ A] [Algebra O A] [IsScalarTower O Λ A] [Fintype W]
-    [DecidableEq W] [Fintype S₀] [DecidableEq S₀] [DecidableEq G] {s : Finset G} (η : A →ₐ[Λ] Λ)
+    [Algebra O Λ] [Ring A] [Algebra Λ A] [Algebra O A] [IsScalarTower O Λ A]
+    [DecidableEq W] [DecidableEq S₀] [DecidableEq G] {s : Finset G} (η : A →ₐ[Λ] Λ)
     (N : Submodule A (W ⊕ S₀ ⊕ s → A)) (v : (W ⊕ S₀ ⊕ s → O) →ₗ[O] W ⊕ S₀ ⊕ s → A)
     (gen : W ⊕ S₀ ⊕ s → G) (z : G → W ⊕ S₀ ⊕ s → O) {p : O} (hp : p ≠ 0)
     (h_p : ∀ w : W ⊕ S₀ ⊕ s → A, p • w ∈ N)

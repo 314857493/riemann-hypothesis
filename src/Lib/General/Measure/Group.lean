@@ -1,6 +1,7 @@
 module
 
 public import Mathlib.MeasureTheory.Group.Measure
+import TauCeti.MeasureTheory.Group.Measure
 
 /-!
 # Right invariance of pushforward measures
@@ -21,14 +22,7 @@ lemma isMulRightInvariant_map {G H F : Type*} [Mul G] [Mul H]
     [MeasurableSpace G] [MeasurableSpace H] [MeasurableMul G] [MeasurableMul H]
     [FunLike F G H] [MulHomClass F G H] {μ : Measure G} [IsMulRightInvariant μ]
     (f : F) (hf : Measurable f) (h_surj : Surjective f) :
-    IsMulRightInvariant (Measure.map f μ) := by
-  refine ⟨fun h ↦ ?_⟩
-  rw [Measure.map_map (measurable_mul_const _) hf]
-  obtain ⟨g, rfl⟩ := h_surj h
-  conv_rhs => rw [← map_mul_right_eq_self μ g]
-  rw [Measure.map_map hf (measurable_mul_const _)]
-  congr 2
-  ext y
-  simp only [comp_apply, map_mul]
+    IsMulRightInvariant (Measure.map f μ) :=
+  Measure.isMulRightInvariant_map (MulHomClass.toMulHom f) hf h_surj
 
 end New

@@ -187,7 +187,7 @@ private lemma pull_mk₀_comp_contractionPow_one_eq_pull_extClass_oneSubMu
   let D : Cocycle (HodgeTatePair.pairAlg ⋙ N) HodgeTatePair.formCoeff :=
     ⟨fun {c d} f ↦ α.app c ≫ HodgeTatePair.contractionCocycle.component f,
       -- `↓`: without it, simp leaves the naturality square of `α` open.
-      by simp [Cocycle.cocycle_comp, ↓NatTrans.naturality_assoc]⟩
+      by simp [TauCeti.FunctorCocycle.cocycle_comp, ↓NatTrans.naturality_assoc]⟩
   -- `α` carries `D` to the contraction cocycle (`New.Variety.Cocycle.cohomClass_naturality`).
   have h_nat : D.cohomClass.comp (TotalH.homClass (𝟙 _)) =
       pullbackAlong α HodgeTatePair.contractionCocycle.cohomClass :=
@@ -317,11 +317,8 @@ lemma thickeningOver.teichmullerLift_epsTilt (c : PadicTest) :
   have h_mu : mulMu c (1 : genericOver.obj c) = algebraMap Ainf c.Thickening mu :=
     (congrArg (mulMu c) c.thickeningProj.map_one).symm.trans
       ((mulMu_thickeningProj c 1).trans (mul_one _))
-  refine h_lift.trans (Eq.trans ?_ (congrArg (fun z : c.Thickening ↦ 1 + z) h_mu).symm)
-  simp only [mu_eq, _root_.map_sub, map_one]
-  let x : c.Thickening := algebraMap Ainf c.Thickening (teichmuller p epsTilt)
-  change x = 1 + (x - 1)
-  rw [add_comm, sub_add_cancel]
+  rw [h_lift, h_mu, mu_eq, _root_.map_sub, map_one]
+  exact eq_add_of_sub_eq' rfl
 
 /-- Let `V` be covered by charts of dimension one (`New.Variety.IsChartCovered 1 V`) and `U` an
 open subfunctor of `V`. Then restriction from `p`-adic tests to Hodge–Tate pairs is bijective
@@ -349,7 +346,7 @@ lemma projSpace.cutsOutLocus_stdChart_zero_X :
   change _ ↔ projSpace.mk _ _ = projSpace.mk _ _
   refine Iff.trans ?_ mk_eq_mk_iff_cross_mul.symm
   simp +contextual
-  change Ideal.span (Set.range X) ≤ RingHom.ker α.hom ↔
+  change Ideal.span (Set.range X) ≤ RingHom.ker α.hom.toRingHom ↔
     0 = α.hom (X 0) ∧ α.hom (X 0) = 0
   constructor
   · intro h
@@ -865,15 +862,15 @@ private lemma eq_zero_of_cup_eq_zero_of_isTodaCancellation {B K : AbFunctor Padi
     (genericAlg ⋙ forget₂ (CommAlg ℂ_[p]) (AlgCat ℂ_[p])).mulPairing
   let m : TotalH (Φ genericCoeff) genericCoeff :=
     TotalH.comp (TotalH.map (abTensor.flip genericCoeff) x.toTotalH) (.homClass mult)
+  have h_sq : pullbackAlong (Φ.map j) (TotalH.map Φ unitsExtClass.toTotalH) =
+      pullbackAlong (Φ.map j') (TotalH.map Φ η.toTotalH) := by
+    rw [← map_pullbackAlong, ← map_pullbackAlong, Abelian.Ext.toTotalH, Abelian.Ext.toTotalH,
+      pullbackAlong_of, pullbackAlong_of, h_pull]
   have h_zero :
       pullbackAlong (Φ.map j) (TotalH.comp (TotalH.map Φ unitsExtClass.toTotalH) m) = 0 :=
     calc
-      _ = TotalH.comp (TotalH.map Φ (pullbackAlong j unitsExtClass.toTotalH)) m := by
-        rw [TotalH.map_comp_assoc, map_homClass]
-      _ = TotalH.comp (TotalH.map Φ (pullbackAlong j' η.toTotalH)) m := by
-        rw [Abelian.Ext.toTotalH, Abelian.Ext.toTotalH, pullbackAlong_of, pullbackAlong_of, h_pull]
-      _ = pullbackAlong (Φ.map j') (TotalH.comp (TotalH.map Φ η.toTotalH) m) := by
-        rw [TotalH.map_comp_assoc, map_homClass]
+      _ = pullbackAlong (Φ.map j') (TotalH.comp (TotalH.map Φ η.toTotalH) m) :=
+        TotalH.comp_assoc_of_sq h_sq m
       _ = pullbackAlong (Φ.map j') (cup mult x η (add_comm 2 n)).toTotalH :=
         congrArg _ ((comp_assoc_of_eq rfl _).trans (cup_of ..))
       _ = 0 := by
@@ -889,6 +886,8 @@ private lemma eq_zero_of_cup_eq_zero_of_isTodaCancellation {B K : AbFunctor Padi
   rw [pullbackAlong_tensorPoint_comp_eq_self x.toTotalH h_unit] at h_vanish
   exact DirectSum.of_injective n (h_vanish.trans (map_zero _).symm)
 
+/-- Multiplying the `epsPow`-twisted Teichmüller coordinate by `1 - mulMu c 1` cancels the
+`epsTilt` twist factor, recovering the untwisted Teichmüller coordinate. -/
 private lemma teichmullerCoordinate_cancel_twist (c : PadicTest)
     (t : monoidAlg ℚ ⟶ tilt.obj c) :
     (1 - mulMu c (1 : genericOver (k := k) |>.obj c)) *
@@ -1233,6 +1232,25 @@ lemma New.Variety.projSpace.pointClass_eq_pointClass_affinePoint {k : Type} [Fie
     _ = aeval 0 (val x') := by simp [val_x, val_x']
     _ = val (affinePoint 0 0) := (val_map (ofHom (aeval 0)) x' _ hx'_eval).symm
 
+open MonoidalCategory in
+/-- Scaling the pull-back of a Hodge class along `(𝟙 X, constMap z)` by `t` agrees with pulling it
+back along `scaledGraph t (𝟙 X) (constMap z)`, because `constMap z` is unchanged by scaling the
+square-zero ideal. -/
+private lemma New.Variety.scale_map_lift_constMap {k : Type} [Field k] {d : ℕ}
+    {X : CommAlg k ⥤ Type 1} (z : X.obj (of k k)) (t : k) (c : HodgeH (freeAb.obj (X ⊗ X)) d) :
+    HodgeH.scale t (HodgeH.map (freeAb.map (lift (𝟙 X) (constMap z))) c) =
+      H.map hodgeCoeff (freeAb.map (scaledGraph t (𝟙 X) (constMap z))) d c := by
+  let g := freeAb.map (lift (𝟙 X) (constMap z))
+  let S := HodgeTest.scaleModule t (HodgeTest.sqZeroExt ⋙ freeAb.obj X)
+  let g' := HodgeTest.sqZeroExt.whiskerLeft g
+  have h_graph : S ≫ g' = freeAb.map (scaledGraph t (𝟙 X) (constMap z)) := by
+    change freeAb.map (HodgeTest.scaleModule t (HodgeTest.sqZeroExt ⋙ X)) ≫
+      freeAb.map (HodgeTest.sqZeroExt.whiskerLeft (lift (𝟙 X) (constMap z))) = _
+    rw [← freeAb.map_comp]
+    congr 1
+  change H.map hodgeCoeff S d (H.map hodgeCoeff g' d c) = _
+  exact (H.map_comp ..).symm.trans (congrArg (fun f ↦ H.map hodgeCoeff f d c) h_graph)
+
 /-- Let `k` be a field of characteristic zero with an embedding in `ℚ̄_p`, and let `X` be a functor
 on `k`-algebras with an atlas of dimension `d` (separated, with finitely many charts, each having
 `d` étale coordinates, that together contain every field-valued point). For a `k`-point `z` of `X`,
@@ -1258,24 +1276,8 @@ lemma New.Variety.hodgeTateMap_pointClass_eq_zero_of_ne {p : ℕ} {k : Type} [Fi
     simp only [sub_zero]
   let x : HodgeH (freeAb.obj X) d := HodgeH.map (freeAb.map (lift (𝟙 X) (constMap z))) δ.baseChange
   have h_scale_eq (t : k) : HodgeH.scale t x = t ^ d • pointClass d z :=
-    by
-      let g := freeAb.map (lift (𝟙 X) (constMap z))
-      let S := HodgeTest.scaleModule t (HodgeTest.sqZeroExt ⋙ freeAb.obj X)
-      let g' := HodgeTest.sqZeroExt.whiskerLeft g
-      have h_graph : S ≫ g' = freeAb.map (scaledGraph t (𝟙 X) (constMap z)) := by
-        change freeAb.map (HodgeTest.scaleModule t (HodgeTest.sqZeroExt ⋙ X)) ≫
-          freeAb.map (HodgeTest.sqZeroExt.whiskerLeft (lift (𝟙 X) (constMap z))) = _
-        rw [← freeAb.map_comp]
-        congr 1
-      have h_scale :
-          HodgeH.scale t x = H.map hodgeCoeff (freeAb.map (scaledGraph t (𝟙 X) (constMap z))) d
-            δ.baseChange := by
-        change H.map hodgeCoeff S d (H.map hodgeCoeff g' d δ.baseChange) = _
-        exact (H.map_comp ..).symm.trans
-          (congrArg (fun f ↦ H.map hodgeCoeff f d δ.baseChange) h_graph)
-      refine h_scale.trans ?_
-      have h_sum := hδ _ _ _ t _ h_coincidence fun w _ ↦ h_jacobian t w
-      exact h_sum.trans (by simp; rfl)
+    (scale_map_lift_constMap z t δ.baseChange).trans <|
+      (hδ _ _ _ t _ h_coincidence fun w _ ↦ h_jacobian t w).trans (by simp; rfl)
   have h_one : hodgeTateMap l x = hodgeTateMap l (pointClass d z) := by
     simpa [hodgeTateMap_scale] using congrArg (hodgeTateMap l) (h_scale_eq 1)
   have h_two : (2 : k) ^ l • hodgeTateMap l (pointClass d z) =

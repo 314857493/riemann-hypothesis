@@ -255,7 +255,7 @@ lemma prod_norm_zpow {L : Type*} [Field L] [CharZero L] [IsAlgClosed L] [Algebra
   refine Finset.prod_congr rfl fun s _ ↦ ?_
   let s_algebra : Algebra K₀ L := s.toAlgebra
   let extensions : {σ : E →+* L // σ.comp (algebraMap K₀ E) = s} ≃ (E →ₐ[K₀] L) :=
-    { toFun σ := ⟨σ.val, RingHom.congr_fun σ.prop⟩
+    { toFun σ := { toRingHom := σ.val, commutes' := RingHom.congr_fun σ.prop }
       invFun τ := ⟨τ, τ.comp_algebraMap⟩ }
   rw [show s (Algebra.norm K₀ x) = ∏ τ : E →ₐ[K₀] L, τ x from Algebra.norm_eq_prod_embeddings ..,
     ← Finset.prod_zpow]
@@ -279,6 +279,7 @@ noncomputable def AlgHeckeChar.baseChange [Algebra K₀ E] (ω : AlgHeckeChar K�
       _ = ∏ s : K₀ →+* ℂ, s (Algebra.norm K₀ x.val) ^ (-ω.val.2.toAdd s) := ω.property.2 _
       _ = _ := prod_norm_zpow x.val _
 
+/-- The `ℓ`-adic cyclotomic character on `Gal(Ω/E)` valued in `(PadicAlgCl ℓ)ˣ` is continuous. -/
 @[fun_prop]
 lemma Selmer.continuous_cyclotomicCharIn :
   Continuous (cyclotomicCharIn (Γ := Gal(Ω/E)) (PadicAlgCl ℓ) Ω ℓ) :=
