@@ -633,12 +633,17 @@ private lemma pderiv_rowSubst (Q : MatrixPoly ((τ : Φ) × n' τ) R) (τ : Φ) 
     (rowSubst z Q).pderiv (⟨τ, a⟩, k) =
       ∑ b : n' τ, z τ b a • rowSubst z (Q.pderiv (⟨τ, b⟩, k)) := by
   classical
+  -- Sum the chain rule over the variables of `Q` and the variables in block `τ`, column `k`.
+  -- Differentiating `rowSubst z (X (⟨t, b⟩, j))` in `(⟨τ, a⟩, k)` gives the entry
+  -- `z τ b a` when `t = τ` and `j = k`, and zero otherwise.
   let column : n' τ ↪ (Σ t, n' t) × ℕ :=
     ⟨fun b ↦ (⟨τ, b⟩, k), fun _ _ h ↦ sigma_mk_injective (congrArg Prod.fst h)⟩
   let rows := univ.map column
-  have h_chain := pderiv_aeval_of_vars_subset (rowSubst z ∘ X) (⟨τ, a⟩, k)
-    (p := Q) (s := Q.vars ∪ rows) subset_union_left
-  rw [← aeval_unique] at h_chain
+  have h_chain : (rowSubst z Q).pderiv (⟨τ, a⟩, k) =
+      ∑ i ∈ Q.vars ∪ rows, rowSubst z (Q.pderiv i) * (rowSubst z (X i)).pderiv (⟨τ, a⟩, k) := by
+    have h := pderiv_aeval_of_vars_subset (rowSubst z ∘ X) (⟨τ, a⟩, k) (p := Q)
+      (s := Q.vars ∪ rows) subset_union_left
+    rwa [← aeval_unique] at h
   rw [h_chain, ← sum_subset (subset_union_right : rows ⊆ Q.vars ∪ rows)]
   · rw [show rows = univ.map column from rfl, sum_map]
     have h_column (b : n' τ) : column b = (⟨τ, b⟩, k) := rfl
