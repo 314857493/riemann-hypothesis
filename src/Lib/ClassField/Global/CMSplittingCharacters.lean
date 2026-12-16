@@ -720,8 +720,12 @@ lemma New.nonempty_splittingChar {E : Type} [Field E] [CMType E] [HasEnoughRoots
     obtain ⟨⟨y, b⟩, hx_eq : Units.map toAdele.toMonoidHom y * (b * star b) = x⟩ := hR
     have h_phase : phase x = 1 := New.prod_div_norm_eq_one_of_mem_idelesUnitOff hE hx_eq hU
     exact Circle.ext (h_phase.trans Circle.coe_one.symm)
+  have h_isDivisible : IsDivisibleBy (Additive Circle) ℤ :=
+    Surjective.isDivisibleBy (fun t : ℝ ↦ .ofMul (exp t)) exp_surjective exp_zsmul
+  -- `exists_monoidHom_extend` still asks for the constructive `DivisibleBy`.
   let h_divisible : DivisibleBy (Additive Circle) ℤ :=
-    Surjective.divisibleBy (fun t : ℝ ↦ .ofMul (exp t)) exp_surjective exp_zsmul
+    AddCommGroup.divisibleByIntOfSMulTopEqTop _ fun hn ↦
+      AddSubgroup.map_top_of_surjective _ (IsDivisibleBy.surjective_smul _ ℤ hn)
   obtain ⟨υ, hυR, hυ⟩ : ∃ υ : (𝔸 E)ˣ →* Circle, R ≤ υ.ker ∧ ∀ x : U, υ x = S x :=
     exists_monoidHom_extend U.subtype (S.domRestrict U) R fun x hR ↦ h_glue x x.property hR
   -- `υ` is continuous because it agrees with `S` on the open subgroup `U`.
