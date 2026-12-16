@@ -931,7 +931,7 @@ private lemma Variety.exists_isSectionLift_thetaLaw
     {σ : D.levelTorsion →ₗ[𝓞 E] (𝟙_ (Over S) ⟶ A)}
     (hσ : ∀ (l : D.levelTorsion) (i : κ),
       toUnit (Over.mk (η i)) ≫ σ l = e i ((x i).torsionLift l))
-    {B : Type} [CommRing B] [IsLocalRing B] {t : Spec (CommRingCat.of B) ⟶ S}
+    {B : Type} [CommRing B] {t : Spec (CommRingCat.of B) ⟶ S}
     {T : Over (Spec (CommRingCat.of B))} [AddObj T] [ModuleObj (𝓞 E) T]
     {q : (Over.map t).obj T ⟶ A} (hq : IsGroupBaseChange t (B := T) q)
     {W : S.Opens} (hW : LandsIn t W) (ε : ℤˣ) (s : D.dualTorsion)

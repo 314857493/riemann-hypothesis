@@ -476,7 +476,7 @@ lemma mem_range_secondBlock {g : G E (1 : n → ℤˣ)} :
     let g' : G E ((1 : n₁ → ℤˣ) ⊕ᵥ (1 : n₂ → ℤˣ)) := reindex o.symm hs g
     have h_entry (i : n) (j : n₁) :
         g.adeleMatrix i (o (.inl j)) = (1 : Matrix n n (𝔸 E)) i (o (.inl j)) := by
-      simpa [firstFrame, inclMatrix, Matrix.mul_apply, Matrix.one_apply] using congrFun₂ hg i j
+      simpa only [firstFrame, map_inclMatrix, mul_inclMatrix] using! congrFun₂ hg i j
     have h_cols : g'.adeleMatrix.toCols₁ = fromRows 1 0 := by
       ext i j : 1
       change g.adeleMatrix (o i) (o (.inl j)) = _
@@ -764,7 +764,7 @@ lemma DescentsVanish.integral_frameChar_eq_zero {T : Set (FinPlace E)} {Y : G E 
     hasIntegrableTerms_hyperbolicSplitting_of_isRapid
       (isRapid_of_isCocompact hY_cont hY_inv V.isCocompact_Gamma) υ f g₀
   have h_gram : IsUnit (x₀ᴴ * V.J * x₀) :=
-    ⟨1, by simp [x₀, V, inclMatrix, Matrix.mul_apply, ← ext_iff, Matrix.one_apply]⟩
+    ⟨1, by simpa [V] using (inclMatrix_gram_eq_one (o.injective.comp Sum.inl_injective)).symm⟩
   obtain ⟨h_int, h_coeff⟩ :=
     (A.centreCoeff_eq_integral_stabilizer h_terms hY_cont hY_inv h_gram
       (mem_map_Gamma_secondBlock o)).right

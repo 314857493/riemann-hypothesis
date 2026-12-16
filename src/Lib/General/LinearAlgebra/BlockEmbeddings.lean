@@ -118,15 +118,14 @@ lemma inclMatrix_mulVec_apply_of_notMem_range [Fintype r] (u : r ↪ n) (μ : r 
 
 /-- Left multiplication by `inclMatrix R u` places row `a` of `A` at row `u a`. -/
 lemma inclMatrix_mul_apply_embedding [Fintype r] (u : r ↪ n) (A : Matrix r n' R) (a : r) (b : n') :
-    (inclMatrix R u * A) (u a) b = A a b := by
-  let : DecidableEq r := Classical.decEq r
-  simp [inclMatrix, Matrix.mul_apply, Matrix.one_apply]
+    (inclMatrix R u * A) (u a) b = A a b :=
+  inclMatrix_mulVec_apply_embedding u (A.col b) a
 
 /-- Left multiplication by `inclMatrix R u` vanishes on rows outside the range of `u`. -/
 lemma inclMatrix_mul_apply_of_notMem_range [Fintype r] (u : r ↪ n) (A : Matrix r n' R) {a : n}
     (ha : a ∉ range u) (b : n') :
-    (inclMatrix R u * A) a b = 0 := by
-  simp [Matrix.mul_apply, inclMatrix_apply_of_notMem_range u ha]
+    (inclMatrix R u * A) a b = 0 :=
+  inclMatrix_mulVec_apply_of_notMem_range u (A.col b) ha
 
 variable {T : Matrix n n' R} [Fintype n]
 

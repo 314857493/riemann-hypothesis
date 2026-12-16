@@ -221,7 +221,7 @@ isotropic space the frame of `p` is that of `p₀` moved in `X₀` by `S.M • l
 `min ϱ j` rows of the matrix of products of `γ`. -/
 def IsLatticeTranslate (c : S.Classes) (γ p₀ p : S.G E) (l : Matrix 𝔰.κ (Fin (min 𝔰.ϱ j)) E) :
     Prop :=
-  IsIntMatrix (Ô E) (S.classCoordX₀ c * finAdeleMatrix l) ∧
+  l ∈ S.integralColumns (Fin (min 𝔰.ϱ j)) c ∧
     (frameImage (p : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E)).toRows₂ =
       (frameImage (p₀ : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E)).toRows₂ +
         fromRows (fromRows (S.M • (l * (isotropicRows (S.frameProducts γ)).submatrix
@@ -367,7 +367,7 @@ lemma HasCellRank.exists_isLatticeTranslate (h_rank : S.HasCellRank j γ) {p₀ 
     rw [← Nat.cast_smul_eq_nsmul E]
     exact Matrix.map_injective (algebraMap E (𝔸f E)).injective
       (mul_right_injective_of_inv _ _ (gram_classCoordX₀ c) h_coords)
-  refine ⟨l, by simpa only [hl] using hW_int.conjTranspose, ?_⟩
+  refine ⟨l, by simpa only [mem_integralColumns, hl] using hW_int.conjTranspose, ?_⟩
   rw [← hξ, ← h_rational]
   ext (⟨i | i⟩ | i) b
   · simp [hx]

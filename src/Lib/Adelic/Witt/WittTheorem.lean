@@ -1,6 +1,7 @@
 module
 
 import TauCeti.Algebra.Star.Pi
+import TauCeti.LinearAlgebra.Matrix.Range
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.SiegelTransvection
 import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Witt.Basic
 import Mathlib.RingTheory.Coalgebra.IsFrobenius
@@ -120,10 +121,8 @@ variable {X Y : Matrix n k R}
 omit [DecidableEq n] in
 /-- A matrix `X` over a field whose map `x ↦ X *ᵥ x` has trivial kernel has a left inverse. -/
 lemma HasLeftInv.of_ker_le_bot (h_ker : X.mulVecLin.ker ≤ ⊥) : HasLeftInv X := by
-  classical
-  obtain ⟨g, hg⟩ := X.toLin'.exists_leftInverse_of_injective (le_bot_iff.1 h_ker)
-  refine ⟨g.toMatrix', toLin'.injective ?_⟩
-  rw [toLin'_mul, toLin'_toMatrix', hg, toLin'_one]
+  apply Matrix.exists_mul_eq_one_of_linearIndependent_col
+  exact Matrix.mulVec_injective_iff.1 (LinearMap.ker_eq_bot.1 (le_bot_iff.1 h_ker))
 
 omit [DecidableEq n] in
 /-- A nonzero vector over a field, read as a matrix with one column, has a left inverse. -/
@@ -137,12 +136,8 @@ omit [DecidableEq n] in
 is the dimension of `L`: `x` has a left inverse and its column space is `L`. -/
 lemma Filling.exists_hasLeftInv_colSpan_eq (L : Submodule R (n → R)) :
     ∃ x : Matrix n (Fin (Module.finrank R L)) R, HasLeftInv x ∧ colSpan x = L := by
-  let e : (Fin (Module.finrank R L) → R) ≃ₗ[R] L := (Module.finBasis R L).equivFun.symm
-  let f : (Fin (Module.finrank R L) → R) →ₗ[R] n → R := L.subtype ∘ₗ e.toLinearMap
-  have h_lin : f.toMatrix'.mulVecLin = f := toLin'_toMatrix' f
-  have h_ker : f.ker = ⊥ := by simp [f, LinearMap.ker_comp]
-  have h_range : f.range = L := by simp [f]
-  exact ⟨f.toMatrix', .of_ker_le_bot (by rw [h_lin, h_ker]), by rw [colSpan, h_lin, h_range]⟩
+  obtain ⟨x, l, hl, hx⟩ := L.exists_matrix_mul_eq_one_range_mulVecLin_eq
+  exact ⟨x, ⟨l, hl⟩, hx⟩
 
 variable [StarRing R] {J : Matrix n n R}
 

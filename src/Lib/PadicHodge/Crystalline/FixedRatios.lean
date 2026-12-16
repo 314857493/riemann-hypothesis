@@ -156,7 +156,7 @@ lemma exists_pow_dvd_sub_of_separable {K T R : Type*} [Field K] [CommRing T] [Co
   | succ n ih =>
     obtain ⟨s, hs⟩ := ih
     -- by Taylor's formula `F s - x` is a multiple of `(s - x) ^ 2`
-    obtain ⟨r, _⟩ := (F.map (algebraMap K R)).binomExpansion x (algebraMap T R s - x)
+    obtain ⟨r, _⟩ := (F.map (algebraMap K R)).binom_expansion x (algebraMap T R s - x)
     have h_taylor : algebraMap T R (aeval s F) - x = r * (algebraMap T R s - x) ^ 2 := by
       simp_all [aeval_algebraMap_apply, F]
     refine ⟨aeval s F, ?_⟩
