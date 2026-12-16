@@ -137,20 +137,19 @@ lemma exists_transporter {Δ : Type*} {u : Δ → G} (hu : Injective u)
     (hΓ : (Γ : Set G) ⊆ Set.range u) (K : Subgroup G) (g h : G) [Finite (classAut Γ K g)] :
     ∃ s : Finset Δ, (∀ γ : Δ, γ ∈ s ↔ u γ ∈ Γ ∧ g⁻¹ * u γ * h ∈ K) ∧
       #s = if mk Γ K g = mk Γ K h then Nat.card (classAut Γ K g) else 0 := by
-  split_ifs with h_class
-  · -- If `h = a * g * k`, the condition on `γ` says that `u γ * a` lies in `classAut Γ K g`. Take
-    -- the preimage under `u` of `classAut Γ K g * a⁻¹`, which lies in `Γ`, so in the range of `u`.
-    obtain ⟨a, ha, k, hk, rfl⟩ : ∃ a ∈ Γ, ∃ k ∈ K, h = a * g * k := (eq ..).1 h_class
-    let A : Finset G := univ.map ⟨(classAut Γ K g).subtype, (classAut Γ K g).subtype_injective⟩
-    refine ⟨(A.map (Equiv.divRight a)).preimage u hu.injOn, fun γ ↦ ?_, ?_⟩
-    · simp [A, ha, hk, ← mul_assoc, mul_mem_cancel_right]
-    · have h_sub : ∀ x ∈ A.map (Equiv.divRight a), x ∈ Γ := by
-        simp +contextual [A, ha, mul_mem_cancel_right]
-      rw [card_preimage, filter_eq_self.2 fun x hx ↦ hΓ (h_sub x hx), Nat.card_eq_fintype_card]
-      simp [A]
-  · -- Otherwise no `γ` qualifies, since `h = (u γ)⁻¹ * g * (g⁻¹ * u γ * h)`.
-    exact ⟨∅, fun γ ↦ iff_of_false (Finset.notMem_empty γ) fun ⟨hγ, hK⟩ ↦
-      h_class ((eq ..).2 ⟨(u γ)⁻¹, inv_mem hγ, g⁻¹ * u γ * h, hK, by group⟩), rfl⟩
+  let T : Set G := {γ | γ ∈ Γ ∧ g⁻¹ * γ * h ∈ K}
+  let e : {γ : Γ // g⁻¹ * γ * h ∈ K} ≃ T :=
+    Equiv.subtypeSubtypeEquivSubtypeInter (· ∈ Γ) (fun γ ↦ g⁻¹ * γ * h ∈ K)
+  have : Finite (TauCeti.mackeySubgroup g K Γ) := by rwa [← classAut_eq_mackeySubgroup]
+  have := TauCeti.finite_inv_mul_mul_mem (s := g) (H := K) (K := Γ) h
+  have : Finite T := Finite.of_equiv _ e
+  -- The injection preserves the count because its range contains the transporter.
+  have h_range : T ⊆ Set.range u := fun _ hγ ↦ hΓ hγ.1
+  have hfin : (u ⁻¹' T).Finite := (Set.toFinite T).preimage hu.injOn
+  refine ⟨hfin.toFinset, fun _ ↦ hfin.mem_toFinset, ?_⟩
+  rw [← Set.ncard_eq_toFinset_card _ hfin, Set.ncard_preimage_of_injective_subset_range hu h_range,
+    ← Nat.card_coe_set_eq, ← Nat.card_congr e, TauCeti.natCard_inv_mul_mul_mem_eq_ite,
+    ← classAut_eq_mackeySubgroup]
 
 end Definitions
 
