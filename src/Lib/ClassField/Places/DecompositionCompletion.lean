@@ -8,7 +8,7 @@ import Mathlib.Tactic.Linter.Style
 import Mathlib.Topology.Algebra.Ring.Compact
 import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
-import TauCeti.Analysis.Normed.Field.Approximation
+import TauCeti.NumberTheory.Padics.AlgebraicClosure.Topology
 import TauCeti.NumberTheory.Padics.Complex.Basic
 import TauCeti.RingTheory.Valuation.ValuationSubring
 public import Lib.PadicHodge.PeriodRings.AxTheorem
@@ -117,19 +117,8 @@ lemma padic_mem_topologicalClosure {F : Type*} [NormedField F] [PadicField F p] 
   map_mem_closure (by fun_prop) (Padic.denseRange_ratCast p x) (by simp)
 
 /-- A ring homomorphism `ι` from the algebraic closure `Ω` of `ℚ` to `ℚ̄_p` has dense image. -/
-lemma denseRange_emb_padicAlgCl : DenseRange ι := by
-  let L := ι.toRatAlgHom.fieldRange
-  have : IsAlgClosed L := IsAlgClosed.of_ringEquiv Ω L ι.toRatAlgHom.equivFieldRange.toRingEquiv
-  -- The image of `ι` contains each element algebraic over `ℚ`, since its minimal polynomial
-  -- splits over the algebraically closed field `L`.
-  have h_range : {y : PadicAlgCl p | IsAlgebraic ℚ y} ⊆ range ι := by
-    intro y hy
-    change y ∈ L
-    exact hy.isIntegral.mem_intermediateField_of_minpoly_splits (IsAlgClosed.splits _)
-  -- Because `ℚ` is dense in `ℚ_p`, the elements algebraic over `ℚ` are dense in `ℚ̄_p`.
-  intro x
-  have h_alg : IsAlgebraic ℚ_[p] x := Algebra.IsAlgebraic.isAlgebraic x
-  exact closure_mono h_range (h_alg.mem_closure_setOf_isAlgebraic (Padic.denseRange_ratCast p))
+lemma denseRange_emb_padicAlgCl : DenseRange ι :=
+  ι.denseRange_padicAlgCl
 
 /-! ### Open subgroups of the Galois group of `ℚ_p` -/
 
