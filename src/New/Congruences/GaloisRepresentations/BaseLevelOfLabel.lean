@@ -282,13 +282,9 @@ lemma toSmoothForm_typeProjection (c : (i : O.ChosenIndex) → (ResField (O.chos
           (stdSpace D.E n).formTranslation (O.columnCount, O.detExp)
             (componentOn n O.places.toFinset
             (liftResidue (firstBlockHom O.toLevelPlaces O.incl g))) y.toSmoothForm := by
-  -- The action of a single `g` on forms, by the definition of `O.formAction`.
-  have h_action (g : O.ChosenGL r) : (O.formAction g y).toSmoothForm =
-      (∏ i : O.ChosenIndex, O.tamePart (O.chosenPlace i) (g i).val.det) •
-        (stdSpace D.E n).formTranslation (O.columnCount, O.detExp)
-          (liftResidue (firstBlockHom O.toLevelPlaces O.incl g)) y.toSmoothForm := rfl
   -- The chosen lift is supported at the places of `O`, so it equals its components there.
-  simp only [Set.coe_toFinset, Gf.componentOn_eq_self, liftResidue_mem_supportedOn, ← h_action]
+  simp only [Set.coe_toFinset, Gf.componentOn_eq_self, liftResidue_mem_supportedOn,
+    ← O.toSmoothForm_formAction]
   simp only [typeProjection, DescentPair.groupAlgAction, asAlgebraHom_def, lift_apply, Finsupp.sum,
     LinearMap.coe_sum, LinearMap.coe_smul, Finset.sum_apply, Pi.smul_apply, map_sum, map_smul]
 
