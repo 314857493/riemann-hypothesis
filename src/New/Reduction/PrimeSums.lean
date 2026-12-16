@@ -237,23 +237,22 @@ lemma directionAmount_mem_Icc :
   have h_gap : max 0 (log D.b) ≤ log (D.M / P.bigOmega D.towerExp) - D.logB := by
     rw [b, log_exp]
     exact max_le (by linarith) (by linarith)
+  simp only [directionAmount, jetSize, ← TauCeti.OneSidedBound.jetSize_def,
+    ← TauCeti.OneSidedBound.directionAmount_def]
   constructor
   · -- The places of weight `b` supply the lower bound.
     have h_card : (#D.aPlaces : ℝ) ≤ #D.bPlaces * log D.b := by
       rw [b, log_exp]
       grw [card_aPlaces, D.towerDeg_le_card_bPlaces_mul]
-    simpa [Data.directionAmount, Data.jetSize, TauCeti.OneSidedBound.directionAmount_def,
-      TauCeti.OneSidedBound.jetSize_def] using
-        TauCeti.OneSidedBound.mul_le_directionAmount (s := Finset.univ) (t := D.bPlaces)
-          (κ := D.weight) (Finset.subset_univ _) (by positivity) h_gap
-          (fun τ hτ ↦ by simp [D.weight_eq, hτ, ← D.exp_logB]) h_card
-          (fun τ _ ↦ (h_prime τ).2)
-  · simpa [Data.directionAmount, Data.jetSize, TauCeti.OneSidedBound.directionAmount_def,
-      TauCeti.OneSidedBound.jetSize_def, b, mul_assoc, mul_left_comm] using
-        TauCeti.OneSidedBound.directionAmount_le (s := Finset.univ) (κ := D.weight)
-          (b := D.b) (c := log (D.M / P.bigOmega D.towerExp))
-          (by simpa [b] using h_log) (by simpa [b] using h_upper)
-          (fun τ _ ↦ D.weight_le_b τ) (fun τ _ ↦ (h_prime τ).1)
+    exact TauCeti.OneSidedBound.mul_le_directionAmount (s := Finset.univ) (t := D.bPlaces)
+      (κ := D.weight) (Finset.subset_univ _) (by positivity) h_gap
+      (fun τ hτ ↦ by simp [D.weight_eq, hτ, ← D.exp_logB]) h_card
+      (fun τ _ ↦ (h_prime τ).2)
+  · simpa [b] using!
+      TauCeti.OneSidedBound.directionAmount_le (s := Finset.univ) (κ := D.weight)
+        (b := D.b) (c := log (D.M / P.bigOmega D.towerExp))
+        (by simpa [b] using h_log) (by simpa [b] using h_upper)
+        (fun τ _ ↦ D.weight_le_b τ) (fun τ _ ↦ (h_prime τ).1)
 
 /-- The main amount `m k ∑_τ (s_∞(κ(τ)) - s_fin(κ(τ), τ))` is at least `x⁴ f a`. Here
 `m ∈ [√x, 2 √x]` is the number of theta lifts, `k = r + 1 - m` is the rank of the source
