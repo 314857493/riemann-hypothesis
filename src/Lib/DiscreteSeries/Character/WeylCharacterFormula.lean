@@ -9,6 +9,7 @@ import Mathlib.LinearAlgebra.Matrix.Permutation
 import Mathlib.RingTheory.PicardGroup
 import Mathlib.Topology.Algebra.Group.Matrix
 import Mathlib.Topology.UniformSpace.Uniformizable
+import TauCeti.Analysis.Fourier.Torus.FiniteCharacter
 public import Lib.DiscreteSeries.Holomorphic.MaximalCompactMinors
 public import Lib.GLn.SchurModule.SchurMatrix
 public import Lib.General.Groups.BesselGroups
@@ -255,14 +256,10 @@ lemma continuous_torusEval : Continuous fun x : n → Circle ↦ torusEval x P :
 
 /-- A Laurent polynomial is determined by its values on the torus. -/
 lemma eq_of_torusEval_eq (h_eval : ∀ x : n → Circle, torusEval x P = torusEval x Q) : P = Q := by
-  -- On the unit torus the monomials are the characters `mFourier`, which are orthonormal in `L²`,
-  -- hence linearly independent.
-  have h_indep : LinearIndependent ℂ (mFourier (d := n)) :=
-    orthonormal_mFourier.linearIndependent.of_comp _
-  have h_value (R : ℂ[n → ℤ]) (t : UnitAddTorus n) :
-      Finsupp.linearCombination ℂ mFourier R.coeff t = torusEval (fun a ↦ (t a).toCircle) R := by
-    simp [torusEval_eq_sum, Finsupp.sum, Finsupp.linearCombination, mFourier, toCircle_zsmul]
-  exact ext (h_indep (ContinuousMap.ext fun t ↦ by rw [h_value, h_value, h_eval]))
+  apply (Pi.basisFun ℤ n).torusEval_injective (R := ℂ) Function.injective_id
+  refine ContinuousMap.ext fun t ↦ ?_
+  simpa [Module.Basis.torusEval_apply, torusEval_eq_sum, mFourier, toCircle_zsmul] using
+    h_eval (fun a ↦ (t a).toCircle)
 
 /-- Weierstrass approximation on a torus: Laurent polynomials are uniformly dense in the
 continuous complex functions on (S¹)ⁿ. -/
