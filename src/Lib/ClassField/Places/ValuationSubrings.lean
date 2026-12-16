@@ -14,7 +14,6 @@ import Mathlib.RingTheory.Valuation.IsTrivialOn
 import Mathlib.RingTheory.Valuation.LocalSubring
 import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
-import TauCeti.RingTheory.DedekindDomain.Prufer
 public import Lib.Adelic.Adeles.Basic
 public import Lib.General.Algebra.AdicCompletion
 public import Lib.General.Topology
