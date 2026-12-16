@@ -638,7 +638,8 @@ private lemma Parameters.IsLargeScale.exists_level_primes_and_norm {P : Paramete
       (h_scale.q₂_sq_le hs).trans (pow_le_pow_right₀ hW_one (n.le_add_right 7))
     rw [Parameters.q₂, ← pow_mul] at h_modulus ⊢
     refine h_window _ (by omega) (mod_cast h_modulus) U ⟨by linarith, ?_⟩
-    grw [h_upper, mul_comm (24 : ℝ), mul_assoc, hm_le, h_top, pow_add]
+    calc U ≤ m * (24 * L) := by rwa [mul_left_comm, ← mul_assoc]
+      _ ≤ W ^ (n + 7) := by grw [hm_le, h_top, pow_add]
   have h_classNumber_le : (2 * classNumber P.K + 2) * W ≤ L := by
     grw [h_scale.classNumber_le, ← sq, hL_sq]
   obtain ⟨p₀, p₁, α, h_ne, hp₀, hp₁, h_norm⟩ := P.exists_prime_pair_norm s hW_pos h_classNumber_le
