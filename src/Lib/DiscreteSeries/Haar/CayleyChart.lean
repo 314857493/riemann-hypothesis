@@ -200,8 +200,8 @@ theorem det_skew_congruence {ι : Type*} [Fintype ι] [DecidableEq ι] (C : Matr
       Complex.val_mk0_I_mem_skewAdjoint]
   simp [Algebra.norm_complex_apply, Complex.normSq_eq_norm_sq, pow_mul]
 
-/-- In coordinates given by `e`, inserting `T` before the change of coordinates multiplies the
-Jacobian by the determinant of `T`. -/
+/-- Factor `e ∘ T ∘ L` as `(e ∘ T ∘ e⁻¹) ∘ (e ∘ L)`. Conjugation by `e` preserves the
+determinant of `T`, so inserting `T` multiplies the Jacobian by `det T`. -/
 lemma det_equiv_comp_end {A B : Type*} [AddCommGroup A] [Module ℝ A] [AddCommGroup B] [Module ℝ B]
     (e : A ≃ₗ[ℝ] B) (T : A →ₗ[ℝ] A) (L : B →ₗ[ℝ] A) :
     (e.toLinearMap ∘ₗ T ∘ₗ L).det = T.det * (e.toLinearMap ∘ₗ L).det := by
