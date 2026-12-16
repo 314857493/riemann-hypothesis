@@ -815,13 +815,12 @@ lemma hyperplaneSum_apply_eq_zero {Ξ : (D.descentPair ϑ j).FormV}
   obtain ⟨x, rfl⟩ := hΞ
   have h_tame : ϑ.tamePart (D.chosenPlace i) = 1 :=
     ϑ.toTameChar.tamePart_eq_one_of_isChosen (D.range_chosenPlace.le ⟨i, rfl⟩)
-  set T : MonoidAlgebra ℂ ((D.descentPair ϑ j).ChosenGL D.RowIndex) := piTensorElem fun k ↦
+  let t (k : (D.descentPair ϑ j).ChosenIndex) :=
     hyperplaneSum ((D.descentPair ϑ j).tamePart ((D.descentPair ϑ j).chosenPlace k)) (v k)
+  let T := piTensorElem t
   let e₀ : MonoidAlgebra ℂ ((D.descentPair ϑ j).ChosenGL D.RowIndex) := D.e₀
   have h_kill : T * e₀ = 0 :=
-    D.hyperplaneSum_mul_e₀ (x := fun k ↦ hyperplaneSum
-      ((D.descentPair ϑ j).tamePart ((D.descentPair ϑ j).chosenPlace k)) (v k))
-      i (D.chiMLocal_zpow_mul_pow_eq_one j h_tame) hv rfl
+    D.hyperplaneSum_mul_e₀ (x := t) i (D.chiMLocal_zpow_mul_pow_eq_one j h_tame) hv rfl
   let ρ := (D.descentPair ϑ j).formAction.asAlgebraHom
   calc ρ T (ρ e₀ x) = ρ (T * e₀) x := (LinearMap.congr_fun (map_mul ρ T e₀) x).symm
     _ = 0 := by rw [h_kill, map_zero, LinearMap.zero_apply]
