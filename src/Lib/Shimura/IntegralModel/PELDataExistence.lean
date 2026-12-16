@@ -194,8 +194,9 @@ private lemma star_mul_add_natCast_mul_sub_star {E : Type} [Field E] [CMBase E]
     mem_maximalRealSubfield_iff_star_eq.mp a.property]
   ring
 
-/-- If `c • s + μ * a = 1` in `F = E⁺` and `γ ^ 2 = -1` in `𝓞 E`, then multiplying
-`ξ = a * γ + s * (z - star z)` by `γ * μ` gives `s * (μ • γ * (z - star z) + c • 1) - 1`. -/
+/-- Multiplying `ξ = a γ + s (z - star z)` by `γ μ` gives `-1` modulo `s`: since `γ ^ 2 = -1` and
+`c s + μ a = 1` in `E⁺`, the term `γ μ a γ` is `-μ a = c s - 1`, and the other term is a multiple
+of `s`. -/
 private lemma algebraMap_natCast_mul_sub_one_eq_smul {E : Type} [Field E] [CMBase E]
     {s : ℕ} {c μ : 𝓞 (maximalRealSubfield E)} {a : maximalRealSubfield E}
     (h_one : c • (s : maximalRealSubfield E) + algebraMap _ (maximalRealSubfield E) μ * a = 1)
