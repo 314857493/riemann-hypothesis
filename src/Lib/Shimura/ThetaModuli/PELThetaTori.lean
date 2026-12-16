@@ -318,7 +318,7 @@ lemma fourierChar_polarisationForm {a : 𝔸f E}
   -- Both sides are values of `ψf E`; compare their arguments in the finite adeles.
   rw [polarisationForm_toRealVectors, ← ψf_coe]
   congr 1
-  rw [xiForm, frameCoords_eq_mulVec, frameCoords_eq_mulVec, star_mulVec_dotProduct, mulVec_mulVec]
+  rw [xiForm, frameCoords_eq_mulVec, frameCoords_eq_mulVec, Matrix.star_mulVec_dotProduct, mulVec_mulVec]
   simp [dotProduct, RingHom.map_mulVec, ← gram_inv_of_gram_eq h_gram, smul_mulVec,
     Finset.mul_sum]
   exact Finset.sum_congr rfl fun _ _ ↦ by ring

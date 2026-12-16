@@ -209,7 +209,7 @@ lemma exists_bordering (h : J → ℕ) (hγ : γ ∈ interlacing ((columnWeight 
   -- one. A filling `I` of the shortened columns is lifted by putting `x` back at the end.
   let taller (i : ℕ) : Finset J := {j ∈ {j | τ j = c x} | i < h j}
   have h_weight (i : ℕ) : (columnWeight τ h).curry (c x) i = #(taller i) := by
-    simp [columnWeight, taller, Finsupp.single_apply, sum_ite, ite_and]
+    simp [columnWeight, taller, Finsupp.single_apply, sum_ite, ite_and, eq_comm]
   -- interlacing says that at least `γ i` columns of this colour have height exactly `i + 1`
   have h_count (i : ℕ) : γ i ≤ #(taller i) - #(taller (i + 1)) := by
     simpa only [h_weight] using (mem_interlacing_iff _).mp hγ i
@@ -227,7 +227,7 @@ lemma exists_bordering (h : J → ℕ) (hγ : γ ∈ interlacing ((columnWeight 
     ext i
     have h_chosen (j : J) : (if j ∈ S i then 1 else 0) = Finsupp.single (k j) (e j) i := by
       grind [Pi.add_apply]
-    simp [Finsupp.finsetSum_apply, ← h_chosen, card_S, Finset.univ_inter]
+    simp [← h_chosen, card_S, Finset.univ_inter]
   subst h_γ_eq
   refine ⟨k, ?weights, fun I ↦
     ⟨fun j s ↦ ⟨if hs : s < k j then I j ⟨s, hs⟩ else x, ?colour⟩, fun R _ ↦ ?lead, ?entries⟩⟩
@@ -406,7 +406,7 @@ private lemma coeff_eval₂_eq_coeff_degree {A : Type*} [CommSemiring A]
           (if i + 1 = a then γ i else 0) + ((if i = a then γ (i + 1) else 0) + γ a)) →
         n i ≤ γ i → ((θ (p.coeff n)).coeff (γ i - n i)).coeff 0 = 0 by
       simpa [X_pow_eq_monomial, Polynomial.coeff_mul_X_pow', Finsupp.ext_iff,
-        apply_ite AddMonoidAlgebra.coeff, DFunLike.ite_apply, single_apply, ite_apply] using
+        apply_ite AddMonoidAlgebra.coeff, DFunLike.ite_apply, single_apply, ite_apply, eq_comm] using
         h_vanish
     intro h_shape h_le
     exact absurd (columnOrder_lt_of_forall_add_ite_eq h_shape h_le hne) h_not_lt
@@ -468,8 +468,9 @@ private lemma aeval_borelMul_rowShift_eq_comp_scale (c : m → Φ) (x : m) (i : 
         Y (y, j) * C (.C .X ^ single (c x, i) 1 (c y, j) * .X ^ single (c x, i + 1) 1 (c y, j)) -
           if (c x, i + 1) = (c y, j) then Y (y, i) else 0 := by
     rcases eq_or_ne (i + 1) j with rfl | hj
-    · simp [borelMul, rowShiftBlock, mul_sub, sum_sub_distrib, single_apply, ite_and]
-    · simp [borelMul, rowShiftBlock, mul_sub, sum_sub_distrib, single_apply, ite_and, hj]
+    · simp [borelMul, rowShiftBlock, mul_sub, sum_sub_distrib, single_apply, ite_and, eq_comm]
+    · simp [borelMul, rowShiftBlock, mul_sub, sum_sub_distrib, single_apply, ite_and, hj, hj.symm,
+        eq_comm]
   -- The values of `rowShiftMap` on the variables of row `x` and of another row `y`.
   have hΨx (j : ℕ) : rowShiftMap (R := R) c x i (X (x, j)) = shiftVar _ i j := by
     simp [rowShiftMap, rowExpansion]
@@ -822,7 +823,7 @@ lemma antitone_columnWeight_curry {Φ J : Type} [Fintype J] (τ : J → Φ) (h :
     Antitone ((columnWeight τ h).curry t) := by
   classical
   have h_count (k : ℕ) : (columnWeight τ h).curry t k = #{j : J | τ j = t ∧ k < h j} := by
-    simp [columnWeight, card_filter, ite_and, single_apply]
+    simp [columnWeight, card_filter, ite_and, single_apply, eq_comm]
   intro a b hab
   rw [h_count, h_count]
   -- A column of height above `b` also has height above any `a ≤ b`.

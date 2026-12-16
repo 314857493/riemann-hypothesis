@@ -963,12 +963,12 @@ lemma weylNormSq_cartanProduct (hkp : HasColumnsBelow n N kp) (hkm : HasColumnsB
       {f : k → n} (hf : f.Injective) (v : WeylIndex k κ → ℂ) :
       weylNormSq (schur κ (fun _ : Φ ↦ inclMatrix ℂ f) *ᵥ v) = weylNormSq v := by
     have h_incl : (inclMatrix ℂ f)ᴴ * inclMatrix ℂ f = 1 := inclMatrix_gram_eq_one hf
-    simp [weylNormSq, star_mulVec_dotProduct, schur_conjTranspose_weylGram_schur hκ.fitsRanks,
+    simp [weylNormSq, Matrix.star_mulVec_dotProduct, schur_conjTranspose_weylGram_schur hκ.fitsRanks,
       hκ.schurDetExp_eq_zero, h_incl, schur_one]
   calc weylNormSq c
       = (star (M *ᵥ c) ⬝ᵥ G *ᵥ M *ᵥ c).re := by
         rw [weylNormSq, h_gram]
-        simp only [star_mulVec_dotProduct, mulVec_mulVec, Matrix.mul_assoc]
+        simp only [Matrix.star_mulVec_dotProduct, mulVec_mulVec, Matrix.mul_assoc]
     _ = (star (vecMulVec a b)ᵀ.vec ⬝ᵥ G *ᵥ (vecMulVec a b)ᵀ.vec).re := by
         rw [mixedCartan_mulVec_cartanProduct hkp hkm]
     _ = weylNormSq a * weylNormSq b := by
@@ -1162,7 +1162,7 @@ lemma exists_isDualPairing_of_isHCParam [Nonempty n] (hl : IsHCParam κ e l)
       _ = weylNormSq v := by
         simp only [weylNormSq, ← hJ.gram_eq, A, G, map_intCast_mul_mulVec]
         -- `J` has integer entries, so `star (J *ᵥ v) ⬝ᵥ w = star v ⬝ᵥ Jᵀ *ᵥ w`.
-        simp [star_mulVec_dotProduct, conjTranspose, transpose_map, Function.comp_def]
+        simp [Matrix.star_mulVec_dotProduct, conjTranspose, transpose_map, Function.comp_def]
 
 end New
 

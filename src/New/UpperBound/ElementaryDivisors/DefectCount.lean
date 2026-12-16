@@ -292,10 +292,10 @@ lemma coeff_powerPacking {n m : ℕ} {a : Fin k}
     (u : Fin k × ZMod N → Fin m) (β : Exponents N k n) :
     (powerPacking a n m F).coeff (m • exponentOf β + residueExponent a u) = F u β := by
   have h_class (v : Fin k × ZMod N → Fin m) (δ : Exponents N k n)
-      (h_eq : m • exponentOf δ + residueExponent a v = m • exponentOf β + residueExponent a u) :
+      (h_eq : m • exponentOf β + residueExponent a u = m • exponentOf δ + residueExponent a v) :
       v = u := by
     ext x
-    simpa [Nat.mul_add_mod, residueExponent_mod] using congrArg (· x % m) h_eq
+    simpa [Nat.mul_add_mod, residueExponent_mod] using congrArg (· x % m) h_eq.symm
   simp only [powerPacking_apply, expand_polyOfCoeffs, Finset.sum_mul, monomial_mul_monomial,
     mul_one, coeff_sum, coeff_monomial]
   rw [Fintype.sum_eq_single u fun v hv ↦

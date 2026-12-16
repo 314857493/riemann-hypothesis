@@ -216,7 +216,7 @@ lemma leFiberMeasure_floorQuadric (b : Fin 𝔰.n) (t₀ : ℝ) :
       (star v ⬝ᵥ planeSumGram (hyperbolicGram (FloorPairs b 0) 1) *ᵥ v).re =
         (star ((complexBasis 𝔰).floorBasis b *ᵥ v) ⬝ᵥ
           𝔰.J₁ *ᵥ (complexBasis 𝔰).floorBasis b *ᵥ v).re := by
-    simp [← (complexBasis 𝔰).gram_floorBasis b, star_mulVec_dotProduct, ← Matrix.mul_assoc]
+    simp [← (complexBasis 𝔰).gram_floorBasis b, Matrix.star_mulVec_dotProduct, ← Matrix.mul_assoc]
   exact .map ((leFiberMeasure_quadricMeasure h_herm t₀).congr (.of_forall h_form))
     (by fun_prop) (by fun_prop) (by fun_prop)
 

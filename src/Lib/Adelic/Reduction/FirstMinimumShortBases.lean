@@ -771,7 +771,7 @@ private lemma exists_norm_eq_archCoords_and_trace_eq_inner {d : 𝓞 E} (hd : d 
       ⟪x, V.archCoords ((2 / d.val) • ξ)⟫ =
         ∑ w : InfinitePlace E, 2 * ((star (toAdele ∘ ξ) ⬝ᵥ t).1 w).re := by
     rw [inner_archCoords_two_div_smul]
-    simp [t, ↓← star_mulVec_dotProduct, vecAtPoint, dotProduct, fst_sum]
+    simp [t, ↓← Matrix.star_mulVec_dotProduct, vecAtPoint, dotProduct, fst_sum]
   -- Every rational vector has a multiple in the lattice, so the coordinates of `t` pair rationally
   -- with `E`. Hence they come from `E`: `t` is `V.J *ᵥ a` at the infinite places.
   have h_rat (i : n) (b : E) : ∃ q : ℚ, ∑ w : InfinitePlace E, 2 * (Φ w b * (t i).1 w).re = q := by

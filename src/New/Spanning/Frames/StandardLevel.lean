@@ -104,7 +104,7 @@ lemma form_vectorOfLastEntry (hN : π * star ↑π = N) :
   constructor
   · calc star e ⬝ᵥ J *ᵥ e
       _ = star v ⬝ᵥ (𝔰.middleGram N).splitGram *ᵥ v := by
-        rw [h_pair, ← star_mulVec_dotProduct, h_coord]
+        rw [h_pair, ← Matrix.star_mulVec_dotProduct, h_coord]
       _ = star x ⬝ᵥ x - star s * (N * s) := by
         simp [v, splitGram, middleGram, mulVec, dotProduct, Matrix.one_apply, sub_eq_add_neg]
       _ = star x ⬝ᵥ x - (π * star π)⁻¹.val * t * star t := by
@@ -426,7 +426,7 @@ private lemma IntegralPlace.orbitPoint_topFloorEichler {u : 𝔰.BesselIndex →
     simp [conjTranspose_hyperbolicGram]
   refine orbitPoint_topEichler hu_dual hu_last ?_
     (by simpa [P.topFloorChart_apply_z hB_last])
-  rw [topFloorChart, star_mulVec_dotProduct, mulVec_mulVec, mulVec_mulVec, B.gram_floorBasis,
+  rw [topFloorChart, Matrix.star_mulVec_dotProduct, mulVec_mulVec, mulVec_mulVec, B.gram_floorBasis,
     form_flatChart hJ ht]
   simp
 
