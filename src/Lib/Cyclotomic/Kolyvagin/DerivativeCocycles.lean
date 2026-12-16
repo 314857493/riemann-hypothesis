@@ -20,6 +20,8 @@ takes `lⁿ`-th roots `y` of `J`, forms the roots of unity `γ y / (g γ g⁻¹)
 operators at the primes of `S` and sums against `aᵉ ψ(a)`. The local properties are read modulo a
 place, where roots of unity of order prime to it stay distinct.
 
+* `New.OddPart.dualCocycles l e ψ m T`: the cocycles for `cycᵉ⁺¹ ψ` with values in `O/lᵐ` that are
+  unramified over `ℚ(ζ_N)` outside `l` and `T`; the `κ S` are of this kind.
 * `New.OddPart.IsKolyvaginSystem`: the properties of the cocycles `κ S`.
 * `New.OddPart.exists_isKolyvaginSystem`: a Kolyvagin system exists.
 * `New.OddPart.derivativeSum`: the derivative operators followed by the character sum.
@@ -519,6 +521,17 @@ variable {O : Type} [CommRing O] {B : ClosurePlace} {M N l n e : ℕ} [NeZero N]
   {L : ∀ q : Nat.Primes, (ZMod q)ˣ →* Multiplicative (ZMod (l ^ n))}
   {p : Nat.Primes} {c : ℕ} {γ : Gal(Ω/ℚ)} {y : QZ → DiscreteUnits Ω} [NeZero M]
 
+variable (l e ψ) [Fact l.Prime] [Algebra ℤ_[l] O] in
+/-- The cocycles dual to `New.OddPart.component l e ψ`: locally constant cocycles for the character
+`cyc ^ (e + 1) ψ`, with values in `O / l ^ m`, that are unramified over `ℚ(ζ_N)` outside `l` and the
+primes of `T`. The product of this character with the character `(cyc ^ e ψ)⁻¹` of `component` is
+`cyc`. This is why reciprocity relates the two kinds of cocycle: the value of one at a Frobenius
+element restricts the ramification of the other. Kolyvagin's cocycles for the Gauss sums are dual
+cocycles. -/
+noncomputable abbrev dualCocycles (m : ℕ) (T : Finset Nat.Primes) :
+    Submodule O (Gal(Ω/ℚ) → QuotSpan (l ^ m : O)) :=
+  vanishingCocycles (cyclotomicPowDirichlet l (e + 1) ψ) (QuotSpan (l ^ m : O)) (inertiaOff N l T)
+
 /-- A Kolyvagin system for the character `χ`, the element `γ`, the prime `p` and the set of primes
 `P`: cocycles `κ S`, one for each `S ⊆ P`, that are unramified over `ℚ(ζ_N)` away from `l`, `p` and
 `S`, vanish at `γ`, and are linked by the relation between Frobenius and inertia at the primes of
@@ -803,8 +816,7 @@ private lemma derivativeSum_commutatorLog_mem_vanishingCocycles_of_isJacobiFamil
     (hM_eq : N * l ^ n * ∏ q ∈ I, (q : ℕ) = M) (hM : N * l ^ n ∣ M)
     (hI_dvd : ∀ q ∈ I, (q : ℕ) ∣ M) (hI_one : ∀ q ∈ I, (q : ℕ) ≡ 1 [MOD c * (N * l ^ n)]) :
     (fun g : Gal(Ω/ℚ) ↦ derivativeSum e ψ L I 0 fun x : QZ ↦ commutatorLog (l ^ n) γ (y x) g) ∈
-      vanishingCocycles (cyclotomicPowDirichlet l (e + 1) ψ) (QuotSpan (l ^ n : O))
-        (inertiaOff N l (insert p I)) := by
+      dualCocycles l e ψ n (insert p I) := by
   -- The derivative sum reads only the values on `M`-torsion.
   have h_congr {G G' : QZ → ZMod (l ^ n)} (hG : ∀ {x : QZ}, M • x = 0 → G x = G' x) :
       derivativeSum e ψ L I 0 G = derivativeSum e ψ L I 0 G' :=

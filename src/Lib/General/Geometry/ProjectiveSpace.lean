@@ -45,6 +45,8 @@ that such embeddings determine morphisms and pass to closed subschemes and compo
   `m`-th tensor power of a projective embedding is one for `m ≠ 0`.
 * `New.Variety.coordSection`, `New.Variety.H0_ext`, `New.Variety.H0_smul`: the coordinate global
   sections of a linear system and basic extensionality and scalar-action lemmas for `H0`.
+* `New.ThetaTori.formSpan`, `New.ThetaTori.map_homogeneousSubmodule_eq_formSpan`: the `R`-span of
+  degree-`m` homogeneous forms evaluated at a family `x : ι → A`.
 
 Notions from other files:
 * `New.PointFn`: a function on ring-valued points of X attaches an element of A to every point Spec
@@ -1059,5 +1061,31 @@ lemma H0_smul (a : R) (s : L.H0 R) (i : ι) (B : CommRingCat) (t : Spec B ⟶ X.
 end GlobalSections
 
 end New.Variety
+
+/-! ## Values of homogeneous forms -/
+
+namespace New.ThetaTori
+
+open Submodule MvPolynomial Set
+
+section FormSpan
+
+variable {ι : Type} (R : Type*) {A : Type*} [CommRing R] [CommRing A] [Algebra R A]
+  (x : ι → A) (m : ℕ)
+
+/-- The `m`-th power of the `R`-span of the `x_i` in `A`, that is, the values at `x` of the forms
+of degree `m` over `R`. -/
+abbrev formSpan : Submodule R A := span R (range x) ^ m
+
+/-- Evaluation at `x` maps the homogeneous polynomials of degree `m` over `R` onto
+`New.ThetaTori.formSpan R x m`. -/
+lemma map_homogeneousSubmodule_eq_formSpan :
+    (homogeneousSubmodule ι R m).map (aeval x).toLinearMap = formSpan R x m := by
+  simp [Submodule.map_pow, ← homogeneousSubmodule_one_pow R m, map_span,
+    homogeneousSubmodule_one_eq_span_X, ← range_comp']
+
+end FormSpan
+
+end New.ThetaTori
 
 end
