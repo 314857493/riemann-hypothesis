@@ -200,6 +200,17 @@ theorem det_skew_congruence {ι : Type*} [Fintype ι] [DecidableEq ι] (C : Matr
       Complex.val_mk0_I_mem_skewAdjoint]
   simp [Algebra.norm_complex_apply, Complex.normSq_eq_norm_sq, pow_mul]
 
+/-- In coordinates given by `e`, inserting `T` before the change of coordinates multiplies the
+Jacobian by the determinant of `T`. -/
+lemma det_equiv_comp_end {A B : Type*} [AddCommGroup A] [Module ℝ A] [AddCommGroup B] [Module ℝ B]
+    (e : A ≃ₗ[ℝ] B) (T : A →ₗ[ℝ] A) (L : B →ₗ[ℝ] A) :
+    (e.toLinearMap ∘ₗ T ∘ₗ L).det = T.det * (e.toLinearMap ∘ₗ L).det := by
+  have h_factor : e.toLinearMap ∘ₗ T ∘ₗ L =
+      (e.toLinearMap ∘ₗ T ∘ₗ e.symm.toLinearMap) * (e.toLinearMap ∘ₗ L) := by
+    ext x
+    simp
+  rw [h_factor, map_mul, LinearMap.det_conj]
+
 /-- Read real `n × n` matrices as skew-hermitian ones through `New.skewOfReal` and
 `New.skewCoords`. Let `e` identify them with `V`, and let `L` be a linear map from `V` to them.
 Following `L` by the congruence `S ↦ Cᴴ * S * C` multiplies `|det (e ∘ L)|` by `‖det C‖ ^ (2 n)`. -/
@@ -208,11 +219,9 @@ theorem abs_det_skew_congruence (e : Matrix n n ℝ ≃ₗ[ℝ] V) (C : Matrix n
     |(e.toLinearMap ∘ₗ skewCoords ∘ₗ mulLeftRight ℝ (Cᴴ, C) ∘ₗ skewOfReal (n := n) ∘ₗ L).det| =
       ‖C.det‖ ^ (2 * card n) * |(e.toLinearMap ∘ₗ L).det| := by
   let T := skewCoords ∘ₗ mulLeftRight ℝ (Cᴴ, C) ∘ₗ skewOfReal
-  have h_factor : e.toLinearMap ∘ₗ skewCoords ∘ₗ mulLeftRight ℝ (Cᴴ, C) ∘ₗ skewOfReal ∘ₗ L =
-      (e.toLinearMap ∘ₗ T ∘ₗ e.symm.toLinearMap) * (e.toLinearMap ∘ₗ L) := by
-    simp [T, DFunLike.ext_iff]
-  rw [h_factor, map_mul, abs_mul, LinearMap.det_conj T e, det_skew_congruence]
-  simp
+  change |(e.toLinearMap ∘ₗ T ∘ₗ L).det| = _
+  rw [det_equiv_comp_end, abs_mul]
+  simp [T, det_skew_congruence]
 
 variable [FiniteDimensional ℝ V]
 
