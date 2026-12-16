@@ -137,6 +137,8 @@ through `M ⧸ ker ι ≃ range ι`: `X` sends `ι x` to `ι (X x)` (see `GlModu
 @[irreducible] def GlModule.onRange (ρ : GlModule n M) (ι : M →ₗ[ℂ] N)
     (h_ker : ∀ X : Matrix n n ℂ, ι.ker ≤ ι.ker.comap (ρ X)) :
     GlModule n ι.range := by
+  -- `toLieHom` needs `DecidableEq n` for the Lie algebra of matrices. A local instance keeps it
+  -- out of the statement, which `onRange_apply` and `exists_action_on_range` use without it.
   letI : DecidableEq n := Classical.decEq n
   let action := ρ.toLieHom.onRange ι h_ker
   exact ⟨action.toLinearMap, action.map_lie⟩
