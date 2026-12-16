@@ -301,23 +301,11 @@ a v-unit.
 
 namespace New.ThetaTori
 
-open Module Submodule NNReal Valuation MvPolynomial Set IsLocalRing
+open Module Submodule NNReal Valuation Set IsLocalRing
 
 variable {ι V : Type} [FinComplexSpace V]
   {L : Submodule ℤ V} {B : LatticeForm L} {χ g : V → ℂ} {u : V} {f : V → ℂ}
-  {v : Valuation ℂ ℝ≥0} {r a : ℕ} {M : Submodule v.valuationSubring (V → ℂ)} (R : Type*)
-  {A : Type*} [CommRing R] [CommRing A] [Algebra R A] (x : ι → A) (m : ℕ)
-
-/-- The m-th power of the R-span of the x_i in A, that is, the values at x of the forms of
-degree m over R. -/
-abbrev formSpan : Submodule R A := span R (range x) ^ m
-
-/-- Evaluation at `x` maps the homogeneous polynomials of degree `m` over `R` onto
-`New.ThetaTori.formSpan R x m`. -/
-lemma map_homogeneousSubmodule_eq_formSpan :
-    (homogeneousSubmodule ι R m).map (aeval x).toLinearMap = formSpan R x m := by
-  simp [Submodule.map_pow, ← homogeneousSubmodule_one_pow R m, map_span,
-    homogeneousSubmodule_one_eq_span_X, ← range_comp']
+  {v : Valuation ℂ ℝ≥0} {r a : ℕ} {M : Submodule v.valuationSubring (V → ℂ)}
 
 /-- p is a primitive integral scaling of w: p_j = w_j/s for one complex s and all j, and some
 coordinate p_c is a unit of the valuation ring. -/

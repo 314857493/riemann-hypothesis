@@ -11,7 +11,6 @@ import TauCeti.CategoryTheory.Limits.MorphismProperty
 import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 public import Lib.General.Geometry.ProjectiveSpace
 import Lib.Shimura.AbelianScheme.Basic
-public import Lib.Shimura.ThetaNormality.NormalGeneration
 public import Lib.General.Algebra.AbsIntegrallyClosed
 import Lib.General.Algebra.MultivariatePolynomials
 
