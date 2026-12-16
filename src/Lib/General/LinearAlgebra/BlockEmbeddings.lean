@@ -155,6 +155,25 @@ lemma vecMul_inclMatrix (u : r ↪ n) (l : n → R) : l ᵥ* inclMatrix R u = l 
   ext b
   simp [inclMatrix, vecMul, dotProduct, Matrix.one_apply]
 
+/-- If `tᵀ e = e sᵀ` for `e = inclMatrix R ι = (1, 0)ᵀ`, the first block of `t` is `s`. -/
+lemma submatrix_eq_of_transpose_mul_inclMatrix [Fintype r]
+    {ι : r ↪ n} {t : Matrix n n R} {s : Matrix r r R}
+    (hts : tᵀ * inclMatrix R ι = inclMatrix R ι * sᵀ) : t.submatrix ι ι = s := by
+  let : DecidableEq r := Classical.decEq r
+  have h_mul : tᵀ * inclMatrix R ι = tᵀ.submatrix id ι := mul_submatrix_one (Equiv.refl n) ι tᵀ
+  have h_block : (tᵀ * inclMatrix R ι).submatrix ι id = sᵀ := by
+    simp [hts, ← inclMatrix_transpose_mul, ← Matrix.mul_assoc]
+  exact transpose_injective (by simpa [h_mul] using h_block)
+
+/-- If `tᵀ e = e sᵀ` for `e = inclMatrix R ι = (1, 0)ᵀ`, the upper right block of `t` is zero. -/
+lemma apply_eq_zero_of_transpose_mul_inclMatrix [Fintype r]
+    {ι : r ↪ n} {t : Matrix n n R} {s : Matrix r r R}
+    (hts : tᵀ * inclMatrix R ι = inclMatrix R ι * sᵀ) (a : r) {b : n} (hb : b ∉ range ι) :
+    t (ι a) b = 0 := by
+  have h_mul : tᵀ * inclMatrix R ι = tᵀ.submatrix id ι := mul_submatrix_one (Equiv.refl n) ι tᵀ
+  calc t (ι a) b = (inclMatrix R ι * sᵀ) b a := by rw [← hts, h_mul]; rfl
+    _ = 0 := inclMatrix_mul_apply_of_notMem_range ι sᵀ hb a
+
 end InclMatrix
 
 /-- The row `inclMatrix R u *ᵥ μ`, which is `μ` at the indices `u` and `0` elsewhere, times `x`
