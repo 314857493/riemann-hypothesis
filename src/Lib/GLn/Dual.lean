@@ -1046,8 +1046,8 @@ lemma IsHCParam.add_eq_neg_sum_of_neg [Nonempty n] (hl : IsHCParam κ e l)
   obtain ⟨q, hq⟩ : ∃ q : ℕ, card n = q + 1 := Nat.exists_eq_succ_of_ne_zero card_ne_zero
   have h_first : diagramWeight (fun _ ↦ card n) κ' (w, 0) = ∑ j ∈ Ico 1 (card n), κ' w j := by
     simp [diagramWeight_apply, ← Ico_add_one_left_eq_Ioo]
-  have h_last : diagramWeight (fun _ ↦ card n) κ (w, q) = 0 := by
-    simp [diagramWeight_apply, ← Ico_add_one_left_eq_Ioo, hq]
+  have h_last : diagramWeight (fun _ ↦ card n) κ (w, q) = 0 :=
+    diagramWeight_eq_zero_of_le_succ w hq.le
   have h_rev : hcParameter κ' e' (card n) w 0 = -hcParameter κ e (card n) w q :=
     hl.hcParameter_rev hl_neg w (by omega)
   simp only [hcParameter, h_first, h_last, Nat.cast_sum] at h_rev
