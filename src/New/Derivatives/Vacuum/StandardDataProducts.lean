@@ -139,7 +139,7 @@ lemma mem_integralAfter_of_nsmul_mem {δ : 𝓞 P.K} {ν : ℕ} (hν : p.Coprime
     y ∈ integralAfter δ fun u : FinPlace (P.E s) ↦ ↑p ∈ u.asIdeal := by
   intro c u hu
   have h_unit : Valued.v (ν : LocField u) = 1 := by
-    simpa using v_algebraMap_eq_one (u.isPrime.notMem_of_isCoprime_of_mem hν.cast hu)
+    simpa using v_algebraMap_eq_one (natCast_notMem_of_coprime hν hu)
   have h_int : ν • y ∈ integralAfter δ fun u : FinPlace (P.E s) ↦ ↑p ∈ u.asIdeal :=
     integralAfter.stdLattice_le hy
   simpa [h_unit] using h_int c u hu

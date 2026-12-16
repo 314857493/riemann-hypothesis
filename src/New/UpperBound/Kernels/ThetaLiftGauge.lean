@@ -445,7 +445,7 @@ lemma smul_schrodingerOp_mem_standardData {ε : n → ℤˣ}
     refine fun y hy ↦ finHeisenbergOp_intVacuum_mem_standardData ?_
     simpa [integralAfter] using
       fun (i : n) (w : FinPlace (P.E s)) (hw : (l : 𝓞 (P.E s)) ∈ w.asIdeal) ↦
-        hy i w (IsPrime.notMem_of_isCoprime_of_mem hl.cast hw)
+        hy i w (natCast_notMem_of_coprime hl hw)
   rw [pow_mul, ← absNorm_span_natCast_eq_pow_numInfPlaces]
   exact h_comb.smul_mem hl h_translate
 

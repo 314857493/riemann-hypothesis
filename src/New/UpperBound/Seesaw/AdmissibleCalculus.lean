@@ -81,7 +81,7 @@ integral at the places above `l`. -/
 lemma Seesaw.levelAway_le_integralAbove_of_coprime (hl : l.Coprime q) :
     levelAway E n q ≤ integralAbove n l :=
   -- A place above `l` is not above `q`.
-  fun _ hg w hw ↦ hg w (w.isPrime.notMem_of_isCoprime_of_mem hl.cast hw)
+  fun _ hg w hw ↦ hg w (natCast_notMem_of_coprime hl hw)
 
 /-- Let `E` be a CM field with Weil data, of which only the splitting character `υ` (a Hecke
 character of `E`) is used. For `g` in the finite adelic unitary group `New.Gf E n` of matrices

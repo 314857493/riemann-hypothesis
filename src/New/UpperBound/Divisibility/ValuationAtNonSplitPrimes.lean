@@ -393,8 +393,7 @@ lemma IsMarked.notMem_asIdeal (hQ : p.Coprime ϑ.normQ) (hΛ : D.IsMarked Λ)
     algebraMap (NumberField.RingOfIntegers P.K) (NumberField.RingOfIntegers D.E) D.piMBar ∉
       l.asIdeal ∧
     ↑D.N ∉ l.asIdeal := by
-  have h_level : ↑ϑ.normQ ∉ l.asIdeal := l.isPrime.notMem_of_isCoprime_of_mem hQ.cast
-    (hΛ.natCast_mem_asIdeal hl)
+  have h_level : ↑ϑ.normQ ∉ l.asIdeal := natCast_notMem_of_coprime hQ (hΛ.natCast_mem_asIdeal hl)
   obtain ⟨⟨h_piM, h_piMBar⟩, h_N⟩ := hΛ.notMem_piM_and_N hl
   refine ⟨h_level, h_piM, ?_, h_N⟩
   simpa using h_piMBar

@@ -97,7 +97,7 @@ lemma star_mem_iff_notMem {a : 𝓞 (P.E s)} {c : ℕ}
     simpa [← h_norm, sq] using mul_mem_mul h_mem h_star
   rcases w.isPrime.mem_pow_mul _ h_sq with hp_sq | hc_mem
   · exact natCast_notMem_sq hp_mem (not_dvd_q₁_mul_d_of_modEq_one hp_mod) hp_sq
-  · exact w.isPrime.notMem_of_isCoprime_of_mem h_coprime.cast hp_mem hc_mem
+  · exact natCast_notMem_of_coprime h_coprime hp_mem hc_mem
 
 /-- Let `E = P.E s`, the field generated over `K = ℚ(√-d)` by a primitive `P.q₁ s`-th root of unity.
 Let `p ≡ 1` modulo `P.q₁ s * P.d` be prime. Let `a` in `𝓞 E` satisfy `a * star a = p * c`, with `c`
@@ -110,7 +110,7 @@ lemma intValuation_eq_of_mul_star {a : 𝓞 (P.E s)} {c : ℕ}
   have val_star : w.intValuation (star a) = 1 := by
     rwa [intValuation_eq_one_iff, star_mem_iff_notMem hp_mod hp_mem h_norm h_coprime, not_not]
   have val_c : w.intValuation c = 1 :=
-    intValuation_eq_one_iff.2 (w.isPrime.notMem_of_isCoprime_of_mem h_coprime.cast hp_mem)
+    intValuation_eq_one_iff.2 (natCast_notMem_of_coprime h_coprime hp_mem)
   calc w.intValuation a = w.intValuation (a * star a) := by simp [val_star]
     _ = w.intValuation p := by simp [h_norm, val_c]
     _ = WithZero.exp (-1) := intValuation_natCast_eq_exp_neg_one hp_mem
