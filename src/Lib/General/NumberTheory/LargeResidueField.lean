@@ -29,7 +29,7 @@ Notions from other files:
 
 namespace New.Selmer
 
-open IsDiscreteValuationRing IsLocalRing IntermediateField Module Polynomial
+open IsDiscreteValuationRing IsLocalRing IntermediateField Module
 
 variable {ℓ : ℕ} [ThePrime ℓ]
 
@@ -72,6 +72,14 @@ private lemma mem_unramifiedExtension_of_pow_eq_one {k : ℕ} [NeZero k] {ζ : P
   rw [TauCeti.unramifiedExtension_eq_adjoin_setOf_pow_eq_one (NeZero.ne k)]
   exact subset_adjoin _ _ (by simpa [Padic.natCard_residueField] using hζ)
 
+/-- If a coefficient ring `O`, the ring of integers of a finite Galois extension of `ℚ_ℓ`, holds a
+primitive `m`-th root of unity `ζ` of `ℚ̄_ℓ` and `m` is prime to `ℓ`, then the residue field of
+`O` has at least `m` elements. -/
+lemma le_card_residueField_of_isPrimitiveRoot {O : CoeffRing ℓ} {m : ℕ} (hm : ¬ℓ ∣ m) {ζ : ↑O}
+    (hζ : IsPrimitiveRoot (ζ : PadicAlgCl ℓ) m) : m ≤ Nat.card (ResidueField O) :=
+  (IsPrimitiveRoot.coe_submonoidClass_iff.1 hζ).le_natCard_residueField
+    (isUnit_natCast_of_not_dvd hm)
+
 /-- Composing a finite Galois extension `K₀` of `ℚ_ℓ` with the degree-`k` unramified extension,
 for `k ≠ 0`, gives a coefficient ring containing the integral elements of `K₀`. Its ramification
 index is at most `k` times the degree of `K₀`, and the residue field has at least `ℓ ^ k - 1`
@@ -89,11 +97,9 @@ private lemma exists_coeffRing_pow_sub_one_le_card_residueField
   -- Form the compositum with the degree-`k` unramified extension, which already contains `ζ`.
   let U := TauCeti.unramifiedExtension ℚ_[ℓ] (PadicAlgCl ℓ) k
   let K : FiniteGaloisIntermediateField ℚ_[ℓ] (PadicAlgCl ℓ) := ⟨K₀.toIntermediateField ⊔ U⟩
-  obtain ⟨O, hO⟩ : ∃ O : CoeffRing ℓ,
-      ∀ x : PadicAlgCl ℓ, x ∈ O.val ↔ ‖x‖ ≤ 1 ∧ x ∈ K.toIntermediateField :=
-    ⟨⟨_, K, rfl⟩, fun _ ↦ Iff.rfl⟩
+  let O : CoeffRing ℓ := ⟨_, K, rfl⟩
   have hζ_mem : ζ ∈ (O : Subalgebra ℤ_[ℓ] (PadicAlgCl ℓ)) :=
-    (hO ζ).2 ⟨h_norm.le,
+    ⟨h_norm.le,
       (le_sup_right : U ≤ K.toIntermediateField)
         (mem_unramifiedExtension_of_pow_eq_one hζ.pow_eq_one)⟩
   have h_deg : finrank ℚ_[ℓ] K ≤ finrank ℚ_[ℓ] K₀ * k := by
@@ -103,12 +109,10 @@ private lemma exists_coeffRing_pow_sub_one_le_card_residueField
     (Fact.out : ℓ.Prime).not_dvd_one <|
       (Nat.dvd_sub_iff_right (one_le_pow₀ (Fact.out : ℓ.Prime).pos)
         (dvd_pow_self ℓ (NeZero.ne k))).1 h
-  refine ⟨O, fun x hx_norm hx_mem ↦
-    (hO x).2 ⟨hx_norm, (le_sup_left : K₀.toIntermediateField ≤ K.toIntermediateField) hx_mem⟩,
-    ?_, ?_⟩
-  · exact (addVal_ell_le_finrank O K.1 fun x hx ↦ ((hO x).1 hx).2).trans (Nat.cast_le.2 h_deg)
-  · exact IsPrimitiveRoot.le_natCard_residueField (ζ := (⟨ζ, hζ_mem⟩ : ↑O))
-      (IsPrimitiveRoot.coe_submonoidClass_iff.1 hζ) (isUnit_natCast_of_not_dvd h_not_dvd)
+  refine ⟨O, fun _ hx_norm hx_mem ↦
+    ⟨hx_norm, (le_sup_left : K₀.toIntermediateField ≤ K.toIntermediateField) hx_mem⟩, ?_, ?_⟩
+  · exact (addVal_ell_le_finrank O K.1 fun _ hx ↦ hx.2).trans (Nat.cast_le.2 h_deg)
+  · exact le_card_residueField_of_isPrimitiveRoot h_not_dvd (ζ := ⟨ζ, hζ_mem⟩) hζ
 
 variable (ℓ) in
 /-- For every natural number `c` and every coefficient ring, that is, the ring of integers of a
