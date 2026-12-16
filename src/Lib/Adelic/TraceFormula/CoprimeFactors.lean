@@ -184,11 +184,11 @@ lemma semiconjBy_radicalHom_sub (hε : IsIdempotentElem ε) {e : Matrix n n k}
 `1 + (ε - e)`. -/
 lemma radicalHom_sub_eq (hε : IsIdempotentElem ε) {u : GL n k} (hu : u ∈ (radicalHom hε).range)
     {e : Matrix n n k} (he : SemiconjBy u.val ε e) : radicalHom hε (ofAdd (ε - e)) = u := by
+  have h_mem : u.val - 1 ∈ TauCeti.upperBlocks k ε := (mem_range_radicalHom hε).1 hu
   obtain ⟨h_left, h_fix, h_sq⟩ := radical_identities hu
   have h_sub : ε - e = u.val - 1 := u.isUnit.mul_right_cancel <| by
     linear_combination (norm := noncomm_ring) he.eq - h_fix + h_left - h_sq
-  exact Units.ext (by
-    rw [h_sub, coe_radicalHom_of_mem hε ((mem_range_radicalHom hε).1 hu), add_sub_cancel])
+  exact Units.ext (by rw [h_sub, coe_radicalHom_of_mem hε h_mem, add_sub_cancel])
 
 end Levi
 
