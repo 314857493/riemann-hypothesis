@@ -273,6 +273,100 @@ lemma zTau_mul_E_dvd_smul_sub (s : k.S) : k.zTau * k.E ∣ g • s - s := by
   rw [theta_teichmuller, theta_teichmuller] at h_fix'
   exact teichmuller_mul_mu_dvd_sub_of_untilt_eq h_fix'
 
+/-- If `γ` in the Galois group `Γ'` of the chart multiplies `E` by `ω`, then `ω - 1` is divisible
+by the product `k.zTau` of the coordinate `z` with the element `τ = [ε^{1/p}] - 1` of `A_inf`. -/
+lemma zTau_dvd_sub_one_of_mul_eq_smul_E {γ : k.subgroup} {ω : Ainf}
+    (hω : k.E.val * ω = toGp γ.val • k.E.val) : k.zTau ∣ ω - 1 := by
+  have h_dvd : k.zTau * k.E.val ∣ toGp γ.val • k.E.val - k.E.val :=
+    zTau_mul_E_dvd_smul_sub ⟨inr γ.val, γ, rfl⟩ k.E
+  rwa [← hω, ← mul_sub_one, mul_comm, mul_dvd_mul_iff_left k.E_ne_zero] at h_dvd
+
+/-- If `F(z) = E G` for a polynomial `F` over `W(k_f)`, `γ ∈ Γ'` multiplies `E` by `ω`, and
+`γ • z - z = E w`, then Taylor expansion of `F` at `z`, division by `E`, and application of `θ`
+yield `θ (ω - 1) * θ G = θ (F'(z)) * θ w`. -/
+private lemma theta_sub_one_mul_eq_theta_derivative_mul {γ : k.subgroup} {ω w : Ainf}
+    {F : (WittFq k.f)[X]} {G : k.S} (hG : aeval k.z F = k.E * G)
+    (hω : k.E.val * ω = toGp γ.val • k.E.val)
+    (h_diff : toGp γ.val • k.z.val - k.z.val = k.E.val * w) :
+    theta (ω - 1) * theta G = theta (aeval k.z F.derivative).val * theta w := by
+  have h_aeval : aeval (toGp γ.val • k.z.val) F = toGp γ.val • aeval k.z.val F :=
+    aeval_algHom_apply
+      ({ toRingHom := MulSemiringAction.toRingHom (Gp p) Ainf (toGp γ.val), commutes' := (fixes γ).1 } :
+        Ainf →ₐ[WittFq k.f] Ainf) k.z.val F
+  obtain ⟨r, h_taylor⟩ : ∃ r : Ainf, aeval (k.z.val + k.E.val * w) F =
+      aeval k.z.val F + aeval k.z.val F.derivative * (k.E.val * w) + r * (k.E.val * w) ^ 2 := by
+    obtain ⟨r, hr⟩ := (F.map (algebraMap (WittFq k.f) Ainf)).binomExpansion k.z.val (k.E.val * w)
+    exact ⟨r, by simpa only [derivative_map, eval_map_algebraMap] using hr⟩
+  have h_div : ω * toGp γ.val • G.val =
+      G.val + (aeval k.z F.derivative).val * w + k.E.val * (r * w ^ 2) := by
+    rw [add_eq_of_eq_sub' h_diff.symm, h_aeval] at h_taylor
+    have hFz : aeval k.z.val F = k.E.val * G.val := by simp [hG]
+    simp only [hFz, aeval_subalgebra_coe, smul_mul', ← hω] at h_taylor ⊢
+    apply mul_left_cancel₀ k.E_ne_zero
+    linear_combination h_taylor
+  -- `θ` kills `E`, and `γ` fixes `θ G`
+  simpa [k.theta_E, k.smul_theta_of_fixesThetaZ (fixes γ), sub_mul, sub_eq_iff_eq_add'] using
+    congrArg theta h_div
+
+/-- Let `γ` in the Galois group `Γ'` of the Kummer chart multiply the coordinate `z` by
+`[ε] ^ p ^ a` and `E` by `ω`. Then `θ (ω - 1)` divides `p ^ (d + a) θ(δ)` in `O_C`. Here `θ` is
+Fontaine's map `A_inf → O_C`, `δ = k.zTau` is the product of `z` with the element
+`τ = [ε^{1/p}] - 1` of `A_inf`, and `d = differentBound` bounds the different of the chart. -/
+lemma theta_sub_one_dvd_pow_mul_theta_zTau (a : ℕ) {γ : k.subgroup} {ω : Ainf}
+    (hz : toGp γ.val • k.z.val = WittVector.teichmuller p epsTilt ^ p ^ a * k.z.val)
+    (hω : k.E.val * ω = toGp γ.val • k.E.val) :
+    theta (ω - 1) ∣ p ^ (k.differentBound + a) * theta k.zTau := by
+  -- Apply Taylor's formula at `z` to a polynomial `F` with `F(z) = E G` and
+  -- `θ F'(z) ∣ p ^ differentBound`, divide by `E` and apply `θ`.
+  obtain ⟨F, ⟨G, hG : aeval k.z F = k.E * G⟩, hF'⟩ := k.exists_derivative_dvd_p_pow
+  obtain ⟨u, hu⟩ : ∃ u : Ainfˣ, k.E.val * tau * u = mu := k.associated_E_mul_tau_mu
+  let w : Ainf :=
+    tau * u * (∑ j ∈ Finset.range (p ^ a), WittVector.teichmuller p epsTilt ^ j) * k.z.val
+  have h_diff : toGp γ.val • k.z.val - k.z.val = k.E.val * w := by
+    rw [hz, ← sub_one_mul, ← mul_geom_sum, ← mu_eq, ← hu]
+    ring
+  have h_theta_w : theta w = theta tau * theta u * p ^ a * theta k.z := by simp [w]
+  have h_theta : theta (ω - 1) * theta G = theta (aeval k.z F.derivative).val * theta w :=
+    theta_sub_one_mul_eq_theta_derivative_mul hG hω h_diff
+  calc theta (ω - 1) ∣ theta (aeval k.z F.derivative).val * theta w := Dvd.intro _ h_theta
+    _ ∣ p ^ k.differentBound * theta w := mul_dvd_mul_right hF' _
+    _ = p ^ (k.differentBound + a) * theta k.zTau * theta u := by
+      rw [h_theta_w, zTau, map_mul]
+      ring
+    _ ∣ p ^ (k.differentBound + a) * theta k.zTau := (u.isUnit.map theta).mul_right_dvd.2 dvd_rfl
+
+/-- Let `r` in `A_inf` be divisible by `k.zTau`, the product of the coordinate `z` of the Kummer
+chart with the element `τ = [ε^{1/p}] - 1` of `A_inf`. Then `p θ(r) θ(z)` divides `θ(r) ^ p` in
+`O_C`, for Fontaine's map `θ : A_inf → O_C`. -/
+lemma p_mul_theta_mul_theta_z_dvd_pow {r : Ainf} (hr : k.zTau ∣ r) :
+    p * theta r * theta k.z ∣ theta r ^ p := by
+  -- For `r = τ z d`: `p θτ ∣ θτ ^ p` as `(θτ + 1) ^ p = 1`, and `θz ^ 2 ∣ θz ^ p`, `θd ∣ θd ^ p`.
+  obtain ⟨d, rfl⟩ := hr
+  have h_root : (theta tau + 1) ^ p = 1 := by
+    simp [tau, ← map_pow, show PreTilt.untilt (epsRoot ^ p) = 1 from untilt_epsTilt]
+  obtain ⟨t, ht⟩ := exists_add_pow_prime_eq (Fact.out : Nat.Prime p) (theta tau) 1
+  have h_tau : p * theta tau ∣ theta tau ^ p := ⟨-t, by linear_combination h_root - ht⟩
+  calc p * theta (k.zTau * d) * theta k.z
+      = p * theta tau * theta k.z ^ 2 * theta d := by
+        rw [zTau, map_mul, map_mul]
+        ring
+    _ ∣ theta tau ^ p * theta k.z ^ p * theta d ^ p :=
+        mul_dvd_mul (mul_dvd_mul h_tau (pow_dvd_pow _ (Fact.out : Nat.Prime p).two_le))
+          (dvd_pow_self _ (Fact.out : Nat.Prime p).ne_zero)
+    _ = theta (k.zTau * d) ^ p := by rw [zTau, map_mul, map_mul, mul_pow, mul_pow]
+
+/-- For the product `k.zTau` of the coordinate `z` of the chart with `τ = [ε^{1/p}] - 1` in `A_inf`,
+the image under `θ` divides `p ^ (2 a)` times the image under `thetaPhiInv a = θ ∘ φ^{-a}`. -/
+lemma theta_zTau_dvd_pow_mul_thetaPhiInv (a : ℕ) :
+    theta k.zTau ∣ p ^ (2 * a) * thetaPhiInv a k.zTau := by
+  cases a with
+  | zero => simp [thetaPhiInv_zero]
+  | succ a =>
+    have h_sq : theta k.zTau ∣ p ^ 2 := by
+      grw [zTau, map_mul, k.theta_z_dvd_p, tau_dvd_xi_sub_p]
+      simp [sq]
+    exact (h_sq.trans (pow_dvd_pow _ (by lia))).mul_right _
+
 end New.Lift.KummerChart
 
 /-! ## The fields 𝒦_a in B_dR and linearity of coordinate maps over them -/
