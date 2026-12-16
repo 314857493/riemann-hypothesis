@@ -18,6 +18,7 @@ import Lib.DiscreteSeries.Haar.TotalMass
 import Lib.General.Analysis.HolomorphicIntegrals
 import Lib.General.LinearAlgebra.MatricesNearIdentity
 import Lib.General.Measure.HaarModulus
+public import TauCeti.RingTheory.MvPolynomial.Homogeneous.PDeriv
 
 /-!
 # Harmonic matrix coefficients of the Weil representation and oscillator pairs on matrices

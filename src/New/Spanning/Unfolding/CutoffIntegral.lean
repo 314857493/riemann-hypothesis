@@ -570,7 +570,8 @@ noncomputable def freeBlock (c : S.Classes) (a : Fin 𝔰.ϱ) :
     GL {j : 𝔰.BesselIndex // IsFreeEntry (a, j)} (𝔸f E) :=
   .mk'' ((classBasis c).val.toSquareBlockProp fun j ↦ IsFreeEntry (a, j))ᵀ <| by
     obtain ⟨M, h_basis, -⟩ := exists_classBasis_eq_fromBlocks c
-    simp [det_toSquareBlockProp_isFreeEntry h_basis]
+    rw [det_transpose, det_toSquareBlockProp_isFreeEntry h_basis]
+    simp
 
 /-- Multiplying `(freeBlock c a).val` with `l ∘ Subtype.val` at a free
 entry agrees with `l ᵥ* (classBasis c).val`. -/

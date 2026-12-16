@@ -190,7 +190,6 @@ def realHomeomorph : (NumberField.InfinitePlace E → USign ε) ≃ₜ
 theorem realHomeomorph_mul_right (x z : GInf E ε) (v : NumberField.InfinitePlace E) :
     X.realHomeomorph (x * z) v = X.realHomeomorph x v * DiscreteSeries.frameEquiv.symm (z v) := by
   simp [realHomeomorph, mul_assoc]
-  rfl
 
 /-- The homeomorphism `X.realHomeomorph` turns left translation by g into left translation by the
 infinite part of `X.adelicEquiv g`. -/

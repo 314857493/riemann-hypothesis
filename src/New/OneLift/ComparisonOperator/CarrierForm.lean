@@ -520,8 +520,10 @@ lemma carrierForm_ne_zero {m : ℕ} [NeZero m] : carrierForm E m ≠ 0 := by
       (by simp [IsAutomorphic.mem_rapidFunctions, isAutomorphic_const]) (by simp [NeZero.pos])
       h_lift_zero 0 (by simp [h_fockInner_const])
   -- The integrand is the constant `⟨v, v⟩`, which is not zero.
-  simpa [realConv, h_fockInner_const, eq_zero_of_modelInner_self.mt hv_ne,
-    measureReal_univ_ne_zero] using congrFun h_conv 1
+  have h := congrFun h_conv 1
+  simp [realConv, h_fockInner_const, eq_zero_of_modelInner_self.mt hv_ne] at h
+  have : Measure.IsOpenPosMeasure (volume : Measure (GInf E (-1 : Fin m → ℤˣ))) := inferInstance
+  exact measureReal_univ_ne_zero h
 
 end CarrierProperties
 

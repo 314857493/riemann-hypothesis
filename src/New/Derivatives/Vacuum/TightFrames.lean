@@ -314,7 +314,7 @@ belong to the same infinite place. -/
 lemma eq_of_phi_eq_of_isPrimitiveRoot {z : P.E s} (hz : IsPrimitiveRoot z (P.q₁ s))
     {σ τ : P.Φ s} (h_phi : Φ σ z = Φ τ z) : σ = τ := by
   -- Both embeddings are `K`-linear, and `z` generates `E` over `K`.
-  let lift (v : P.Φ s) : P.E s →ₐ[P.K] ℂ := ⟨Φ v, P.phi_algebraMap s v⟩
+  let lift (v : P.Φ s) : P.E s →ₐ[P.K] ℂ := { toRingHom := Φ v, commutes' := P.phi_algebraMap s v }
   have h_lift : lift σ = lift τ := (hz.powerBasis P.K).algHom_ext h_phi
   exact Function.LeftInverse.injective mk_Φ (congrArg AlgHom.toRingHom h_lift)
 
@@ -324,7 +324,7 @@ frame of length `q₁` with all multiplicities `1`. -/
 lemma isTightFrame_pow {z : P.E s} (hz : IsPrimitiveRoot z (P.q₁ s)) :
     IsTightFrame (fun i : Fin (P.q₁ s) ↦ z ^ i.val) 1 (P.q₁ s) := by
   refine ⟨fun i ↦ finiteImage_coe_mem (hz.toInteger ^ i.val), fun σ τ ↦ ?_⟩
-  let lift (v : P.Φ s) : P.E s →ₐ[P.K] ℂ := ⟨Φ v, P.phi_algebraMap s v⟩
+  let lift (v : P.Φ s) : P.E s →ₐ[P.K] ℂ := { toRingHom := Φ v, commutes' := P.phi_algebraMap s v }
   have h_lift (v : P.Φ s) (x : P.E s) : lift v x = Φ v x := rfl
   have h_eq : lift τ = lift σ ↔ σ = τ :=
     ⟨fun h ↦ eq_of_phi_eq_of_isPrimitiveRoot hz (congrArg (· z) h.symm), fun h ↦ h ▸ rfl⟩

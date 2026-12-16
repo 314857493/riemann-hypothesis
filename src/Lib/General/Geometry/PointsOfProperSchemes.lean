@@ -306,7 +306,6 @@ lemma isOpenSubfunctor_of_landsIn {Z : Scheme}
     _ ↔ LandsIn (specMap (φ.hom : A →+* B) ≫ t x) V := by rw [hU, ht]
     _ ↔ specMap (φ.hom : A →+* B) ⁻¹ᵁ t x ⁻¹ᵁ V = ⊤ := eq_top_iff.symm
     _ ↔ I.map (φ.hom : A →+* B) = ⊤ := hI B φ.hom
-    _ ↔ I.map φ.hom = ⊤ := by rw [Ideal.map_coe]
 
 section AlgebraPoints
 
@@ -366,7 +365,10 @@ lemma PointsIn.toBaseChange_injective :
 lemma exists_hom_specMap_eq (u : CommRingCat.of A ⟶ CommRingCat.of B)
     (hu : Spec.map u ≫ specMap (algebraMap k A) = specMap (algebraMap k B)) :
     ∃ φ : A ⟶ B, specMap (φ.hom : A →+* B) = Spec.map u := by
-  exact ⟨ofHom ⟨u.hom, ConcreteCategory.congr_hom (map_inj.1 ((Spec.map_comp ..).trans hu))⟩, rfl⟩
+  let φ : A →ₐ[k] B :=
+    { toRingHom := u.hom
+      commutes' := ConcreteCategory.congr_hom (map_inj.1 ((Spec.map_comp _ _).trans hu)) }
+  exact ⟨ofHom φ, rfl⟩
 
 /-- A morphism over `Spec k` gives a point of `W` by the first projection.
 The two projections determine the original morphism. -/

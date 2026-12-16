@@ -590,7 +590,7 @@ private lemma IsUnitaryCasimirGe.exists_prodL2_orthogonal_filtration {H₁ : Typ
     (highest 1).filtration_le_of_word_mem (innerSLFlip ℂ _).ker
       (by simp +contextual [P_unitary.inner_E_left, (highest _).2, -neg_smul,
         Module.End.mem_invtSubmodule_iff_forall_mem_of_mem])
-      (by simp [d, h_gap.norm_dsGenerator, word])
+      (by simp [d, h_gap.norm_dsGenerator, word, inner_smul_right, inner_self_eq_norm_sq_to_K])
   -- Orthogonality to the step `0` of the filtration spreads to all steps.
   have perp (s : ℕ) : d (-inner ℂ x₀ x₀) ∈ (P.filtration ε (d 1) s)ᗮ :=
     mem_orthogonal_filtration_of_casimirK 0 P_unitary (highest 1) _ (highest _).casimirK_eq_smul
@@ -627,7 +627,7 @@ theorem exists_isUnitaryCasimirGe_generatedModule {H : Type*} [NormedAddCommGrou
   have h_ker (Y : Matrix n n ℂ) (w : M) (hw : jι w = 0) : jι (ρ Y w) = 0 := by
     rw [← inner_self_eq_zero (𝕜 := ℂ)]
     nth_rw 1 [apply_eq_sum]
-    simp_all [jι]
+    simp_all [jι, sum_inner, inner_smul_left]
   obtain ⟨σ, σ_apply⟩ := ρ.exists_action_on_range jι h_ker
   refine ⟨σ, σ_apply, ?_⟩
   change IsUnitaryCasimirGe l (σ.generatedModule x)
@@ -644,6 +644,7 @@ theorem exists_isUnitaryCasimirGe_generatedModule {H : Type*} [NormedAddCommGrou
       ext
       simpa [x, jι, casimir, σ_apply, ← map_sum] using congrArg j hv_casimir
     grw [hc_ge, casimirK_generatedModule Ω_x]
+    rw [inner_smul_right, inner_self_eq_norm_sq_to_K]
     simp [sq]
 
 omit [Nonempty n] in

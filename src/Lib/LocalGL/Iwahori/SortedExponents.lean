@@ -7,6 +7,7 @@ public import Lib.LocalGL.Iwahori.ParahoricStructure
 import Lib.General.LinearAlgebra.Eigenvalues
 import Lib.LocalGL.Iwahori.QuadraticRelation
 import Lib.LocalGL.Shintani.LiftingGreenCharacters
+public import Mathlib.Data.Fin.Tuple.Sort
 
 /-!
 # Sorted exponents at pro-p Iwahori level

@@ -1,5 +1,6 @@
 module
 
+import Mathlib.Algebra.CharP.Quotient
 import Mathlib.Algebra.GroupWithZero.Submonoid.CancelMulZero
 import Mathlib.Algebra.Module.StablyFree.Basic
 import Mathlib.Algebra.Order.Star.Int

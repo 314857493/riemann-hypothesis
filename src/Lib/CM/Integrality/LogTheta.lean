@@ -5,7 +5,7 @@ import TauCeti.RingTheory.MvPowerSeries.Derivative
 import TauCeti.RingTheory.MvPowerSeries.Rescale
 import TauCeti.RingTheory.MvPowerSeries.Substitution
 import TauCeti.RingTheory.PowerSeries.Cubic.Addition
-import TauCeti.RingTheory.PowerSeries.Log
+import TauCeti.RingTheory.PowerSeries.Log.Basic
 import TauCeti.RingTheory.PowerSeries.Rescale
 public import Lib.General.NumberTheory.PadicLimitsValuation
 public import Lib.CM.FormalGroup.IntegralParameter

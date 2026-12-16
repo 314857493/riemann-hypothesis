@@ -16,6 +16,7 @@ import Lib.CM.Integrality.IsogenyIntegrality
 import Lib.CM.KroneckerLimit
 import Lib.ClassField.Places.ValuationSubrings
 import Lib.General.NumberTheory.EmbeddingsAndDifferent
+public import Mathlib.Algebra.Algebra.Subalgebra.Pointwise
 
 /-!
 # Odd class number, ζ_K = ζ·L(s, χ), theta functions with CM and Chowla–Selberg

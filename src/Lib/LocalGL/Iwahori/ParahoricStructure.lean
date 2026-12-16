@@ -110,9 +110,9 @@ lemma diagGL_mul_permGL (t : n → Rˣ) (σ : Perm n) :
     diagGL t * permGL σ = permGL σ * diagGL (t ∘ σ) := by
   aesop
 
-/-- The diagonal matrices in the RH and Tau Ceti conventions agree. -/
-lemma diagGL_eq_tauCeti (t : n → Rˣ) : diagGL t = TauCeti.diagGL t :=
-  Units.ext (by rw [coe_diagGL, TauCeti.diagGL_coe])
+/-- The diagonal matrices in the RH and Mathlib conventions agree. Tau Ceti uses Mathlib's. -/
+lemma diagGL_eq_tauCeti (t : n → Rˣ) : diagGL t = Matrix.GeneralLinearGroup.diagonal t :=
+  Units.ext (by rw [coe_diagGL, Matrix.GeneralLinearGroup.coe_diagonal_apply])
 
 /-- The permutation matrices in the RH and Tau Ceti conventions agree. -/
 lemma permGL_eq_tauCeti : permGL (R := R) σ = TauCeti.permutationGL σ :=

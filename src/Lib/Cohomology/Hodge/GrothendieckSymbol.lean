@@ -78,7 +78,7 @@ variable {k : Type} [Field k] {X : CommAlg k ⥤ Type 1} {d : ℕ} {R K : CommAl
 /-- Let `ζ : R ⟶ k` be a `k`-point of `Spec R` and `φ : R ⟶ K` a map of `k`-algebras. If the
 kernel of `ζ` lies in the kernel of `φ`, then `φ` is `ζ` followed by the structure map `k ⟶ K`. -/
 lemma eq_comp_structureMap_of_ker_le {ζ : R ⟶ CommAlgCat.of k k} {φ : R ⟶ K}
-    (h_ker : ker ζ.hom ≤ ker φ.hom) :
+    (h_ker : ker ζ.hom.toRingHom ≤ ker φ.hom.toRingHom) :
     φ = ζ ≫ structureMap := by
   ext r
   -- `r - ζ r` lies in the kernel of `ζ`, hence in that of `φ`
@@ -89,7 +89,7 @@ lemma eq_comp_structureMap_of_ker_le {ζ : R ⟶ CommAlgCat.of k k} {φ : R ⟶ 
 `α : R ⟶ C` kills every `f i` exactly when the image of `x` in `X(C)` satisfies `P`. -/
 def CutsOutLocus (X : CommAlg k ⥤ Type 1) (P : (K : CommAlg k) → X.obj K → Prop) (x : X.obj R)
     (f : Fin d → R) : Prop :=
-  ∀ (C : CommAlg k) (α : R ⟶ C), span (Set.range f) ≤ ker α.hom ↔ P C (X.map α x)
+  ∀ (C : CommAlg k) (α : R ⟶ C), span (Set.range f) ≤ ker α.hom.toRingHom ↔ P C (X.map α x)
 
 section OffPoints
 
@@ -127,15 +127,17 @@ lemma CutsOutLocus.preimage_fieldLocus_not (h : CutsOutLocus X P x g) :
   -- Both sides say that no map `ψ` from `C` to a field kills the image of the ideal of the `g i`.
   have h_left : ⟨φ⟩ ∈ ((fieldLocus fun (K : CommAlg k) (y : X.obj K) ↦ ¬P K y).preimage
         (pointMap x)).obj C ↔
-      ∀ (K : CommAlg k) (ψ : C ⟶ K), IsField K → ¬span (range g) ≤ ker (φ ≫ ψ).hom := by
+      ∀ (K : CommAlg k) (ψ : C ⟶ K), IsField K → ¬span (range g) ≤ ker (φ ≫ ψ).hom.toRingHom := by
     refine forall₃_congr fun K ψ _ ↦ ?_
     rw [h K (φ ≫ ψ), X.map_comp_apply]
     rfl
   have h_right : ⟨φ⟩ ∈ (unimodular.preimage (pointMap ⟨g⟩)).obj C ↔
-      (span (range g)).map φ.hom = ⊤ := by
+      (span (range g)).map φ.hom.toRingHom = ⊤ := by
     rw [map_span, ← range_comp]
     rfl
-  rw [h_left, h_right, map_eq_top_iff_forall_isField]
+  rw [h_left, h_right]
+  simp only [AlgHom.toRingHom_eq_coe]
+  rw [map_eq_top_iff_forall_isField]
 
 end CutsOut
 
@@ -763,7 +765,7 @@ private lemma cup_extClass_comp_mk₀_eq {k : Type} [Field k] [CharZero k] {d : 
   rcases neg_one_pow_eq_or ℤ d with h_parity | h_parity <;>
     simpa [h_parity, TotalH.comp_assoc, -Functor.flip_obj_obj, ← comp_of, TotalH.homClass,
       ← homClass_comp, mapExactFunctor_extClass, -map_smul] using!
-      congrArg ((-1 : ℤ) ^ d • ·) (comp_assoc_of_eq h_sign _)
+      congrArg ((-1 : ℤ) ^ d • ·) (comp_assoc_of_eq (G := hodgeCoeff) h_sign _)
 
 section
 
@@ -1108,7 +1110,9 @@ lemma IsPointSum.map_eq_sum_pointClass {s : Finset (X (CommAlgCat.of k k))}
   -- `ξ - x` restricts to `0` on `V`, so by the long exact sequence of the triple
   -- `offPoints {z} ⊓ V ≤ V ≤ X` it comes from a class `y` relative to `V`.
   have h_diff : (ξ - x.map (map (𝟙 X) (by simp))).map (map V.ι le_rfl) = 0 :=
-    (HodgeH.map _).sub_mem_ker_iff.mpr (by simpa using! hx.symm)
+    (HodgeH.map _).sub_mem_ker_iff.mpr (by
+      rw [← HodgeH.map_comp, relFreeAb.map_comp_map]
+      simpa using! hx.symm)
   obtain ⟨y : HodgeH .., hy : y.map (relFreeAb.map _ (by simp)) = _⟩ :=
     ((LongExactSeq.contravariant ((shortExact_triple ..).2.map_of_exact (restrictAlong _))
       _).exact_f_g d _).1 h_diff

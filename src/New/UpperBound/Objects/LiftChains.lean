@@ -485,7 +485,7 @@ field at `w` has the same order as GL_l over the field with p_i elements. -/
 lemma card_GL_resField_eq_card_GL_zmod (w : D.ChosenPlace i) (l : ℕ) :
     Nat.card (GL (Fin l) (ResField w.val)) = Nat.card (GL (Fin l) (ZMod (D.levelPrime i))) := by
   -- The order of `GL_l` over a finite field depends only on the order of the field, here p_i.
-  rw [TauCeti.natCard_GL_fin, TauCeti.natCard_GL_fin, card_ResField,
+  rw [TauCeti.natCard_GL, TauCeti.natCard_GL, card_ResField,
     D.q_eq_levelPrime w.property.right, Nat.card_zmod]
 
 variable (D) in

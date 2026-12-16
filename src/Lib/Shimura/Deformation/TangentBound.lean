@@ -626,7 +626,7 @@ lemma eq_of_lift_star_sub [IsAlgClosed k] [Fact (ringChar k).Prime] (h_rig : x�
     have h_t := by simpa using t.w
     simp [d, hq.levelPoints_eq_pullSection, ← hq₀.levelPoints_eq_pullSection, hν,
       OverMorphism.ext_iff, h_t, ← hq.isGroupBaseChange.pullSection_comp,
-      ← hq₀.isGroupBaseChange.pullSection_comp_assoc, ← comp_left _ _ _ hq₀.schemeMap,
+      ← hq₀.isGroupBaseChange.pullSection_comp_assoc, ← comp_left hq₀.schemeMap,
       AddGrpObj.comp_sub, sub_eq_zero]
   have h_lev : Ideal.span {D.level} ≤ Ideal.torsionOf (𝓞 E) _ d := by
     have h_torsion : D.level • l = 0 := Subtype.ext l.prop

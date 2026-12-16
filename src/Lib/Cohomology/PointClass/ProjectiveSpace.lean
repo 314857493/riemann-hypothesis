@@ -302,7 +302,7 @@ lemma New.Variety.CutsOutLocus.exists_geometric_point_near_prime {k A : Type} [F
   obtain ⟨-, -, K, _, hK, O, _, h_loc⟩ := hA.exists_valuationSubring_atPrime m
   algebraize [(O.subtype.comp (algebraMap A O)).comp (algebraMap k A)]
   -- `κ` is the map `A → O ⊆ K`
-  let κ : A →ₐ[k] K := ⟨O.subtype.comp (algebraMap A O), fun _ ↦ rfl⟩
+  let κ : A →ₐ[k] K := { toRingHom := O.subtype.comp (algebraMap A O), commutes' := fun _ ↦ rfl }
   refine ⟨K, inferInstance, hK, inferInstance, κ, fun {σ} _ r s h_eq ↦ ?_⟩
   -- `r` and `s` agree in the localisation `O` of `A` at `m`
   obtain ⟨⟨a, ha⟩, h_smul⟩ : ∃ a : m.primeCompl, a • r = a • s :=
@@ -340,7 +340,7 @@ lemma New.Variety.CutsOutLocus.exists_lift_near_prime {k A B σ : Type} [Field k
     rw [aeval_unique π]
     rfl
   replace h_surj : Surjective q := fun b ↦ (h_surj b).imp fun x hx ↦ (h_q x).trans hx
-  replace h_ker : span (rel : Set _) = RingHom.ker q := by
+  replace h_ker : span (rel : Set _) = RingHom.ker q.toRingHom := by
     rw [h_ker]
     ext x
     simp only [RingHom.mem_ker, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, h_q]
@@ -367,7 +367,7 @@ lemma New.Variety.CutsOutLocus.exists_lift_near_prime {k A B σ : Type} [Field k
   obtain ⟨a, ha, h_mul⟩ : ∃ a ∉ m, ∀ l : rel, a * θ l = a * 0 := h_near h_rel
   refine ⟨a, ha, θ ∘ surjInv h_surj, fun C ψ hψ ↦ ?_⟩
   -- `ψ ∘ θ` kills the relations, since `ψ a` is a unit, and so factors through `q`
-  have h_kill : RingHom.ker q ≤ RingHom.ker (ψ.comp θ) := by
+  have h_kill : RingHom.ker q.toRingHom ≤ RingHom.ker (ψ.comp θ).toRingHom := by
     rw [← h_ker, span_le]
     intro x hx
     have h_ax : ψ a * ψ (θ x) = 0 := by

@@ -64,6 +64,7 @@ lemma New.eventually_norm_logDeriv_entireL_le_near_one (A : ℕ) {M : ℕ} [NeZe
   rw [h_eq]
   exact (hX k hq χ s (by simpa [one_div] using hs)).imp_right (·.trans (min_le_left _ _))
 
+open scoped Classical in
 /-- For `0 < re z` the Dirichlet series of `Λ` on the class `1` mod `q` has at `1 + z` the sum
 `(1 - z * ∑ χ, L_χ'/L_χ (1 + z)) / φ(q) / z`. Here `L_χ = entireL χ` is `L(s, χ)` with the pole
 removed. -/

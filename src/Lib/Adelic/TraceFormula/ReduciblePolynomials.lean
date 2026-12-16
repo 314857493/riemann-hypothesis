@@ -9,6 +9,7 @@ public import Lib.Adelic.TraceFormula.Convergence
 import Lib.Adelic.Adeles.StrongApproximation
 import Lib.Adelic.Reduction.DefiniteClassSums
 import Lib.Adelic.TraceFormula.CoprimeFactors
+public import Mathlib.Data.Finsupp.Encodable
 
 /-!
 # The geometric side, polynomial by polynomial

@@ -19,6 +19,7 @@ import Lib.Adelic.Unitary.GramMatrix
 import Lib.Adelic.Unitary.RationalPoints
 import Lib.Base
 public import Lib.Weil.Construction.FiniteCocycle -- shake: keep (needed public by an exposed definition)
+public import Mathlib.Topology.Baire.CompleteMetrizable
 
 /-!
 # The adelic Weil representation on 𝒮(V) and its theta functional

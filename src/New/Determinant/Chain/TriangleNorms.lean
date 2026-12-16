@@ -4,7 +4,7 @@ public import TauCeti.Analysis.InnerProductSpace.ArrowTriangle.Basic
 public import Lib.General.Groups.BesselGroups
 public import Lib.General.LinearAlgebra.TensorChains
 
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block.Basic
 
 /-!
 # Orders of block triangular groups and commutation along chains

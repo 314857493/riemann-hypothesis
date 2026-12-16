@@ -116,6 +116,7 @@ lemma mem_deepElements_iff_mem_range_and_invariantsMod {x : S.extensionLattice.k
       (x : S.extensionLattice.Ambient) ∈ invariantsMod (S.extensionLattice.withOrders i c) :=
   Iff.rfl
 
+set_option synthInstance.maxHeartbeats 40000 in
 /-- On an unramified chart, where `E = z + p`, the element `φ ^ a E` is congruent to `E ^ p ^ a`
 modulo `p`. -/
 lemma natCast_dvd_frobE_zero_pow_sub_frobE (hk : k.IsUnramified) (a : ℕ) :

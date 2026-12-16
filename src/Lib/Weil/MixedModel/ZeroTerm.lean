@@ -692,7 +692,7 @@ lemma exists_tsum_slice_le :
     simp [← ofReal_norm, norm_smul, mulVec_add, Heisenberg.norm_eq_one, Heisenberg.Rep.norm_map]
   -- `( :)`: `V.ϱ` is by definition the Heisenberg operator of the model.
   exact (wiener_bound D.zeroTerm (right_ne_zero_of_mul_eq_one (conj_delta_mul_weilRep_vacElem _ g))
-    κ h_int D.lCoord.mulVec (by simpa [κ, vacElem] using! h_norm) :)
+    κ.toContinuousAddMonoidHom h_int D.lCoord.mulVec (by simpa [κ, vacElem] using! h_norm) :)
 
 /-- There is M such that ∑_{ξ ∈ E^p} ‖f[ξ]‖ ≤ M‖f‖ for all f in 𝒮(V). -/
 lemma tsum_enorm_slice_le :

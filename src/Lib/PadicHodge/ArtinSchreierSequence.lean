@@ -66,7 +66,7 @@ variable {p : ℕ} [ThePrime p]
 
 /-- The ideal W(𝔪^♭) of A_inf: the kernel of the map from A_inf to the Witt vectors of the
 residue field of O^♭. -/
-noncomputable def wittOfMaxIdeal : Ideal Ainf := ker toWittResidue
+noncomputable def wittOfMaxIdeal : Ideal Ainf := ker toWittResidue.toRingHom
 
 /-- An element of `A_inf` lies in `W(𝔪^♭)` exactly when none of its Witt coordinates is a unit. -/
 lemma mem_wittOfMaxIdeal {a : Ainf} : a ∈ wittOfMaxIdeal ↔ ∀ n : ℕ, ¬IsUnit (a.coeff n) := by

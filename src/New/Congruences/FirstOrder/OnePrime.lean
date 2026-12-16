@@ -7,6 +7,8 @@ import Lib.General.Groups.ProfiniteCharacters
 public import Lib.Weil.Unramified.HeckeGL
 public import TauCeti.Algebra.Group.Units.UnitOrOne
 public import Lib.LocalGL.Iwahori.ParahoricStructure
+public import Mathlib.Algebra.Group.Submonoid.Finite
+public import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
 
 /-!
 # Norms, logarithms and first-order deformations of the norm

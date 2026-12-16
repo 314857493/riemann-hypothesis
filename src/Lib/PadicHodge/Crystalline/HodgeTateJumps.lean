@@ -9,6 +9,7 @@ import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.RingTheory.PicardGroup
 import Mathlib.RingTheory.TotallySplit
 import Mathlib.Topology.Separation.CompletelyRegular
+import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.SpanningColumns
 import TauCeti.NumberTheory.Padics.Complex.HodgeTate.BaseChange
 import TauCeti.NumberTheory.Padics.Complex.HodgeTate.Finite
@@ -180,15 +181,6 @@ lemma exists_eq_hodgeMatrix (U : Matrix ι ι BdR) :
   have ht : algebraMap BdRPlus BdR tPeriod ≠ 0 := by simpa using prime_tPeriod.ne_zero
   simp [← ext_iff, hW₀, hu, tUnit, uncurry, field, hodgeMatrix, diagonal, Matrix.mul_apply,
     Algebra.smul_def]
-
-/-- Cramer's rule for one column: if `W *ᵥ a = c • V`, then replacing column `i` of `W` by
-`V` gives a matrix whose determinant times `c` is `W.det * a i`. -/
-lemma _root_.Matrix.det_mul_apply_eq_mul_det_updateCol_of_mulVec_eq_smul {n R : Type*}
-    [Fintype n] [DecidableEq n] [CommRing R] {W : Matrix n n R} {a V : n → R} {c : R} {i : n}
-    (h_mulVec : W *ᵥ a = c • V) : W.det * a i = c * (W.updateCol i V).det := by
-  -- Expand the determinant along column `i`, using the coefficients of `W *ᵥ a`.
-  simpa only [smul_eq_mul, mul_comm (a _) _, ← mulVec_apply_eq_sum, h_mulVec, det_updateCol_smul]
-    using (W.det_updateCol_sum i a).symm
 
 /-- The column step of the Hodge frame: let `a` be supported where the weight is `k i`, with
 `W a = t V`. Then replacing the column `i` of the identity by `a` turns `W · diag (t ^ k)` into

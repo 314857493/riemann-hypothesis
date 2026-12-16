@@ -133,7 +133,8 @@ private lemma exists_unitriangular_mul_map_mem_matrix (w : ι → ℤ) {A : Set 
   split_ifs with h
   · -- On and below the diagonal blocks `(n - 1) * r` vanishes, and `n * r` has the entries of `1`.
     have h_sub_one_mul_eq_zero : ((n - 1) * (r : Matrix ι ι E).map toAdele) i k = 0 :=
-      (h_tri.map toAdele).mul_apply_eq_zero_of_le' (fun a b hab ↦ hn a b hab.not_gt) h
+      Matrix.StrictBlockTriangular.mul_blockTriangular (fun a b hab ↦ hn a b hab.not_gt)
+        (h_tri.map toAdele) h
     simp [h_sub_one_mul_eq_zero, apply_ite, Matrix.one_apply]
   · exact Set.mem_insert_of_mem _ (Set.mem_insert_of_mem _ (hq _))
 

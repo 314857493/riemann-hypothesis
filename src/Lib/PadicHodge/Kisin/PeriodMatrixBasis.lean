@@ -558,6 +558,7 @@ private lemma exists_spanning_matrix_of_basis {P : Submodule c.S (d → Ainf)} {
   rw [mulVec_transpose, vecMul_eq_sum]
   simpa using! h_vals
 
+set_option synthInstance.maxHeartbeats 40000 in
 /-- Let `U` over `B⁺` be a period matrix of height `h` with Frobenius factor `v`. The `x` over
 `A_inf` for which `U y = E ^ h x` has a solution `y` with entries in `S_B` (`c.bicommutant`) form
 an `S`-module spanned by the columns of a square matrix `Q` over `A_inf`; moreover `U Z = E ^ h Q`

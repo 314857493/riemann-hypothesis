@@ -2,8 +2,8 @@ module
 
 import Mathlib.Algebra.Order.Ring.Opposite
 import Mathlib.Algebra.Order.Star.Rat
-import all TauCeti.Algebra.Category.Ring.ProjectiveLine
-public import TauCeti.Algebra.Category.Ring.ProjectiveLine
+import all TauCeti.Algebra.Category.Ring.Projective.Line
+public import TauCeti.Algebra.Category.Ring.Projective.Line
 public import Lib.Cohomology.TorsionTheories
 public import Lib.Cohomology.LerayHirsch
 public import Lib.PadicComparison.HodgeTate.ExtCocycles
