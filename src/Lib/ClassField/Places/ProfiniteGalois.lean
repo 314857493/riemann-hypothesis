@@ -146,11 +146,10 @@ noncomputable def proGaloisEquiv : Γ ≃ₜ* Gal(Ω/K) := by
 lemma proGaloisEquiv_apply (g : Γ) (x : Ω) :
     proGaloisEquiv (K := K) Γ g x = g • x := rfl
 
--- The Krull topology supplies the Hausdorff condition in Tau Ceti's class.
-private lemma IsProGalois.toTauCeti : TauCeti.IsProfiniteGaloisGroup Γ K Ω := by
-  let : T2Space Gal(Ω/K) := krullTopology_t2
-  let : T2Space Γ := (proGaloisEquiv (K := K) Γ).toHomeomorph.isEmbedding.t2Space
-  exact { G with toT2Space := inferInstance }
+-- Tau Ceti's class also asks for `Γ` to be Hausdorff, which holds for every totally disconnected
+-- topological group.
+private lemma IsProGalois.toTauCeti : TauCeti.IsProfiniteGaloisGroup Γ K Ω :=
+  { G with toT2Space := inferInstance }
 
 /-- The units of `K` are exactly the `Γ`-invariant units of `Ω`. -/
 lemma DiscreteUnits.ofBase_bijective : Bijective (ofBase Γ Ω (K := K)) := by
