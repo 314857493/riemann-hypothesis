@@ -664,8 +664,8 @@ lemma adjoint_apply_mem_ofSize {T : 𝔰.Form A} [IsHermitianUnit T.splitGram] {
     exact dotProduct_mem_ofSize (fun n hn ↦ star_mem_ofSize (hY n hn m))
       fun n ↦ hasMatrixSize_splitGram n b
   have h_gram_inv : S.HasMatrixSize 1 T.splitGram⁻¹ := S.splitGram_and_inv_mem.right
-  rw [hX, mul_apply']
-  exact mem_ofSize_mono (dotProduct_mem_ofSize (fun n _ ↦ h_gram_inv a n) h_col) (by omega)
+  rw [hX]
+  exact mem_ofSize_mono (h_gram_inv.mulVec (v := (Yᴴ * T.splitGram).col b) h_col a) (by omega)
 
 /-- If the matrix of x, an element of the unitary group of J = `T.splitGram`, has size i, then the
 matrix of x⁻¹ has size i + 4, since J x⁻¹ = xᴴ J. -/
