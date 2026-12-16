@@ -757,24 +757,19 @@ lemma submoduleIndex_pairLattice_dvd_torsionIndex (h_over : γ ∈ S.termsOver c
   rw [pairLattice_eq_commonPart_inf, submoduleIndex_inf_of_le le_rfl, termLattice, classLatticeX₀,
     submoduleIndex_inf_comap _ h_le]
   refine submoduleIndex_dvd_of_le _ (colLattice_le ?_) (map_commonPart_le h_over h_over')
-  let k : Matrix 𝔰.BesselIndex 𝔰.BesselIndex (𝔸f E) := S.translateByClassReps c c' γ'
-  have h_products := toRows₂_gram_framePair_isotropicFramePair (S.translateByClassReps c c' γ')
-  rintro (a | a)
-  · -- The products of `e_a` with the frame are a column of the matrix that spans the lattice.
-    have h_col : (isotropicRows ((S.latticeMiddle (𝔸f E)).frameGram k))ᴴ.col a =
-        ((frameImage k)ᴴ * (S.latticeMiddle (𝔸f E)).splitGram) *ᵥ
-          (isotropicFramePair (S.translateByClassReps c c' γ')).col (.inl a) :=
-      congrArg (fun M ↦ M.col (.inl a)) h_products.symm
-    rw [Submodule.mem_comap, LinearMap.smul_apply, LinearMap.restrictScalars_apply, mulVecLin_apply,
-      ← h_col]
-    exact Submodule.smul_mem_pointwise_smul _ _ _ (col_mem_colLattice a)
-  · -- The products of `k e_a` with the frame of `k` vanish, as `k` is an isometry.
-    have h_zero : ((frameImage k)ᴴ * (S.latticeMiddle (𝔸f E)).splitGram) *ᵥ
-          (isotropicFramePair (S.translateByClassReps c c' γ')).col (.inr a) = 0 :=
-      congrArg (fun M ↦ M.col (.inr a)) h_products
-    rw [Submodule.mem_comap, LinearMap.smul_apply,
-      LinearMap.restrictScalars_apply, mulVecLin_apply, h_zero, smul_zero]
-    exact zero_mem _
+  let k := S.translateByClassReps c c' γ'
+  -- The products with the frame of `k` form two blocks. The first generates the target lattice,
+  -- and the second vanishes because `k` is an isometry.
+  have h_products : (frameImage k)ᴴ * (S.latticeMiddle (𝔸f E)).splitGram * isotropicFramePair k =
+      fromCols (isotropicRows ((S.latticeMiddle (𝔸f E)).frameGram k))ᴴ 0 :=
+    toRows₂_gram_framePair_isotropicFramePair k
+  intro i
+  rw [Submodule.mem_comap, LinearMap.smul_apply, LinearMap.restrictScalars_apply, mulVecLin_apply,
+    ← col_mul_eq_mulVec_col, h_products]
+  refine Submodule.smul_mem_pointwise_smul _ _ _ ?_
+  rcases i with a | a
+  · exact col_mem_colLattice a
+  · exact zero_mem _
 
 section PairLattice
 
