@@ -436,6 +436,9 @@ lemma Hom.wittMap_mem_frobKisinAinf :
 
 /-! ### The projectors to the letters -/
 
+@[simp]
+lemma mulZeta_toLinearMap : L.mulZeta.toLinearMap = LinearMap.lsmul O L.Carrier O.ζ := rfl
+
 /-- The n-th power of `letterOp i`, that is of ω(i)⁻¹ζ, on a pure tensor `a ⊗ t`. -/
 @[simp]
 lemma letterOp_pow_mk (n : ℕ) (a : WittCFlat) (t : Rep.of (overZp L.ρ)) :
@@ -445,7 +448,7 @@ lemma letterOp_pow_mk (n : ℕ) (a : WittCFlat) (t : Rep.of (overZp L.ρ)) :
   | zero => simp
   | succ n ih =>
     rw [pow_succ', mul_apply_eq_comp, ih]
-    simp [letterOp, pow_succ', mulZeta, smul_smul, mul_comm]
+    simp [letterOp, pow_succ', smul_smul, mul_comm]
 
 /-- x lies in the part at the letter i exactly when ζ acts on it as the Teichmüller lift ω(i). -/
 lemma mem_letterPart_iff_mulZeta :
@@ -752,7 +755,7 @@ private lemma leadingSymbol_zeta (μ : L.formsOfType i u) (t : Rep.of (overZp L.
     L.leadingSymbol i u μ (O.ζ.val • t) = theta (k.letterTeich i) * L.leadingSymbol i u μ t :=
   thetaBdR_formsOfTypeCoeff_eq (hz := by simp [leadingSymbol, smul_def', -toRingHom_ofId]) <| by
     have h_mk : (DiagTensor.mk 1 (O.ζ.val • t) : L.Ambient) = L.mulZeta.wittMap (.mk 1 t) := by
-      simp [mulZeta]
+      simp
     rw [h_mk, ← mulZeta.wittMap_letterProj (.mk 1 t),
       mem_letterPart_iff_mulZeta.1 letterProj_mem_letterPart, smul_eq_val_smul,
       μ.val.map_smul, ← formsOfTypeCoeff_smul, ← smul_assoc]
