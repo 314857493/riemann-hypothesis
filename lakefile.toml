@@ -20,7 +20,7 @@ git = "https://github.com/leanprover-community/mathlib4"
 rev = "a7bad5ae42e320dcf36ebf887120108d5239c727"
 
 # Added for Tau Ceti (see CACHE.md): https://github.com/TauCetiProject/TauCeti at its toolchain tag
-# v4.37.0-rc2 (c7c4564a), whose cache Tau Ceti has published. Its cached oleans are only usable
+# v4.37.0-rc2 (36c3a6a1), whose cache Tau Ceti has published. Its cached oleans are only usable
 # if it was built against the Mathlib commit above, so the two pins move together;
 # `lake exe cache get` checks this (scripts/tauceti-cache-get.py).
 [[require]]
