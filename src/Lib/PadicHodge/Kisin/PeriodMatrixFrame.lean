@@ -3,6 +3,7 @@ module
 import Mathlib.RingTheory.Etale.Weakly
 import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.RingTheory.TotallySplit
+import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 import TauCeti.LinearAlgebra.Matrix.Valuation.Kernel
 public import Lib.PadicHodge.Kisin.PeriodMatrixBasis
 
@@ -149,18 +150,6 @@ lemma exists_det_ne_zero_and_mulVec_eq_coord
   choose σ τ hστ using h_rows
   exact ⟨N, σ, τ, hN, fun k t ↦ by rw [mulVec, dotProduct_comm, ← hστ, hdot]⟩
 
-/-- Let `ψ : S → T` be a map of commutative rings, `M` a square matrix over `S` and `s` a vector
-over `S` such that `ψ` kills every entry of `M s` and `ψ (s ν) = 1` for some `ν`. Then
-`ψ (det M) = 0`. -/
-lemma _root_.RingHom.map_det_eq_zero_of_map_mulVec_eq_zero {S T : Type*} [CommRing S]
-    [CommRing T] (ψ : S →+* T) {M : Matrix d d S} {s : d → S}
-    (hMs : ∀ k : d, ψ ((M *ᵥ s) k) = 0) {ν : d} (hν : ψ (s ν) = 1) : ψ M.det = 0 := by
-  -- `M.map ψ` kills the vector `ψ ∘ s`, whose entry `ν` is `1`
-  have h_mulVec_zero : M.map ψ *ᵥ ψ ∘ s = 0 :=
-    funext fun k ↦ (ψ.map_mulVec M s k).symm.trans (hMs k)
-  exact (ψ.map_det M).trans
-    (det_eq_zero_of_mulVec_eq_zero_of_mem_nonZeroDivisors h_mulVec_zero (i := ν) (by simp [hν]))
-
 /-- Let `Q B` be a left multiple of the Frobenius twist of `Q`, and let `a` be in the kernel of
 the reduction `π(Q)`. For every `n` there is a matrix `C` over `S` such that `π(Q)` kills
 `π(C) a ^ p ^ n` and `K · π(det C)` divides `K ^ p ^ n`, where `K = π(det B) · k`. -/
@@ -224,7 +213,7 @@ private lemma coeff_det_mul_eq_zero_of_mulVec_pow_eq_zero {N C : Matrix d d c.S}
     simp [CharP.cast_eq_zero, frobE_dvd_iff.mp dvd_rfl]
   -- As `ψ (s ν) = 1`, it kills `det (N C)`.
   have hψ_s : ψ (s ν) = 1 := by simpa [ψ, hR_apply, haν] using (hs ν).symm
-  exact ψ.map_det_eq_zero_of_map_mulVec_eq_zero hNCs hψ_s
+  exact ψ.map_det_eq_zero_of_map_mulVec_eq_zero hNCs (by rw [hψ_s]; exact one_mem _)
 
 /-- Let `Q` over `Ainf` be `p`-saturated over `S` (`p` divides every entry of `Q t`, for `t` over
 `S`, only if `p` divides every entry of `t`), with `Q B` a left multiple of the Frobenius twist of
