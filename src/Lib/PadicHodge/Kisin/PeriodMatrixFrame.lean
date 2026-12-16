@@ -19,7 +19,8 @@ The frame theorem `New.Lift.Chart.IsPeriodMatrix.exists_frame` for a period matr
 Frobenius matrix `B` over `S`, and the Galois action on `Z`. The key point is `p ∤ det Q`; it rests
 on
 
-* `New.Lift.Chart.exists_det_ne_zero`: a nonzero determinant from a separating set of rows;
+* `Matrix.exists_map_det_ne_zero_and_mulVec_eq_linearMap` (from Tau Ceti): a nonzero determinant
+  from a separating set of rows;
 * `Matrix.exists_mulVec_eq_zero_and_forall_comp_eq_of_det_eq_zero` (from Tau Ceti): Artin's minimal
   support argument over a valuation ring, applied to the reduction of `Q` modulo `p` over `O^♭`.
 
@@ -79,14 +80,6 @@ lemma mul_smul_mul_smul_eq_smul_map_of_mul_eq
     (by rw [← map_pow, algebraMap_smul]; exact hUZ) hU hE
 
 variable [DecidableEq d]
-
-/-- Let R: S → D be a homomorphism to a nontrivial semiring and X a set of vectors over S. If
-R(t·x) = 0 for all x in X forces R(t) = 0, some square matrix N with rows in X has R(det N)
-≠ 0. -/
-lemma exists_det_ne_zero {S D : Type*} [CommRing S] [Semiring D] [Nontrivial D] (R : S →+* D)
-    (X : Set (d → S)) (h_sep : ∀ t : d → S, (∀ x ∈ X, R (t ⬝ᵥ x) = 0) → ∀ i : d, R (t i) = 0) :
-    ∃ N : Matrix d d S, R (det N) ≠ 0 ∧ ∀ k : d, N k ∈ X := by
-  exact exists_map_det_ne_zero_of_forall_dotProduct_eq_zero R X h_sep
 
 /-- If every `c.adicBasis`-coordinate of `a ∈ A_inf` vanishes modulo `p`, then `p ∣ a`. -/
 private lemma p_dvd_of_forall_coord_eq_zero {a : Ainf}
