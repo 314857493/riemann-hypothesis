@@ -764,7 +764,7 @@ lemma DescentsVanish.integral_frameChar_eq_zero {T : Set (FinPlace E)} {Y : G E 
     hasIntegrableTerms_hyperbolicSplitting_of_isRapid
       (isRapid_of_isCocompact hY_cont hY_inv V.isCocompact_Gamma) υ f g₀
   have h_gram : IsUnit (x₀ᴴ * V.J * x₀) :=
-    ⟨1, by simp [V]; symm; apply inclMatrix_gram_eq_one; simp⟩
+    ⟨1, by simpa [V] using (inclMatrix_gram_eq_one (o.injective.comp Sum.inl_injective)).symm⟩
   obtain ⟨h_int, h_coeff⟩ :=
     (A.centreCoeff_eq_integral_stabilizer h_terms hY_cont hY_inv h_gram
       (mem_map_Gamma_secondBlock o)).right
