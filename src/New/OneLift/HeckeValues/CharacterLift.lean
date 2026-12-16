@@ -508,9 +508,8 @@ variable {E r n : Type} [Field E] [CMType E] [Fintype r] [DecidableEq r] [Fintyp
 parameter `0`. -/
 lemma LValueData.isHCParam_zero (X : LValueData E n) :
     IsHCParam X.descentPair.columnCount 0 (0 : NumberField.InfinitePlace E → Unit → ℤ) := by
-  have h_empty : Finset.Ioo 0 1 = (∅ : Finset ℕ) := rfl
   exact fun w ↦ ⟨Function.injective_of_subsingleton _, fun _ ↦
-    ⟨0, by simp, by simp [hcParameter, diagramWeight_apply, h_empty]⟩⟩
+    ⟨0, by simp, by simp [hcParameter, diagramWeight_eq_zero_of_le_succ]⟩⟩
 
 /-- Let `X` be data for a lift from `U(1)`. Its descent datum `X.descentPair` goes from the standard
 positive definite space `W` of rank `1` to the standard space `V` of rank `card n`, with a weight
