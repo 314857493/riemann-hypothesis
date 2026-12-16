@@ -3,7 +3,7 @@ module
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 public import Lib.General.LinearAlgebra.IntegralLattices
 import TauCeti.LinearAlgebra.Matrix.HermiteNormalForm.Valuation.Pair
-import TauCeti.Order.Preorder.Finite
+import TauCeti.LinearAlgebra.Matrix.HermiteNormalForm.Valuation.Primitive
 
 /-!
 # Hermite forms over valuation pairs and integral matrices over valued fields
@@ -109,28 +109,16 @@ in R. -/
 lemma exists_isPrimitiveMatrix_mul [DecidableEq k]
     {X : Matrix n k A} (hX : HasLeftInv X) (wt : k → α := by exact fun _ ↦ (0 : ℕ)) :
     ∃ b : GL k A, b.val.BlockTriangular wt ∧ IsPrimitiveMatrix R (X * b.val) := by
-  classical
-  -- Take the Hermite form of `X` with a zero block below it: `X = U₁₂ * D` for an integral `U`.
-  -- `D` is invertible because `X` has a left inverse, so `X * D⁻¹ = U₁₂`; the zero block makes
-  -- the lower left block of `U⁻¹` a left inverse of `U₁₂`.
-  obtain ⟨L, _⟩ := hX
-  -- Invert the change of basis in a total order refining the strict weight comparisons.
-  obtain ⟨rank, -, hrank⟩ := TauCeti.exists_injective_nat_lt_of_apply_lt wt
-  obtain ⟨U, hU, D, hD, (h_form : X.fromRows 0 = U.val.submatrix id Sum.inr * D),
-    (h_inv : U⁻¹.val.submatrix Sum.inr id * X.fromRows 0 = D)⟩ :=
-    hR.hermite .inr (X.fromRows 0) rank
-  obtain rfl : X = U.val.toBlocks₁₂ * D := congrArg Matrix.toRows₁ h_form
-  obtain ⟨b, rfl⟩ : IsUnit D := .of_mul_eq_one_right (L * U.val.toBlocks₁₂) (by rwa [L.mul_assoc])
-  obtain ⟨hU_int, hU_inv_int⟩ := mem_intGL.1 hU
-  have h_inv_tri : b⁻¹.val.BlockTriangular rank := by
-    simpa using blockTriangular_inv_of_blockTriangular hD
-  refine ⟨b⁻¹, fun i j hij ↦ h_inv_tri (hrank j i hij),
-    by simp [IsIntMatrix, toBlocks₁₂, hU_int], U⁻¹.val.toBlocks₂₁, fun i j ↦ hU_inv_int _ _, ?_⟩
-  -- of the product in `h_inv` only the lower left block of `U⁻¹` meets a non-zero row
-  have h_left : U⁻¹.val.toBlocks₂₁ * (U.val.toBlocks₁₂ * b.val) = b.val := by
-    rwa [← fromCols_toCols (U⁻¹.val.submatrix Sum.inr id), fromCols_mul_fromRows,
-      mul_zero, add_zero] at h_inv
-  rw [← Matrix.mul_assoc, h_left, Units.mul_inv]
+  obtain ⟨L, hL⟩ := hX
+  obtain ⟨b, hb, Y, M, hMY, hXb⟩ :=
+    (isValuationPair_iff.mp hR).exists_blockTriangular_mul_eq_map wt hL
+  refine ⟨b, hb, ?_, M.map R.subtype, fun i j ↦ (M i j).property, ?_⟩
+  · intro i j
+    rw [hXb]
+    exact (Y i j).property
+  · rw [hXb]
+    exact (Matrix.map_mul (f := R.subtype)).symm.trans <| by
+      rw [hMY, Matrix.map_one _ (map_zero _) (map_one _)]
 
 omit [DecidableEq n] in
 /-- Over a valuation pair, a matrix is primitive exactly when it has a left inverse over
