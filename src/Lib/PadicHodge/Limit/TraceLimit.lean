@@ -286,6 +286,8 @@ lemma New.Period.exists_uniform_trace_sum_eq_jump {p : ℕ} [ThePrime p] (Γ : T
   refine ⟨z, hz, fun γ r u hu hx h_pcr ↦ ?_⟩
   obtain ⟨P, k₁, -, h_jumps, b, hb, hbP⟩ :=
     h_pcr.exists_isHodgeTateFrame (Pi.basisFun (PadicAlgCl p) r.Index) γ
+  -- `u` takes `θ z` to the projector onto the jump `w` of `r` in this frame, so the
+  -- multiplicity of `w` among the weights `k₁` is the trace that `h_formula` reads off.
   rw [h_jumps w, Multiset.count_map, ← Finset.filter_val, Finset.card_val, ← h_formula P k₁
     (fun t ↦ (u t).map γ) (by simp [hx]) fun i c ↦ ?_]
   · exact congrArg ((thetaBdR κ)⁻¹ * ·)
