@@ -97,11 +97,16 @@ theorem maxCompactU.mem_unitaryGroup (k : maxCompactU ε) :
   let k' : U (1 : Matrix n n ℂ) := ⟨k, Subgroup.mem_subgroupOf.mp k.prop⟩
   exact U_one_mem_unitaryGroup k'
 
+/-- Every element `k` of `New.maxCompactU ε` satisfies `kᴴ * k = 1`. -/
+theorem maxCompactU.conjTranspose_mul_self (k : maxCompactU ε) :
+    (k : Matrix n n ℂ)ᴴ * (k : Matrix n n ℂ) = 1 :=
+  mem_unitaryGroup_iff'.mp (maxCompactU.mem_unitaryGroup k)
+
 /-- The matrix inverse of an element `k` of `New.maxCompactU ε`, the group of unitary matrices in
 `U(diag ε)`, is its conjugate transpose. -/
 theorem maxCompactU.coe_inv (k : maxCompactU ε) :
     (k : Matrix n n ℂ)⁻¹ = (k : Matrix n n ℂ)ᴴ :=
-  inv_eq_left_inv (mem_unitaryGroup_iff'.mp (maxCompactU.mem_unitaryGroup k))
+  inv_eq_left_inv (maxCompactU.conjTranspose_mul_self k)
 
 /-- If `J` is an involution and `A` preserves the form of `J`, that is `Aᴴ * J * A = J`, then `A` is
 unitary exactly when it commutes with `J`. -/
