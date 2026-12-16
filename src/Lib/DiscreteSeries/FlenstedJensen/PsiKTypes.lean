@@ -388,7 +388,7 @@ private theorem New.eventually_forall_accretive_circleFactorization {o μ : n �
       ∀ᶠ b : USign ε in nhds 1, ∀ k : maxCompactU ε, P (S b k) := by
     simpa using ((show Continuous fun b : USign ε ↦ (b : Matrix n n ℂ) by fun_prop).tendsto' 1 1
       rfl).eventually <| isCompact_univ.eventually_forall_mem
-        S {z | P z} fun k _ ↦ hP.filter_mono (by simp [S, ← maxCompactU.coe_inv])
+        S {z | P z} fun k _ ↦ hP.filter_mono (by simp [S, maxCompactU.conjTranspose_mul_self])
   have h_acc_near : ∀ᶠ y : Matrix n n ℂ in nhds 1, ∀ j ∈ Set.univ,
       S ((blockDiagPart ε x)⁻¹ * x) j * y ∈ {z : Matrix n n ℂ | z.IsAccretive} :=
     isCompact_univ.eventually_forall_mem _ _ (by
