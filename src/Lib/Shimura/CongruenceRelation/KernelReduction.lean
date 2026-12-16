@@ -9,6 +9,7 @@ import Mathlib.RingTheory.DualNumber
 import Mathlib.Tactic.Linter.Style
 import TauCeti.RingTheory.Derivation.MinimalPrime
 import TauCeti.RingTheory.Derivation.TrivSqZeroExt
+import TauCeti.RingTheory.Finiteness.Nakayama.Sections
 public import Lib.General.Geometry.PointsOfProperSchemes
 public import Lib.Shimura.ThetaModuli.ThetaFamilyRigidity
 public import Lib.Shimura.Uniformisation.HolomorphicFamilies
@@ -546,79 +547,6 @@ structure IsLocalEquation {J : Type} (c : J → AdelicTorsion E D.Index) {B : Ty
     [IsIsogeny ψ] (hψ : ∀ i : J, e.torsionPoint (c i) ≫ ψ = 0) {B' : Type} [CommRing B']
     {G : B →+* B'} (hG : G f = 0) : VanishesAlong (z ≫ ψ) G
 
-/-- Let `O` be a domain and `θ j` distinct sections of a finite type `O`-algebra `S` through a point
-`o`, and let `T` have nonzero derivative along every nonzero tangent vector at `o`. Let `χ` send the
-elements not vanishing at `o` to units, and let `g` divide each `χ (θ j T - T)`. If `a` vanishes
-along the `θ j`, `j ∈ s`, then `g ^ #s` divides `χ a`. -/
-lemma pow_card_dvd_of_sections {O S B J : Type*} [CommRing O] [IsDomain O] [CommRing S]
-    [Algebra O S] [Algebra.FiniteType O S] [Algebra O k] [CommSemiring B] {o : S →ₐ[O] k} {T : S}
-    (hT : ∀ v : S →ₐ[O] k[ε], (∀ a : S, (v a).fst = o a) → (v T).snd = 0 → ∀ a : S, (v a).snd = 0)
-    {θ : J → S →ₐ[O] O} (hθ : θ.Injective) (hθo : ∀ (j : J) (a : S), algebraMap O k (θ j a) = o a)
-    {χ : S →+* B} (hχ : ∀ a : S, o a ≠ 0 → IsUnit (χ a)) {g : B}
-    (hg : ∀ j : J, g ∣ χ (algebraMap O S (θ j T) - T)) (s : Finset J) (a : S)
-    (ha : ∀ j ∈ s, θ j a = 0) :
-    g ^ #s ∣ χ a := by
-  classical
-  induction s using Finset.induction_on generalizing a with
-  | empty => simp
-  | insert j s hj ih =>
-    -- By Nakayama, `ϖ` generates `ker (θ j)` near `o`: some `ρ` with `o ρ ≠ 0` multiplies
-    -- `ker (θ j)` into `(ϖ)`.
-    set ϖ : S := algebraMap O S (θ j T) - T with hϖ
-    obtain ⟨ρ, hρ, hρo⟩ : ∃ ρ ∈ (Ideal.span {ϖ}).colon (ker (θ j : S →+* O)), o ρ ≠ 0 := by
-      refine exists_mem_colon_of_tangent (AlgHom.ext (hθo j)) ?_ fun v hv h_ker ↦ hT v hv ?_
-      · show Ideal.span {ϖ} ≤ ker (θ j : S →+* O)
-        simp [hϖ]
-      · show TrivSqZeroExt.snd (v T) = 0
-        have hv_zero : v ϖ = 0 := h_ker (Ideal.mem_span_singleton_self ϖ)
-        simpa [hϖ, algebraMap_eq_inl'] using congrArg TrivSqZeroExt.snd hv_zero
-    replace hρ : ∀ c : S, θ j c = 0 → ϖ ∣ ρ * c := by
-      simpa [mem_colon, Ideal.mem_span_singleton] using hρ
-    obtain ⟨b, hb⟩ : ϖ ∣ ρ * a := hρ a (ha j (mem_insert_self j s))
-    -- The other sections do not kill `ϖ`: else they would kill `ker (θ j)` and equal `θ j`.
-    have hρ_ne (i : J) : θ i ρ ≠ 0 := fun h_zero ↦ hρo (by rw [← hθo i, h_zero, map_zero])
-    have hϖ_ne (i : J) (hi : i ∈ s) : θ i ϖ ≠ 0 := by
-      intro hϖ_zero
-      suffices h_eq : θ j = θ i from hj (by rwa [hθ h_eq])
-      ext c
-      have h_dvd : θ i ϖ ∣ θ i (ρ * (algebraMap O S (θ j c) - c)) :=
-        map_dvd (θ i) (hρ _ (by simp))
-      simpa [hϖ_zero, hρ_ne, sub_eq_zero] using h_dvd
-    have hb_zero (i : J) (hi : i ∈ s) : θ i b = 0 := by
-      simpa [ha i (mem_insert_of_mem hi), hϖ_ne i hi] using congrArg (θ i) hb
-    -- `χ ρ` is a unit, and `χ (ρ a) = χ ϖ * χ b` with `g ∣ χ ϖ` and `g ^ #s ∣ χ b`.
-    have h_ρa : χ ρ * χ a = χ ϖ * χ b := by rw [← map_mul, hb, map_mul]
-    rw [card_insert_of_notMem hj, pow_succ', ← (hχ ρ hρo).dvd_mul_left, h_ρa]
-    exact mul_dvd_mul (hg j) (ih b hb_zero)
-
-/-- Let `θ j` be finitely many sections of an `O`-algebra `S`, `o` a `k`-point of `S` and `T` an
-element of `S`. Let `χ` send the elements not vanishing at `o` to units, and let `χ (θ j T - T)`
-divide `g` for each `θ j` through `o`. Some `F` vanishes along all `θ j`, and `χ F` divides
-`g ^ N`, where `N` is the number of sections through `o`. -/
-lemma exists_dvd_pow_card_of_sections {O S B J : Type*} [CommRing O] [CommRing S]
-    [Algebra O S] [Algebra O k] [CommSemiring B] [Finite J] {o : S →ₐ[O] k} {T : S}
-    (θ : J → S →ₐ[O] O) {χ : S →+* B} (hχ : ∀ a : S, o a ≠ 0 → IsUnit (χ a)) {g : B}
-    (hg : ∀ j : J, (∀ a : S, algebraMap O k (θ j a) = o a) →
-      χ (algebraMap O S (θ j T) - T) ∣ g) :
-    ∃ F : S, (∀ j : J, θ j F = 0) ∧
-      χ F ∣ g ^ Nat.card {j : J // ∀ a : S, algebraMap O k (θ j a) = o a} := by
-  classical
-  -- `F` is a product of `f j` vanishing along `θ j`, whose image divides `g`, or `1` if `θ j`
-  -- misses `o`.
-  have h_factor (j : J) : ∃ f : S, θ j f = 0 ∧
-      χ f ∣ if ∀ a : S, algebraMap O k (θ j a) = o a then g else 1 := by
-    split_ifs with hj
-    · exact ⟨algebraMap O S (θ j T) - T, by simp, hg j hj⟩
-    · obtain ⟨a, ha⟩ := not_forall.mp hj
-      exact ⟨algebraMap O S (θ j a) - a, by simp, (hχ _ (by simpa [sub_eq_zero] using ha)).dvd⟩
-  choose f hf_zero hf_dvd using h_factor
-  refine ⟨∏ j, f j, fun j ↦ ?_, ?_⟩
-  · exact (map_prod (θ j) f univ).trans (prod_eq_zero (mem_univ j) (hf_zero j))
-  · calc χ (∏ j, f j) = ∏ j, χ (f j) := map_prod χ f univ
-      _ ∣ ∏ j, if ∀ a : S, algebraMap O k (θ j a) = o a then g else 1 :=
-        univ.prod_dvd_prod_of_dvd _ _ fun j _ ↦ hf_dvd j
-      _ = _ := by simp [prod_ite, Fintype.card_subtype]
-
 /-- Density of the torsion sections, read on functions on `Spec S`. Let each section
 `e.torsionPoint (κ i)` factor through the closed immersion `ι : Spec S ⟶ y.groupScheme` as the point
 `θ i`, and let `υ` carry each torsion vector whose section the isogeny `ψ` kills into `κ`. If
@@ -700,7 +628,8 @@ private lemma vanishesAlong_of_map_pow_card_eq_zero [Algebra V k] {J : Type} [Fi
     intro a ha
     have h_dvd : t ^ Nat.card {i : J // ∀ a : S, algebraMap V k (θ i a) = o a} ∣ γ.hom a := by
       rw [Nat.card_eq_fintype_card]
-      exact pow_card_dvd_of_sections hT (θ_inj.comp Subtype.val_injective) Subtype.prop γ_unit
+      exact TauCeti.pow_card_dvd_of_sections hT (θ_inj.comp Subtype.val_injective)
+        (fun i ↦ AlgHom.ext i.property) γ_unit
         (fun i ↦ (γ_t i.val i.property).symm.dvd) univ a fun i _ ↦ h_le i.val ha
     exact zero_dvd_iff.mp (h_pow.symm.dvd.trans (map_dvd G h_dvd))
   simpa [VanishesAlong, eq_zero_iff_factors_zero_section, hz'] using (hI _).mp h_kill
@@ -787,7 +716,9 @@ lemma exists_isLocalEquation_pow_sectionCount (ho : x.IsPullbackAlong (specMap �
     -- the torsion sections in `ker ψ`, `G` kills it.
     intro A hA ψ hψ υ u hu h_sec B' hB' G h_van
     obtain ⟨F, hF_zero, hF_dvd⟩ :=
-      exists_dvd_pow_card_of_sections θ γ_unit fun i hi ↦ (γ_t i hi).dvd
+      TauCeti.exists_dvd_pow_card_of_sections θ γ_unit fun i hi ↦
+        (γ_t i (AlgHom.ext_iff.mp hi)).dvd
+    simp only [AlgHom.ext_iff, AlgHom.comp_apply, Algebra.ofId_apply] at hF_dvd
     have hF_kill : G (γ.hom F) = 0 :=
       map_eq_zero_of_vanishesAlong_of_sections e hθ ψ h_sec hz' hu h_van hF_zero
     exact zero_dvd_iff.mp (hF_kill.symm.dvd.trans (map_dvd G hF_dvd))
