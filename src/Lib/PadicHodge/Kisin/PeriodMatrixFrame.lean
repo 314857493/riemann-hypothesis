@@ -285,7 +285,10 @@ lemma exists_mul_eq_tau_pow_and_map_dvd {U' : Matrix d d BPlus}
   have hX : (U.map fun y : BPlus ↦ p ^ (n - k y) * a y).map ainfToBPlus =
       U * ainfToBPlus p ^ n • (1 - t ^ h • U' * U.map w) := by
     ext i j
-    simp [*, ← pow_sub_mul_pow _ (hn (i, j)), mul_sub, ← mul_assoc, smul_smul, ← mul_pow]
+    simp only [map_apply, map_mul, map_pow, map_natCast, ← pow_sub_mul_pow _ (hn (i, j)),
+      Function.comp_apply, Algebra.smul_mul_assoc, Algebra.mul_smul_comm, mul_sub, mul_one,
+      ← mul_assoc, one_mul, smul_smul, ← mul_pow, Matrix.smul_apply, Matrix.sub_apply, smul_eq_mul,
+      hUU']
     have hμ : algebraMap Ainf BPlus ((t * c.E * tau) ^ h) = algebraMap Ainf BPlus mu ^ h := by
       rw [mul_assoc t, mul_comm t, ← ht, map_pow]
     rw [smul_def, hμ]
