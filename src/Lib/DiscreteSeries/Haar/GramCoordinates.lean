@@ -233,6 +233,12 @@ theorem hermOfReal_gramCoords {J : Matrix ι ι ℂ} (hJ : J.IsHermitian) (Y : M
     simp [conjTranspose_smul, hJ.eq, Matrix.mul_assoc]
   simp [hermOfReal, gramCoords, skewOfReal_skewCoords h_skew, smul_smul]
 
+/-- Left multiplication by an element of the unitary group `U J` preserves the Gram coordinates
+`gramCoords J Y`. -/
+theorem gramCoords_U_mul [DecidableEq ι] {J : Matrix ι ι ℂ} (g : U J) (Y : Matrix ι n ℂ) :
+    gramCoords J ((g : Matrix ι ι ℂ) * Y) = gramCoords J Y := by
+  rw [gramCoords, U.gram_invariant, gramCoords]
+
 /-- The Gram map `gramCoords J`, sending `Y` to the real coordinates
 of `Yᴴ J Y`, is continuous. -/
 @[fun_prop]

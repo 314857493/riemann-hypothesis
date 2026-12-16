@@ -57,10 +57,6 @@ open Matrix MeasureTheory Measure Complex Fintype ENNReal Norms.L2Operator Filte
 
 variable {ι n : Type} [Fintype ι] [DecidableEq ι] [DecidableEq n] {J : Matrix ι ι ℂ}
 
-theorem gramCoords_U_mul (g : U J) (Y : Matrix ι n ℂ) :
-    gramCoords J ((g : Matrix ι ι ℂ) * Y) = gramCoords J Y := by
-  rw [gramCoords, U.gram_invariant, gramCoords]
-
 section
 
 variable [Fintype n] [IsHermitianInvolution J]
