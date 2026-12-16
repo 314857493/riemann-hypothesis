@@ -1,6 +1,7 @@
 module
 
 import TauCeti.Algebra.Order.GroupWithZero.WithZeroInt
+import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Over
 import TauCeti.NumberTheory.NumberField.FinitePlace.Padic.Embedding
 import TauCeti.NumberTheory.NumberField.Ideal.DegreeOne
 import TauCeti.RingTheory.Valuation.InfiniteGalois
@@ -174,16 +175,11 @@ lemma algebraMap_mem_of_isLocalization {R : Subalgebra (𝓞 K) K}
 /-- If `A` lies over `v`, its valuation restricted to `K` is equivalent to the `v`-adic one. -/
 lemma isEquiv [NumberField K] :
     (A.valuation.comap (algebraMap K Ω)).IsEquiv (v.valuation K) := by
-  let restricted := A.valuation.comap (algebraMap K Ω)
-  -- The pullback has centre `v` on the integers, so it is the local ring at `v`.
-  have centered : restricted.valuationSubring.IsCenteredAt v.asIdeal := by
-    refine ⟨fun x ↦ (A.valuation_le_one_iff _).2 (algebraMap_ringOfIntegers_mem A x), ?_⟩
-    intro x
-    exact (ValuationSubring.mem_nonunits_iff _).trans
-      (restricted.isEquiv_valuation_valuationSubring.lt_one_iff_lt_one.symm.trans (h x))
-  apply (isEquiv_iff_valuationSubring _ _).mpr
-  exact centered.eq_valuationSubringAtPrime.trans
-    (v.valuationSubringAtPrime_asIdeal.trans v.valuationSubringAtPrime_eq_valuationSubring)
+  -- On integers, valuation less than one is membership in the maximal ideal.
+  have h_liesOver : A.LiesOver v := (A.liesOver_iff).mpr fun x ↦ by
+    rw [A.mem_nonunits_iff]
+    exact h x
+  exact h_liesOver.isEquiv
 
 /-- When `A` lies over `v`, `valuationVia K A x = 1` holds if and only if
 `v.valuation K x = 1`. -/
