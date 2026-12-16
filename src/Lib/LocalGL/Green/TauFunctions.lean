@@ -437,19 +437,6 @@ private lemma count_aroots_eq_ite {S : k[X]} (hP : Irreducible P) (hm : P.Monic)
   rw [count_eq_of_nodup h_nodup]
   simp [h_mem_iff]
 
-/-- Pairing the cuspidal function `greenCuspidal k η` with the product `B.mulMoebius * constOne`
-obeys the Leibniz rule. It is a character-weighted mean over the units of `L`, plus a correction
-proportional to the value of `B` on the zero space, where the Möbius function is one. -/
-private lemma rankInner_greenCuspidal_mulMoebius_one {L : Type*} [Field L] [Algebra k L]
-    [Finite L] [Algebra L K] [IsScalarTower k L K] (η : MulChar K ℂ) (B : Hall k) :
-    rankInner (finrank k L) (greenCuspidal k η) (B.mulMoebius * constOne) =
-      finMean (fun z : Lˣ ↦ conj (η (algebraMap L K z)) * B (simClassOf (mulLeft k z.val))) +
-      B (simClassOf (0 : End k (Fin 0 → k))) *
-        rankInner (finrank k L) (greenCuspidal k η) constOne := by
-  simp [rankInner_mul_of_isCuspidal (isCuspidal_greenCuspidal η) finrank_pos.ne',
-    rankInner_greenCuspidal_mulMoebius η (IsScalarTower.toAlgHom k L K), rankInner_zero_constOne,
-    mulMoebius.eq_unfold]
-
 open scoped Classical in
 /-- Let `T` be a faithful multiplicative character of the algebraically closed field `K ⊇ k`
 (`IsFaithfulMulChar`), let `L` be a finite field extension of `k` embedded in `K`, and let `P` and
@@ -476,14 +463,9 @@ private lemma rankInner_greenTau_eq_ite_of_roots {L : Type*} [Field L] [Finite L
       if P = S then 1 else 0 := by
   let j (η : MulChar L ℂ) : K := algebraMap L K (charName T η).val
   let θ (η : MulChar L ℂ) : MulChar K ℂ := thetaChar T (Nat.card L) (j η)
-  -- The eigenvalues of multiplication by `u` are the conjugates of `u`.
-  have h_eigen (u : L) : (mulLeft k u).charpoly.aroots K =
-      .map (fun i : ℕ ↦ algebraMap L K u ^ Nat.card k ^ i) (.range (finrank k L)) :=
-    (IsScalarTower.toAlgHom k L K).aroots_charpoly_mulLeft u
-  -- Take `B = brauerLift k (θ ξ)` in `rankInner_greenCuspidal_mulMoebius_one`. It vanishes in rank
-  -- `0`, so the second term drops; in the first, `θ χ` and `θ ξ` restrict to `χ` and `ξ` on `L`
-  -- (`thetaChar_charName`), and `h_eigen`, `h_orth` give the number of `i` with
-  -- `j χ = j ξ ^ q ^ i`, `q = Nat.card k`.
+  let := Fintype.ofFinite k
+  let := Fintype.ofFinite Lˣ
+  -- Count the Frobenius conjugates of `j ξ` equal to `j χ`.
   rw [← count_aroots_eq_ite hP hm hχ hS hSm, greenTau_eq hS hS0 hξ]
   -- The two signs `(-1) ^ deg P` cancel.
   have h_left :
@@ -492,22 +474,17 @@ private lemma rankInner_greenTau_eq_ite_of_roots {L : Type*} [Field L] [Finite L
           ((-1 : ℂ) ^ S.natDegree • rankPart S.natDegree
             (greenCuspidal k (thetaChar T (Nat.card k ^ S.natDegree) (j ξ)))) =
         rankInner (finrank k L) (greenCuspidal k (θ χ))
-          ((brauerLift k (θ ξ)).mulMoebius * constOne) := by
+          (greenCuspidal k (θ ξ)) := by
     have h_sign : (-1 : ℂ) ^ finrank k L * (-1) ^ finrank k L = 1 := by simp [← mul_pow]
-    simp [hS_deg, ← natCard_eq_pow_finrank, rankInner, θ, greenCuspidal, ← mul_assoc,
+    simp [-Nat.card_eq_fintype_card, hS_deg, ← natCard_eq_pow_finrank, rankInner, θ, ← mul_assoc,
       mul_right_comm ((-1 : ℂ) ^ finrank k L) _ ((-1 : ℂ) ^ finrank k L), h_sign]
-  have h_second : brauerLift k (θ ξ) (simClassOf (0 : End k (Fin 0 → k))) = 0 := by
-    simp [brauerLift, eq_one_of_monic_natDegree_zero]
-  -- the mean counts the `i < deg S` with `j χ = j ξ ^ q ^ i`: the roots of `S` equal to `j χ`
-  have h_first :
-      finMean (fun z : Lˣ ↦ conj (θ χ (algebraMap L K z)) *
-          brauerLift k (θ ξ) (simClassOf (mulLeft k z.val))) =
-        count (j χ) (S.aroots K) := by
-    simp [h_eigen, aroots_eq_frobenius_orbit hS hξ, hS_deg, h_orth, brauerLift, j, θ, mul_sum,
-      ← range_val, finMean_sum, ← ξ.pow_apply_coe, count_map, thetaChar_charName,
-      Finset.card_def, Finset.filter_val]
-  rw [h_left, rankInner_greenCuspidal_mulMoebius_one (L := L) (θ χ), h_first, h_second,
-    zero_mul, add_zero]
+  -- The torus formula pairs the characters over the Frobenius orbit.
+  rw [h_left, rankInner_eq_tauCeti, hallEquiv_greenCuspidal, hallEquiv_greenCuspidal,
+    TauCeti.HallAlgebra.rankInner_greenCuspidal_greenCuspidal _ (IsScalarTower.toAlgHom k L K)]
+  simp_rw [Fintype.expect_eq_sum_div_card, ← finMean_eq]
+  simp [-Nat.card_eq_fintype_card, aroots_eq_frobenius_orbit hS hξ, hS_deg, h_orth, j, θ, mul_sum,
+    ← range_val, finMean_sum, ← ξ.pow_apply_coe, count_map, thetaChar_charName,
+    Finset.card_def, Finset.filter_val]
 
 open scoped Classical in
 /-- Let `L` be a finite extension of `k` embedded in `K`, and let `χ` be a nontrivial multiplicative
@@ -518,20 +495,14 @@ private lemma rankInner_greenCuspidal_constOne_eq_zero {L : Type*} [Field L] [Fi
     rankInner (finrank k L)
       (greenCuspidal k (thetaChar T (Nat.card L) (algebraMap L K (charName T χ).val)))
       constOne = 0 := by
-  let θ : MulChar K ℂ := thetaChar T (Nat.card L) (algebraMap L K (charName T χ).val)
   have h_mean : finMean (fun z : Lˣ ↦ conj (χ z)) = 0 := by
     simpa [hχ_ne] using finMean_conj_mul_eq_ite χ 1
-  have h_left :
-      rankInner (finrank k L) (greenCuspidal k θ) (constOne.mulMoebius * constOne) = 0 := by
-    simp [mulMoebius.eq_unfold, moebius_mul_constOne, rankInner, Hall.one_apply, finrank_pos.ne']
-  have h_first :
-      finMean (fun z : Lˣ ↦ conj (θ (algebraMap L K z)) *
-          (constOne : Hall k) (simClassOf (mulLeft k z.val))) = 0 := by
-    -- the mean of `conj θ` over `Lˣ` is that of `conj χ`
-    simpa [θ, thetaChar_charName] using h_mean
-  have h_pair := rankInner_greenCuspidal_mulMoebius_one (L := L) θ (constOne : Hall k)
-  rw [h_left, h_first, zero_add] at h_pair
-  simpa using h_pair.symm
+  let := Fintype.ofFinite k
+  let := Fintype.ofFinite Lˣ
+  rw [rankInner_eq_tauCeti, hallEquiv_greenCuspidal, hallEquiv_constOne,
+    TauCeti.HallAlgebra.rankInner_greenCuspidal_constOne _ (IsScalarTower.toAlgHom k L K)]
+  simpa [-Nat.card_eq_fintype_card, Fintype.expect_eq_sum_div_card, finMean_eq,
+    thetaChar_charName] using h_mean
 
 open scoped Classical in
 /-- Let `T` be a faithful multiplicative character of the algebraically closed field `K ⊇ k`

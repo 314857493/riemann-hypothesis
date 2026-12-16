@@ -140,7 +140,8 @@ lemma rankInner_mulMoebius_left (m : ℕ) (F H : Hall k) :
 
 /-! ### The cuspidal function attached to `η` -/
 
-private lemma hallEquiv_greenCuspidal :
+/-- Green's cuspidal function has the same eigenvalue weights in both Hall algebras. -/
+lemma hallEquiv_greenCuspidal :
     hallEquiv (greenCuspidal k η) = TauCeti.HallAlgebra.greenCuspidal K η := by
   have hβ : hallEquiv (brauerLift k η) = TauCeti.HallAlgebra.eigenvalueSum K η :=
     TauCeti.HallAlgebra.ext_ofEnd fun _ _ ↦ by simp
