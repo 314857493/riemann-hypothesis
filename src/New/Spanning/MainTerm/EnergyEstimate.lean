@@ -110,7 +110,7 @@ lemma IsOpenElement.leadingMinor_ne_zero {c c' : S.Classes} {s : S.ResidueGL}
 most `1 + S.b⁻¹ ^ 9`, because `f ≤ S.b / 1000` by the hypothesis `S.IsAdmissible`. -/
 lemma one_add_inv_pow_ten_pow_le :
     (1 + S.b⁻¹ ^ 10) ^ Core.numInfPlaces E ≤ 1 + S.b⁻¹ ^ 9 := by
-  have hb_one : 1 ≤ S.b := le_trans (by norm_num) S.thousand_le_b
+  have hb_one : 1 ≤ S.b := S.one_le_b
   set u : ℝ := S.b⁻¹ ^ 9 / 1000 with hu_def
   have hu : 0 ≤ u := by positivity
   have h_le_one : S.b⁻¹ ^ 9 ≤ 1 := pow_le_one₀ (by positivity) (inv_le_one_of_one_le₀ hb_one)
