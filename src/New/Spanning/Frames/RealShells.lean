@@ -132,7 +132,7 @@ namespace IsCutBessel
 variable (hF : IsCutBessel F rep ρ s b F₀ f)
 
 include hF in
-/-- The box radius of a cut Bessel function is at least one. -/
+/-- The box radius is at least one since `RealPlaceSizes` gives `4 ≤ ρ`. -/
 lemma one_le_rho : 1 ≤ ρ := le_trans (by norm_num) hF.four_le
 
 /-- The normalising constant vol U(k) / vol U(r) / (λ · card I)² of the forms, where k = card κ, r
