@@ -4,6 +4,7 @@ import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.Polynomial.Norm
 import Mathlib.FieldTheory.Galois.Profinite
 import TauCeti.Analysis.Normed.Ring.CompactMonoid
+import TauCeti.Analysis.Polynomial.Ultra
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Smul
 import TauCeti.RingTheory.Valuation.IntegralCombination
 public import Lib.LocalGL.SphericalChainLemma
@@ -195,12 +196,9 @@ lemma exists_one_le_nnnorm_one_sub_pow_mul_root {K : Type*} [NormedField K] [IsU
     {p : K[X]} {y : K}
     (hy : ∀ j ∈ Set.Icc 1 p.natDegree, ‖y ^ j - 1‖ = 1) :
     ∃ i : ℕ, ∀ μ ∈ p.roots, 1 ≤ ‖1 - y ^ i * μ‖₊ := by
-  classical
-  have hcard : p.roots.toFinset.card ≤ p.natDegree :=
-    (Multiset.toFinset_card_le p.roots).trans (Polynomial.card_roots' p)
-  obtain ⟨i, -, hi⟩ := p.roots.toFinset.exists_le_card_forall_mem_one_le_norm_one_sub_pow_mul
-    fun j hj1 hj2 ↦ (hy j ⟨hj1, hj2.trans hcard⟩).ge
-  exact ⟨i, fun μ hμ ↦ hi μ (Multiset.mem_toFinset.2 hμ)⟩
+  obtain ⟨i, -, hi⟩ := p.exists_le_natDegree_forall_mem_roots_one_le_norm_one_sub_pow_mul
+    fun j hj1 hj2 ↦ (hy j ⟨hj1, hj2⟩).ge
+  exact ⟨i, hi⟩
 
 /-- Let `T` be a continuous map from a topological space `X` to `n × n` matrices over an
 algebraically closed ultrametric normed field `K`. Let `δ_i` be a sequence in `X` with
