@@ -158,15 +158,8 @@ theorem abs_det_skewAddHerm_mulLeft_comp (P : Matrix ι ι ℂ)
     (D : Matrix ι ι ℝ × Matrix ι ι ℝ →ₗ[ℝ] Matrix ι ι ℂ) :
     |(skewAddHerm.symm.toLinearMap ∘ₗ LinearMap.mulLeft ℝ P ∘ₗ D).det| =
       ‖P.det‖ ^ (2 * card ι) * |(skewAddHerm.symm.toLinearMap ∘ₗ D).det| := by
-  let L : Matrix ι ι ℂ →ₗ[ℝ] Matrix ι ι ℂ := LinearMap.mulLeft ℝ P
-  have h_factor : skewAddHerm.symm.toLinearMap ∘ₗ LinearMap.mulLeft ℝ P ∘ₗ D =
-      (skewAddHerm.symm.toLinearMap ∘ₗ L ∘ₗ skewAddHerm.toLinearMap) *
-        (skewAddHerm.symm.toLinearMap ∘ₗ D) :=
-    LinearMap.ext fun p ↦ by simp [L]
-  have h_conj : (skewAddHerm.symm.toLinearMap ∘ₗ L ∘ₗ skewAddHerm.toLinearMap).det = L.det :=
-    LinearMap.det_conj L skewAddHerm.symm
-  rw [h_factor, map_mul, h_conj]
-  simp [L, Matrix.det_mulLeft_complex, Complex.normSq_eq_norm_sq, ← pow_mul, abs_mul]
+  rw [det_equiv_comp_end, abs_mul, Matrix.det_mulLeft_complex]
+  simp [Complex.normSq_eq_norm_sq, ← pow_mul]
 
 variable [IsHermitianInvolution J]
 
