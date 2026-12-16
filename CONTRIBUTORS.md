@@ -4,7 +4,7 @@ Everyone with a merged pull request in this repository, by number of merged pull
 
 - [alkor2000](https://github.com/alkor2000): [2955 merged](https://github.com/leanprover-community/riemann-hypothesis/pulls?q=is%3Apr+is%3Amerged+author%3Aalkor2000)
 - [sqrt-of-2](https://github.com/sqrt-of-2): [2050 merged](https://github.com/leanprover-community/riemann-hypothesis/pulls?q=is%3Apr+is%3Amerged+author%3Asqrt-of-2)
-- [CollinYuanjieRen](https://github.com/CollinYuanjieRen): [1287 merged](https://github.com/leanprover-community/riemann-hypothesis/pulls?q=is%3Apr+is%3Amerged+author%3ACollinYuanjieRen)
+- [CollinYuanjieRen](https://github.com/CollinYuanjieRen): [1289 merged](https://github.com/leanprover-community/riemann-hypothesis/pulls?q=is%3Apr+is%3Amerged+author%3ACollinYuanjieRen)
 - [Deicyde](https://github.com/Deicyde): [1090 merged](https://github.com/leanprover-community/riemann-hypothesis/pulls?q=is%3Apr+is%3Amerged+author%3ADeicyde)
 - [dga471](https://github.com/dga471): [586 merged](https://github.com/leanprover-community/riemann-hypothesis/pulls?q=is%3Apr+is%3Amerged+author%3Adga471)
 - [gathre](https://github.com/gathre): [533 merged](https://github.com/leanprover-community/riemann-hypothesis/pulls?q=is%3Apr+is%3Amerged+author%3Agathre)
@@ -39,7 +39,7 @@ Everyone with a merged pull request in this repository, by number of merged pull
 - [koishi70](https://github.com/koishi70): [56 merged](https://github.com/leanprover-community/riemann-hypothesis/pulls?q=is%3Apr+is%3Amerged+author%3Akoishi70)
 - [JoeAzar](https://github.com/JoeAzar): [53 merged](https://github.com/leanprover-community/riemann-hypothesis/pulls?q=is%3Apr+is%3Amerged+author%3AJoeAzar)
 - [Liangebra](https://github.com/Liangebra): [50 merged](https://github.com/leanprover-community/riemann-hypothesis/pulls?q=is%3Apr+is%3Amerged+author%3ALiangebra)
-- [TulaltinKerman](https://github.com/TulaltinKerman): [49 merged](https://github.com/leanprover-community/riemann-hypothesis/pulls?q=is%3Apr+is%3Amerged+author%3ATulaltinKerman)
+- [TulaltinKerman](https://github.com/TulaltinKerman): [50 merged](https://github.com/leanprover-community/riemann-hypothesis/pulls?q=is%3Apr+is%3Amerged+author%3ATulaltinKerman)
 - [marwuint](https://github.com/marwuint): [48 merged](https://github.com/leanprover-community/riemann-hypothesis/pulls?q=is%3Apr+is%3Amerged+author%3Amarwuint)
 - [drakestapleton](https://github.com/drakestapleton): [47 merged](https://github.com/leanprover-community/riemann-hypothesis/pulls?q=is%3Apr+is%3Amerged+author%3Adrakestapleton)
 - [chopin-op60](https://github.com/chopin-op60): [46 merged](https://github.com/leanprover-community/riemann-hypothesis/pulls?q=is%3Apr+is%3Amerged+author%3Achopin-op60)
