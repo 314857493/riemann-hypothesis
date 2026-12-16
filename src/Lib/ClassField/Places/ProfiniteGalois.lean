@@ -4,6 +4,7 @@ public import Mathlib.RingTheory.Henselian
 public import Mathlib.RingTheory.RegularLocalRing.Defs
 public import Mathlib.RingTheory.SimpleRing.Principal
 import TauCeti.Topology.Algebra.Group.Subgroup
+import TauCeti.Topology.Algebra.GroupAction.Discrete
 import Mathlib.FieldTheory.Galois.Profinite
 import Mathlib.Topology.Connected.Separation
 public import Lib.ClassField.GaloisCohomology.ContinuousCocycles
@@ -85,13 +86,9 @@ include G
 
 /-! ### The topology of `Γ` and its action on `Ω` -/
 
-/-- For each `x : Ω`, the orbit map `g ↦ g • x` on the profinite Galois group `Γ` is locally
-constant. -/
-lemma isLocallyConstant_smul (x : Ω) : IsLocallyConstant fun g : Γ ↦ g • x := by
-  -- The map factors through the quotient by the open stabilizer of `x`, which is discrete.
-  have h_discrete : DiscreteTopology (Γ ⧸ stabilizer Γ x) :=
-    QuotientGroup.discreteTopology (G.isOpen_stabilizer x)
-  exact .of_discrete (ofQuotientStabilizer Γ x)
+/-- The orbit map `g ↦ g • x` is locally constant because the stabilizer of `x` is open. -/
+lemma isLocallyConstant_smul (x : Ω) : IsLocallyConstant fun g : Γ ↦ g • x :=
+  TauCeti.isLocallyConstant_smul_of_isOpen_stabilizer (G.isOpen_stabilizer x)
 
 /-- The elements `g` of the profinite Galois group `Γ` such that `g • x` satisfies a given predicate
 form a closed set. -/
