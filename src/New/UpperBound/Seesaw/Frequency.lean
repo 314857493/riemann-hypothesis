@@ -352,7 +352,7 @@ lemma exists_mapsTo_lattice_hasDegreeGe_sub_smul_stringMap :
     exists_sub_orthogonal_of_zeroTermFin_omega_ne_zero D hf h_zeroTerm
   refine ⟨latticeMatrix V V' x x' l, fun y hy ↦ ?_,
     hasDegreeGe_latticeMatrix_sub_smul_stringMap h_proj b h_supp⟩
-  rw [mem_lattice, ← mulVec_mulVec, ← mulVec_mulVec, mulVec_mulVec, Units.inv_mul, one_mulVec]
+  rw [← mulVec_mulVec, ← mulVec_mulVec, mulVec_mem_lattice]
   exact IsIntMatrix.mulVec (fun p q ↦ hl (p, q)) hy
 
 /-- The gradings `Y`, `Y'` split the bases of the Hermitian spaces `V`, `V'` (of signs `ε`, `ε'` at
