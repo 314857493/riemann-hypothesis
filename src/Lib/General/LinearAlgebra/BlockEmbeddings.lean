@@ -130,9 +130,8 @@ lemma inclMatrix_mul_apply_of_notMem_range [Fintype r] (u : r ↪ n) (A : Matrix
 
 variable {T : Matrix n n' R} [Fintype n]
 
-/-- For an embedding u of index sets, multiplying T on the left by the transpose of
-`inclMatrix R u` selects the rows of T indexed by u. -/
-lemma inclMatrix_transpose_mul (u : r ↪ n) :
+/-- Multiplying by the transpose of `inclMatrix R u` selects the rows indexed by `u`. -/
+lemma inclMatrix_transpose_mul (u : r → n) :
     (inclMatrix R u)ᵀ * T = T.submatrix u id := by
   ext i j
   simp [inclMatrix, Matrix.mul_apply, Matrix.one_apply]
