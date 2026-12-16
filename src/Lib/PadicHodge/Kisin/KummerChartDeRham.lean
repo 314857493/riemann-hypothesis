@@ -295,7 +295,7 @@ private lemma theta_sub_one_mul_eq_theta_derivative_mul {γ : k.subgroup} {ω w 
          commutes' := (fixes γ).1 } : Ainf →ₐ[WittFq k.f] Ainf) k.z.val F
   obtain ⟨r, h_taylor⟩ : ∃ r : Ainf, aeval (k.z.val + k.E.val * w) F =
       aeval k.z.val F + aeval k.z.val F.derivative * (k.E.val * w) + r * (k.E.val * w) ^ 2 := by
-    obtain ⟨r, hr⟩ := (F.map (algebraMap (WittFq k.f) Ainf)).binomExpansion k.z.val (k.E.val * w)
+    obtain ⟨r, hr⟩ := (F.map (algebraMap (WittFq k.f) Ainf)).binom_expansion k.z.val (k.E.val * w)
     exact ⟨r, by simpa only [derivative_map, eval_map_algebraMap] using hr⟩
   have h_div : ω * toGp γ.val • G.val =
       G.val + (aeval k.z F.derivative).val * w + k.E.val * (r * w ^ 2) := by
