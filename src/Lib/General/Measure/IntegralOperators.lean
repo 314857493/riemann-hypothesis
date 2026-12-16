@@ -7,6 +7,7 @@ import Mathlib.MeasureTheory.Integral.Pi
 public import Lib.Adelic.QuotientMeasure.Basic
 public import TauCeti.Algebra.Group.Units.UnitOrOne
 import TauCeti.MeasureTheory.Constructions.Pi
+import TauCeti.MeasureTheory.Integral.Kernel.L2Contraction
 import TauCeti.MeasureTheory.Integral.Lebesgue.SublevelGrowth
 
 /-!
@@ -246,6 +247,10 @@ def IsL2Contraction [Fintype I] (m : Measure X) (μ n : Measure Y) (k : I → X 
 
 namespace IsL2Contraction
 
+private lemma iff_tauceti [Fintype I] {m : Measure X} {n : Measure Y} {k : I → X → Y → ℂ} :
+    IsL2Contraction m μ n k ↔ TauCeti.IsL2Contraction m μ n k :=
+  TauCeti.isL2Contraction_iff.symm
+
 /-- Let `k` and `k'` be finite families of measurable kernels, integrable in the last variable
 against `μ` and `μ'`, each satisfying `IsL2Contraction`. For `k` this means
 `∫ ∑ i, |∫ φ y * k i x y dμ|² dm ≤ ∫ |φ|² dn` for every bounded measurable `φ`. Then, for s-finite
@@ -260,36 +265,8 @@ lemma prod {X' Y' I' : Type*} [MeasurableSpace X'] [MeasurableSpace Y'] [Fintype
     (h' : IsL2Contraction m' μ' n' k') :
     IsL2Contraction (m.prod m') (μ.prod μ') (n.prod n')
       fun (i : I × I') (x : X × X') (y : Y × Y') ↦ k i.1 x.1 y.1 * k' i.2 x.2 y.2 := by
-  intro φ C hφ hC
-  -- `ψ i x` is `φ` with the first operator applied in the first variable; it is again bounded.
-  let ψ (i : I) (x : X) (y' : Y') : ℂ := ∫ y : Y, φ (y, y') * k i x y ∂μ
-  have hψ (i : I) (x : X) (y' : Y') : ‖ψ i x y'‖ ≤ ∫ y : Y, C * ‖k i x y‖ ∂μ :=
-    norm_integral_le_of_norm_le ((hi i x).norm.const_mul C)
-      (.of_forall fun y ↦ by grw [norm_mul, hC])
-  have h_fubini (i : I) (i' : I') (x : X × X') :
-      ∫ y : Y × Y', φ y * (k i x.1 y.1 * k' i' x.2 y.2) ∂μ.prod μ' =
-        ∫ y' : Y', ψ i x.1 y' * k' i' x.2 y' ∂μ' := by
-    rw [integral_prod_symm _
-      (((hi i x.1).mul_prod (hi' i' x.2)).bdd_mul hφ.aestronglyMeasurable (.of_forall hC))]
-    simp only [ψ, ← mul_assoc, integral_mul_const]
-  simp only [h_fubini, sum_prod_type]
-  -- Apply `h'` to each `ψ i x`, exchange the integrals, and apply `h` to each `φ (·, y')`.
-  calc ∫⁻ x : X × X', ∑ i : I, ∑ i' : I',
-        ‖∫ y' : Y', ψ i x.1 y' * k' i' x.2 y' ∂μ'‖ₑ ^ 2 ∂m.prod m'
-    _ ≤ ∫⁻ x, ∫⁻ x', ∑ i, ∑ i', ‖∫ y', ψ i x y' * k' i' x' y' ∂μ'‖ₑ ^ 2 ∂m' ∂m :=
-      lintegral_prod_le _
-    _ = ∫⁻ x, ∑ i, ∫⁻ x', ∑ i', ‖∫ y', ψ i x y' * k' i' x' y' ∂μ'‖ₑ ^ 2 ∂m' ∂m :=
-      lintegral_congr fun x ↦ lintegral_finsetSum _ (by fun_prop)
-    _ ≤ ∫⁻ x, ∑ i, ∫⁻ y', ‖ψ i x y'‖ₑ ^ 2 ∂n' ∂m :=
-      lintegral_mono fun x ↦ Finset.sum_le_sum fun i _ ↦
-        h' (ψ i x) (∫ y : Y, C * ‖k i x y‖ ∂μ) (by fun_prop) (hψ i x)
-    _ = ∫⁻ x, ∫⁻ y', ∑ i, ‖ψ i x y'‖ₑ ^ 2 ∂n' ∂m :=
-      lintegral_congr fun x ↦ (lintegral_finsetSum _ (by fun_prop)).symm
-    _ = ∫⁻ y', ∫⁻ x, ∑ i, ‖ψ i x y'‖ₑ ^ 2 ∂m ∂n' := lintegral_lintegral_swap (by fun_prop)
-    _ ≤ ∫⁻ y', ∫⁻ y, ‖φ (y, y')‖ₑ ^ 2 ∂n ∂n' :=
-      lintegral_mono fun y' ↦ h (fun y ↦ φ (y, y')) C (by fun_prop) fun y ↦ hC (y, y')
-    _ = ∫⁻ y, ‖φ y‖ₑ ^ 2 ∂n.prod n' :=
-      (lintegral_prod_symm (fun y ↦ ‖φ y‖ₑ ^ 2) (by fun_prop)).symm
+  exact iff_tauceti.mpr
+    (TauCeti.IsL2Contraction.prod hk hk' hi hi' (iff_tauceti.mp h) (iff_tauceti.mp h'))
 
 /-- The bound `New.IsL2Contraction` is unchanged by renaming the indices of the family and by
 measure preserving measurable equivalences in the two variables. -/
