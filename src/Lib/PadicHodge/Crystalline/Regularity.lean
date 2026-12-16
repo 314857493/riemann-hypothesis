@@ -163,9 +163,11 @@ lemma fontaine_regularity (hF : nearOne Γ ≤ F) {b : Bmax} (w : ι →₀ Bmax
     (ρ := fun g ↦ MulSemiringAction.toRingHom (Gp p) Bmax (toGp g))
     (dvd_of_fixed_ratio hF) w hb h_ratio
   refine ⟨a, rfl, h_ratio.mono fun g hg ↦ Finsupp.ext fun i ↦ ?_⟩
-  exact mul_left_cancel₀ ((smul_ne_zero_iff_ne (toGp g)).mpr hb) (mul_left_cancel₀ hb <| by
-    rw [Finsupp.smul_apply, ← smul_mul', mul_left_comm b (toGp g • b)]
-    exact DFunLike.congr_fun hg i)
+  -- Cancel `b` and `toGp g • b` in `hg`, coordinate by coordinate.
+  have hgb : toGp g • b ≠ 0 := (smul_ne_zero_iff_ne _).mpr hb
+  have hg_i : b * (toGp g • b * toGp g • a i) = b * (toGp g • b * a i) := by
+    simpa [mul_left_comm b] using DFunLike.congr_fun hg i
+  simpa [hb, hgb] using hg_i
 
 include hF in
 /-- Let `hF : nearOne Γ ≤ F`. Let `W` be a submodule of the free `Bmax`-module `ι →₀ Bmax` that is
@@ -424,6 +426,8 @@ lemma IsKilledBy.of_jointly_injective (h_le : nearOne Γ ⊔ pure s ≤ F)
   have h_pcr : IsPotentiallyCrystalline ρ' := IsAdmissible.of_jointly_injective le_rfl
     (fun i ↦ (h i).1) f (fun i ↦ (hf i).filter_mono (le_sup_left.trans h_le)) hi
   obtain ⟨Ψ, hΨ⟩ := exists_leftInverse_baseChange f hi
+  -- The jointly injective maps `1 ⊗ f i` carry the polynomial action to the one killed by
+  -- `P = φ(Q)`.
   exact ⟨h_pcr, Q.eval₂_eq_zero_of_trivial_common_kernel (fun i ↦ (f i).baseChange Bmax)
     (fun x hx ↦ hΨ.injective (funext fun i ↦ (hx i).trans (map_zero _).symm))
     (fun i ↦ ext (baseChange_linearFrob h_pcr hs (h i).1 (f i) (h_le (hf i))))
@@ -553,6 +557,49 @@ lemma linearFrob_baseChangePairing (hρ' : IsPotentiallyCrystalline ρ') :
 
 omit hB_equiv
 
+include v in
+/-- Let `toGp` have open image, let `b` identify `T''` equivariantly with `Hom_R(T, R(c))` where
+`R(c)` has the `c`-th power of the cyclotomic character, and suppose `e : ι → T` gives pairings on
+`Bmax ⊗ T''` admitting a retraction `Ψ` (`hΨ`) agreeing with `baseChangePairing` on `1 ⊗ y`
+(`h_pair_one`), while `R(c)` is crystalline (`adm_char`). If `σ` is potentially crystalline (`v`)
+and `s` is in inertia (`(toGp s, 0)` a Weil pair), any polynomial `Q : R[X]` that kills `s` on `T`
+kills `s⁻¹` on `T''`. -/
+private lemma isKilledBy_inv_of_pairing
+    (b : T'' ≃ₗ[R] T →ₗ[R] R)
+    (h_equiv : ∀ (g : Γ) (x : T'') (y : T), b (σ g x) (ρ g y) = (χ g ^ c).val • b x y)
+    {ι : Type} (e : ι → T) {Ψ : (ι → Bmax ⊗[ℤ_[p]] R) →ₗ[Bmax] Bmax ⊗[ℤ_[p]] T''}
+    (hΨ : Function.LeftInverse Ψ
+      (LinearMap.pi fun l ↦ ((b.restrictScalars₁₂ ℤ_[p] ℤ_[p]).flip (e l)).baseChange Bmax))
+    (h_pair_one : ∀ y : T, (baseChangePairing (b.restrictScalars₁₂ ℤ_[p] ℤ_[p])).flip (1 ⊗ₜ y) =
+      ((b.restrictScalars₁₂ ℤ_[p] ℤ_[p]).flip y).baseChange Bmax)
+    (adm_char : IsAdmissible (charRep R (χ ^ c)) (⊤ : Filter Γ))
+    {s : Γ} {Q : R[X]} (hs : IsWeilPair (toGp s) 0) (h_killed : IsKilledBy ρ s 0 Q) :
+    IsKilledBy σ s⁻¹ 0 Q := by
+  obtain ⟨hρ, hQ⟩ := h_killed
+  let B : T'' →ₗ[ℤ_[p]] T →ₗ[ℤ_[p]] R := b.restrictScalars₁₂ ℤ_[p] ℤ_[p]
+  -- As the pairings with the `1 ⊗ e l` have the left inverse `Ψ`, they are jointly injective, so it
+  -- suffices to check the pairings with the `1 ⊗ e l`.
+  refine ⟨v, ext fun x ↦ hΨ.injective (funext fun l ↦ ?_)⟩
+  -- On inertia `linearFrob` is `1` for `χ ^ c`, so `linearFrob σ s⁻¹ 0` is adjoint to
+  -- `linearFrob ρ s 0`.
+  have h_adj (u : Bmax ⊗[ℤ_[p]] T'') (w : Bmax ⊗[ℤ_[p]] T) :
+      baseChangePairing B (linearFrob σ s⁻¹ 0 u) w =
+        baseChangePairing B u (linearFrob ρ s 0 w) := by
+    have hpair := LinearMap.congr_fun₂ (linearFrob_baseChangePairing hρ hs v B
+      (ρ' := charRep R (χ ^ c)) h_equiv (adm_char.mono le_top)) (linearFrob σ s⁻¹ 0 u) w
+    have h1 := linearFrob_pow v hs 0
+    rw [pow_zero, zero_mul, pow_zero] at h1
+    rw [compl₁₂_apply, compr₂_apply, ← mul_apply_eq_comp,
+      ← linearFrob_mul v hs hs.inv, mul_inv_cancel, add_zero, h1,
+      IsCrystalline.linearFrob_eq_one adm_char hs, one_apply_eq_self, one_apply_eq_self] at hpair
+    exact hpair.symm
+  rw [LinearMap.zero_apply, map_zero, Pi.zero_apply, LinearMap.pi_apply, ← h_pair_one, flip_apply,
+    LinearMap.eval₂_adjoint_of_pairing (baseChangePairing B) (coeffEnd R T'') (coeffEnd R T)
+      (linearFrob σ s⁻¹ 0) (linearFrob ρ s 0)
+      (fun r ↦ B.liftBaseChange_baseChange_adjoint _ _ (fun _ _ ↦ by simp [B]))
+      h_adj (commute_coeffEnd_linearFrob hρ hs) Q x (1 ⊗ₜ e l), hQ, LinearMap.zero_apply,
+    map_zero]
+
 include hF
 /-- Let `toGp` have open image and `nearOne Γ ≤ F`. Let `T` be finite free over `R` and admissible
 along `F`, meaning the elements of `Bmax ⊗ T` fixed by `toGp g ⊗ ρ g` for `F`-almost all `g` span
@@ -595,24 +642,8 @@ lemma IsAdmissible.of_pairing [Module.Finite R T] [Free.{0} R T]
     · exact baseChangePairing_map_of_mem_fixedPeriods B h_equiv (d i.fst i.snd).prop
     · rw [LinearMap.comp_apply]
       exact (congrArg Ψ (funext fun l ↦ by simp [← hd, ← h_pair_one])).trans (hΨ x)
-  refine ⟨hσ, fun s Q hs ⟨hρ, hQ⟩ ↦ ⟨hσ.mono hF, ext fun x ↦ hΨ.injective (funext fun l ↦ ?_)⟩⟩
-  have h_adj (u : Bmax ⊗[ℤ_[p]] T'') (w : Bmax ⊗[ℤ_[p]] T) :
-      baseChangePairing B (linearFrob σ s⁻¹ 0 u) w =
-        baseChangePairing B u (linearFrob ρ s 0 w) := by
-    have hpair := LinearMap.congr_fun₂ (linearFrob_baseChangePairing hρ hs (hσ.mono hF) B
-      (ρ' := charRep R (χ ^ c)) h_equiv (adm_char.mono le_top)) (linearFrob σ s⁻¹ 0 u) w
-    have h1 := linearFrob_pow (hσ.mono hF) hs 0
-    rw [pow_zero, zero_mul, pow_zero] at h1
-    rw [compl₁₂_apply, compr₂_apply, ← mul_apply_eq_comp,
-      ← linearFrob_mul (hσ.mono hF) hs hs.inv, mul_inv_cancel, add_zero, h1,
-      IsCrystalline.linearFrob_eq_one adm_char hs, one_apply_eq_self, one_apply_eq_self] at hpair
-    exact hpair.symm
-  rw [LinearMap.zero_apply, map_zero, ← h_pair_one, flip_apply,
-    LinearMap.eval₂_adjoint_of_pairing (baseChangePairing B) (coeffEnd R T'') (coeffEnd R T)
-      (linearFrob σ s⁻¹ 0) (linearFrob ρ s 0)
-      (fun r ↦ B.liftBaseChange_baseChange_adjoint _ _ (fun _ _ ↦ by simp [B]))
-      h_adj (commute_coeffEnd_linearFrob hρ hs) Q x (1 ⊗ₜ v l), hQ, LinearMap.zero_apply,
-    map_zero]
+  exact ⟨hσ, fun s Q hs h_killed ↦ isKilledBy_inv_of_pairing c (hσ.mono hF) b h_equiv v hΨ
+    h_pair_one adm_char hs h_killed⟩
 
 end New.Period
 
