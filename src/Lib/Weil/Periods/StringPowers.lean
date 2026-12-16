@@ -50,6 +50,15 @@ the string vector `i`, and `0` for `s ≤ i`. -/
 def stringPower (i : ℕ) (k : ι) : E :=
   (Y.indexEquiv.symm k).elim 0 fun b : Fin s ↦ if b.val = i then Y.powerCoeff i else 0
 
+@[simp]
+lemma stringPower_apply_inl (i : ℕ) (a : X) : Y.stringPower i (Y.indexEquiv (.inl a)) = 0 := by
+  simp [stringPower]
+
+@[simp]
+lemma stringPower_apply_inr (i : ℕ) (b : Fin s) :
+    Y.stringPower i (Y.indexEquiv (.inr b)) = if b.val = i then Y.powerCoeff i else 0 := by
+  simp [stringPower]
+
 /-- For a grading `Y` whose string has length `s`, the vector `𝔢 ^ i` is `Y.powerCoeff i` times the
 `i`-th string vector. If that vector has nonnegative grade `s − 1 − 2i` (`2 * i < s`), this
 coefficient is `c ^ n` for `n = i - s / 2`, where `c` is the constant `Y.genericConst`. -/
@@ -73,14 +82,14 @@ lemma stringPower_eq_single (i : Fin s) :
     Y.stringPower i = Pi.single (Y.indexEquiv (.inr i)) (Y.powerCoeff i) := by
   funext k
   obtain ⟨a | b, rfl⟩ := Y.indexEquiv.surjective k <;>
-    simp [stringPower, Pi.single_apply, Fin.ext_iff]
+    simp [Pi.single_apply, Fin.ext_iff]
 
 /-- The `i`-th string power `Y.stringPower i` vanishes for all indices `i ≥ s`. -/
 lemma stringPower_eq_zero {i : ℕ} (hi : s ≤ i) : Y.stringPower i = 0 := by
   funext k
   obtain ⟨a | b, rfl⟩ := Y.indexEquiv.surjective k
-  · simp [stringPower]
-  · simp [stringPower, show b.val ≠ i by omega]
+  · simp
+  · simp [show b.val ≠ i by omega]
 
 section StringMap
 
@@ -129,10 +138,10 @@ lemma stringMap_mulVec_stringPower (i : Fin s) :
   funext k
   rw [stringMap, ← RingHom.map_mulVec, stringPower_eq_single, mulVec_single]
   obtain ⟨a | b, rfl⟩ := Y'.indexEquiv.surjective k
-  · simp [stringPower]
+  · simp
   · -- At the string index `b` both sides are `Y'.powerCoeff i` if `b = i`, else `0`.
     by_cases hb : b.val = i <;>
-      simp [stringPower, hb, ← Y.stringMap_factor_mul_powerCoeff Y' hc i]
+      simp [hb, ← Y.stringMap_factor_mul_powerCoeff Y' hc i]
 
 end StringMap
 
@@ -144,12 +153,12 @@ variable {Y}
 
 /-- The string sum `Y.stringSum t` lies in the complement `X^⊥` of `X`. -/
 lemma stringSum_mem_stringSpace (t : ℕ → 𝔸f E) : Y.stringSum t ∈ Y.stringSpace :=
-  mem_stringSpace_iff_apply_inl_eq_zero.2 (by simp [stringSum, stringPower])
+  mem_stringSpace_iff_apply_inl_eq_zero.2 (by simp [stringSum])
 
 /-- At the string index `b` the sum `∑ t i • 𝔢 ^ i` has the entry `Y.powerCoeff b * t b`. -/
 lemma stringSum_apply_inr (t : ℕ → 𝔸f E) (b : Fin s) :
     Y.stringSum t (Y.indexEquiv (.inr b)) = algebraMap E (𝔸f E) (Y.powerCoeff b) * t b := by
-  simp [stringSum, stringPower, apply_ite (algebraMap E (𝔸f E)), mul_comm]
+  simp [stringSum, apply_ite (algebraMap E (𝔸f E)), mul_comm]
 
 /-- The vectors `𝔢 ^ i` span the complement `X^⊥` of `X` over the finite adeles: a vector `y` of
 `X^⊥` is a sum `∑ t i • 𝔢 ^ i`. -/
