@@ -93,7 +93,7 @@ of the row action and `η (r, c)` the sign of the variable `(r, c)`. -/
     grind
   have cols : (2 * #{c : C | T.globalSign * ε r * ε' c ≠ 1} : ℤ) =
       card C - ∑ c : C, (T.varSign (r, c) : ℤ) := by
-    rw [Int.sum_units_eq_card_sub_two_mul_card_filter, sub_sub_cancel]
+    rw [Int.sum_units_eq_card_sub_two_mul_card_filter, card_univ, sub_sub_cancel]
     simp only [pairSign, ← Int.units_ne_iff_eq_neg]
   rw [relWeight, mul_sub, two_mul_lowestKType hg, vacuumWeight, ← rows, ← cols]
   ring
