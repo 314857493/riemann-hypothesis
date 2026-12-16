@@ -10,6 +10,7 @@ import Mathlib.Data.Matrix.ColumnRowPartitioned
 import Mathlib.RingTheory.PiTensorProduct
 public import Lib.Shimura.AbelianScheme.Basic
 import Lib.General.Geometry.PointsOfProperSchemes
+import TauCeti.RingTheory.Etale.Lifting
 
 /-!
 # Étale coordinates at zero, infinitesimal points and unramified torsion
@@ -181,7 +182,7 @@ private lemma IsSqZeroExt.existsUnique_lift_of_etale (hψ : IsSqZeroExt ψ) {R :
   let ψ_alg : C →ₐ[R] C' := { toRingHom := ψ.hom, commutes' := fun _ ↦ rfl }
   have : FormallyEtale R D := h_etale.formallyEtale
   obtain ⟨ρ, hρ, h_unique⟩ :=
-    New.Variety.existsUnique_algHom_lift ξ_alg ψ_alg hψ.coe_surjective h_nil
+    FormallyEtale.existsUnique_lift_of_surjective ψ_alg hψ.coe_surjective h_nil ξ_alg
   have h_lift : ofHom ρ.toRingHom ≫ ψ = ξ := by
     ext a
     exact AlgHom.congr_fun hρ a
