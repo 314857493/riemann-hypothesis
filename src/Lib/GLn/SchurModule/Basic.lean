@@ -696,6 +696,12 @@ lemma diagramWeight_apply (τ : Φ) (i : ℕ) : diagramWeight N κ (τ, i) = (Io
     simp [Finsupp.single_apply, diagramWeight, smul_sum, ite_and]
   rw [h_eval, ← sum_filter, show (range (N τ)).filter (fun h ↦ i < h) = Ioo i (N τ) by grind]
 
+/-- `diagramWeight N κ` vanishes at `(τ, i)` whenever `N τ ≤ i + 1`, since only columns of height
+`h` with `i < h < N τ` contribute. -/
+lemma diagramWeight_eq_zero_of_le_succ {i : ℕ} (τ : Φ) (hi : N τ ≤ i + 1) :
+    diagramWeight N κ (τ, i) = 0 := by
+  simp [diagramWeight_apply, show Ioo i (N τ) = ∅ by grind]
+
 /-- The weight `diagramWeight N κ` is additive in the column multiplicities `κ`. -/
 lemma diagramWeight_add : diagramWeight N (κ + κ') = diagramWeight N κ + diagramWeight N κ' := by
   simp [diagramWeight, smul_sum, sum_add_distrib]
