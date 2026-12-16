@@ -80,11 +80,9 @@ def framePerp (γ : S.G E) : Submodule E (𝔰.BesselIndex → E) :=
   ((framePair γ)ᴴ * S.ratGram).mulVecLin.ker
 
 variable (E 𝔰) in
-/-- The inclusion of `X₀` in `X₀ ⊥ E z⁺`. -/
-def inclPositive : (𝔰.κ → E) →ₗ[E] (𝔰.MiddleIndex → E) where
-  toFun v := v ⊕ᵥ 0
-  map_add' v w := by rw [← elim_add_add, add_zero]
-  map_smul' c v := by ext (i | i) <;> simp
+/-- The inclusion of `X₀` in `X₀ ⊥ E z⁺` sends `v` to `(v, 0)` in product coordinates. -/
+def inclPositive : (𝔰.κ → E) →ₗ[E] (𝔰.MiddleIndex → E) :=
+  (LinearEquiv.sumArrowLequivProdArrow 𝔰.κ Unit E E).symm.toLinearMap ∘ₗ LinearMap.inl E _ _
 
 /-- The space `X₀^γ = X₀ ∩ Υ_γ⁻¹ X₀` of the vectors of `X₀` that the link maps into `X₀`. -/
 def linkedX₀ (γ : S.G E) : Submodule E (𝔰.κ → E) :=
@@ -101,11 +99,9 @@ omit [CMType E] in
 /-- A vector of `X₀ ⊥ E z⁺` lies in `X₀` if and only if its coefficient at `z⁺` vanishes. -/
 lemma mem_range_inclPositive {a : 𝔰.MiddleIndex → E} :
     a ∈ (inclPositive E 𝔰).range ↔ a (inr ()) = 0 := by
-  refine ⟨?_, fun ha ↦ ⟨a ∘ inl, ?_⟩⟩
-  · rintro ⟨w, rfl⟩
-    rfl
-  · ext (i | i)
-    exacts [rfl, ha.symm]
+  rw [inclPositive, LinearMap.range_comp, LinearMap.range_inl, Submodule.mem_map_equiv,
+    LinearMap.mem_ker]
+  exact ⟨fun h ↦ congrFun h (), fun h ↦ funext fun ⟨⟩ ↦ h⟩
 
 /-- A vector `v` of `X₀` lies in `X₀^γ` if and only if its image `Υ_γ v` under the link isometry has
 the coefficient `0` at `z⁺`. -/

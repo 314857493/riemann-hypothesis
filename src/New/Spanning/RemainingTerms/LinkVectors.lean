@@ -11,8 +11,8 @@ Let `γ` be an element of the unitary group, with the link isometry `Υ_γ` of t
 `X₀ ⊥ E z⁺`. Let `z` be the last vector of the frame and let `A` be spanned by the others.
 
 * `New.Filling.zPlus`, `New.Filling.invLinkZPlus`: the vectors `z⁺` and `Υ_γ⁻¹ z⁺` in `X₀ ⊥ E z⁺`.
-* `New.Filling.linkVectors_mulVec_eq_zero_of_mem_map`: elements in the image of `linkedX₀ γ` are
-  orthogonal to `z⁺` and `Υ_γ⁻¹ z⁺` is `X₀^γ = X₀ ∩ Υ_γ⁻¹ X₀`.
+* `New.Filling.linkVectors_mulVec_eq_zero_of_mem_map`: elements in the image of `linkedX₀ γ`
+  (`X₀^γ = X₀ ∩ Υ_γ⁻¹ X₀`) are orthogonal to `z⁺` and `Υ_γ⁻¹ z⁺`.
 * `New.Filling.gram_linkVectors`, `New.Filling.HasCellRank.det_gram_linkVectors_mul`: the Gram
   matrix of `z⁺` and `Υ_γ⁻¹ z⁺`, and its determinant in terms of the discriminant of the frames.
 * `New.Filling.linkVectorPairs`: the negatives of the two vectors, as pairs in the graph of `Υ_γ`;
@@ -85,7 +85,8 @@ theorem linkVectors_mulVec_eq_zero_of_mem_map {a : 𝔰.MiddleIndex → E}
     (ha : a ∈ (linkedX₀ γ).map (inclPositive E 𝔰)) :
     ((linkVectors γ)ᴴ * S.positiveGram) *ᵥ a = 0 := by
   obtain ⟨v, hv, rfl⟩ := ha
-  simp [linkVectors_mulVec, inclPositive, mem_linkedX₀.1 hv]
+  change ((linkVectors γ)ᴴ * S.positiveGram) *ᵥ (v ⊕ᵥ 0) = 0
+  simp [linkVectors_mulVec, mem_linkedX₀.1 hv]
 
 /-- A vector `y` is orthogonal to the frame `(γ e₁, …, γ e_ϱ, γ z)` if and only if the coordinates
 of `γ⁻¹ y` at the dual basis vectors `e*_a` and at `z` vanish. -/
