@@ -245,6 +245,12 @@ lemma p_dvd_embedding_of_mem_maximalIdeal {y : W} (hy_mem : y ∈ maximalIdeal W
   let _ := ‹NeZero N›
   exact T.toTauCeti.dvd_ι_of_mem_maximalIdeal hy_mem s
 
+omit [NeZero N] in
+/-- The two descriptions of the letter matrix agree on both parities. -/
+private lemma letterMatrix_toTauCeti (g : GL (Fin k) W) :
+    T.toTauCeti.letterMatrix s g = T.letterMatrix s g := by
+  cases hs : T.isEven s <;> simp [toTauCeti, hs, letterMatrix_apply]
+
 section
 
 variable {τ : Fin k → ℕ} {g : GL (Fin k) W} (hg : g ∈ parahoric W τ)
@@ -257,15 +263,7 @@ lemma p_dvd_letterMatrix_of_mem_parahoric (i j : Fin k) (h_even : T.isEven s = t
     (h_odd : T.isEven s = false → τ j < τ i) : (T.p : R) ∣ T.letterMatrix s g i j := by
   have h_parahoric : g ∈ TauCeti.parahoricSubgroup τ (maximalIdeal W) :=
     (TauCeti.mem_parahoricSubgroup τ _).2 fun i j hij ↦ (residue_eq_zero_iff _).1 (hg hij)
-  have h_matrix : T.toTauCeti.letterMatrix s g = T.letterMatrix s g := by
-    cases hs : T.isEven s with
-    | true =>
-      rw [T.toTauCeti.letterMatrix_of_isEven (show T.toTauCeti.isEven s = true from hs)]
-      simp [letterMatrix_apply, hs, toTauCeti]
-    | false =>
-      rw [T.toTauCeti.letterMatrix_of_not_isEven (show T.toTauCeti.isEven s = false from hs)]
-      simp [letterMatrix_apply, hs, toTauCeti]
-  rw [← h_matrix]
+  rw [← T.letterMatrix_toTauCeti s g]
   refine T.toTauCeti.p_dvd_letterMatrix_of_mem_parahoricSubgroup h_parahoric ?_
   change T.isEven s = true ∧ τ i < τ j ∨ T.isEven s = false ∧ τ j < τ i
   cases hs : T.isEven s with
@@ -308,8 +306,7 @@ lemma twistedAction_toTauCeti (T : FrobeniusCycle N W R)
     (g : GL (Fin k) W) : T.toTauCeti.twistedAction g = T.polyAction g :=
   MvPolynomial.algHom_ext fun ⟨c, s⟩ ↦ by
     rw [T.toTauCeti.twistedAction_X, T.polyAction_X]
-    refine Finset.sum_congr rfl fun b _ ↦ ?_
-    cases h : T.isEven s <;> simp [FrobeniusCycle.toTauCeti, h, smul_eq_C_mul, letterMatrix_apply]
+    simp only [T.letterMatrix_toTauCeti, smul_eq_C_mul]
 
 /-- Fix a threshold `r`. The variable `(b, s)` is deep if `s` is even and `r ≤ b`, or `s` is odd and
 `b < r`; the number `T.deepIndicator r (b, s)` is `1` on deep variables and `0` on the others.

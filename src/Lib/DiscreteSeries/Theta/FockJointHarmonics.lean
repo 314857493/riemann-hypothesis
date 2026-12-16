@@ -1,6 +1,7 @@
 module
 
 import Mathlib.Algebra.Order.Star.Int
+import TauCeti.Algebra.BigOperators.Ring.Int
 import TauCeti.Algebra.MvPolynomial.PDeriv
 import TauCeti.RingTheory.MvPolynomial.OrderAt
 public import Lib.DiscreteSeries.Theta.FockDualPair
@@ -92,10 +93,8 @@ of the row action and `η (r, c)` the sign of the variable `(r, c)`. -/
     grind
   have cols : (2 * #{c : C | T.globalSign * ε r * ε' c ≠ 1} : ℤ) =
       card C - ∑ c : C, (T.varSign (r, c) : ℤ) := by
-    push_cast [Fintype.card_eq_sum_ones, card_filter, ← sum_sub_distrib, mul_sum]
-    refine sum_congr rfl fun c _ ↦ ?_
-    obtain h_sign | h_sign := units_eq_one_or (T.globalSign * ε r * ε' c) <;>
-      simp [pairSign, h_sign]
+    rw [Int.sum_units_eq_card_sub_two_mul_card_filter, sub_sub_cancel]
+    simp only [pairSign, ← Int.units_ne_iff_eq_neg]
   rw [relWeight, mul_sub, two_mul_lowestKType hg, vacuumWeight, ← rows, ← cols]
   ring
 

@@ -633,22 +633,26 @@ private lemma pderiv_rowSubst (Q : MatrixPoly ((τ : Φ) × n' τ) R) (τ : Φ) 
     (rowSubst z Q).pderiv (⟨τ, a⟩, k) =
       ∑ b : n' τ, z τ b a • rowSubst z (Q.pderiv (⟨τ, b⟩, k)) := by
   classical
-  -- By induction on `Q` (Leibniz rule).
-  induction Q using MvPolynomial.induction_on with
-  | C r => simp [rowSubst]
-  | add Q₁ Q₂ h₁ h₂ => simp [h₁, h₂, sum_add_distrib, smul_add]
-  | mul_X Q j h_Q =>
-    -- The Leibniz rule for `rowSubst z Q * rowSubst z (X j)`; the derivative of `rowSubst z (X j)`
-    -- is an entry of `z`.
-    obtain ⟨⟨τ', b'⟩, k'⟩ := j
-    -- Both sides are `z τ b' a • rowSubst z Q` if `τ' = τ` and `k' = k`, and `0` otherwise;
-    -- `aesop` matches the dependent pairs.
-    suffices h : (rowSubst z Q * ∑ x : n τ',
-          if (τ' = τ ∧ x ≍ a) ∧ k' = k then z τ' b' x • 1 else 0) =
-        ∑ x : n' τ, if (τ' = τ ∧ b' ≍ x) ∧ k' = k then z τ x a • rowSubst z Q else 0 by
-      simpa [h_Q, mul_sum (ι := n' _), apply_ite, sum_add_distrib, Pi.single_apply, smul_add,
-        rowSubst_X] using h
-    aesop (add simp ite_and)
+  -- Sum the chain rule over the variables of `Q` and the variables in block `τ`, column `k`.
+  -- Differentiating `rowSubst z (X (⟨t, b⟩, j))` in `(⟨τ, a⟩, k)` gives the entry
+  -- `z τ b a` when `t = τ` and `j = k`, and zero otherwise.
+  let column : n' τ ↪ (Σ t, n' t) × ℕ :=
+    ⟨fun b ↦ (⟨τ, b⟩, k), fun _ _ h ↦ sigma_mk_injective (congrArg Prod.fst h)⟩
+  let rows := univ.map column
+  have h_chain : (rowSubst z Q).pderiv (⟨τ, a⟩, k) =
+      ∑ i ∈ Q.vars ∪ rows, rowSubst z (Q.pderiv i) * (rowSubst z (X i)).pderiv (⟨τ, a⟩, k) := by
+    have h := pderiv_aeval_of_vars_subset (rowSubst z ∘ X) (⟨τ, a⟩, k) (p := Q)
+      (s := Q.vars ∪ rows) subset_union_left
+    rwa [← aeval_unique] at h
+  rw [h_chain, ← sum_subset (subset_union_right : rows ⊆ Q.vars ∪ rows)]
+  · rw [show rows = univ.map column from rfl, sum_map]
+    have h_column (b : n' τ) : column b = (⟨τ, b⟩, k) := rfl
+    simp [h_column, rowSubst_X, Pi.single_apply, apply_ite]
+  · rintro ⟨⟨t, b⟩, j⟩ - hi
+    have h_outside (c : n t) : ¬ ((t = τ ∧ c ≍ a) ∧ j = k) := by
+      rintro ⟨⟨rfl, _⟩, rfl⟩
+      exact hi (mem_map.mpr ⟨b, mem_univ _, rfl⟩)
+    simp [rowSubst_X, h_outside]
 
 /-- The adjoint of substitution by `z` for the Fock pairing is substitution by the transposes. -/
 lemma fockPairing_rowSubst (p : MatrixPoly ((τ : Φ) × n' τ) R) :
@@ -695,6 +699,12 @@ lemma diagramWeight_apply (τ : Φ) (i : ℕ) : diagramWeight N κ (τ, i) = (Io
   have h_eval : diagramWeight N κ (τ, i) = ∑ h ∈ range (N τ), if i < h then κ τ h else 0 := by
     simp [Finsupp.single_apply, diagramWeight, smul_sum, ite_and]
   rw [h_eval, ← sum_filter, show (range (N τ)).filter (fun h ↦ i < h) = Ioo i (N τ) by grind]
+
+/-- `diagramWeight N κ` vanishes at `(τ, i)` whenever `N τ ≤ i + 1`, since only columns of height
+`h` with `i < h < N τ` contribute. -/
+lemma diagramWeight_eq_zero_of_le_succ {i : ℕ} (τ : Φ) (hi : N τ ≤ i + 1) :
+    diagramWeight N κ (τ, i) = 0 := by
+  simp [diagramWeight_apply, show Ioo i (N τ) = ∅ by grind]
 
 /-- The weight `diagramWeight N κ` is additive in the column multiplicities `κ`. -/
 lemma diagramWeight_add : diagramWeight N (κ + κ') = diagramWeight N κ + diagramWeight N κ' := by

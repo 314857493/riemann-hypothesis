@@ -14,6 +14,7 @@ import Lib.DiscreteSeries.Holomorphic.HighestVectorExtension
 import Lib.General.Analysis.GaussianIntegral
 import Lib.General.Analysis.HolomorphicIntegrals
 import Lib.General.LinearAlgebra.Eigenvalues
+import TauCeti.Analysis.InnerProductSpace.SesquilinearForm
 
 /-!
 # K-highest vectors, norm bounds, Casimir growth on the filtration, and analytic vectors
@@ -1067,16 +1068,14 @@ theorem IsUnitaryRep.exists_innerProductSpace (hp : IsUnitaryRep A ϖ B) :
     ∃ (H : type_of% X) (_ : NormedAddCommGroup H) (_ : InnerProductSpace ℂ H) (j : X ≃ₗ[ℂ] H),
       (∀ x y : X, ⟪j x, j y⟫_ℂ = B x y) ∧ ∀ (g : USign ε) (x : X), ‖j (ϖ g x)‖ = ‖j x‖ := by
   -- Take `X` itself, with the norm and the inner product defined by `B`, and `j = 1`.
-  let core : InnerProductSpace.Core ℂ X :=
-    { inner x y := B x y
-      conj_inner_symm x y := hp.conj_symm y x
-      re_inner_nonneg x := by by_cases hx : x = 0 <;> simp [hx, hp.pos, le_of_lt]
-      add_left := by simp
-      smul_left := by simp
-      definite x hx := by_contra fun h_ne ↦ by simpa [hx] using hp.pos x h_ne }
-  refine ⟨X, Core.toNormedAddCommGroup (cd := core), .ofCore _, 1, fun x y ↦ rfl, fun g x ↦ ?_⟩
-  -- the new norm is `√(B x x).re`, and `B` is invariant
-  exact congrArg Real.sqrt (congrArg Complex.re (hp.invariant g x x))
+  let form : X →ₗ⋆[ℂ] X →ₗ[ℂ] ℂ := (ContinuousLinearMap.coeLM ℂ).comp B.toLinearMap
+  have h_symm : form.IsSymm := ⟨hp.conj_symm⟩
+  let core := h_symm.innerProductCore hp.pos
+  have h_inner : ∀ x y, core.inner x y = B x y := h_symm.innerProductCore_inner hp.pos
+  refine ⟨X, core.toNormedAddCommGroup, .ofCore core.toCore, 1, h_inner, fun g x ↦ ?_⟩
+  -- The new norm is `√(B x x).re`, and `B` is invariant.
+  change Real.sqrt (core.inner (ϖ g x) (ϖ g x)).re = Real.sqrt (core.inner x x).re
+  rw [h_inner, h_inner, hp.invariant g x x]
 
 /-- For a form `B` invariant under `ϖ` (`New.IsUnitaryRep A ϖ B`; only the invariance is used), the
 adjoint of `ϖ g` is `ϖ g⁻¹`. -/

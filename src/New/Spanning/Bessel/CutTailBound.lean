@@ -1,5 +1,6 @@
 module
 
+public import TauCeti.Analysis.SpecialFunctions.Ramp
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
 public import New.Spanning.Bessel.LargeFunction
@@ -268,28 +269,28 @@ lemma exists_enorm_sq_mul_eq {q : ℝ≥0∞} (hq_ne : q ≠ 0) (hq_fin : q ≠ 
 
 /-- The cutoff of radius `R > 0`: it is `1` up to `R / 2`, `0` from `R` on, and linear in
 between. -/
-noncomputable def besselCutoff (R t : ℝ) : ℝ := max 0 (min 1 (2 - 2 * t / R))
+noncomputable def besselCutoff (R t : ℝ) : ℝ := TauCeti.ramp 0 1 (2 - 2 * t / R)
 
 lemma besselCutoff_mem_Icc (R t : ℝ) : besselCutoff R t ∈ Icc (0 : ℝ) 1 :=
-  ⟨le_max_left .., max_le zero_le_one (min_le_left ..)⟩
+  ⟨TauCeti.ramp_nonneg .., TauCeti.ramp_le_one ..⟩
 
 lemma besselCutoff_eq_one {R t : ℝ} (hR : 0 < R) (ht : t ≤ R / 2) : besselCutoff R t = 1 := by
   have h_le : 2 * t / R ≤ 1 := (div_le_one hR).2 (by linarith)
-  rw [besselCutoff, min_eq_left (by linarith), max_eq_right zero_le_one]
+  exact TauCeti.ramp_eq_one (s := 0) (δ := 1) (x := 2 - 2 * t / R) (by norm_num) (by linarith)
 
 lemma besselCutoff_eq_zero {R t : ℝ} (hR : 0 < R) (ht : R ≤ t) : besselCutoff R t = 0 := by
   have h_ge : 2 ≤ 2 * t / R := (le_div_iff₀ hR).2 (by linarith)
-  exact max_eq_left (min_le_of_right_le (by linarith))
+  exact TauCeti.ramp_eq_zero (s := 0) (δ := 1) (x := 2 - 2 * t / R) (by norm_num) (by linarith)
+
+lemma continuous_besselCutoff (R : ℝ) : Continuous (besselCutoff R) :=
+  (TauCeti.continuous_ramp 0 1).comp (show Continuous (fun t : ℝ ↦ 2 - 2 * t / R) by fun_prop)
 
 /-- The cut `F♭` of `F`: the product of `F y` with the cutoff of radius `b ^ (6 n + 2)` evaluated at
 the length `besselLength y`, where `n = ϱ + 1`. -/
 noncomputable def besselCut (b : ℝ) (F : C(𝔰.G₁, EuclideanSpace ℂ I)) :
     C(𝔰.G₁, EuclideanSpace ℂ I) where
   toFun y := besselCutoff (b ^ (6 * 𝔰.n + 2)) (besselLength y) • F y
-  continuous_toFun :=
-    (continuous_const.max (continuous_const.min (continuous_const.sub
-      ((continuous_const.mul continuous_besselLength).div_const
-        (b ^ (6 * 𝔰.n + 2)))))).smul F.continuous
+  continuous_toFun := ((continuous_besselCutoff _).comp continuous_besselLength).smul F.continuous
 
 section Cut
 
@@ -305,17 +306,16 @@ lemma besselCut_apply (y : 𝔰.G₁) :
 /-- `besselCut b F y` is `F y` multiplied by a number in `[0, 1]`, so its norm is at most
 `‖F y‖`. -/
 lemma enorm_besselCut_le (y : 𝔰.G₁) : ‖besselCut b F y‖ₑ ≤ ‖F y‖ₑ := by
-  obtain ⟨h_nonneg, h_le⟩ := besselCutoff_mem_Icc (b ^ (6 * 𝔰.n + 2)) (besselLength y)
-  rw [besselCut_apply, eNorm_le_iff_norm_le, norm_smul, Real.norm_of_nonneg h_nonneg]
-  exact mul_le_of_le_one_left (norm_nonneg _) h_le
+  rw [besselCut_apply, eNorm_le_iff_norm_le]
+  exact norm_smul_le_of_le_one _ le_rfl (besselCutoff_mem_Icc _ _)
 
 /-- `besselCut b F y` is `F y` multiplied by a number in `[0, 1]` (a cutoff evaluated at
 `besselLength y`), so it differs from `F y` by at most `‖F y‖`. -/
 lemma enorm_besselCut_sub_le (y : 𝔰.G₁) : ‖besselCut b F y - F y‖ₑ ≤ ‖F y‖ₑ := by
-  obtain ⟨_, _⟩ := besselCutoff_mem_Icc (b ^ (6 * 𝔰.n + 2)) (besselLength y)
+  rw [eNorm_le_iff_norm_le, norm_sub_rev, besselCut_apply]
   nth_rw 1 [← one_smul ℝ (F y)]
-  rw [besselCut_apply, ← sub_smul, eNorm_le_iff_norm_le, norm_smul]
-  exact mul_le_of_le_one_left (norm_nonneg _) (abs_le.2 ⟨by linarith, by linarith⟩)
+  rw [← sub_smul]
+  exact norm_smul_le_of_le_one _ le_rfl (Icc.mem_iff_one_sub_mem.mp (besselCutoff_mem_Icc _ _))
 
 /-- Where the cut of `F` is nonzero, the length is at most `b ^ (6 n + 2)` (`InCut`). -/
 lemma inCut_of_besselCut_ne_zero (hb : 0 < b) {y : 𝔰.G₁} (hy : besselCut b F y ≠ 0) :
@@ -335,10 +335,8 @@ end
 under `besselS`. -/
 lemma IsBesselFunction.besselCut (hF : IsBesselFunction rep F) :
     IsBesselFunction rep (besselCut b F) :=
-  hF.smul_of_invariant F.continuous
-    (continuous_const.max (continuous_const.min (continuous_const.sub
-      ((continuous_const.mul continuous_besselLength).div_const (b ^ (6 * 𝔰.n + 2))))))
-    (K := 1)
+  hF.smul_of_invariant (K := 1) F.continuous
+    ((continuous_besselCutoff _).comp continuous_besselLength)
     (fun y ↦ abs_le.2 ⟨(neg_nonpos.2 zero_le_one).trans (besselCutoff_mem_Icc _ _).1,
       (besselCutoff_mem_Icc _ _).2⟩)
     fun s hs y ↦ by rw [besselLength_besselS_mul hs]

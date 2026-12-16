@@ -641,14 +641,6 @@ lemma smul_sub_mem_withOrders (hx : x ∈ L.withOrders i c) (g : k.galMonoid) :
 
 /-! ### Divisibility of `g x - x` by `zTau` -/
 
-
-/-- An element `g` of `k.galMonoid` (the image of `Γ'` under `inr`) that comes from
-`γ` in `Γ'` acts on `B_dR` through the image of `γ` in `G_p`. -/
-lemma galMonoid_smul_eq_toGp_smul {γ : k.subgroup} (hγ : inr γ.val = g.val)
-    (y : BdR) : g • y = toGp γ.val • y := by
-  rw [show g = ⟨inr γ.val, γ, rfl⟩ from Subtype.ext hγ.symm]
-  rfl
-
 /-- Let `x` in `L.Ambient = W(C^♭) ⊗ L` lie in the Kisin module `L.kisinModule` of the Galois
 lattice `L`, and let `g` be an element of the Galois group `Γ'` of the Kummer chart `k`. Then
 `g x - x` is `δ = k.zTau` times a vector of `L.kisinAinf`, the `A_inf`-span of the Kisin module. -/
@@ -1002,15 +994,6 @@ lemma exists_valueAt_sub_mem_hodgeFil {μ : L.Functional} (hx : x ∈ L.kisinLoc
     ∃ c : localFieldOf k.subgroup, valueAt a μ x - c ∈ hodgeFil n :=
   exists_const_sub_mem_hodgeFil_of_smul_sub_mem fun g ↦ by
     simpa only [valueAt_smul_sub hx hμ] using h_smul_sub g
-
-/-- The Galois group `k.galMonoid` of the chart fixes the image in `B_dR` of its fixed field
-`localFieldOf k.subgroup`. -/
-lemma galMonoid_smul_localFieldOf (c : localFieldOf k.subgroup) (g : k.galMonoid) :
-    g • (c : BdR) = c := by
-  obtain ⟨γ, hγ⟩ : ∃ γ : k.subgroup, FrobGroup.inr γ.val = g.val := g.prop
-  have h_fix : toGp γ.val (c : PadicAlgCl p) = c := mem_localFieldOf.1 c.prop γ
-  change g • ((c : PadicAlgCl p) : BdR) = ((c : PadicAlgCl p) : BdR)
-  rw [galMonoid_smul_eq_toGp_smul hγ, BdR.smul_algebraMap_padicAlgCl, h_fix]
 
 /-- Let `x` lie in `L.kisinLocAinf` and let `μ` be a `Γ'`-equivariant form. If the value
 `valueAt a μ x` is congruent modulo `hodgeFil n` to a constant `c` in the fixed field of `Γ'`, then

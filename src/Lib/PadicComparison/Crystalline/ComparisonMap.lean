@@ -263,19 +263,12 @@ lemma testToPdReduction_theta (c : PadicTest) (x : WittVector p (PreTilt c.ProdR
   have h_cancel : thetaIso.inv c (fontaineTheta c.ProdRing p x) = 1 ⊗ₜ x :=
     (congrArg (thetaIso.inv c) (thetaIso_hom_one_tmul c x).symm).trans
       ((thetaIso.app c).hom_inv_id_apply _)
-  let toAm :=
-    baseChangeTranspose wittFunctor (periodAlg Amax)
-      (wittFunctor.whiskerLeft ((algBaseChange Amax).whiskerLeft (algCompletion.of Amax p)))
-  let β : tilt ⋙ wittFunctor ⋙ algBaseChange OC ⟶
-      crysThickening ⋙ pdReduction integersToPdQuotient :=
-    (baseChangeTranspose ..).invFun
-      (tilt.whiskerLeft toAm ≫ by exact crysThickening.whiskerLeft toPdReduction)
-  have h_comp : testToPdReduction = thetaIso.inv ≫ β := by
-    unfold testToPdReduction
-    rfl
-  rw [h_comp]
-  change β c (thetaIso.inv c (fontaineTheta c.ProdRing p x)) = _
-  exact (congrArg (β c) h_cancel).trans rfl
+  have h_comp (β : tilt ⋙ wittFunctor ⋙ algBaseChange OC ⟶
+      crysThickening ⋙ pdReduction integersToPdQuotient) :
+      (thetaIso.inv ≫ β) c (fontaineTheta c.ProdRing p x) = β c (1 ⊗ₜ x) :=
+    congrArg (β c) h_cancel
+  unfold testToPdReduction
+  exact (h_comp _).trans rfl
 
 /-- For a functor P from O_C-algebras to types, `HasCrysComparison P` says that restriction along
 `New.Variety.crysThickening` and `New.Variety.testToPdReduction` is bijective in every degree. It

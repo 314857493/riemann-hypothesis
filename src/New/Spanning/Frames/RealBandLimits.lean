@@ -477,7 +477,7 @@ lemma norm_le_of_mem_positionBall {x : 𝔰.G₁}
     (hx : x ∈ positionBall 𝔰 (b ^ (6 * 𝔰.r) * ρ ^ (11 * 𝔰.n))) :
     ‖(x : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ)‖ ≤ b ^ (700 * 𝔰.n * 𝔰.r) := by
   have one_le_b : 1 ≤ b := one_le_two.trans hF.two_le_b
-  have one_le_ρ : 1 ≤ ρ := by linarith [hF.four_le]
+  have one_le_ρ : 1 ≤ ρ := hF.one_le_rho
   have ρ_le : ρ ≤ b ^ (7 * 𝔰.n) := hF.rho_le_pow
   let X : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ := x
   let R : ℝ := (b ^ (6 * 𝔰.r) * ρ ^ (11 * 𝔰.n)) ^ (99 * 𝔰.n)
@@ -607,7 +607,7 @@ lemma scaledVolumeRatio_mul_pow_div_pow_le :
     realShellBound 𝔰 ρ ρ s (b ^ (6 * 𝔰.r)) ≤ b⁻¹ ^ 12 / deg := by
   rw [realShellBound]
   have hb : 1 ≤ b := one_le_two.trans hF.two_le_b
-  have hρ : 0 ≤ ρ := by linarith [hF.four_le]
+  have hρ : 0 ≤ ρ := zero_le_one.trans hF.one_le_rho
   have hρ_le := hF.rho_le_pow
   have hΘ := (le_div_iff₀' deg_pos).2 deg_le
   refine le_trans (by gcongr : _ ≤ b ^ (4 * 𝔰.r ^ 2) / deg * (b ^ (7 * 𝔰.n)) ^ _ *

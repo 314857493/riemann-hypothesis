@@ -380,13 +380,11 @@ lemma labelIdem_orthogonal : OrthogonalIdempotents (labelIdem (k := k) n) := by
   have := FDRep.isIrreducible_of_simple W
   have hne : ¬ Nonempty (Representation.Equiv V.ρ W.ρ) := by
     rintro ⟨e⟩
-    have he := Representation.char_iso e
-    change V.character = W.character at he
-    have hnorm := (hc.isIrreducibleChar_labelChar (n := n) (faithfulChar k)).classInner_self
-    have hzero := rankInner_labelChar (faithfulChar k) hc d hd
-    rw [ite_eq_right hcd] at hzero
-    rw [← classInner_evalGL, ← hV, ← hW, ← he, hV, hnorm] at hzero
-    exact one_ne_zero hzero
+    have he : V.character = W.character := Representation.char_iso e
+    rw [hV, hW] at he
+    have h := congrArg (classInner ((labelChar (faithfulChar k) c).evalGL (n := n))) he
+    simp [classInner_evalGL, rankInner_labelChar (faithfulChar k) hc c hc,
+      rankInner_labelChar (faithfulChar k) hc d hd, hcd] at h
   rw [ite_eq_right hcd, labelIdem_eq_primitiveCentralIdempotent c hc V hV,
     labelIdem_eq_primitiveCentralIdempotent d hd W hW,
     TauCeti.Representation.primitiveCentralIdempotent_mul_primitiveCentralIdempotent,

@@ -448,10 +448,9 @@ private lemma exists_theta_ev_eq_valRingBelow {G : Type} [Group G] [𝒥 : OverG
   let κ : valRingBelow (localFieldOf G) (intQpBar p) →+* valRingCp p :=
     ((algebraMap ..).comp (localFieldOf G).val.toRingHom).restrict _ _ (by simp [← coe_nnNorm])
   -- `O_C` is `π`-adically separated, since `p ∣ π ^ e`
-  have h_sep : IsHausdorff (span {κ π}) OC := by
-    refine ⟨fun x h ↦ eq_of_forall_pow_dvd_sub ↑p fun n ↦ ?_⟩
-    grw [← map_natCast κ, h_dvd, map_pow, ← pow_mul,
-      (TauCeti.sModEq_span_singleton_pow_iff ..).mp (h _)]
+  have h_sep : IsHausdorff (span {κ π}) OC :=
+    IsHausdorff.of_pow_le (I := span {(p : OC)}) (k := e) (by
+      simpa [span_singleton_pow, mem_span_singleton] using map_dvd κ h_dvd)
   -- every integer of `K` is a Teichmüller constant modulo `π`, so all of them are values of
   -- `θ ∘ ev` by successive approximation
   exact mem_range_of_approx (π := (X : (WittFq f)⟦X⟧)) (π' := κ π)

@@ -257,9 +257,6 @@ namespace PairingSide
 
 section Definitions
 
-/-- Stepping back by distance `0` leaves the letter `i` unchanged. -/
-lemma stepBack_zero (i : k.Letter) : i.stepBack 0 = i := rfl
-
 /-! ### The extension, its kernel, and deep elements -/
 
 /-- The inclusion of `Y` into the extension of `C` by `Y`, as an equivariant map of lattice data. -/
@@ -380,7 +377,7 @@ lemma wittPairing_wittFst_mulZeta (x : S.extensionLattice.Ambient)
     P.wittPairing (S.wittFst (S.extensionLattice.mulZeta.wittMap x)) (S'.wittFst y) =
       P.wittPairing (S.wittFst x) (S'.wittFst (S'.extensionLattice.mulZeta.wittMap y)) := by
   revert x y
-  exact diagTensor_induction fun _ _ ↦ diagTensor_induction (by simp [mulZeta, modPairing])
+  exact diagTensor_induction fun _ _ ↦ diagTensor_induction (by simp [modPairing])
 
 /-- The Teichmüller lifts `k.letterTeich` of two distinct letters differ by a unit of the ring `k.S`
 of the chart. -/

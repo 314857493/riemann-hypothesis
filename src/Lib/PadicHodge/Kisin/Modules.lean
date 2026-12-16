@@ -215,6 +215,9 @@ permutation x ↦ x^p, so that φ^a sends its Teichmüller lift to that of i. -/
 @[simp]
 abbrev Letter.stepBack : Letter := (k.letterFrob ^ a)⁻¹ i
 
+/-- Stepping back by distance `0` leaves the letter `i` unchanged. -/
+lemma stepBack_zero : i.stepBack 0 = i := rfl
+
 /-- The standard exponent at the step `a` for the level `l` and the weight `u`: `0` for `a < l`
 and `-u` for `a ≥ l`. -/
 @[grind]
@@ -424,10 +427,6 @@ lemma Hom.wittMap_mem_valueFieldPoints {Q : Submodule Ainf L.Ambient}
     (hQ' : F.wittMap x ∈ Q') : F.wittMap x ∈ L'.valueFieldPoints Q' :=
   ⟨hQ', fun _ hμ ↦ hx.2 _ (F.comp_wittMap_mem_forms hμ)⟩
 
-/-- The map induced by an equivariant `F : L → L'` sends the Kisin module of L into that of L'. -/
-lemma Hom.wittMap_mem_kisinModule (hx : x ∈ L.kisinModule) : F.wittMap x ∈ L'.kisinModule :=
-  F.wittMap_mem_valueFieldPoints hx (F.wittMap_mem_kisinAinf hx.1)
-
 /-- The map induced by an equivariant `F : L → L'` sends `L.frobKisinAinf l`, the image of
 `L.kisinAinf` under φ^l, into `L'.frobKisinAinf l`. -/
 lemma Hom.wittMap_mem_frobKisinAinf :
@@ -435,6 +434,9 @@ lemma Hom.wittMap_mem_frobKisinAinf :
   simpa [frobKisinAinf] using F.wittMap_mem_kisinAinf hx
 
 /-! ### The projectors to the letters -/
+
+@[simp]
+lemma mulZeta_toLinearMap : L.mulZeta.toLinearMap = LinearMap.lsmul O L.Carrier O.ζ := rfl
 
 /-- The n-th power of `letterOp i`, that is of ω(i)⁻¹ζ, on a pure tensor `a ⊗ t`. -/
 @[simp]
@@ -445,7 +447,7 @@ lemma letterOp_pow_mk (n : ℕ) (a : WittCFlat) (t : Rep.of (overZp L.ρ)) :
   | zero => simp
   | succ n ih =>
     rw [pow_succ', mul_apply_eq_comp, ih]
-    simp [letterOp, pow_succ', mulZeta, smul_smul, mul_comm]
+    simp [letterOp, pow_succ', smul_smul, mul_comm]
 
 /-- x lies in the part at the letter i exactly when ζ acts on it as the Teichmüller lift ω(i). -/
 lemma mem_letterPart_iff_mulZeta :
@@ -752,7 +754,7 @@ private lemma leadingSymbol_zeta (μ : L.formsOfType i u) (t : Rep.of (overZp L.
     L.leadingSymbol i u μ (O.ζ.val • t) = theta (k.letterTeich i) * L.leadingSymbol i u μ t :=
   thetaBdR_formsOfTypeCoeff_eq (hz := by simp [leadingSymbol, smul_def', -toRingHom_ofId]) <| by
     have h_mk : (DiagTensor.mk 1 (O.ζ.val • t) : L.Ambient) = L.mulZeta.wittMap (.mk 1 t) := by
-      simp [mulZeta]
+      simp
     rw [h_mk, ← mulZeta.wittMap_letterProj (.mk 1 t),
       mem_letterPart_iff_mulZeta.1 letterProj_mem_letterPart, smul_eq_val_smul,
       μ.val.map_smul, ← formsOfTypeCoeff_smul, ← smul_assoc]

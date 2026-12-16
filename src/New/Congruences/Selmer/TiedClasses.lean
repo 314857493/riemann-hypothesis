@@ -138,12 +138,6 @@ lemma B1_le_tiedCocyclesZ1_of_subset (hV : ∀ g : Gal(Ω/E), V i g → reduceMo
   rintro _ ⟨⟨⟨v, hv⟩, side⟩, rfl⟩
   exact ⟨(⟨v, hJ' hv⟩, side), rfl⟩
 
-/-- If `V i g` says that `g` acts trivially on `T / ℓ ^ M`, the module `T.tiedCocycles` for tied
-primes `J` contains the coboundaries. -/
-lemma B1_le_tiedCocyclesZ1 (hV : ∀ g : Gal(Ω/E), V i g ↔ reduceModPow ℓ M T.ρ g = 1) :
-    B1 (T.reductionModule ha).ρ ≤ T.tiedCocyclesZ1 ha R J x i :=
-  T.B1_le_tiedCocyclesZ1_of_subset ha hp (fun g ↦ (hV g).mp) (fun _ hv ↦ hv)
-
 /-- Under the hypotheses of `B1_le_tiedCocyclesZ1_of_subset`, the tied Selmer group with the ties
 on `J' ⊆ J` has the length of the module of classes of `T.tiedCocycles R J' x i a` in
 `H¹(Gal(Ω/E), T / a)`. -/
@@ -192,7 +186,8 @@ def tiedSelmerEquivClasses :
     infVanishingAtEquivMap (W := (T.tiedCocyclesZ1 ha R J x i).toAddSubgroup)
       (T.reductionModule_ρ_γ ha) T.isUnit_ζ_sub_one (T.reductionModule ha).continuous_orbit _
       (T.reductionModule ha).ker_classMap
-      ((Submodule.toAddSubgroup_le _ _).2 (T.B1_le_tiedCocyclesZ1 ha hp hV))
+      ((Submodule.toAddSubgroup_le _ _).2
+        (T.B1_le_tiedCocyclesZ1_of_subset ha hp (fun g ↦ (hV g).mp) (fun _ hv ↦ hv)))
 
 /-- The tied Selmer group has as many elements as the group of classes of `T.tiedCocycles` in
 `continuousCohomology 1` of `T / a`. -/

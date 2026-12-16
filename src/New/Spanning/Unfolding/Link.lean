@@ -540,11 +540,26 @@ lemma mem_isotropicSpan_coe {γ : S.G E} {y : 𝔰.BesselIndex → E} :
   rintro ⟨x, hx, rfl⟩
   simpa using hx
 
+/-- A vector lies in `commonIsotropic γ` if and only if it lies in both `isotropicSpan 1` and
+`isotropicSpan γ.val.val`. -/
+lemma mem_commonIsotropic_iff {γ : S.G E} {y : 𝔰.BesselIndex → E} :
+    y ∈ commonIsotropic γ ↔ y ∈ isotropicSpan 1 ∧ y ∈ isotropicSpan γ.val.val :=
+  Submodule.mem_inf
+
+/-- The common isotropic subspace `commonIsotropic γ` is contained in `isotropicSpan 1`. -/
+lemma commonIsotropic_le_isotropicSpan_one (γ : S.G E) : commonIsotropic γ ≤ isotropicSpan 1 :=
+  inf_le_left
+
+/-- The common isotropic subspace `commonIsotropic γ` is contained in `isotropicSpan γ.val.val`. -/
+lemma commonIsotropic_le_isotropicSpan_coe (γ : S.G E) :
+    commonIsotropic γ ≤ isotropicSpan γ.val.val :=
+  inf_le_right
+
 /-- A vector `y` lies in `commonIsotropic γ` if and only if it lies in `isotropicPerp γ` and
 `linkMatrix γ *ᵥ y = 0`. -/
 lemma mem_commonIsotropic {γ : S.G E} {y : 𝔰.BesselIndex → E} :
     y ∈ commonIsotropic γ ↔ y ∈ isotropicPerp γ ∧ linkMatrix γ *ᵥ y = 0 := by
-  rw [commonIsotropic, Submodule.mem_inf, mem_isotropicSpan_coe, mem_isotropicSpan_one,
+  rw [mem_commonIsotropic_iff, mem_isotropicSpan_coe, mem_isotropicSpan_one,
     mem_isotropicSpan_one, mem_isotropicPerp, linkMatrix_mulVec]
   -- Both sides say that the middle and the last block of `y` and of `γ⁻¹ y` vanish.
   simp only [funext_iff, Sum.forall (α := 𝔰.MiddleIndex), elim_inl, elim_inr, Pi.zero_apply]

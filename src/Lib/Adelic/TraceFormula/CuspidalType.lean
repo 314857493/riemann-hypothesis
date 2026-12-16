@@ -69,13 +69,11 @@ lemma simClassOf_radicalHom (T : Finset n) (Z : Matrix n n k) :
     simClassOf (toLin' (radicalHom (isIdempotentElem_coordProjector T) (ofAdd Z)).val) =
       simClassOf (blockTriangularEnd 1 1 (upperRightBlock T Z)) := by
   let e : {i // i ∉ T} ⊕ {i // ¬i ∉ T} ≃ n := Equiv.sumCompl (· ∉ T)
-  have h_entry (i j : n) : (radicalHom (isIdempotentElem_coordProjector T) (ofAdd Z)).val i j =
-      (1 : Matrix n n k) i j + if i ∈ T ∧ j ∉ T then Z i j else 0 := by
-    by_cases hi : i ∈ T <;> by_cases hj : j ∈ T <;>
-      simp [coe_radicalHom, coordProjector, mul_sub, hi, hj]
+  -- The two summands of the index type already distinguish membership in `T`.
   have h_blocks : (radicalHom (isIdempotentElem_coordProjector T) (ofAdd Z)).val.submatrix e e =
       fromBlocks 1 0 (Z.submatrix Subtype.val Subtype.val) 1 := by
-    ext (⟨i, hi⟩ | ⟨i, hi⟩) (⟨j, hj⟩ | ⟨j, hj⟩) <;> simp [h_entry, e, Matrix.one_apply] <;> grind
+    ext (⟨i, hi⟩ | ⟨i, hi⟩) (⟨j, hj⟩ | ⟨j, hj⟩) <;>
+      simp [e, coe_radicalHom, coordProjector, mul_sub, Matrix.one_apply, hi, hj] <;> grind
   rw [← simClassOf_submatrix e, h_blocks, simClassOf_fromBlocks_zero₁₂]
   simp [upperRightBlock, Module.End.one_eq_id]
 
