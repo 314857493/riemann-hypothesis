@@ -21,7 +21,7 @@ block matrices. Over a field, independent columns extend to an invertible matrix
   its description in entries.
 * `New.index_rangeParabolic_mul_card_GL`, `New.index_stabilizer_inclMatrix`: the index of the
   opposite parabolic times |GL_r(R)| is the index of the group that fixes the basis vectors of
-  the first block, and over a finite field the latter index is computed.
+  the first block, and over a field the latter index is computed.
 * `New.residueDatum`: a function of adelic matrices given by their reductions at a family of
   places.
 
@@ -319,8 +319,9 @@ lemma index_rangeParabolic :
   simp [rangeParabolic]
 
 omit [Fintype r] in
-/-- The stabilizer in `GL n R` of `(inclMatrix R u).col` equals the stabilizer of
-`(1 : Matrix n n R).submatrix id u`. -/
+/-- The columns of `inclMatrix R u` are the basis vectors `e_{u j}`, the columns `u` of the
+identity matrix. A matrix fixes each of them exactly when it fixes the matrix they form, which is
+the form in which Tau Ceti states its index formulas. -/
 private lemma stabilizer_col_inclMatrix_eq :
     MulAction.stabilizer (GL n R) (inclMatrix R u).col =
       MulAction.stabilizer (GL n R) ((1 : Matrix n n R).submatrix id u) := by
