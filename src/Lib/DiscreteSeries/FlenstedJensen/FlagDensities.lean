@@ -746,8 +746,7 @@ theorem signBlocksHom_surjective : Function.Surjective (signBlocksHom ε) := by
   obtain ⟨a, b, hk : (k : Matrix n n ℂ) = signBlocks ε a b⟩ :=
     exists_eq_signBlocks (mem_maxCompactU.1 k.prop)
   have h_unitary : signBlocks ε (aᴴ * a) (bᴴ * b) = 1 := by
-    rw [← signBlocks_mul, ← conjTranspose_signBlocks, ← hk, ← maxCompactU.coe_inv,
-      nonsing_inv_mul _ (by simp [GeneralLinearGroup.det_ne_zero])]
+    rw [← signBlocks_mul, ← conjTranspose_signBlocks, ← hk, maxCompactU.conjTranspose_mul_self]
   obtain ⟨ha, hb⟩ := signBlocks_eq_one_iff.1 h_unitary
   refine ⟨(U.of IsHermitianInvolution.isUnit a (by simpa using ha),
     U.of IsHermitianInvolution.isUnit b (by simpa using hb)), ?_⟩

@@ -206,7 +206,7 @@ the indices of sign −1. -/
 noncomputable def realMultiplier : ℂ := starRingEnd ℂ (principalMinor u (ε · = -1))
 
 /-- The matrix of `u` in Tau Ceti's unitary group for the signs `ε`. -/
-private def toTauCetiUnitary : TauCeti.Fock.unitaryGroup ε :=
+def toTauCetiUnitary : TauCeti.Fock.unitaryGroup ε :=
   ⟨u.val, by
     rw [TauCeti.Fock.unitaryGroup, TauCeti.Fock.signMatrix_eq_diagonal]
     exact u.prop⟩

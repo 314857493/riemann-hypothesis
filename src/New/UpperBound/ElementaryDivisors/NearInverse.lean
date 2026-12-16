@@ -24,9 +24,9 @@ This file provides the linear-algebraic and coordinate setup for
 `New.FrobeniusCycle.elementary_divisors` (proved in
 `New.UpperBound.ElementaryDivisors.ElementaryDivisorTheorem`):
 
-* Linear algebra over a valuation domain: extracting elementary divisors modulo a direct summand,
-  applying Nakayama's lemma to show that the span of `Add M_all` and few further generators
-  contains `p ^ (2 N c₀) 𝒩` (`New.exists_finset_card_le_smul_top_le_sup_span`).
+* Linear algebra over a valuation domain: applying Nakayama's lemma and
+  `New.exists_elementary_divisors_mod_summand` to show that the span of `Add M_all` and few further
+  generators contains `p ^ (2 N c₀) 𝒩` (`New.exists_finset_card_le_smul_top_le_sup_span`).
 * Coordinates for edges: the map `New.pairingMap` (`Add : M_edge → 𝒩`), its near inverse
   `New.nearInverse` (`Inv`), and the coordinate package `New.EdgeCoordinates` for the edges of a
   Hecke operator.
@@ -50,45 +50,6 @@ namespace New
 open Matrix IsLocalRing Function Module Finset Kronecker Pointwise Submodule
 
 /-! ### Linear algebra of a near inverse -/
-
-/-- Let `O` be a valuation domain, let the matrix `Q` have the left inverse `R`, so that its image
-is a direct summand of `O ^ K`, and let `A` be a matrix of the same shape as `Q`. There are an
-invertible matrix `U` and scalars `t j` such that the images of `Q` and `A` span the same module as
-the image of `Q` and the vectors `t j • U.col j`, and `R` kills the columns of `U` with
-`t j ≠ 0`. -/
-lemma exists_elementary_divisors_mod_summand {O E : Type*} [CommRing O] [IsDomain O]
-    [ValuationRing O] [Fintype E] [DecidableEq E] {K : Type*} [Fintype K] [DecidableEq K]
-    {Q : Matrix K E O} {R : Matrix E K O} (hR : R * Q = 1) (A : Matrix K E O) :
-    ∃ (U : GL K O) (t : K → O),
-      (∀ j : K, t j ≠ 0 → R *ᵥ U.val.col j = 0) ∧
-      Q.mulVecLin.range ⊔ A.mulVecLin.range =
-        Q.mulVecLin.range ⊔ span O (Set.range fun j : K ↦ t j • U.val.col j) := by
-  -- `A - Q * R * A` is the part of `A` in the complement `ker R`. It has the same image as the
-  -- square matrix `(A - Q * R * A) * R`, of which we take a Smith form.
-  obtain ⟨U, -, P, -, t, h_smith : (A - Q * R * A) * R = U.val * diagonal t * P.val⟩ :=
-    isValuationPair_top.smith_normal_form ((A - Q * R * A) * R)
-  have h_left : U.val * diagonal t = (A - Q * R * A) * R * P⁻¹.val :=
-    (P.mul_inv_eq_iff_eq_mul.2 h_smith).symm
-  have h_right : A = Q * (R * A) + U.val * diagonal t * (P.val * Q) := by
-    rw [← Matrix.mul_assoc _ P.val, ← h_smith, Matrix.mul_assoc _ R Q, hR, Matrix.mul_one,
-      ← Matrix.mul_assoc, add_sub_cancel]
-  have h_col : (fun j ↦ t j • U.val.col j) = (U.val * diagonal t).col := by
-    simp [funext_iff, mul_comm]
-  refine ⟨U, t, fun j hj ↦ ?_, ?_⟩
-  · have h_zero : R * (U.val * diagonal t) = 0 := by
-      simp [h_left, ← Matrix.mul_assoc, Matrix.mul_sub, hR]
-    rw [← smul_eq_zero_iff_right hj, ← mulVec_smul, congrFun h_col j]
-    exact congrFun (congrArg col h_zero) j
-  -- Compare the two images directly using the factorizations above.
-  rw [h_col, ← range_mulVecLin]
-  refine le_antisymm (sup_le le_sup_left ?_) (sup_le le_sup_left ?_)
-  · rintro _ ⟨η, rfl⟩
-    rw [mulVecLin_apply, h_right, add_mulVec,
-      ← mulVec_mulVec η (U.val * diagonal t), ← mulVec_mulVec]
-    exact add_mem_sup ⟨_, rfl⟩ ⟨_, rfl⟩
-  · rintro _ ⟨η, rfl⟩
-    simp only [mulVecLin_apply, h_left, ← mulVec_mulVec, sub_mulVec]
-    exact sub_mem (mem_sup_right ⟨_, rfl⟩) (mem_sup_left ⟨_, rfl⟩)
 
 section LinearAlgebra
 
