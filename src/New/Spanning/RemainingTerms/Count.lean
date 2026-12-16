@@ -228,7 +228,7 @@ theorem sum_pairDiscriminant_inv_le {l : ℕ} (hl_le : l ≤ 𝔰.n ^ 3) :
       exact h_corank_gt.not_ge h_le
     simp only [tsum_empty, Finset.sum_const_zero, zero_le]
   obtain ⟨r, h_rank⟩ : ∃ r : ℕ, r + l = 𝔰.k := ⟨𝔰.k - l, Nat.sub_add_cancel h_corank_le⟩
-  have h_tailScale_nonneg : 0 ≤ S.tailScale := Real.rpow_nonneg (zero_le_one.trans S.one_le_b) _
+  have h_tailScale_nonneg : 0 ≤ S.tailScale := S.tailScale_nonneg
   let ratio : ℝ := card S.Classes / S.N ^ (𝔰.k * numInfPlaces E)
   calc _ ≤ ∑ c : S.Classes, Nat.card (S.reducedImage besselS) *
          (∑' L : S.ClassBoundedDiscLattice c r,

@@ -497,14 +497,13 @@ lemma exists_mem_besselU_eq_eichlerMap {v : 𝔰.BesselIndex → A} [hJ : IsHerm
   -- `a ≤ b`, and `j b = 0`, or `c < a`, and that coordinate is `0`.
   have h_low (b c : Fin 𝔰.ϱ) (hcb : c ≤ b) : r * j b.castSucc = 0 ∨ v (inr (inr c)) = 0 := by
     refine (le_or_gt a b.castSucc).imp (fun hb ↦ by simp [hj _ hb]) fun hb ↦ ?_
-    simpa [← hm, splitGram, vecMul, dotProduct, Matrix.one_apply] using
-      hm_low c.castSucc ((Fin.castSucc_le_castSucc_iff.2 hcb).trans_lt hb)
+    simpa [← hm] using hm_low c.castSucc ((Fin.castSucc_le_castSucc_iff.2 hcb).trans_lt hb)
   have hxx : star x ⬝ᵥ T.splitGram *ᵥ x = 0 := by
-    simp [hx, splitGram, mulVec, dotProduct]
+    simp [hx, ↓dotProduct_mulVec, dotProduct]
   have hvx : star v ⬝ᵥ T.splitGram *ᵥ x = 0 := by
     have h_term (b : Fin 𝔰.ϱ) : star (v (inr (inr b))) * (r * j b.castSucc) = 0 := by
       obtain h | h := h_low b b le_rfl <;> simp [h]
-    simp [hx, splitGram, mulVec, dotProduct, Matrix.one_apply, h_term]
+    simp [hx, ↓dotProduct_mulVec, dotProduct, h_term]
   have hς : ς + star ς = star v ⬝ᵥ T.splitGram *ᵥ v := by
     simp [ς, IsHermitian.star_dotProduct_mulVec_comm hJ.conjTranspose_eq, ← add_mul]
   obtain ⟨u, hu⟩ := exists_unitary_eq_eichlerMap hJ.conjTranspose_eq hxx hvx hς

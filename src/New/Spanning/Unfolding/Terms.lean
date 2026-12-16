@@ -559,6 +559,11 @@ lemma two_le_tailScale : 2 ≤ S.tailScale :=
 /-- The tail scale `S.tailScale` is at least `1`. -/
 lemma one_le_tailScale : 1 ≤ S.tailScale := one_le_two.trans two_le_tailScale
 
+/-- The number `S.tailScale = b ^ (k f / 4)` is nonnegative, as the size parameter `b` is. Here
+`k = |κ|` and `f` is the number of infinite places of `E`. -/
+lemma tailScale_nonneg (S : Filling E 𝔰) : 0 ≤ S.tailScale :=
+  zero_le_one.trans one_le_tailScale
+
 /-- The identity second-moment contribution `S.identitySecondMoment` is nonnegative. -/
 lemma identitySecondMoment_nonneg : 0 ≤ S.identitySecondMoment := by simp [identitySecondMoment]
 
