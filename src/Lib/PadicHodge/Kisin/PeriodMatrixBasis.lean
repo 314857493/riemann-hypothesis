@@ -128,16 +128,6 @@ lemma associated_smul_E (g : Gp p) : Associated c.E.val (g • c.E.val) := by
     simp [c.associated_E_xi.dvd_iff_dvd_left, ← theta_eq_zero_iff_xi_dvd, theta_E]
   exact (associated_smul_of_dvd g (h_dvd g) (h_dvd g⁻¹)).symm
 
-/-- For every `a`, the element `[ε] ^ p ^ a - 1 = φ^a μ` of `A_inf` is associated to the product
-of `τ = [ε^{1/p}] - 1` and the `φ^b E = c.frobE b` for `b ≤ a`. Here `[ε]` is the Teichmüller lift
-of `epsTilt`. -/
-lemma associated_teichmuller_pow_p_pow_sub_one (a : ℕ) :
-    Associated (WittVector.teichmuller p epsTilt ^ p ^ a - 1)
-      (tau * ∏ b ∈ Finset.range (a + 1), (c.frobE b).val) := by
-  simp_rw [frobE, c.coe_phi_pow]
-  exact (frobEnd : Ainf →+* Ainf).associated_pow_pow_sub_one_mul_prod (frobEnd_teichmuller epsTilt)
-    (frobEnd_tau.trans mu_eq) (mu_eq ▸ mul_comm c.E.val tau ▸ c.associated_E_mul_tau_mu.symm) a
-
 /-- For a chart `c`, take `S` to be its ring inside `A_inf` and `φ` the Frobenius of `S`. The chart
 is a Λ-algebra map Λ[[X]] → A_inf sending a series X^e A + p to `E`, which is ξ times a unit. Then
 for `n ≠ 0`, the element `[ε] ^ n - 1` of `A_inf` is associated to the product of
@@ -805,17 +795,6 @@ lemma IsChartOf.exists_mem_bicommutant_of_fixed (hc : IsChartOf c 𝒥.toGp) {b 
   have h_pow : (u * p) ^ m • b = b := by rw [hup, one_pow, one_smul]
   simpa [smul_def, mul_pow, hw, ← IsScalarTower.algebraMap_apply, mul_assoc] using h_pow
 
-/-- Let `c` be a chart for `toGp` (`hc`). The transition matrix of two invertible matrices with
-invariant columns has entries in `c.bicommutant`. -/
-lemma IsChartOf.exists_transition_matrix (hc : IsChartOf c 𝒥.toGp) {e : Basis ι ℤ_[p] T}
-    {M N : GL ι Bmax} (hM : HasInvariantColumns ρ e M.val) (hN : HasInvariantColumns ρ e N.val) :
-    ∃ X : Matrix ι ι BPlus, (∀ i l : ι, X i l ∈ c.bicommutant) ∧
-      matrixIncl X = M.val⁻¹ * N.val := by
-  obtain ⟨X, _, hXm, _, hX, _, _, _⟩ := exists_transition_matrix_of_mul_map_eq injective_BPlus_Bmax
-    (S := c.bicommutant.toSubsemiring) (σ := fun g ↦ toRingHom (Gp p) Bmax (toGp g)) hM hN
-    fun _ hb ↦ hc.exists_mem_bicommutant_of_fixed hb
-  exact ⟨X, hXm, coe_units_inv M ▸ hX⟩
-
 /-- Let `c` be a chart of `𝒥.toGp : Γ →* G_p` (`hc`), let `M` be invertible over `Bmax` with columns
 `Γ`-invariant for `ρ` in the basis `e`, and let `U` over `BPlus` have image `(c.E * tau) ^ a • M` in
 `Bmax`. If `U y = E ^ n w` for some `w` over `BPlus`, then `U (c.extendToBPlus f ∘ y) = E ^ n w'`
@@ -833,6 +812,7 @@ lemma IsChartOf.exists_mulVec_extendToBPlus_eq_smul (hc : IsChartOf c 𝒥.toGp)
   -- coordinate of `Y⁻¹ y` by some `s l` in `BdRPlus`.
   have hY_mem (l i : ι) : Y⁻¹.val l i ∈ localFieldOf Γ := by
     rintro ⟨_, g, rfl⟩
+    -- `g` fixes the entries of `Y`, hence also those of its adjugate `Y⁻¹`.
     have h_adj : Y.val.adjugate.map (toGp g) = Y.val.adjugate :=
       ((toGp g).toAlgHom.map_adjugate Y.val).trans (congrArg adjugate (hY g))
     exact congrFun₂ h_adj l i
@@ -866,6 +846,56 @@ lemma IsChartOf.exists_mulVec_extendToBPlus_eq_smul (hc : IsChartOf c 𝒥.toGp)
 
 end InvariantColumns
 
+/-- Let `c` be a chart of `𝒥.toGp : Γ → G_p` (`hc`), let `M` over `Bmax` have invariant columns in
+the basis `e`, and let `U` over `BPlus` be `(E τ) ^ a M`. Then each `g` that fixes the chart
+(`c.FixesThetaZ g`) satisfies `R (g • U) = U` for a matrix `R` over `Ainf` (`r ^ a` times the
+matrix of `ρ g`, where `r = E τ / g (E τ)`). -/
+private lemma IsChartOf.exists_map_mul_smul_eq (hc : IsChartOf c 𝒥.toGp) {e : Basis ι ℤ_[p] T}
+    {M : GL ι Bmax} (hM : HasInvariantColumns ρ e M.val) {U : Matrix ι ι BPlus}
+    (hU : matrixIncl U = (c.E * tau) ^ a • M.val) (g : Gp p) (hg : c.FixesThetaZ g) :
+    ∃ R : Matrix ι ι Ainf, R.map Chart.ainfToBPlus * g • U = U := by
+  have hU_map : U.map (algebraMap BPlus Bmax) =
+      algebraMap BPlus Bmax (ainfToBPlus (c.E.val * tau)) ^ a • M.val := by
+    rwa [← map_pow, ← map_pow, ← IsScalarTower.algebraMap_apply Ainf BPlus Bmax, algebraMap_smul]
+  obtain ⟨g, rfl⟩ := hc g hg
+  obtain ⟨r, hr⟩ :=
+    (c.associated_smul_E (toGp g)).symm.mul_mul (associated_smul_tau (g := toGp g))
+  refine ⟨r.val ^ a • (repMatrix ρ e g).map (algebraMap ℤ_[p] Ainf), ?_⟩
+  rw [Matrix.map_smul' _ _ _ (map_mul _), map_pow]
+  exact smul_mul_map_eq_of_map_eq_pow_smul injective_BPlus_Bmax
+    (gA := toRingHom (Gp p) BPlus (toGp g)) (g := toRingHom (Gp p) Bmax (toGp g))
+    (fun _ ↦ by simp) (by
+      conv_rhs => rw [← IsScalarTower.algebraMap_apply Ainf BPlus Bmax, ← hr]
+      simp [← IsScalarTower.algebraMap_apply Ainf BPlus Bmax])
+    hU_map (by rw [Matrix.map_map, Matrix.map_map]; exact hM g)
+
+/-- Let `c` be a chart of `𝒥.toGp : Γ → G_p` (`hc`), let `M` over `Bmax` have invariant columns in
+the basis `e`, let `U` over `BPlus` be `(E τ) ^ a M` and let `v = μ / (E τ)`. Then
+`φ U = v ^ a • (U * F)` for a matrix `F` with entries in `c.bicommutant` that has a left inverse:
+`F` is `(φ E) ^ a` times the transition matrix `M⁻¹ φ M`. -/
+private lemma IsChartOf.exists_frob_of_hasInvariantColumns (hc : IsChartOf c 𝒥.toGp)
+    {e : Basis ι ℤ_[p] T} {M : GL ι Bmax} (hM : HasInvariantColumns ρ e M.val)
+    {U : Matrix ι ι BPlus} (hU : matrixIncl U = (c.E * tau) ^ a • M.val)
+    {v : Ainfˣ} (hv : c.E * tau * v = mu) :
+    ∃ F F' : Matrix ι ι BPlus, (∀ i j : ι, F i j ∈ c.bicommutant) ∧
+      F' * F = 1 ∧ U.map frobEnd = v ^ a • (U * F) := by
+  have hU_map : U.map (algebraMap BPlus Bmax) =
+      algebraMap BPlus Bmax (ainfToBPlus (c.E.val * tau)) ^ a • M.val := by
+    rwa [← map_pow, ← map_pow, ← IsScalarTower.algebraMap_apply Ainf BPlus Bmax, algebraMap_smul]
+  obtain ⟨w, hw, hwe⟩ := c.exists_bicommutant_mul_phi_E_eq_one
+  obtain ⟨X, X', hXm, hX'm, hX, _, hX'X, _⟩ := exists_transition_matrix_of_mul_map_eq
+    injective_BPlus_Bmax (S := c.bicommutant.toSubsemiring)
+    (σ := fun g ↦ toRingHom (Gp p) Bmax (toGp g)) hM (hM.frobTwist 1)
+    fun _ hb ↦ hc.exists_mem_bicommutant_of_fixed hb
+  obtain ⟨F, F', hF, _, hF'F, _, hUφ⟩ := exists_map_eq_pow_smul_mul_of_map_eq_pow_smul
+    injective_BPlus_Bmax (φA := frobEnd) (φ := toRingHom FrobGal Bmax (.ofAdd 1, 1))
+    (fun _ ↦ by simp [FrobGal.smul_def]) (map_mul ainfToBPlus c.E.val tau ▸ hU_map)
+    (by simp [FrobGal.smul_def, ← hv, ← IsScalarTower.algebraMap_apply])
+    (c.frobEnd_mem_bicommutant (c.ainfToBPlus_mem_bicommutant c.E)) hw
+    (by convert hwe using 2; simp [φ]) hXm hX'm hX hX'X (v := ainfToBPlus v.val)
+  exact ⟨F, F', hF, hF'F, by
+    rw [hUφ, ← map_pow, ← Units.val_pow_eq_pow_val, Units.smul_def, algebraMap_smul]⟩
+
 /-- Let `c` be a chart of `𝒥.toGp : Γ → G_p` (`hc`), let `ρ` be crystalline with Hodge–Tate jumps at
 the identity embedding in `[-a, b]`, and let `e` be a `ℤ_p`-basis of `T`. Then there are an
 invertible matrix `M` over `Bmax`, whose columns (in the basis `e`) are invariant under
@@ -889,9 +919,6 @@ lemma IsChartOf.exists_isPeriodMatrixOf (hc : IsChartOf c 𝒥.toGp) (h : IsCrys
       (∃ U : Matrix ι ι BPlus, matrixIncl U = (c.E * tau) ^ a • M.val) ∧
         ∃ U' : Matrix ι ι BPlus, matrixIncl U' = (c.E * tau) ^ b • M.inv :=
     c.exists_map_eq_pow_smul_of_hasInvariantColumns a b hM hab
-  have hU_map : U.map (algebraMap BPlus Bmax) =
-      algebraMap BPlus Bmax (ainfToBPlus (c.E.val * tau)) ^ a • M.val := by
-    rwa [← map_pow, ← map_pow, ← IsScalarTower.algebraMap_apply Ainf BPlus Bmax, algebraMap_smul]
   -- The four fields of `IsPeriodMatrix`, then those of `IsPeriodMatrixOf`.
   have h_exists_inv : ∃ W : Matrix ι ι BPlus, U * W = (c.E * tau) ^ (a + b) • 1 :=
     ⟨U', matrixIncl_injective <| by
@@ -901,32 +928,8 @@ lemma IsChartOf.exists_isPeriodMatrixOf (hc : IsChartOf c 𝒥.toGp) (h : IsCrys
       E_mul_tau_mul := hv
       isPeriodMatrix :=
         { exists_mul_eq_smul_one := h_exists_inv
-          exists_frob := by
-            obtain ⟨w, hw, hwe⟩ := c.exists_bicommutant_mul_phi_E_eq_one
-            obtain ⟨X, X', hXm, hX'm, hX, _, hX'X, _⟩ := exists_transition_matrix_of_mul_map_eq
-              injective_BPlus_Bmax (S := c.bicommutant.toSubsemiring)
-              (σ := fun g ↦ toRingHom (Gp p) Bmax (toGp g)) hM (hM.frobTwist 1)
-              fun _ hb ↦ hc.exists_mem_bicommutant_of_fixed hb
-            obtain ⟨F, F', hF, _, hF'F, _, hUφ⟩ := exists_map_eq_pow_smul_mul_of_map_eq_pow_smul
-              injective_BPlus_Bmax (φA := frobEnd) (φ := toRingHom FrobGal Bmax (.ofAdd 1, 1))
-              (fun _ ↦ by simp [FrobGal.smul_def]) (map_mul ainfToBPlus c.E.val tau ▸ hU_map)
-              (by simp [FrobGal.smul_def, ← hv, ← IsScalarTower.algebraMap_apply])
-              (c.frobEnd_mem_bicommutant (c.ainfToBPlus_mem_bicommutant c.E)) hw
-              (by convert hwe using 2; simp [φ]) hXm hX'm hX hX'X (v := ainfToBPlus v.val)
-            exact ⟨F, F', hF, hF'F, by
-              rw [hUφ, ← map_pow, ← Units.val_pow_eq_pow_val, Units.smul_def, algebraMap_smul]⟩
-          exists_gal := fun g hg ↦ by
-            obtain ⟨g, rfl⟩ := hc g hg
-            obtain ⟨r, hr⟩ :=
-              (c.associated_smul_E (toGp g)).symm.mul_mul (associated_smul_tau (g := toGp g))
-            exact ⟨r.val ^ a • (repMatrix ρ e g).map (algebraMap ℤ_[p] Ainf), by
-              rw [Matrix.map_smul' _ _ _ (map_mul _), map_pow]
-              exact smul_mul_map_eq_of_map_eq_pow_smul injective_BPlus_Bmax
-                (gA := toRingHom (Gp p) BPlus (toGp g)) (g := toRingHom (Gp p) Bmax (toGp g))
-                (fun _ ↦ by simp) (by
-                  conv_rhs => rw [← IsScalarTower.algebraMap_apply Ainf BPlus Bmax, ← hr]
-                  simp [← IsScalarTower.algebraMap_apply Ainf BPlus Bmax])
-                hU_map (by rw [Matrix.map_map, Matrix.map_map]; exact hM g)⟩
+          exists_frob := IsChartOf.exists_frob_of_hasInvariantColumns a hc hM hU hv
+          exists_gal := IsChartOf.exists_map_mul_smul_eq a hc hM hU
           extendToBPlus_stable := fun f y ↦ hc.exists_mulVec_extendToBPlus_eq_smul a hM hU f }
       map_eq_smul := hU }⟩
 
