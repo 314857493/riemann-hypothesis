@@ -487,13 +487,6 @@ lemma eq_of_eq_sum_of_classInner_eq_intCast {ι : Type*} [Fintype ι] {χ : ι �
   · have h_re : (f 1).re = -(χ i 1).re := by simp [hf_eq, hm_neg]
     linarith
 
-/-- An irreducible character has norm `1` (Mathlib's `FDRep.char_orthonormal`). -/
-lemma IsIrreducibleChar.classInner_self (hχ : IsIrreducibleChar χ) : classInner χ χ = 1 := by
-  obtain ⟨V, hV, rfl⟩ := hχ
-  have h := FDRep.char_orthonormal V V
-  simp only [Nonempty.intro (CategoryTheory.Iso.refl V), ite_true] at h
-  exact (classInner_eq_char_sum V V).trans h
-
 /-- For a finite group `G`, a simple finite-dimensional complex representation `W` of `G`, and
 a class function `φ : G → ℂ` (`IsClassFunction φ`), there is a scalar `c : ℂ` such that
 `∑ x : G, conj (W.character x) * φ (x * y) = c * W.character y` for every `y : G`. -/
