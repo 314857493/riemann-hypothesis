@@ -59,12 +59,10 @@ def joinCols (e : n₁ ⊕ n₂ ≃ n) : (Matrix ι n₁ ℂ × Matrix ι n₂ �
   left_inv := by simp [Function.LeftInverse, Prod.ext_iff, ← ext_iff]
   right_inv := by simp [Function.RightInverse, Function.LeftInverse, ← ext_iff, e.surjective.forall]
 
-/-- The entry of `joinCols e p` in a column `e (.inl a)` is the entry of `p.1` in column `a`. -/
 @[simp]
 theorem joinCols_inl (e : n₁ ⊕ n₂ ≃ n) (p : Matrix ι n₁ ℂ × Matrix ι n₂ ℂ) (i : ι) (a : n₁) :
     joinCols e p i (e (.inl a)) = p.1 i a := by simp [joinCols]
 
-/-- The entry of `joinCols e p` in a column `e (.inr b)` is the entry of `p.2` in column `b`. -/
 @[simp]
 theorem joinCols_inr (e : n₁ ⊕ n₂ ≃ n) (p : Matrix ι n₁ ℂ × Matrix ι n₂ ℂ) (i : ι) (b : n₂) :
     joinCols e p i (e (.inr b)) = p.2 i b := by simp [joinCols]
