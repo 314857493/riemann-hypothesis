@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.MulChar.ThetaChar.Basic
 public import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.Basic
 public import Lib.LocalGL.Green.FaithfulCharacter
 public import Lib.LocalGL.Green.HallAlgebra
+import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.GreenTau.Basic
 import Lib.General.NumberTheory.FrobeniusOrbits
 import Lib.LocalGL.Green.CuspidalFunctions
 
@@ -379,24 +380,11 @@ lemma rankPart_greenCuspidal_pow (hP : Irreducible P) (hP_coeff : P.coeff 0 ≠ 
     let d := P.natDegree
     (greenCuspidal k (thetaChar T (Nat.card k ^ d) (x ^ a))).rankPart d =
       (greenCuspidal k fun z : K ↦ thetaChar T (Nat.card k ^ d) x (z ^ a)).rankPart d := by
-  -- On a class of dimension `P.natDegree` it suffices, by `greenCuspidal_simClassOf_eq_mul`, to
-  -- compare the two functions at the `z` with `z ^ Q = z`, where `Q = Nat.card k ^ P.natDegree`.
-  obtain ⟨hx_pow, hQ⟩ := root_pow_card_pow_pred_eq_one hP hP_coeff hx
-  refine Hall.ext fun n g ↦ ite_congr rfl (fun hc ↦ ?_) fun _ ↦ rfl
-  rw [dim_simClassOf] at hc
-  show greenCuspidal k (thetaChar T (Nat.card k ^ P.natDegree) (x ^ a)) (simClassOf g) =
-    greenCuspidal k (fun z : K ↦ thetaChar T (Nat.card k ^ P.natDegree) x (z ^ a)) (simClassOf g)
-  refine (greenCuspidal_simClassOf_eq_mul (a := 1) _ _ fun z _ hz_fix ↦ ?_).trans (one_mul _)
-  by_cases hz : z = 0
-  · simp [hz, NeZero.ne, MulChar.map_zero]
-  · -- By `thetaChar_eq_apply_norm_pow` with `r = 1`, both sides are the `a`-th power of
-    -- `thetaChar T Q x z`.
-    have hz_pow : z ^ (Nat.card k ^ P.natDegree - 1) = 1 :=
-      (pow_pred_eq_one_iff hQ).mpr ⟨hz, by rwa [hc] at hz_fix⟩
-    have h_theta : thetaChar T (Nat.card k ^ P.natDegree) (x ^ a) z =
-        thetaChar T (Nat.card k ^ P.natDegree) x (z ^ a) := by
-      simp [thetaChar_eq_apply_norm_pow T hQ hx_pow hQ (pow_one _).symm rfl hz_pow]
-    rw [one_mul, h_theta]
+  obtain ⟨hx_pow, _⟩ := root_pow_card_pow_pred_eq_one hP hP_coeff hx
+  apply hallEquiv.injective
+  rw [hallEquiv_rankPart_greenCuspidal, hallEquiv_rankPart_greenCuspidal]
+  exact TauCeti.HallAlgebra.rankPart_greenCuspidal_thetaChar_pow T
+    hP.natDegree_pos.ne' hx_pow (NeZero.ne a)
 
 variable [IsFaithfulMulChar K T]
 
