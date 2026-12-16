@@ -406,7 +406,7 @@ def heckePolyOnForms {w : FinPlace E} (hw : star w ≠ w) (hS : w ∉ O.places.c
     -- `y` is spherical at `w`, so each `T_{w,j}` keeps its level and character.
     have h_sph : y ∈ sphericalAt (algFormRep O.columnCount O.detExp) w :=
       LevelPlaces.LevelForm.mem_sphericalAt ⟨y, hy⟩ hS
-    simp [heckePolyOp, heckePolyEval, sum_mem, Submodule.smul_mem,
+    simp [heckePolyOp_apply, sum_mem, Submodule.smul_mem,
       heckeSplit_mem_levelSpace hw _ h_sph levelOf_le_stdLevel hy]
 
 /-- A subspace Z of the forms on V is Hecke-stable if the Hecke polynomial operators H_w(X)
