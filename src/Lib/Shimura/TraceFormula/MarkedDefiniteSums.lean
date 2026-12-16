@@ -158,24 +158,23 @@ section Cosets
 
 variable {M X : Type*} [Group M] {L : Subgroup M} {r : M → X} {F : X → ℂ}
 
-/-- The descent of `r : M → X` to left cosets `M ⧸ L` when its fibres are the cosets of `L`. -/
-private abbrev liftCoset (hr : ∀ m m' : M, r m = r m' ↔ m⁻¹ * m' ∈ L) : M ⧸ L → X :=
-  Quotient.lift r fun m m' h ↦ (hr m m').2 (QuotientGroup.leftRel_apply.1 h)
+/-- The bijection from left cosets of `L` to the image of `r` when these cosets are its fibres. -/
+private def cosetEquivRange (hr : ∀ m m' : M, r m = r m' ↔ m⁻¹ * m' ∈ L) :
+    M ⧸ L ≃ range r :=
+  (Quotient.congrRight fun m m' ↦ QuotientGroup.leftRel_apply.trans (hr m m').symm).trans
+    (Setoid.quotientKerEquivRange r)
 
 /-- Let the fibres of `r` be the cosets of `L`. If translation by `a` multiplies `F ∘ r` by a
 constant other than `1`, the sum of `F` over the image of `r` is zero. -/
 lemma finsum_mem_range_eq_zero_of_translate (hr : ∀ m m' : M, r m = r m' ↔ m⁻¹ * m' ∈ L)
     {a : M} {c : ℂ} (hc : c ≠ 1) (h_translate : ∀ m : M, F (r (a * m)) = c * F (r m)) :
     ∑ᶠ p ∈ range r, F p = 0 := by
-  have h_inj : Injective (liftCoset hr) :=
-    Quotient.ind₂ fun m m' h ↦ QuotientGroup.eq.2 ((hr m m').1 h)
-  have h_sum : c * ∑ᶠ q : M ⧸ L, F (liftCoset hr q) = ∑ᶠ q : M ⧸ L, F (liftCoset hr q) := by
+  let e := cosetEquivRange hr
+  rw [← finsum_set_coe_eq_finsum_mem, ← finsum_comp_equiv e]
+  have h_sum : c * ∑ᶠ q : M ⧸ L, F (e q) = ∑ᶠ q : M ⧸ L, F (e q) := by
     rw [mul_finsum]
     exact finsum_eq_of_bijective (toPerm a) (toPerm a).bijective
       (Quotient.ind fun m ↦ (h_translate m).symm)
-  rw [show range r = range (liftCoset hr) from
-      QuotientGroup.mk_surjective.range_comp (liftCoset hr),
-    finsum_mem_range h_inj]
   exact eq_zero_of_mul_eq_self_left hc h_sum
 
 /-- Let the fibres of `r` be the cosets of an open subgroup `L`. If every point of the image of `r`
@@ -184,7 +183,7 @@ lemma finite_range_inter_support [TopologicalSpace M] [IsTopologicalGroup M]
     (hL : IsOpen (L : Set M)) (hr : ∀ m m' : M, r m = r m' ↔ m⁻¹ * m' ∈ L) {C : Set M}
     (hC : IsCompact C) (h_supp : ∀ m : M, F (r m) ≠ 0 → ∃ m' ∈ C, r m' = r m) :
     (range r ∩ {p : X | F p ≠ 0}).Finite := by
-  refine ((hC.finite_image_mk ⟨L, hL⟩).image (liftCoset hr)).subset ?_
+  refine ((hC.finite_image_mk ⟨L, hL⟩).image (Subtype.val ∘ cosetEquivRange hr)).subset ?_
   rintro _ ⟨⟨m, rfl⟩, hm⟩
   obtain ⟨m', hm', h_eq⟩ := h_supp m hm
   exact ⟨m', ⟨m', hm', rfl⟩, h_eq⟩

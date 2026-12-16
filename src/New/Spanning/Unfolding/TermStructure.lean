@@ -97,21 +97,6 @@ def framePerpToX₀ (γ : S.G E) : framePerp γ →ₗ[E] (𝔰.κ → E) :=
 /-- Applying `framePerpToX₀ γ` reads the `X₀`-coordinates of `y`. -/
 lemma framePerpToX₀_apply (y : framePerp γ) : framePerpToX₀ γ y = y.val ∘ 𝔰.indexX₀ := rfl
 
-/-- A vector lies in `commonIsotropic γ` if and only if it lies in both `isotropicSpan 1` and
-`isotropicSpan γ.val.val`. -/
-lemma mem_commonIsotropic_iff :
-    y ∈ commonIsotropic γ ↔ y ∈ isotropicSpan 1 ∧ y ∈ isotropicSpan γ.val.val :=
-  Submodule.mem_inf
-
-/-- The common isotropic subspace `commonIsotropic γ` is contained in `isotropicSpan 1`. -/
-lemma commonIsotropic_le_isotropicSpan_one (γ : S.G E) : commonIsotropic γ ≤ isotropicSpan 1 :=
-  inf_le_left
-
-/-- The common isotropic subspace `commonIsotropic γ` is contained in `isotropicSpan γ.val.val`. -/
-lemma commonIsotropic_le_isotropicSpan_coe (γ : S.G E) :
-    commonIsotropic γ ≤ isotropicSpan γ.val.val :=
-  inf_le_right
-
 omit [CMType E] in
 /-- A vector of `X₀ ⊥ E z⁺` lies in `X₀` if and only if its coefficient at `z⁺` vanishes. -/
 lemma mem_range_inclPositive {a : 𝔰.MiddleIndex → E} :
