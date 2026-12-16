@@ -427,10 +427,6 @@ lemma Hom.wittMap_mem_valueFieldPoints {Q : Submodule Ainf L.Ambient}
     (hQ' : F.wittMap x ∈ Q') : F.wittMap x ∈ L'.valueFieldPoints Q' :=
   ⟨hQ', fun _ hμ ↦ hx.2 _ (F.comp_wittMap_mem_forms hμ)⟩
 
-/-- The map induced by an equivariant `F : L → L'` sends the Kisin module of L into that of L'. -/
-lemma Hom.wittMap_mem_kisinModule (hx : x ∈ L.kisinModule) : F.wittMap x ∈ L'.kisinModule :=
-  F.wittMap_mem_valueFieldPoints hx (F.wittMap_mem_kisinAinf hx.1)
-
 /-- The map induced by an equivariant `F : L → L'` sends `L.frobKisinAinf l`, the image of
 `L.kisinAinf` under φ^l, into `L'.frobKisinAinf l`. -/
 lemma Hom.wittMap_mem_frobKisinAinf :
