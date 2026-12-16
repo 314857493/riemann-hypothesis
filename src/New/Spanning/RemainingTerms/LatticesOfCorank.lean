@@ -666,11 +666,6 @@ end Forms
 
 /-! ### The constants and the sum over all classes -/
 
-/-- The number `S.tailScale = b ^ (k f / 4)` is nonnegative, as the size parameter `b` is. Here
-`k = |κ|` and `f` is the number of infinite places of `E`. -/
-lemma tailScale_nonneg (S : Filling E 𝔰) : 0 ≤ S.tailScale :=
-  zero_le_one.trans one_le_tailScale
-
 /-- For every natural number `ϱ`, with `n = ϱ + 1`, the number `1 + n ^ 3 (2 ϱ + 6) + 1` is at
 most `10 ^ 5 n ^ 9`. This bounds an exponent of the size parameter in
 `pow_mul_discriminantBound_pow_le`. -/

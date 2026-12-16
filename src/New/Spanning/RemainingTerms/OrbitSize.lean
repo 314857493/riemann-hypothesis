@@ -350,7 +350,7 @@ lemma two_pow_mul_pairCountScale_mul_le :
     nlinarith only [mul_le_mul hf hk zero_le_one (by positivity), h_rd]
   have h_tail : x ^ (4 * (𝔰.k * f)) ≤ S.tailScale :=
     pow_four_mul_le_tailScale S.mul_rootDiscr_pow_le
-  have hτ : 0 ≤ S.tailScale := (pow_nonneg (by positivity) _).trans h_tail
+  have hτ : 0 ≤ S.tailScale := S.tailScale_nonneg
   have h_siegel : (x ^ (3 * (𝔰.k * f)))⁻¹ / S.N ^ (𝔰.k * f) ≤ S.siegelConst * volÔ E ^ 𝔰.n :=
     inv_pow_div_le_siegelConst_mul_volÔ_pow h_k_le h_rd_le
   have h_order : (S.M : ℝ) ^ (2 * 𝔰.ϱ * f * 𝔰.k) ≤ S.unipotentOrder := by
