@@ -112,9 +112,8 @@ lemma CriticalPair.lRatioProd_one_pow (p : D.CriticalPair) (n : ℕ) :
   refine prod_eq_one fun z hz ↦ ?_
   -- the ratio at the trivial twist is `L / L`, and it is not zero
   have h_ne : p.character⁻¹.L {w : FinPlace D.E | D.IsChosen w} z ≠ 0 := by
-    simpa [CriticalPair.ratio, CriticalPair.lowerPoint, mem_Icc.1 hz, TameChar.pow,
-      toAutChar_one_and_toTwist_one_and_Q_one]
-      using (p.lowerPoint z).ratio_ne_zero ((1 : D.MFoldTwist).pow n) 1
+    simpa [CriticalPair.lowerPoint, mem_Icc.1 hz, toAutChar_one_and_toTwist_one_and_Q_one]
+      using (p.lowerPoint z).L_mul_zpow_inv_ne_zero .one 0
   simp [TameChar.pow, toAutChar_one_and_toTwist_one_and_Q_one, h_ne]
 
 variable (D c f) in
