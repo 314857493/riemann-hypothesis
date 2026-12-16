@@ -1,16 +1,10 @@
 module
 
 import Mathlib.Algebra.Module.SpanRankOperations
-import Mathlib.GroupTheory.Schreier
 import Mathlib.LinearAlgebra.Span.TensorProduct
-import Mathlib.RingTheory.Etale.Weakly
-import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
 import Mathlib.RingTheory.Henselian
-import Mathlib.RingTheory.SimpleRing.Principal
-import Mathlib.RingTheory.TotallySplit
 import Mathlib.RingTheory.Valuation.Extension
 import TauCeti.Analysis.Complex.AppellHumbert.SchurOrthogonality
-import TauCeti.RingTheory.Valuation.ValuationSubring
 public import Lib.Shimura.GoodReduction.TorsionSizes
 import Lib.Shimura.ComplexTheta.DimensionFormula
 
@@ -81,7 +75,8 @@ variable {V : Type} [FinComplexSpace V]
 variable [IsFullRankLattice L] [hp : IsPosRiemann B]
 
 omit [IsFullRankLattice L] [hp : IsPosRiemann B] in
-/-- The dual lattice of Tau Ceti's packaged Appell–Humbert datum agrees with `B.dualLattice`. -/
+/-- The dual lattice of Tau Ceti's packaged Appell–Humbert datum agrees with `B.dualLattice`:
+swapping the arguments of the Riemann form only changes its sign. -/
 private lemma IsAppellHumbert.dualSubmodule_toAppellHumbertData :
     hB.toAppellHumbertData.riemannForm.dualSubmodule L = B.dualLattice := by
   rw [RealComplexForm.dualLattice, Submodule.copy_eq]
@@ -137,9 +132,7 @@ lemma IsAppellHumbert.exists_proportional_orbit_lattice {O : Type*} [CommRing O]
   have h_space : D.thetaSpace = B.thetaSpace χ :=
     Submodule.ext fun _ ↦ hB.mem_thetaSpace_toAppellHumbertData
   have h_shift (a : V) (x : V → ℂ) : D.twistedTranslate a x = B.thetaShift a x :=
-    funext fun z ↦ by
-      simp only [D, IsAppellHumbert.toAppellHumbertData,
-        TauCeti.AppellHumbertData.twistedTranslate_apply, thetaShift_apply, neg_add_rev]
+    LinearMap.congr_fun (hB.toAppellHumbertData_twistedTranslate a) x
   obtain ⟨γ, hγ, h_main⟩ := hD.exists_ne_zero_forall_mem_iff_forall_smul_mem (O := O) hN
     (fun a ha ↦ hN_kills a (h_dual.le ha))
     (fun a ha ↦ by
