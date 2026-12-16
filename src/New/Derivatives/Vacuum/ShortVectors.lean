@@ -425,7 +425,7 @@ private lemma sum_phi_mul_conj_phi_eq_ite {ℓ r M z e : ℕ} (hℓ : ℓ.Prime)
             ((0 : ℂ) ^ k.val * β' ^ i.val + conj W * (β' ^ i.val - β' ^ k.val))) := by
     simp only [hv, map_mul, map_add, map_sub, map_div₀, map_pow, map_zero, map_natCast,
       h_phi_t, W, α, β', γ, mul_pow]
-    ring
+    exact mul_mul_mul_comm ..
   calc ∑ x, Φ σ (v x) * conj (Φ τ (v x))
       = ∑ j : Fin r, ∑ k : Fin ℓ, ∑ i : Fin ℓ,
           Φ σ (v (j, k, i)) * conj (Φ τ (v (j, k, i))) := by
@@ -434,12 +434,9 @@ private lemma sum_phi_mul_conj_phi_eq_ite {ℓ r M z e : ℕ} (hℓ : ℓ.Prime)
           ((1 + W + conj W + 2 * (ℓ : ℂ) * (W * conj W)) * ∑ i : Fin ℓ, (γ ^ r) ^ i.val) := by
         simp_rw [h_u_apply, ← Finset.mul_sum, h_inner, ← Finset.sum_mul]
     _ = (1 + W + conj W + 2 * (ℓ : ℂ) * (W * conj W)) *
-          ((∑ j : Fin r, γ ^ j.val) * (∑ i : Fin ℓ, (γ ^ r) ^ i.val)) := by ring
+          ((∑ j : Fin r, γ ^ j.val) * (∑ i : Fin ℓ, (γ ^ r) ^ i.val)) := mul_left_comm ..
     _ = if σ = τ then ((N + M * (1 + 2 * n * (z + ℓ * (M * e))) : ℕ) : ℂ) else 0 := by
-        rw [h_prod_sum]
-        split_ifs
-        · exact h_factor_val
-        · ring
+        rw [h_prod_sum, mul_ite, h_factor_val, mul_zero]
 
 /-- Let `N ≠ 0` be a number whose prime factors all divide `n`, and for each prime factor `ℓ` of `N`
 let `M ℓ` be divisible by exactly the prime factors of `N` other than `ℓ`. Then
