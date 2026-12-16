@@ -469,9 +469,9 @@ theorem exists_star_eq_common_multiple {d : Fin 𝔰.ϱ → Aˣ}
   refine ⟨C, hC, hC_star, hC_div, ?_⟩
   calc σ ^ (4 * 𝔰.n)
     _ ≤ ∏ i : Fin 𝔰.ϱ with j ≤ i.val, (σ ^ 2) ^ 2 := by
-      simpa [← pow_mul] using pow_le_pow_right_of_le_one' hσ_le h_card
+      simpa [← pow_mul] using pow_le_pow_right_of_le_one hσ_le h_card
     _ ≤ ∏ i : Fin 𝔰.ϱ with j ≤ i.val, P.modulus (d i) ^ 2 :=
-      prod_le_prod fun i hi ↦ pow_le_pow_left' (hd_modulus i (by simpa using hi)) 2
+      prod_le_prod fun i hi ↦ pow_le_pow_left (hd_modulus i (by simpa using hi)) 2
     _ = P.modulus C := by simp [C, sq]
 
 end FloorMajorant
@@ -492,7 +492,7 @@ private lemma not_modulus_mul_pow_le_of_lt_one {c C : Aˣ} {σ L : ℝ≥0∞} (
     calc X = P.modulus c * P.modulus (c⁻¹ * C ^ (99 * 𝔰.n)).val := by simp [X, ← map_mul]
       _ ≤ σ ^ (400 * 𝔰.n ^ 2) := by grw [h_md, hσ_bound]
       _ ≤ σ * (σ ^ (4 * 𝔰.n)) ^ (99 * 𝔰.n) := by
-        simpa only [← pow_mul, ← pow_succ'] using pow_le_pow_right_of_le_one' hσ_lt.le (by lia)
+        simpa only [← pow_mul, ← pow_succ'] using pow_le_pow_right_of_le_one hσ_lt.le (by lia)
       _ ≤ σ * X := by grw [hC_md, ← map_pow, ← C.val_pow_eq_pow_val]
       _ < X := by simpa using ENNReal.mul_lt_mul_left hX_zero hX_top hσ_lt
   exact hX_lt.false
