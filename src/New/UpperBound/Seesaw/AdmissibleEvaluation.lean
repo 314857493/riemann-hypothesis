@@ -165,9 +165,9 @@ lemma _root_.New.Grading.isIntMatrix_gradeZeroRows {a π : (𝔸f E)ˣ} {u : uni
   intro l j
   have h_row : Y'.gradeZeroRows l j = k.val (Y'.indexEquiv (Sum.inl l)) j := by
     -- The row of the graded basis at an index of `X' ⊕ Unit` is that of the identity matrix.
-    cases l <;>
-      simp [gradeZeroRows, h_point, gradedLatticeBasis, Matrix.mul_apply, inclMatrix,
-        Matrix.one_apply, reindex_equiv Y'.indexEquiv, h_even]
+    rw [gradeZeroRows, h_point, inclMatrix_transpose_mul]
+    change (_ *ᵥ k.val.col j) _ = _
+    simp [gradedLatticeBasis_mulVec_apply_inl, h_even]
   rw [h_row]
   exact (mem_intGL.1 hk).1 _ j
 
