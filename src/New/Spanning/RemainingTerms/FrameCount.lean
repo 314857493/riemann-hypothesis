@@ -98,6 +98,15 @@ lemma HasCellRank.mulVec_eStar_eq_zero_and_sum_indexX₀_le (h : S.HasCellRank j
           mul_sum_norm_sq_frameImage_mulVec_eq hZ v
       _ ≤ 1 := by simp [mul_nonneg]
 
+/-- If `q` and `q'` are matrices whose columns lie in `Λ ∩ X₀`, for the lattice `Λ` of the class
+`c`, then the hermitian products of their columns, the entries of `qᴴ * q'`, are algebraic
+integers. -/
+lemma isIntegral_conjTranspose_mul {ι : Type} {S : Filling E 𝔰} {c : S.Classes}
+    {q q' : Matrix 𝔰.κ ι E} (hq : q ∈ S.integralColumns ι c) (hq' : q' ∈ S.integralColumns ι c)
+    (l l' : ι) : IsIntegral ℤ ((qᴴ * q') l l') := by
+  simpa [← algebraMap_mem_Ô, Matrix.mul_apply] using
+    isIntMatrix_conjTranspose_mul_of_classCoordX₀ hq hq' l l'
+
 /-- Let `l` be a matrix over `E` whose columns are vectors of `X₀` in the lattice of the class `c`
 (their lattice coordinates `S.classCoordX₀ c * l` are integral). If column `i` has squared length
 below `1` at every infinite place, it is zero. -/
@@ -107,9 +116,7 @@ lemma col_eq_zero_of_norm_lt_one {n : Type} {l : Matrix 𝔰.κ n E}
     l.col i = 0 := by
   -- The hermitian norm of column `i` is an algebraic integer whose conjugates all have absolute
   -- value below `1`, so it is `0`; and the form is definite on `X₀`.
-  have h_int : IsIntegral ℤ ((lᴴ * l) i i) := by
-    simpa [← algebraMap_mem_Ô, Matrix.mul_apply] using
-      isIntMatrix_conjTranspose_mul_of_classCoordX₀ hl_int hl_int i i
+  have h_int := isIntegral_conjTranspose_mul hl_int hl_int i i
   have h_small (v : NumberField.InfinitePlace E) : ‖Φ v ((lᴴ * l) i i)‖ < 1 :=
     calc _ = ‖∑ k, star (Φ v (l k i)) * Φ v (l k i)‖ := by simp [Matrix.mul_apply]
       _ ≤ ∑ k, ‖star (Φ v (l k i)) * Φ v (l k i)‖ := norm_sum_le _ _
