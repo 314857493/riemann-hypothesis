@@ -208,13 +208,12 @@ noncomputable def realMultiplier : ℂ := starRingEnd ℂ (principalMinor u (ε 
 /-- For u in the unitary group U(ε), the multiplier `realMultiplier u` has modulus at most
 ‖u‖^{|ι|}, where ‖u‖ is the operator norm of the matrix of u. -/
 theorem norm_realMultiplier_le : ‖realMultiplier u‖ ≤ ‖u.val.val‖ ^ card ι := by
-  have h_minor : ‖realMultiplier u‖ ≤ ‖u.val.val‖ ^ card {i // ε i = -1} := by
-    simpa only [realMultiplier, RCLike.norm_conj] using norm_principalMinor_le_pow
-  -- the exponent may be raised, since `1 ≤ ‖u‖` when `ι` is nonempty
-  refine h_minor.trans ?_
-  cases isEmpty_or_nonempty ι
-  · simp
-  · exact pow_le_pow_right₀ (U.one_le_norm u) (card_subtype_le _)
+  let g : TauCeti.Fock.unitaryGroup ε :=
+    ⟨u.val, by rw [TauCeti.Fock.unitaryGroup, TauCeti.Fock.signMatrix_eq_diagonal]; exact u.prop⟩
+  have h_block : TauCeti.Fock.negBlock ε u.val.val = u.val.val.toSquareBlockProp (ε · = -1) :=
+    Matrix.ext fun i j ↦ TauCeti.Fock.negBlock_apply _ i j
+  simpa only [TauCeti.Fock.multiplier_apply, realMultiplier, principalMinor, g, h_block] using
+    TauCeti.Fock.norm_multiplier_le g
 
 end New.Fock
 
