@@ -5,10 +5,10 @@ public import Mathlib.Analysis.CStarAlgebra.Classes
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Algebra.Ring.IsFormallyReal
 import Mathlib.Analysis.InnerProductSpace.Calculus
-import Mathlib.Order.CompletePartialOrder
 import Mathlib.Topology.Separation.CompletelyRegular
 public import Lib.Speed
 import Lib.General.Measure.IntegralOperators
+import TauCeti.Analysis.Normed.Module.CoveringNumber
 
 /-!
 # Packing bounds for separated points and Sobolev trace inequalities
@@ -54,24 +54,11 @@ at most `(1 + 2R/m) ^ finrank ℝ V` elements. -/
 lemma encard_le_of_separated {S : Set I}
     (hf : S.Pairwise fun i j : I ↦ m ≤ ‖f i - f j‖) (hf_le : ∀ i ∈ S, ‖f i‖ ≤ R) :
     S.encard ≤ ENNReal.ofReal ((1 + 2 * R / m) ^ finrank ℝ V) := by
-  rcases S.eq_empty_or_nonempty with hS | ⟨i, hi⟩
-  · simp [hS]
-  have hR : 0 ≤ R := (norm_nonneg (f i)).trans (hf_le i hi)
-  -- Volume count: the balls of radius `m / 2` around the points are disjoint and lie in the ball of
-  -- radius `R + m / 2 = (1 + 2 * R / m) * (m / 2)` around `0`.
-  borelize V
-  have h_disj : Pairwise (Function.onFun Disjoint fun i : S ↦ ball (f i) (m / 2)) :=
-    hf.subtype.mono fun i j hij ↦ ball_disjoint_ball (by simpa [dist_eq_norm] using hij)
-  rw [← ENNReal.mul_le_mul_iff_left (measure_ball_pos addHaar (0 : V) (half_pos hm)).ne'
-    measure_ball_ne_top]
-  calc
-    S.encard * addHaar (ball (0 : V) (m / 2)) = ∑' i : S, addHaar (ball (f i) (m / 2)) := by
-      simp [addHaar_ball_center]
-    _ ≤ addHaar (⋃ i : S, ball (f i) (m / 2)) :=
-      tsum_meas_le_meas_iUnion_of_disjoint _ (by measurability) h_disj
-    _ ≤ addHaar (ball (0 : V) ((1 + 2 * R / m) * (m / 2))) := measure_mono <|
-      Set.iUnion_subset fun i : S ↦ ball_subset (by simpa [field] using hf_le i i.prop)
-    _ = _ := addHaar.addHaar_ball_mul_of_pos 0 (by positivity) (m / 2)
+  -- The balls of radius `m / 2` around the points are disjoint and lie in the ball of
+  -- radius `R + m / 2` around zero.
+  apply TauCeti.encard_le_of_le_dist_of_subset_closedBall (x := (0 : V)) hm
+  · simpa only [dist_eq_norm] using hf
+  · simpa only [mem_closedBall, dist_zero_right] using hf_le
 
 /-- Let points `f i` of a real normed space of finite dimension `d` have mutual distances at least
 `m > 0`, with `‖f i‖ ≤ R * u i`, `u i ≥ 1` and `R ≥ 0`. If `A > d` and `A ≤ c (A - d)`, then
