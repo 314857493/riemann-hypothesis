@@ -482,6 +482,8 @@ private lemma rankInner_greenTau_eq_ite_of_roots {L : Type*} [Field L] [Finite L
   rw [h_left, rankInner_eq_tauCeti, hallEquiv_greenCuspidal, hallEquiv_greenCuspidal,
     TauCeti.HallAlgebra.rankInner_greenCuspidal_greenCuspidal _ (IsScalarTower.toAlgHom k L K)]
   simp_rw [Fintype.expect_eq_sum_div_card, ← finMean_eq]
+  -- On `Lˣ`, `θ χ` and `θ ξ` restrict to `χ` and `ξ`. Thus `h_orth` counts precisely the
+  -- Frobenius conjugates of `j ξ` equal to `j χ`.
   simp [-Nat.card_eq_fintype_card, aroots_eq_frobenius_orbit hS hξ, hS_deg, h_orth, j, θ, mul_sum,
     ← range_val, finMean_sum, ← ξ.pow_apply_coe, count_map, thetaChar_charName,
     Finset.card_def, Finset.filter_val]
@@ -501,6 +503,8 @@ private lemma rankInner_greenCuspidal_constOne_eq_zero {L : Type*} [Field L] [Fi
   let := Fintype.ofFinite Lˣ
   rw [rankInner_eq_tauCeti, hallEquiv_greenCuspidal, hallEquiv_constOne,
     TauCeti.HallAlgebra.rankInner_greenCuspidal_constOne _ (IsScalarTower.toAlgHom k L K)]
+  -- By `thetaChar_charName`, the torus character restricts to `χ` on `Lˣ`, so their
+  -- conjugates have the same mean.
   simpa [-Nat.card_eq_fintype_card, Fintype.expect_eq_sum_div_card, finMean_eq,
     thetaChar_charName] using h_mean
 
@@ -521,8 +525,8 @@ lemma rankInner_greenTau (hP : Irreducible P) (h0 : P.coeff 0 ≠ 0) (hm : P.Mon
     -- (b)
     (P.eval 1 ≠ 0 → skew P.natDegree (greenTau T P) constOne = 0) := by
   -- Let `L` have degree `deg P` over `k`. An irreducible `S` of that degree with `S.coeff 0 ≠ 0`
-  -- has a root `j ξ`, for `ξ` a character of `L`, and `rankInner_greenCuspidal_mulMoebius` turns
-  -- the inner products into means over `Lˣ`.
+  -- has a root `j ξ`, for `ξ` a character of `L`, and the torus formulas turn the two
+  -- pairings into means over `Lˣ`.
   have h_deg_ne : NeZero P.natDegree := .of_pos hP.natDegree_pos
   let L : Type := Extension k (ringChar k) P.natDegree
   let alg_LK : Algebra L K := (lift : L →ₐ[k] K).toAlgebra

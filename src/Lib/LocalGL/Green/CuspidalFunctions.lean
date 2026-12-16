@@ -140,7 +140,9 @@ lemma rankInner_mulMoebius_left (m : ℕ) (F H : Hall k) :
 
 /-! ### The cuspidal function attached to `η` -/
 
-/-- Green's cuspidal function has the same eigenvalue weights in both Hall algebras. -/
+/-- The Hall equivalence sends Green's cuspidal function to its Tau Ceti counterpart.
+In both algebras one weights the eigenvalue sum of `η` by the Möbius function and then takes the
+induction product with the constant function `1`. The equivalence preserves each factor. -/
 lemma hallEquiv_greenCuspidal :
     hallEquiv (greenCuspidal k η) = TauCeti.HallAlgebra.greenCuspidal K η := by
   have hβ : hallEquiv (brauerLift k η) = TauCeti.HallAlgebra.eigenvalueSum K η :=
