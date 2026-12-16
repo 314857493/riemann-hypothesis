@@ -132,14 +132,6 @@ its vectors. -/
 noncomputable def classForm (h : Gf E n) : (WeylIndex n O.columnCount → ℂ) →ₗ[ℂ] O.FormV :=
   deltaForm (stdSpace E n).embFin ((stdSpace E n).weightRep O.columnCount O.detExp) O.levelChar h
 
-/-- The inner product of two forms on `V` is the class sum of the pairings of their values under
-`gramForm`, the hermitian form `(ξ, η) ↦ ξ* G η` of the integral Gram matrix `G` of the weight. The
-class sum `stdClassSum` of a function `f` for the level group of `O` is the sum of
-`f (g_c) / #Aut (g_c)` over the double cosets `c` of the rational points and that group. -/
-lemma inner_eq_stdClassSum_gramForm (φ φ' : O.FormV) :
-    inner ℂ φ φ' = stdClassSum O.levelGroup fun g : Gf E n ↦ gramForm (φ g) (φ' g) :=
-  LevelPlaces.LevelForm.innerAt_eq_stdClassSum 1 φ φ'
-
 /-- Let `h` be a point of the finite unitary group `Gf E n` of `V`. The inner product of the form
 `δ_h (v) = classForm O h v`, supported on the class of `h`, with a form `φ` is the Gram pairing
 `gramForm` of `v` with the value of `φ` at `h`. -/
@@ -150,7 +142,7 @@ lemma inner_classForm (h : Gf E n) (φ : O.FormV) (v : WeylIndex n O.columnCount
   let L (g : Gf E n) : (WeylIndex n O.columnCount → ℂ) →+ ℂ := (gramForm.flip (φ g)).toAddMonoidHom
   have h_sum : inner ℂ (classForm O h v) φ =
       stdClassSum O.levelGroup fun g : Gf E n ↦ L g (classForm O h v g) :=
-    inner_eq_stdClassSum_gramForm (classForm O h v) φ
+    LevelPlaces.LevelForm.inner_eq_stdClassSum (classForm O h v) φ
   refine h_sum.trans (classSum_deltaForm L fun γ k ↦ ?_)
   change gramForm (O.levelChar k • (stdSpace E n).weightRep O.columnCount O.detExp γ v)
     (φ ((stdSpace E n).embFin γ * h * k)) = _
@@ -188,6 +180,7 @@ noncomputable def pointLift
     (hY : ∀ i : O.ChosenIndex, (Y i).mulVec.Injective) (e : r ↪ n) : stdLevel E n :=
   (exists_isPointLift hY e).choose
 
+/-- The chosen element `pointLift hY e` of `New.stdLevel` satisfies `IsPointLift Y e`. -/
 lemma isPointLift_pointLift
     (hY : ∀ i : O.ChosenIndex, (Y i).mulVec.Injective) (e : r ↪ n) :
     IsPointLift Y e (pointLift hY e) :=
@@ -224,6 +217,22 @@ noncomputable def pointFormDatum (e : r ↪ n)
   else
     0
 
+/-- For a point lift `A` (`IsPointLift Y e A`), left multiplication by the inverse reduction of `A`
+at a twist place `i` pulls the rows `O.incl` back to the rows `e`. -/
+private lemma IsPointLift.submatrix_inv_reduceAt_mul {e : r ↪ n} {A : stdLevel E n}
+    (hA : IsPointLift Y e A) (i : O.TwistIndex)
+    (X : Matrix n r (ResField (O.placeAt (.inr i)))) :
+    ((stdLevel.reduceAt (O.placeAt (.inr i)) A⁻¹).val * X).submatrix O.incl id =
+      X.submatrix e id := by
+  -- Rows are selected by transposed inclusion matrices, and those for `O.incl` and `e` differ
+  -- by the reduction of `A`, which cancels against that of `A⁻¹`.
+  have h_incl : (inclMatrix (ResField (O.placeAt (.inr i))) O.incl)ᵀ =
+      (inclMatrix (ResField (O.placeAt (.inr i))) e)ᵀ *
+        (stdLevel.reduceAt (O.placeAt (.inr i)) A).val := by
+    rw [← hA.rows_eq, transpose_mul, transpose_transpose]
+  rw [← inclMatrix_transpose_mul, ← inclMatrix_transpose_mul, h_incl, Matrix.mul_assoc, map_inv,
+    Matrix.coe_units_inv, mul_inv_cancel_left_of_invertible]
+
 /-- Let `Y i` be matrices of full column rank at the places of M = `O.ChosenIndex` and `e` an
 injection choosing `r` rows. Let `A = pointLift hY e` be the chosen integral element whose
 reductions have the columns `Y i` at `O.incl` over M, and unit vectors in the rows `e` over
@@ -247,15 +256,8 @@ lemma residueBlockDatum_inv_pointLift_mul
     rw [← hA.columns_eq, map_inv, Matrix.coe_units_inv, inv_mul_eq_iff_eq_mul_of_invertible]
   have h_twist (i : O.TwistIndex) :
       ((stdLevel.reduceAt (O.placeAt (.inr i)) A⁻¹).val * X (.inr i)).submatrix O.incl id =
-        (X (.inr i)).submatrix e id := by
-    -- Rows are selected by transposed inclusion matrices, and those for `O.incl` and `e` differ
-    -- by the reduction of `A`, which cancels against that of `A⁻¹`.
-    have h_incl : (inclMatrix (ResField (O.placeAt (.inr i))) O.incl)ᵀ =
-        (inclMatrix (ResField (O.placeAt (.inr i))) e)ᵀ *
-          (stdLevel.reduceAt (O.placeAt (.inr i)) A).val := by
-      rw [← hA.rows_eq, transpose_mul, transpose_transpose]
-    rw [← inclMatrix_transpose_mul, ← inclMatrix_transpose_mul, h_incl, Matrix.mul_assoc, map_inv,
-      Matrix.coe_units_inv, mul_inv_cancel_left_of_invertible]
+        (X (.inr i)).submatrix e id :=
+    hA.submatrix_inv_reduceAt_mul i (X (.inr i))
   simp only [DescentPair.residueBlockDatum, pointFormDatum, h_chosen, h_twist]
 
 /-- Let `Y i` be matrices of full column rank at the places of M = `O.ChosenIndex`, `e` a choice of
@@ -417,6 +419,34 @@ lemma isOfFinOrder_prod_tamePart_det (g : O.ChosenGL r) :
   (CommMonoid.torsion ℂ).prod_mem fun i _ ↦
     isOfFinOrder (O.tamePart (O.chosenPlace i)).toMonoidHom (g i).det.isUnit.isOfFinOrder
 
+/-- The pairing `innerAt σ` is the restriction of a pairing of smooth forms that is invariant under
+right translation (`exists_invariant_pairing_eq_innerAt`), semilinear for `σ⁻¹ ∘ conj ∘ σ` in the
+first variable and linear in the second. So if the smooth forms of `x'` and `y'` are `c` times
+the right translates by `g` of those of `x` and `y`, the translation drops out and the scalar
+contributes `σ⁻¹(conj(σ c)) * c`. -/
+lemma innerAt_of_toSmoothForm_eq_smul_formTranslation (σ : ℂ ≃+* ℂ) (c : ℂ) (g : Gf E n)
+    {x x' y y' : O.FormV}
+    (hx : x'.toSmoothForm = c • (stdSpace E n).formTranslation (O.columnCount, O.detExp) g
+      x.toSmoothForm)
+    (hy : y'.toSmoothForm = c • (stdSpace E n).formTranslation (O.columnCount, O.detExp) g
+      y.toSmoothForm) :
+    innerAt σ x' y' = (σ.symm (star (σ c)) * c) * innerAt σ x y := by
+  obtain ⟨B, hB_eq, hB_inv⟩ := O.exists_invariant_pairing_eq_innerAt σ
+  calc innerAt σ x' y'
+      = (σ.symm (star (σ c)) * c) •
+          B ((stdSpace E n).formTranslation (O.columnCount, O.detExp) g x.toSmoothForm)
+            ((stdSpace E n).formTranslation (O.columnCount, O.detExp) g y.toSmoothForm) := by
+        rw [hB_eq, hx, hy, map_smulₛₗ₂, LinearMap.map_smul, smul_smul]
+        rfl
+    _ = (σ.symm (star (σ c)) * c) * innerAt σ x y := by rw [hB_inv, hB_eq, smul_eq_mul]
+
+lemma toSmoothForm_formAction (g : O.ChosenGL r) (y : O.FormV) :
+    (O.formAction g y).toSmoothForm =
+      (∏ i : O.ChosenIndex, O.tamePart (O.chosenPlace i) (g i).val.det) •
+        (stdSpace E n).formTranslation (O.columnCount, O.detExp)
+          (liftResidue (firstBlockHom O.toLevelPlaces O.incl g)) y.toSmoothForm :=
+  rfl
+
 /-- Let M = `O.ChosenIndex` be the set of chosen places w of the pair, with residue fields k_w, and
 ψ_w = `O.tamePart w` the tame part at w of the character μ of `O`, a character of k_w. In the
 action `O.formAction` of ∏_{w ∈ M} GL_r(k_w) on forms on V, an element g acts as ∏_w ψ_w(det g_w)
@@ -425,37 +455,25 @@ g_w on the indices `O.incl` and to 1 on the others, and to 1 at the places of Q.
 automorphism σ of ℂ this action preserves the σ-conjugate pairing: ⟨gx, gy⟩_σ = ⟨x, y⟩_σ. -/
 lemma innerAt_formAction (σ : ℂ ≃+* ℂ) (g : O.ChosenGL r) (x y : O.FormV) :
     innerAt σ (O.formAction g x) (O.formAction g y) = innerAt σ x y := by
-  -- `O.formAction g` is a translation `T` times a root of unity `c`.
+  -- `O.formAction g` is a translation times a root of unity `c`.
   let c : ℂ := ∏ i : O.ChosenIndex, O.tamePart (O.chosenPlace i) (g i).val.det
-  let T : End ℂ ((stdSpace E n).forms (O.columnCount, O.detExp)) :=
-    (stdSpace E n).formTranslation (O.columnCount, O.detExp)
-      (liftResidue (firstBlockHom O.toLevelPlaces O.incl g))
-  have h_act (z : O.FormV) : (O.formAction g z).toSmoothForm = c • T z.toSmoothForm := rfl
   have h_norm : ‖σ c‖ = 1 :=
     (isOfFinOrder σ.toMonoidHom (O.isOfFinOrder_prod_tamePart_det g)).norm_eq_one
   have h_unit : σ.symm (star (σ c)) * c = 1 := by
     apply σ.injective
     simp [conj_mul', h_norm]
-  obtain ⟨B, hB_eq, hB_inv⟩ := O.exists_invariant_pairing_eq_innerAt σ
-  calc innerAt σ (O.formAction g x) (O.formAction g y)
-      = (σ.symm (star (σ c)) * c) • B (T x.toSmoothForm) (T y.toSmoothForm) := by
-        rw [hB_eq, h_act, h_act, map_smulₛₗ₂, LinearMap.map_smul, smul_smul]
-        rfl
-    _ = innerAt σ x y := by rw [h_unit, one_smul, hB_inv, hB_eq]
+  rw [O.innerAt_of_toSmoothForm_eq_smul_formTranslation σ c _
+    (O.toSmoothForm_formAction g x) (O.toSmoothForm_formAction g y), h_unit, one_mul]
 
 /-- An operator f on forms on V that commutes with the action `New.DescentPair.formAction` of
 ∏_{w ∈ M} GL_r(k_w) preserves the image of every element e₀ of the group algebra. -/
 lemma range_groupAlgAction_mem_invtSubmodule {e₀ : MonoidAlgebra ℂ (O.ChosenGL r)}
     {f : End ℂ O.FormV} (h_comm : ∀ g : O.ChosenGL r, Commute f (O.formAction g)) :
     (O.groupAlgAction e₀).range ∈ End.invtSubmodule f := by
-  let : Fintype (O.ChosenGL r) := Fintype.ofFinite _
+  -- Commutation with the group action extends to the whole group algebra.
+  have h := Representation.commute_asAlgebraHom_of_forall_commute O.formAction h_comm e₀
   rintro _ ⟨y, rfl⟩
-  have h_apply (g : O.ChosenGL r) : f (O.formAction g y) = O.formAction g (f y) :=
-    LinearMap.congr_fun (h_comm g).eq y
-  -- `O.groupAlgAction e₀` is a linear combination of the `O.formAction g`.
-  have h_alg : O.groupAlgAction e₀ (f y) = f (O.groupAlgAction e₀ y) := by
-    simp [Representation.asAlgebraHom_eq_sum, h_apply]
-  exact ⟨f y, h_alg⟩
+  exact ⟨f y, LinearMap.congr_fun h.symm.eq y⟩
 
 /-- The Hecke polynomial operators `New.DescentPair.heckePolyOnForms` at two split places w and u
 off the level commute: H_w(X) H_u(Y) y = H_u(Y) H_w(X) y for all complex X, Y and all forms y on V.
@@ -463,20 +481,8 @@ The places may be equal or conjugate. -/
 lemma heckePolyOnForms_comm {w : FinPlace E} (hw : star w ≠ w) (hw_off : w ∉ O.places.conjClosure)
     {u : FinPlace E} (hu : star u ≠ u) (hu_off : u ∉ O.places.conjClosure) (X Y : ℂ) (y : O.FormV) :
     O.heckePolyOnForms hw hw_off X (O.heckePolyOnForms hu hu_off Y y) =
-      O.heckePolyOnForms hu hu_off Y (O.heckePolyOnForms hw hw_off X y) := by
-  -- Both sides are double sums of products of Hecke operators at `w` and `u`, which commute on
-  -- `y` since it is spherical at both places.
-  let π : Representation ℂ (Gf E n)
-      (SmoothForm (stdSpace E n).embFin ((stdSpace E n).weightRep O.columnCount O.detExp)) :=
-    algFormRep O.columnCount O.detExp
-  have h_comm (i j : ℕ) :
-      heckeSplit π hw i (heckeSplit π hu j y.val) = heckeSplit π hu j (heckeSplit π hw i y.val) :=
-    heckeSplit_comm hw hu i j (y.mem_sphericalAt hw_off) (y.mem_sphericalAt hu_off)
-  apply Subtype.ext
-  change heckePolyOp π hw X (heckePolyOp π hu Y y.val) =
-    heckePolyOp π hu Y (heckePolyOp π hw X y.val)
-  simpa [heckePolyOp, heckePolyEval, Finset.smul_sum, smul_smul, h_comm, mul_comm] using
-    Finset.sum_comm
+      O.heckePolyOnForms hu hu_off Y (O.heckePolyOnForms hw hw_off X y) :=
+  Subtype.ext (heckePolyOp_comm hw hu X Y (y.mem_sphericalAt hw_off))
 
 /-- A central idempotent e₀ of the group algebra of ∏_{w ∈ M} GL_r(k_w) acts on forms on V
 self-adjointly for the pairing `innerAt σ`, for every σ: ⟨e₀x, y⟩_σ = ⟨x, e₀y⟩_σ. -/

@@ -138,6 +138,34 @@ lemma mem_ratVectors_hom_move {W W₁ : Space E n s} {V V₁ : Space E a t}
 
 variable [WeilData E]
 
+/-- If the points of `W` and `W₁` differ by `(c, k)` and those of `V` and `V₁` differ by
+`(c', k')`, then the theta kernel of `localDatum W V v Φ hπ` at `(g, h)` equals
+`β (det k) / α (det k')` times that of `localDatum W₁ V₁ v Φ hπ` at `(k * g, k' * h)`. -/
+private lemma pairTheta_localDatum_eq_mul_move (W W₁ : Space E n s) (V V₁ : Space E a t)
+    {c : GL n E} {k : G E s} (hk : W.x = (c.map toAdele)⁻¹ * W₁.x * k.toUnitary)
+    {c' : GL a E} {k' : G E t} (hk' : V.x = (c'.map toAdele)⁻¹ * V₁.x * k'.toUnitary)
+    (α β : AutChar E) {F : Type} [SemilocalField F] {A : Set (FinPlace E)} {π : 𝔸f E →+* F}
+    (hπ : ReadsAt A π) (v : PairFock E s t) (Φ : Matrix a n F → ℂ) (g : G E s) (h : G E t) :
+    pairTheta W V α β (localDatum W V v Φ hπ) (g, h) =
+      (β.val k.det / α.val k'.det : Circle) *
+        pairTheta W₁ V₁ α β (localDatum W₁ V₁ v Φ hπ) (k * g, k' * h) := by
+  -- A space enters `θ` only through its rational vectors.
+  have θ_eq (f : 𝒮 ((W₁.move k).hom (V₁.move k'))) :
+      (W.hom V).θ f = ((W₁.move k).hom (V₁.move k')).θ f := by
+    simpa using theta_eq_theta_omega (g := 1)
+      (fun y hy ↦ by simpa using mem_ratVectors_hom_move hk hk' hy) f
+  -- The datum and the Weil representation depend on the spaces only through their signs.
+  have h_datum : localDatum W V v Φ hπ = localDatum W₁ V₁ v Φ hπ := by
+    delta localDatum schrodingerOp
+    rfl
+  calc pairTheta W V α β (localDatum W V v Φ hπ) (g, h)
+    _ = pairTheta (W₁.move k) (V₁.move k') α β (localDatum W₁ V₁ v Φ hπ) (g, h) := by
+      rw [h_datum]
+      exact θ_eq (pairWeil W V α β (g, h) (localDatum W₁ V₁ v Φ hπ))
+    _ = (β.val k.det / α.val k'.det : Circle) *
+          pairTheta W₁ V₁ α β (localDatum W₁ V₁ v Φ hπ) (k * g, k' * h) := by
+      rw [pairTheta_move, Circle.coe_div, div_eq_mul_inv]
+
 /-- Let the points of `W` and `W₁` differ by a rational matrix `c` on the left and by `k` in the
 adelic unitary group on the right, and let `V`, `V₁` have the same signs. Let the semilocal field
 `F` be read off from the finite adeles at the places `A` by `π` (`ReadsAt`). For any characters `α`,
@@ -158,25 +186,13 @@ lemma exists_circle_thetaIntegral_localDatum_eq_mul (W W₁ : Space E n s) (V V�
         V.x = (c'.map toAdele)⁻¹ * V₁.x * k'.toUnitary ∧
         ∀ γ : U V.J, V₁.ratEmbed (U.conj c' hc' γ) = k' * V.ratEmbed γ * k'⁻¹ :=
     V₁.exists_x_eq_and_ratEmbed_conj_eq V
-  -- A space enters `θ` only through its rational vectors.
-  have θ_eq (f : 𝒮 ((W₁.move k).hom (V₁.move k'))) :
-      (W.hom V).θ f = ((W₁.move k).hom (V₁.move k')).θ f := by
-    simpa using theta_eq_theta_omega (g := 1)
-      (fun y hy ↦ by simpa using mem_ratVectors_hom_move hk hk' hy) f
   let u : Circle := β.val k.det / α.val k'.det
   refine ⟨u, fun v Φ g ↦ ?_⟩
   let kernel₁ (h : G E t) : ℂ := pairTheta W₁ V₁ α β (localDatum W₁ V₁ v Φ hπ) (k * g, h)
-  -- The datum and the Weil representation depend on the spaces only through their signs.
-  have h_datum : localDatum W V v Φ hπ = localDatum W₁ V₁ v Φ hπ := by
-    delta localDatum schrodingerOp
-    rfl
+  -- Left translation by `(k, k')` carries the theta kernel to `u * kernel₁ (k' * h)`.
   have kernel_eq (h : G E t) :
       pairTheta W V α β (localDatum W V v Φ hπ) (g, h) = u * kernel₁ (k' * h) :=
-    calc pairTheta W V α β (localDatum W V v Φ hπ) (g, h)
-      _ = pairTheta (W₁.move k) (V₁.move k') α β (localDatum W₁ V₁ v Φ hπ) (g, h) := by
-        rw [h_datum]
-        exact θ_eq (pairWeil W V α β (g, h) (localDatum W₁ V₁ v Φ hπ))
-      _ = u * kernel₁ (k' * h) := by rw [pairTheta_move, Circle.coe_div, div_eq_mul_inv]
+    pairTheta_localDatum_eq_mul_move W W₁ V V₁ hk hk' α β hπ v Φ g h
   -- Translation by `k'` identifies the quotients by `V.Γ` and by `V₁.Γ = k' V.Γ k'⁻¹`.
   have Γ_conj (γ : G E t) : γ ∈ V.Γ ↔ MulAut.conj k' γ ∈ V₁.Γ := by
     simp [Γ, reindex_equiv (U.conj _ hc'), emb_conj]
@@ -429,6 +445,25 @@ lemma theta_zeroTerm_stdColDatum_eq_zero {μ : NumberField.InfinitePlace E → �
   change ℓ (localDatum W U v (fun w ↦ stdColDatum 𝔠.semilocalChar z wᵀ) hπ) = 0
   simpa [Ψ, localDatum, integrated_schrodingerOp] using h_kill _
 
+/-- If the theta function of every splitting zero-term slice of `F` vanishes, then
+`constTermAt A (replicateCol Unit x) F = 0` for every nonzero vector `x : b → E`. -/
+private lemma constTermAt_replicateCol_eq_zero_of_ne_zero (A : W'.Splitting W Unit)
+    {F : 𝒮 (W'.hom U)}
+    (h_vanish : ∀ {m : ℕ} {s₀ : Fin m → ℤˣ} (U₀ : Space E (Fin m) s₀) (X : U.Splitting U₀ Unit),
+      θ (W.hom U₀) ((X.homTarget W).zeroTerm (A.homSlice U X.kAdelic F)) = 0)
+    {x : b → E} (hx : x ≠ 0) :
+    constTermAt A (replicateCol Unit x) F = 0 := by
+  -- `constTermAt` is zero by definition at an anisotropic vector.
+  by_cases! h_iso : (replicateCol Unit x)ᴴ * U.J * replicateCol Unit x ≠ 0
+  · exact ite_eq_right h_iso
+  -- An isotropic `x` is the frame of a splitting `X` of `U`.
+  obtain ⟨m, s₀, U₀, X, hX⟩ := exists_splitting U (.of_ne_zero hx) h_iso
+  have h_term : constTermAt A X.k F =
+      θ (W.hom U₀) ((X.homTarget W).zeroTerm (A.homSlice U X.kAdelic F)) := by
+    simpa [lineTerm] using constTermAt_smul_k A X one_ne_zero (f := F)
+  rw [← hX, h_term]
+  exact h_vanish U₀ X
+
 /-- One plane, the side of `U`. Let `A` split one hyperbolic plane off `W'`, with complement `W`,
 and be adapted. Let `y` be a real Schwartz vector and `z` an integral matrix at the ramified places
 of `𝔠`. The constant term along `A`, at the point `(1, g)` of the Levi subgroup, of the theta
@@ -467,18 +502,10 @@ lemma integral_thetaSmall_lineRadical_eq_mul_thetaSmall (A : W'.Splitting W Unit
       c • localDatum W U v (fun w ↦ stdColDatum 𝔠.semilocalChar z wᵀ) 𝔠.readsAt.star := by
     rw [← smul_inv_smul (WeilData.scaleIdele E) x]
     exact ⟨_, _, homSlice_localDatum_stdColDatum U A 𝔠 y hz _⟩
-  have h_nonzero (x : b → E) (hx : x ≠ 0) : constTermAt A (replicateCol Unit x) F = 0 := by
-    -- `constTermAt` is zero by definition at an anisotropic vector.
-    by_cases! h_iso : (replicateCol Unit x)ᴴ * U.J * replicateCol Unit x ≠ 0
-    · exact ite_eq_right h_iso
-    -- An isotropic `x` is the frame of a splitting `X` of `U`.
-    obtain ⟨m, s₀, U₀, X, hX⟩ := exists_splitting U (.of_ne_zero hx) h_iso
-    have h_term : constTermAt A X.k F =
-        θ (W.hom U₀) ((X.homTarget W).zeroTerm (A.homSlice U X.kAdelic F)) := by
-      simpa [lineTerm] using constTermAt_smul_k A X one_ne_zero (f := F)
-    obtain ⟨c, v, h_eq⟩ := h_slice (h⁻¹.adeleMatrix * X.kAdelic)
-    simp only [← hX, h_term, h_levi, h_eq, map_smul, theta_zeroTerm_stdColDatum_eq_zero U X 𝔠 hz,
-      smul_zero]
+  have h_nonzero (x : b → E) (hx : x ≠ 0) : constTermAt A (replicateCol Unit x) F = 0 :=
+    constTermAt_replicateCol_eq_zero_of_ne_zero U A (fun {_ _} U₀ X ↦ by
+      obtain ⟨c, v, h_eq⟩ := h_slice (h⁻¹.adeleMatrix * X.kAdelic)
+      simp only [h_levi, h_eq, map_smul, theta_zeroTerm_stdColDatum_eq_zero U X 𝔠 hz, smul_zero]) hx
   refine (tsum_eq_single 0 h_nonzero).trans ?_
   have h_zero : A.homSlice U 0 f' = (vacuumFactor (isAdapted_homSource A U)).val •
       localDatum W U (realSlice A U 0 y) (fun w ↦ stdColDatum 𝔠.semilocalChar z wᵀ)

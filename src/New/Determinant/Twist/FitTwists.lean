@@ -180,10 +180,10 @@ def ClearsProjection {ℓ : ℕ} [Fact ℓ.Prime] (ι : ℂ ≃+* PadicAlgCl ℓ
     (β : ℝ) : Prop :=
   ∃ Λ : Module.End ℂ (D.goodLift ϑ j).range,
     Real.exp (-(Module.finrank ℂ (D.goodLift ϑ j).range * (D.r * β))) ≤ ‖ι Λ.det‖ ∧
-    ∀ y ∈ LevelPlaces.LevelForm.integralForms ⟨(algebraMap (PadicAlgCl ℓ) ℂ_[ℓ]).comp ι.toRingHom⟩,
+    ∀ y ∈ LevelPlaces.LevelForm.integralForms (PadicPlace.ofIso ι),
       (D.descentPair ϑ j).IsOrthogonalToFalseLifts D.e₀ (D.goodLift ϑ j).rangeᗮ y →
         (Λ ((D.goodLift ϑ j).range.orthogonalProjectionOnto y) : (D.descentPair ϑ j).FormV) ∈
-          LevelPlaces.LevelForm.integralForms ⟨(algebraMap (PadicAlgCl ℓ) ℂ_[ℓ]).comp ι.toRingHom⟩
+          LevelPlaces.LevelForm.integralForms (PadicPlace.ofIso ι)
 
 /-- At `ι` and for the twist `ϑ`, two bounds hold. An operator on the space `Z` of lifts from `W_j`,
 with determinant of norm at least `exp (-(dim Z) r β)` at `ι`, clears the denominators of the
@@ -236,6 +236,28 @@ structure HasSmallRatios (θ : PrimePadicIso → D.MFoldTwist) : Prop where
   (`s = 1`) or at their inverses (`s = -1`) form a family of height at most `D.x₁`. -/
   height_le (j : D.LiftIndex) (p : D.CriticalPair) (s : ℤˣ) (hp : p.IsRamified) :
     HeightLe (fun ι : PrimePadicIso ↦ (p.ratio ((θ ι).powTwist j) s)⁻¹) D.x₁
+
+variable {D} in
+/-- For each pair `ι` of a prime `ℓ` and an isomorphism `ℂ ≃ ℚ̄_ℓ` let `θ ι` be an `m`-fold twist
+(`New.Data.MFoldTwist`: a twist whose tame part has nontrivial powers of exponent `1, …, m` at the
+places of its modulus, for the number `m = D.m` fixed by the data `D`). Assume that the family has
+small ratios (`New.Data.HasSmallRatios`), so that the norm of the modulus of `θ ι` is prime to `ℓ`.
+Height at most `c` (`TauCeti.PrimePadicIso.HeightLe`) means that there are `H ≠ 0`, a real `α` and
+reals `h ℓ ≥ 0` with `‖σ H‖ ≤ exp α` for every automorphism `σ` of `ℂ`, with `ℓ`-adic absolute value
+of `H * y ι` at most `ℓ ^ h ℓ` for every `ι`, and with `α + ∑ ℓ ∈ T, h ℓ * log ℓ ≤ c` for every
+finite set `T` of primes. If the family `y` has height at most `c ≤ c'`, and each `y' ι` is zero or
+is `y ι` times an integer power of that norm, then `y'` has height at most `c'`. -/
+lemma HasSmallRatios.heightLe_of_eq_zpow_mul {c c' : ℝ} {y y' : PrimePadicIso → ℂ}
+    {θ : PrimePadicIso → D.MFoldTwist} (hθ : D.HasSmallRatios θ) (h_height : HeightLe y c)
+    (hc : c ≤ c') (hy : ∀ ι : PrimePadicIso, y' ι ≠ 0 → ∃ k : ℤ, y' ι = (θ ι).normQ ^ k * y ι) :
+    HeightLe y' c' := by
+  choose! k hk using hy
+  -- Multiplying by powers of numbers prime to `ℓ` keeps the bound on the height.
+  refine (h_height.rpow_mul _ (fun ι ↦ k ι) hθ.coprime).mono hc fun ι ↦ ?_
+  by_cases h_zero : y' ι = 0
+  · simp only [h_zero, map_zero, norm_zero, norm_nonneg]
+  · rw [hk ι h_zero, Rat.cast_intCast, Real.rpow_intCast, Complex.ofReal_zpow,
+      Complex.ofReal_natCast]
 
 /-- A family of `m`-fold twists `θ ι`, one for each prime `ℓ` and `ι : ℂ ≃ ℚ̄_ℓ`, is regular if it
 has small ratios (`HasSmallRatios`) and, for `1 ≤ j ≤ m`, the `j`-th powers `(θ ι).powTwist j`

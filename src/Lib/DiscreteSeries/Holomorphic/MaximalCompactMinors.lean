@@ -3,6 +3,7 @@ module
 import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.RingTheory.SimpleRing.Principal
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Inverse
+import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.KDominant
 public import Lib.General.LinearAlgebra.MinorProducts
 public import Lib.Adelic.QuotientMeasure.Basic -- shake: keep (needed public by an exposed definition)
 import Lib.DiscreteSeries.FlenstedJensen.RightDerivatives
@@ -90,12 +91,22 @@ theorem U.inv_coe_eq_mul_conjTranspose_mul (g : USign ε) :
     (g : Matrix n n ℂ)⁻¹ = signMatrix ε * (g : Matrix n n ℂ)ᴴ * signMatrix ε := by
   simp [← coe_inv IsHermitianInvolution.mul_self]
 
+/-- Every element `k` of `New.maxCompactU ε` is a unitary matrix (`Matrix.unitaryGroup n ℂ`). -/
+theorem maxCompactU.mem_unitaryGroup (k : maxCompactU ε) :
+    (k : Matrix n n ℂ) ∈ unitaryGroup n ℂ := by
+  let k' : U (1 : Matrix n n ℂ) := ⟨k, Subgroup.mem_subgroupOf.mp k.prop⟩
+  exact U_one_mem_unitaryGroup k'
+
+/-- Every element `k` of `New.maxCompactU ε` satisfies `kᴴ * k = 1`. -/
+theorem maxCompactU.conjTranspose_mul_self (k : maxCompactU ε) :
+    (k : Matrix n n ℂ)ᴴ * (k : Matrix n n ℂ) = 1 :=
+  mem_unitaryGroup_iff'.mp (maxCompactU.mem_unitaryGroup k)
+
 /-- The matrix inverse of an element `k` of `New.maxCompactU ε`, the group of unitary matrices in
 `U(diag ε)`, is its conjugate transpose. -/
 theorem maxCompactU.coe_inv (k : maxCompactU ε) :
-    (k : Matrix n n ℂ)⁻¹ = (k : Matrix n n ℂ)ᴴ := by
-  let k' : U (1 : Matrix n n ℂ) := ⟨k, Subgroup.mem_subgroupOf.mp k.prop⟩
-  exact inv_eq_left_inv (mem_unitaryGroup_iff'.mp (U_one_mem_unitaryGroup k'))
+    (k : Matrix n n ℂ)⁻¹ = (k : Matrix n n ℂ)ᴴ :=
+  inv_eq_left_inv (maxCompactU.conjTranspose_mul_self k)
 
 /-- If `J` is an involution and `A` preserves the form of `J`, that is `Aᴴ * J * A = J`, then `A` is
 unitary exactly when it commutes with `J`. -/
@@ -288,34 +299,9 @@ theorem IsHolOfWeight.mul {Φ : Type} [Fintype Φ] {u v : Φ → n → ℤ} {F G
   simp_rw [Pi.mul_apply, hF_eq, hG_eq, h_char, prod_mul_distrib]
   ring
 
-
-/-- For an injective `o : n → ℤ`, a matrix `b : Matrix n n ℂ` that is block upper triangular for `o`
-with `b i j = 0` whenever `w i < w j`, and any `t : ℤ`, the principal minor of `x * b` on
-`{i | t ≤ w i}` equals that of `diagonal (fun i ↦ b i i) * x`. -/
-private lemma principalMinor_mul_eq_diagonal_mul (ho : o.Injective) {x b : Matrix n n ℂ}
-    (hb_tri : b.BlockTriangular o) (h_block : ∀ i j : n, w i < w j → b i j = 0) (t : ℤ) :
-    principalMinor (x * b) (t ≤ w ·) =
-      principalMinor (diagonal (fun i : n ↦ b i i) * x) (t ≤ w ·) := by
-  let d : Matrix n n ℂ := diagonal fun i : n ↦ b i i
-  have h_zero (i j k : n) (_ : t ≤ w i) (hj : ¬t ≤ w j) (hk : t ≤ w k) :
-      x i j = 0 ∨ b j k = 0 := Or.inr (h_block j k (by omega))
-  have h_zero_diag (i j k : n) (hi : t ≤ w i) (hj : ¬t ≤ w j) (_ : t ≤ w k) :
-      d i j = 0 ∨ x j k = 0 := Or.inl (diagonal_apply_ne _ (by grind))
-  have h_det : principalMinor b (t ≤ w ·) = principalMinor d (t ≤ w ·) := by
-    simp [d, principalMinor, toSquareBlockProp, toBlock, submatrix_diagonal,
-      hb_tri.submatrix.det_eq_prod_diag _, ho]
-  rw [principalMinor_mul h_zero, principalMinor_mul h_zero_diag, h_det, mul_comm]
-
-/-- Let `o : n → ℤ` be injective and let `b : Matrix n n ℂ` be block upper triangular for `o` and
-satisfy `b i j = 0` whenever `w i < w j` for a weight `w : n → ℤ`. Then for every matrix `x`,
-`weightMinors w (x * b)` equals `weightMinors w (d * x)`, where `d` is the diagonal part of `b`. -/
-private lemma weightMinors_mul_eq_diagonal_mul (ho : o.Injective) {x b : Matrix n n ℂ}
-    (hb_tri : b.BlockTriangular o) (h_block : ∀ i j : n, w i < w j → b i j = 0) :
-    weightMinors w (x * b) = weightMinors w (diagonal (fun i : n ↦ b i i) * x) := by
-  -- The minors in `weightMinors w` are multiplicative, and those of the triangular matrix `b` are
-  -- those of its diagonal part `d`.
-  simp [weightMinors, principalMinor_mul_eq_diagonal_mul ho hb_tri h_block,
-    hb_tri.det_eq_prod_diag ho, mul_comm]
+private lemma det_mul_ne_zero {x y : Matrix n n ℂ} (hx : x.det ≠ 0) (hy : y.det ≠ 0) :
+    (x * y).det ≠ 0 :=
+  (det_mul x y).trans_ne (mul_ne_zero hx hy)
 
 /-- Let `o` be injective and `w` dominant within each block of `ε` (`New.IsKDominant ε o w`:
 `w j ≤ w i` whenever `ε i = ε j` and `o i < o j`). Here `weightMinors w g` is the product over
@@ -327,18 +313,10 @@ theorem IsKDominant.weightMinors_mul_borel (ho : o.Injective) (hw : IsKDominant 
     {x b : Matrix n n ℂ} (hx : x.det ≠ 0) (hb : b ∈ blockDiagAlg ε)
     (hb_borel : IsBorelMatrix o b) :
     weightMinors w (x * b) = weightMinors w x * diagChar w b := by
-  -- `b` lies in `blockDiagAlg ε` and is triangular for `o`, so `b i j = 0` whenever `w i < w j`.
-  have h_block (i j : n) (hij : w i < w j) : b i j = 0 := by
-    by_cases h_sign : ε i = ε j
-    · rcases lt_trichotomy (o i) (o j) with h_lt | h_eq | h_gt
-      · exact absurd hij (hw i j h_sign h_lt).not_gt
-      · simp [ho h_eq] at hij
-      · exact hb_borel.left h_gt
-    · exact mem_blockDiagAlg.mp hb i j h_sign
-  -- So `x * b` has the same minors as `d * x`, with `d` the diagonal part of `b`, for which
-  -- `weightMinors_diagonal_mul` gives the character.
-  rw [weightMinors_mul_eq_diagonal_mul ho hb_borel.left h_block,
-    weightMinors_diagonal_mul hx (hb_borel.diag_ne_zero ho), mul_comm, diagChar]
+  rw [weightMinors_eq_principalMinorProd (det_mul_ne_zero hx hb_borel.2),
+    weightMinors_eq_principalMinorProd hx]
+  exact TauCeti.IsKDominant.principalMinorProd_mul_right (TauCeti.isKDominant_iff.2 hw)
+    ho (mem_blockDiagAlg.mp hb) hb_borel.1 (hb_borel.diag_ne_zero ho) x
 
 /-- Let `o` be injective and `w` dominant within each block of `ε` for `o`, not `-o`
 (`New.IsKDominant ε o w`: `w j ≤ w i` whenever `ε i = ε j` and `o i < o j`). Left multiplication of
@@ -349,15 +327,12 @@ lemma IsKDominant.weightMinors_oppBorel_mul (ho : o.Injective) (hw : IsKDominant
     {x b : Matrix n n ℂ} (hx : x.det ≠ 0) (hb : b ∈ blockDiagAlg ε)
     (hb_borel : IsBorelMatrix (-o) b) :
     weightMinors w (b * x) = diagChar w b * weightMinors w x := by
-  -- Transpose: `bᵀ` lies in `blockDiagAlg ε` and is triangular for `o`, so
-  -- `IsKDominant.weightMinors_mul_borel` applies.
-  have hb_mem : bᵀ ∈ blockDiagAlg ε :=
-    mem_blockDiagAlg.mpr fun i j h_sign ↦ mem_blockDiagAlg.mp hb j i h_sign.symm
-  have hb_tri : IsBorelMatrix o bᵀ :=
-    ⟨fun i j hij ↦ hb_borel.left (neg_lt_neg hij), (det_transpose b).trans_ne hb_borel.right⟩
-  have h_mul : weightMinors w (xᵀ * bᵀ) = weightMinors w xᵀ * diagChar w bᵀ :=
-    hw.weightMinors_mul_borel ho ((det_transpose x).trans_ne hx) hb_mem hb_tri
-  simpa [← transpose_mul, weightMinors_transpose, diagChar, mul_comm] using h_mul
+  have hb_dual : b.BlockTriangular (OrderDual.toDual ∘ o) :=
+    fun i j hij ↦ hb_borel.1 (neg_lt_neg (OrderDual.toDual_lt_toDual.mp hij))
+  rw [weightMinors_eq_principalMinorProd (det_mul_ne_zero hb_borel.2 hx),
+    weightMinors_eq_principalMinorProd hx]
+  exact TauCeti.IsKDominant.principalMinorProd_mul_left (TauCeti.isKDominant_iff.2 hw)
+    ho (mem_blockDiagAlg.mp hb) hb_dual (hb_borel.diag_ne_zero (neg_injective.comp ho)) x
 
 /-- For a weight that decreases weakly along the injective order `o`, multiplying by an invertible
 lower triangular `b'` on the left and an upper triangular `b` on the right multiplies
@@ -367,8 +342,7 @@ theorem IsKDominant.weightMinors_mul_mul_of_isBorelMatrix {v : n → ℤ} (ho : 
     (hv : IsKDominant 1 o v) {b' y b : Matrix n n ℂ} (hb' : IsBorelMatrix (-o) b')
     (hy : y.det ≠ 0) (hb : IsBorelMatrix o b) :
     weightMinors v (b' * y * b) = diagChar v b' * diagChar v b * weightMinors v y := by
-  rw [hv.weightMinors_mul_borel ho ((det_mul b' y).trans_ne (mul_ne_zero hb'.2 hy))
-      mem_blockDiagAlg_one hb,
+  rw [hv.weightMinors_mul_borel ho (det_mul_ne_zero hb'.2 hy) mem_blockDiagAlg_one hb,
     hv.weightMinors_oppBorel_mul ho hy mem_blockDiagAlg_one hb', mul_right_comm]
 
 end MinorEquivariance

@@ -6,7 +6,7 @@ public import Lib.General.Algebra.BlockFittingBound
 /-!
 # Selmer modules with divisible coefficients
 
-`O` is a discrete valuation ring and `New.Selmer.DivisibleQuot O` is the module `Frac(O) / O`. For a
+`O` is an integral domain and `New.Selmer.DivisibleQuot O` is the module `Frac(O) / O`. For a
 matrix-valued function `ρ` on the Galois group `Gal(Ω/E)` of `Ω` over the number field `E`
 (`EmbeddedNumberField E`) with entries in `O` and `a ≠ 0`, the Selmer module with coefficients in
 `O / a` is identified with the `a`-torsion of the Selmer module with coefficients in `Frac(O) / O`,
@@ -42,12 +42,19 @@ namespace New.Selmer
 
 section SelmerLevels
 
-open Module Submodule Ideal IsDiscreteValuationRing LinearMap
+open Module Submodule Ideal LinearMap
 
 variable {O : Type} [CommRing O]
   {E n : Type} [Field E] [EmbeddedNumberField E] [Fintype n] [DecidableEq n]
   (ρ : Gal(Ω/E) → Matrix n n O) (S : Set (FinPlace E)) (L : Set (Gal(Ω/E) →₀ Matrix n n O))
   {B B' : Type} [AddCommGroup B] [Module O B] [AddCommGroup B'] [Module O B']
+
+/-- Post-composing a function `z : X → α` with an injective map `f : α → β` preserves and reflects
+local constancy: `f ∘ z` is locally constant if and only if `z` is. -/
+private lemma isLocallyConstant_comp_iff_of_injective {X α β : Type*} [TopologicalSpace X]
+    {f : α → β} (hf : Function.Injective f) (z : X → α) :
+    IsLocallyConstant (fun x ↦ f (z x)) ↔ IsLocallyConstant z :=
+  ⟨fun h ↦ h.desc z f hf, fun h ↦ h.comp f⟩
 
 section InjectiveCoeffMap
 
@@ -62,8 +69,7 @@ lemma comp_mem_selmerModule_iff {z : Gal(Ω/E) → n → B} :
       z ∈ selmerModule ρ S L B := by
   have h_locallyConstant :
       IsLocallyConstant (fun (g : Gal(Ω/E)) (i : n) ↦ f (z g i)) ↔ IsLocallyConstant z :=
-    ⟨fun h ↦ IsLocallyConstant.desc z (fun v : n → B ↦ f ∘ v) h hf.comp_left,
-      fun h ↦ h.comp fun v : n → B ↦ f ∘ v⟩
+    isLocallyConstant_comp_iff_of_injective (f := fun v : n → B ↦ f ∘ v) hf.comp_left z
   -- The Selmer module is cut out by a set of relations and by local constancy.
   simp only [selmerModule, Submodule.mem_inf]
   exact and_congr (comp_mem_obeying_iff_of_injective f hf) h_locallyConstant
@@ -96,11 +102,10 @@ coefficients in `O / a` has the length of the `a`-torsion of the one with coeffi
 lemma length_torsionBy_selmerModule {a : O} {f : QuotSpan a →ₗ[O] B}
     (hf : Function.Injective f) (h_onto : ∀ y : B, a • y = 0 → ∃ x : QuotSpan a, f x = y) :
     length O (torsionBy O (selmerModule ρ S L B) a) =
-      length O (selmerModule ρ S L (QuotSpan a)) := by
-  rw [← range_selmerModuleMapOfInjective ρ S L hf h_onto,
-    ← (LinearEquiv.ofInjective _ (selmerModuleMapOfInjective_injective ρ S L hf)).length_eq]
+      length O (selmerModule ρ S L (QuotSpan a)) :=
+  length_torsionBy_eq_of_compLeft hf h_onto fun _ ↦ comp_mem_selmerModule_iff ρ S L hf
 
-variable [DVR O]
+variable [IsDomain O]
 
 /-- For `a ≠ 0`, the Selmer module (cocycles for `ρ` unramified outside `S` that obey the relations
 `L`) with coefficients in `O / a` has the length of the `a`-torsion of the Selmer module with
@@ -135,7 +140,7 @@ noncomputable def divisibleSelmerLength : ℕ∞ :=
 /-- Let `E` be an embedded number field and `a ≠ 0`. The Selmer module (cocycles for `ρ` unramified
 outside `S` that obey the relations `L`) with coefficients in `O / a` has length at most
 `divisibleSelmerLength ρ S L`, the length of the one with coefficients in `Frac(O) / O`. -/
-lemma length_le_divisibleSelmerLength [DVR O] {a : O} (ha : a ≠ 0) :
+lemma length_le_divisibleSelmerLength [IsDomain O] {a : O} (ha : a ≠ 0) :
     Module.length O (selmerModule ρ S L (QuotSpan a)) ≤ divisibleSelmerLength ρ S L :=
   length_selmerModule_le_divisibleQuot ρ S L ha
 

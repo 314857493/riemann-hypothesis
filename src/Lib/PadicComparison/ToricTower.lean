@@ -515,6 +515,19 @@ lemma periodicSeq.mem_of_periodic {f : ℕ → R} (n : ℕ) (hn_pos : 0 < n) (h_
   filter_upwards [mem_atTop n] with m hm
   simpa [Nat.div_mul_cancel (dvd_factorial hn_pos hm)] using h_periodic.nsmul (m ! / n)
 
+/-- If `(m : R) = 0` for a positive natural number `m`, then the sequence of partial sums
+`k ↦ ∑ i ∈ range k, f i` of a periodic sequence `f` in `R` is again periodic. -/
+private lemma periodicSeq.sum_range_mem {m : ℕ} (hm : 0 < m) (h_char : (m : R) = 0)
+    (f : periodicSeq R) : (fun k ↦ ∑ i ∈ range k, f.val i) ∈ periodicSeq R := by
+  obtain ⟨n, hn⟩ : ∃ n : ℕ, Periodic f.val n ! := f.prop.exists
+  -- a shift by the period `n !` adds a constant, so a shift by `m * n !` adds `m` times it,
+  -- which is `0` in `R`
+  let s (k : ℕ) : R := ∑ i ∈ range k, f.val i
+  have h_shift (k : ℕ) : s (k + n !) = s k + s n ! := by
+    simp_rw [s, add_comm k, sum_range_add, add_comm n !, hn _, add_comm]
+  refine mem_of_periodic (m * n !) (Nat.mul_pos hm (factorial_pos n)) fun k ↦ ?_
+  simpa [h_char] using map_add_nsmul (AddConstMap.mk s h_shift) k m
+
 /-- Let `R` be an `O^♭`-algebra, so of characteristic `p`. Let `γ` be the shift. The inclusion of
 the constants in the periodic sequences is injective, and its image contains the kernel of `γ - 1`.
 The map `γ - 1` is onto. These facts hold after tensoring with any `O^♭`-module `M`, that is, for
@@ -525,20 +538,11 @@ lemma periodicSeq.koszulExact_shift :
       ((moduleCoeff (tensorCoeff M)).map (CommAlgCat.ofHom (shift R))) := by
   -- The partial sums `σ f` satisfy `(shift - 1) (σ f) = f` and `f = f 0 + σ ((shift - 1) f)`, so
   -- the sequence splits, and a split sequence stays exact after tensoring with `M`.
-  have h_sum (f : periodicSeq R) : (fun k ↦ ∑ i ∈ range k, f.val i) ∈ periodicSeq R := by
-    obtain ⟨n, hn⟩ : ∃ n : ℕ, Periodic f.val n ! := f.prop.exists
-    -- a shift by the period `n !` adds a constant, so a shift by `p * n !` adds `p` times it,
-    -- which is `0` in `R`
-    let s (k : ℕ) : R := ∑ i ∈ range k, f.val i
-    have h_shift (k : ℕ) : s (k + n !) = s k + s n ! := by
-      simp_rw [s, add_comm k, sum_range_add, add_comm n !, hn _, add_comm]
-    refine mem_of_periodic (p * n !) pos' fun k ↦ ?_
-    simpa [natCast_eq_zero_of_algebra_oFlat] using map_add_nsmul (AddConstMap.mk s h_shift) k p
   -- `ev₀` is the value at `0`, and `σ f` is the sequence of partial sums of `f`
   let ev₀ : periodicSeq R →ₗ[OFlat] R :=
     { toFun f := f.val 0, map_add' f g := by simp, map_smul' a f := by simp }
   let σ : periodicSeq R →ₗ[OFlat] periodicSeq R :=
-    { toFun f := ⟨_, h_sum f⟩
+    { toFun f := ⟨_, sum_range_mem pos' natCast_eq_zero_of_algebra_oFlat f⟩
       map_add' f g := Subtype.ext (funext fun k ↦ by simp [sum_add_distrib])
       map_smul' a f := Subtype.ext (funext fun k ↦ by simp [smul_sum]) }
   let S : ShortComplex (ModuleCat OFlat) :=
@@ -660,14 +664,13 @@ lemma periodicSeq.existsUnique_hom (f : R →+* D) (s : D → E) (ζ r u : Multi
       _ = ψ (algebraMap R (periodicSeq R) (y.val (a (N y)))) := by rw [h_val y k h_exp]
 
 omit [ThePrime p] [Algebra OFlat R] in
-/-- If `R` is perfect of characteristic `p`, so is the ring of periodic sequences over `R`:
-Frobenius acts termwise, and a sequence is periodic exactly when its termwise image is. -/
-lemma periodicSeq.perfectRing [ExpChar R p] [PerfectRing R p] : PerfectRing (periodicSeq R) p where
+/-- If the `p`-th power map on `R` is bijective, so is the power map on periodic sequences.
+A sequence is periodic exactly when its termwise image under this bijection is. -/
+lemma periodicSeq.perfectRing [PerfectRing R p] : PerfectRing (periodicSeq R) p where
   bijective_frobenius := by
-    let e : (ℕ → R) ≃ (ℕ → R) := (Equiv.refl ℕ).arrowCongr (frobeniusEquiv R p).toEquiv
+    let e : (ℕ → R) ≃ (ℕ → R) := (Equiv.refl ℕ).arrowCongr (powMulEquiv R p).toEquiv
     have h_mem (f : ℕ → R) : f ∈ periodicSeq R ↔ e f ∈ periodicSeq R := by
-      -- without `-RingEquiv.toEquiv_eq_coe` simp unfolds the equivalence to `frobenius`
-      simp [periodicSeq, e, -RingEquiv.toEquiv_eq_coe]
+      simp [periodicSeq, e, -MulEquiv.toEquiv_eq_coe]
     exact (e.subtypeEquiv h_mem).bijective
 
 /-- Every ring map `g` from `O_C` to a cell `T` (`New.Variety.IsCell`: a `p`-adically complete,
@@ -914,6 +917,22 @@ private def compatibleRootsIso (c : PadicTest)
           (congrArg (PreTilt.map p f.toRingHom) (preTiltMap_baseOfHom_apply ϕ y))).symm
     exact Subtype.ext (Prod.ext (congrArg ULift.up h_sys_map) (congrArg ULift.up h_base_map))
 
+/-- Shifting a periodic sequence `x n` lifting `k ↦ c.epsChar n ^ k * r n` multiplies its untilt
+under any `O^♭`-algebra map `ϕ : periodicSeq c.TiltRing →ₐ[OFlat] D.TiltRing` by `(ε ^ n)^♯`, read
+in `D.ProdRing`. -/
+private lemma untilt_shift_eq_mul_rootSystemOfHom {c D : PadicTest}
+    {r : Multiplicative ℚ≥0 →* c.ProdRing} {x : Multiplicative ℚ≥0 → periodicSeq c.TiltRing}
+    (hx : ∀ (n : Multiplicative ℚ≥0) (k : ℕ), ((x n).val k).untilt = c.epsChar n ^ k * r n)
+    (ϕ : periodicSeq c.TiltRing →ₐ[OFlat] D.TiltRing) (n : Multiplicative ℚ≥0) :
+    (ϕ (shift _ (x n))).untilt =
+      algebraMap OC D.ProdRing (untilt (epsPowNNRat n)) * rootSystemOfHom hx ϕ n := by
+  have h_x_succ (k : ℕ) :
+      ((shift c.TiltRing (x n)).val k).untilt = c.epsChar n * ((x n).val k).untilt := by
+    simp [hx, _root_.pow_succ', mul_assoc]
+  exact (untilt_map_eq_mul_of_forall ϕ (c.epsChar n) (shift c.TiltRing (x n)) (x n)
+    h_x_succ).trans
+    (congrArg (· * rootSystemOfHom hx ϕ n) ((baseOfHom ϕ).commutes (untilt (epsPowNNRat n))))
+
 /-- Let the coefficients `B ↦ B^♭ ⊗ M` make `Hom(b, (-)^♭)` acyclic for every perfect `b`, and let
 `v` be a unit of the ring of a test `c`. The root systems of `v` (pairs of a character `u` of `ℚ≥0`
 and a map of tests `f : c ⟶ D` with `u 1 = f v`, the generator of `ℕ` multiplying `u` by
@@ -939,13 +958,8 @@ lemma isLine_compatibleRoots
   have h_shift {D : PadicTest} (ϕ : periodicSeq c.TiltRing →ₐ[OFlat] D.TiltRing)
       (n : Multiplicative ℚ≥0) :
       (ϕ (shift _ (x n))).untilt =
-        algebraMap OC D.ProdRing (untilt (epsPowNNRat n)) * rootSystemOfHom hx ϕ n := by
-    have h_x_succ (k : ℕ) :
-        ((shift c.TiltRing (x n)).val k).untilt = c.epsChar n * ((x n).val k).untilt := by
-      simp [hx, _root_.pow_succ', mul_assoc]
-    exact (untilt_map_eq_mul_of_forall ϕ (c.epsChar n) (shift c.TiltRing (x n)) (x n)
-      h_x_succ).trans
-      (congrArg (· * rootSystemOfHom hx ϕ n) ((baseOfHom ϕ).commutes (untilt (epsPowNNRat n))))
+        algebraMap OC D.ProdRing (untilt (epsPowNNRat n)) * rootSystemOfHom hx ϕ n :=
+    untilt_shift_eq_mul_rootSystemOfHom hx ϕ n
   let e := compatibleRootsIso c hv hx
   -- Flat base change: by `homTiltIso` the functor is that of points of an `OC`-algebra. The line:
   -- `IsLine.of_acyclic` asks for acyclicity, the actions of constants and shift, and

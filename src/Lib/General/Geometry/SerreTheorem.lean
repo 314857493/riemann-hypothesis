@@ -91,9 +91,12 @@ lemma comp_absFrobenius {B : CommRingCat} (t : Spec B ⟶ X.left) :
   refine (Scheme.Spec_map_iterateFrobenius B f).symm.trans ?_
   exact congrArg specMap (RingHom.ext fun _ ↦ rfl)
 
+/-- Every morphism `X.left ⟶ Y.left` between schemes over a field of characteristic `l` commutes
+with the absolute `l ^ f`-Frobenius. -/
 lemma absFrobenius_comm (g : X.left ⟶ Y.left) : absFrobenius f X ≫ g = g ≫ absFrobenius f Y :=
   Scheme.iterateFrobenius_naturality _ _ g f
 
+/-- The absolute `l ^ f`-Frobenius acts as the identity on the underlying points of `X.left`. -/
 lemma absFrobenius_apply (x : X.left) : absFrobenius f X x = x :=
   Scheme.iterateFrobenius_apply _ f x
 
@@ -351,8 +354,28 @@ private lemma eventually_span_coordSection_of_dominant {k ι : Type} [CommRing k
     exact ⟨1, by simp [x, h_zero]⟩
   -- Otherwise `x j` is a unit, so `ξ` lies in the chart `j` as well.
   have hj : LandsIn ξ (L.opens j) :=
-    ((hL.isLinearSystem.isHomogeneousCoords_transition hi).landsIn_iff_isUnit j).mpr hx_unit
+    (hL.isLinearSystem.landsIn_iff_isUnit_transition hi j).mpr hx_unit
   exact exists_mul_pow_mem_formSpan_of_isSection hL ht rfl hi hj
+
+/-- Pulling back a quasi-compact scheme-theoretically dominant point `ζ : Spec K ⟶ A.left` along a
+base change `p : A'.left ⟶ A.left` over a field `F` yields a quasi-compact scheme-theoretically
+dominant affine point `ξ : Spec B ⟶ A'.left` forming a pullback square with `p` and `ζ`. -/
+private lemma exists_dominant_pullback_of_isPullback {k F : Type} [CommRing k] [Field F]
+    {A : Over (Spec (CommRingCat.of F))} (A' : Over (Spec (CommRingCat.of k)))
+    {p : A'.left ⟶ A.left} {b : Spec (CommRingCat.of k) ⟶ Spec (CommRingCat.of F)}
+    (h_pb : IsPullback p A'.hom A.hom b) {K : CommRingCat} (ζ : Spec K ⟶ A.left)
+    [IsSchemeTheoreticallyDominant ζ] [QuasiCompact ζ] :
+    ∃ (B : CommRingCat) (φ : K ⟶ B) (ξ : Spec B ⟶ A'.left),
+      IsPullback ξ (Spec.map φ) p ζ ∧ IsSchemeTheoreticallyDominant ξ ∧ QuasiCompact ξ := by
+  have : IsAffineHom p := of_isPullback h_pb.flip inferInstance
+  have : Flat p := of_isPullback h_pb.flip inferInstance
+  obtain ⟨B, φ, ξ, hξ : IsPullback ξ (Spec.map φ) p ζ⟩ := exists_isPullback_SpecMap p ζ
+  -- `ξ` is scheme-theoretically dominant by flat base change.
+  have h_dom : IsSchemeTheoreticallyDominant ξ := by
+    rw [← hξ.isoPullback_hom_fst]
+    infer_instance
+  have h_qc : QuasiCompact ξ := of_isPullback hξ.flip inferInstance
+  exact ⟨B, φ, ξ, hξ, h_dom, h_qc⟩
 
 /-- For a linear system `N` on an integral scheme `A` over a field `F` and a base change
 `p : A' ⟶ A` along `b : Spec k ⟶ Spec F`, pulling back the generic point of `A` yields a
@@ -370,14 +393,8 @@ private lemma exists_dominant_baseChange_point {k F ι : Type} [CommRing k] [Fie
   have : IsDominant ζ :=
     ⟨by simp [DenseRange, ζ, η, dense_iff_closure_eq, range_fromSpecResidueField]⟩
   have : IsSchemeTheoreticallyDominant ζ := .of_isDominant ζ
-  have : IsAffineHom p := of_isPullback h_pb.flip inferInstance
-  have : Flat p := of_isPullback h_pb.flip inferInstance
-  obtain ⟨B, φ, ξ, hξ : IsPullback ξ (Spec.map φ) p ζ⟩ := exists_isPullback_SpecMap p ζ
-  -- `ξ` is scheme-theoretically dominant by flat base change.
-  have h_dom : IsSchemeTheoreticallyDominant ξ := by
-    rw [← hξ.isoPullback_hom_fst]
-    infer_instance
-  have h_qc : QuasiCompact ξ := of_isPullback hξ.flip inferInstance
+  -- `ξ` is scheme-theoretically dominant and quasi-compact by flat base change.
+  obtain ⟨B, φ, ξ, hξ, h_dom, h_qc⟩ := exists_dominant_pullback_of_isPullback A' h_pb ζ
   obtain ⟨i, hζi⟩ := N.exists_landsIn ζ
   have hi : LandsIn ξ ((N.pull p).opens i) := by
     change LandsIn (ξ ≫ p) (N.opens i)

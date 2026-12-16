@@ -375,6 +375,59 @@ private lemma exists_eval_detPowToPoly_eq_mul_branchKernel {c : ℤ} {η : WeylI
     Nat.mod_eq_of_lt, Fin.add_def, -finRotate_symm_apply, ← Equiv.eq_symm_apply,
     Function.swap]
 
+omit [∀ τ : Φ, DecidableEq (N τ)] in
+/-- Under the Weyl-kernel identity `hη`, clearing the new row beyond its first entry via column
+operations multiplies `branchKernel` by a monomial `y ^ μ` and places every `y`-coefficient of
+`c • branchKernel ι γ κ' (C ∘ X) X` in the range of `detPowToPoly n κ₀ κ' ℤ`. -/
+private lemma coeff_branchKernel_mem_range_detPowToPoly {c : ℤ} {η : WeylIndexFamily n κ₀ → ℤ}
+    (hη : c • (weylKernel n (fun (τ : Φ) (h : ℕ) ↦ γ τ (h + 1)) (permArray fun (τ : Φ) (a : n τ) ↦
+          ((finRotate (Fintype.card (n τ))).symm (rowEquivFin n τ a) : ℕ)) *
+        weylKernel n κ' (permArray fun (τ : Φ) (i : n τ) ↦ (rowEquivFin n τ i : ℕ))) =
+      toPoly n κ₀ η) :
+    ∀ δ : Sigma N × ℕ →₀ ℕ,
+      (c • branchKernel ι γ κ' (C ∘ (X : Sigma n × ℕ → MatrixPoly (Sigma n) ℤ)) X).coeff δ ∈
+        (detPowToPoly n κ₀ κ' ℤ).range.toAddSubgroup := by
+  -- Column operations on the generic point `X`, with `X₀ τ` and `X_j τ` its entries in the new row
+  -- and columns `0` and `j`: column `0` is multiplied by `X₀ τ`, and column `j > 0` becomes
+  -- `X₀ τ * column j - X_j τ * column 0`. They clear the new row beyond its first entry and
+  -- multiply the kernel by a monomial `y ^ μ`.
+  let β : Φ × ℕ × ℕ → MatrixPoly (Sigma N) ℤ := fun (τ, i, j) ↦
+    (if i = j then 1 else if i = 0 then -1 else 0) * X (⟨τ, ι τ (.inr ())⟩, j - i)
+  have h_new_row (τ : Φ) (j : ℕ) : borelMul Sigma.fst β X (⟨τ, ι τ (.inr ())⟩, j + 1) = 0 := by
+    simp only [borelMul, ite_mul, one_mul, neg_mul, zero_mul, mul_ite, mul_neg, mul_comm,
+      sum_range_succ', Nat.add_right_cancel_iff, Nat.reduceSubDiff, Nat.add_eq_zero_iff,
+      one_ne_zero, and_false, ↓reduceIte, Finset.sum_ite_eq', Finset.mem_range,
+      lt_add_iff_pos_right, Order.lt_one_iff, tsub_self, Nat.right_eq_add, tsub_zero,
+      add_neg_cancel, β]
+  obtain ⟨θ, μ, hθ⟩ : ∃ (θ : WeylIndexFamily n κ₀ → MatrixPoly (Sigma N) ℤ) (μ : Sigma N × ℕ →₀ ℕ),
+      ∀ x : Sigma n × ℕ → MatrixPoly (Sigma N) ℤ,
+        eval x (detPowToPoly n κ₀ κ' (MatrixPoly (Sigma N) ℤ) θ) =
+          monomial μ 1 * (branchKernel ι γ κ' x X * (c : MatrixPoly (Sigma N) ℤ)) := by
+    obtain ⟨θ, hθ⟩ := exists_eval_detPowToPoly_eq_mul_branchKernel ι hη _ h_new_row
+    -- `μ` is the exponent of the monomial that `branchKernel_borelMul` gives for `β`; it is found
+    -- by unification in the `simpa`, so it is left as a hole.
+    exact ⟨θ, _, by simpa only [ite_mul, one_mul, neg_mul, zero_mul, branchKernel_borelMul,
+      Finsupp.prod, ↓reduceIte, tsub_self, Finsupp.coe_add, Pi.add_apply, X_pow_eq_monomial,
+      Finsupp.single_add, ← monomial_sum_one, sum_add_distrib, Int.cast_comm, mul_assoc,
+      β] using hθ⟩
+  -- Compare the coefficients of `y ^ (μ + δ)` in `hθ`: the coefficient of `y ^ δ` in
+  -- `c • branchKernel` lies in the range of `detPowToPoly n κ₀ κ' ℤ`.
+  intro δ
+  refine ⟨fun i ↦ (θ i).coeff (μ + δ), MvPolynomial.funext fun x ↦ ?_⟩
+  have h_shift : (eval (C ∘ x) (detPowToPoly n κ₀ κ' (MatrixPoly (Sigma N) ℤ) θ)).coeff (μ + δ) =
+      (branchKernel ι γ κ' (fun p : Sigma n × ℕ ↦ (x p : MatrixPoly (Sigma N) ℤ)) X *
+        (c : MatrixPoly (Sigma N) ℤ)).coeff δ := by
+    rw [hθ, coeff_monomial_mul, one_mul]
+    -- On `ℤ` the map `C` is the cast by definition.
+    rfl
+  simpa only [detPowToPoly, LinearMap.coe_comp, Function.comp_apply, LinearMap.mulRight_apply,
+    map_mul, eval_toPoly, dotProduct, weylEval, mulVec, map_apply, Int.cast_eq,
+    mul_comm (eval x _), AddMonoidAlgebra.coeff_smul, Finsupp.coe_smul, Pi.smul_apply, smul_eval,
+    ← coeff_map, map_branchKernel, map_C, eval_X, eq_intCast, map_X, ← map_detPow C,
+    ← map_nablaBasis C, eval_map, ← eval₂_comp, ← zsmul_eq_mul, ← Int.cast_comm,
+    AddMonoidAlgebra.coeff_sum, Finsupp.coe_finsetSum, Finset.sum_apply, Int.zsmul_eq_mul]
+    using h_shift
+
 /-- Let `c • (weylKernel n γ₁ P₁ * weylKernel n κ' P) = toPoly n κ₀ η` for an integer `c` and an
 integer vector `η`, where `γ₁ τ h = γ τ (h + 1)`, `P` is the permutation array of the row order
 `rowEquivFin` and `P₁` that of `rowEquivFin` shifted cyclically by one. (`New.weylKernel` is the
@@ -407,29 +460,6 @@ lemma exists_int_branching_of_weylKernel {c : ℤ} {η : WeylIndexFamily n κ₀
   -- values `m * branchKernel ι γ κ' x y`. We move `η` to the generic point, read off `B` from the
   -- coefficients of the kernel, and get both claims from one fact: `B ev_y` represents `c` times
   -- the kernel at `y`.
-  -- Column operations on the generic point `X`, with `X₀ τ` and `X_j τ` its entries in the new row
-  -- and columns `0` and `j`: column `0` is multiplied by `X₀ τ`, and column `j > 0` becomes
-  -- `X₀ τ * column j - X_j τ * column 0`. They clear the new row beyond its first entry and
-  -- multiply the kernel by a monomial `y ^ μ`.
-  let β : Φ × ℕ × ℕ → MatrixPoly (Sigma N) ℤ := fun (τ, i, j) ↦
-    (if i = j then 1 else if i = 0 then -1 else 0) * X (⟨τ, ι τ (.inr ())⟩, j - i)
-  have h_new_row (τ : Φ) (j : ℕ) : borelMul Sigma.fst β X (⟨τ, ι τ (.inr ())⟩, j + 1) = 0 := by
-    simp only [borelMul, ite_mul, one_mul, neg_mul, zero_mul, mul_ite, mul_neg, mul_comm,
-      sum_range_succ', Nat.add_right_cancel_iff, Nat.reduceSubDiff, Nat.add_eq_zero_iff,
-      one_ne_zero, and_false, ↓reduceIte, Finset.sum_ite_eq', Finset.mem_range,
-      lt_add_iff_pos_right, Order.lt_one_iff, tsub_self, Nat.right_eq_add, tsub_zero,
-      add_neg_cancel, β]
-  obtain ⟨θ, μ, hθ⟩ : ∃ (θ : WeylIndexFamily n κ₀ → MatrixPoly (Sigma N) ℤ) (μ : Sigma N × ℕ →₀ ℕ),
-      ∀ x : Sigma n × ℕ → MatrixPoly (Sigma N) ℤ,
-        eval x (detPowToPoly n κ₀ κ' (MatrixPoly (Sigma N) ℤ) θ) =
-          monomial μ 1 * (branchKernel ι γ κ' x X * (c : MatrixPoly (Sigma N) ℤ)) := by
-    obtain ⟨θ, hθ⟩ := exists_eval_detPowToPoly_eq_mul_branchKernel ι hη _ h_new_row
-    -- `μ` is the exponent of the monomial that `branchKernel_borelMul` gives for `β`; it is found
-    -- by unification in the `simpa`, so it is left as a hole.
-    exact ⟨θ, _, by simpa only [ite_mul, one_mul, neg_mul, zero_mul, branchKernel_borelMul,
-      Finsupp.prod, ↓reduceIte, tsub_self, Finsupp.coe_add, Pi.add_apply, X_pow_eq_monomial,
-      Finsupp.single_add, ← monomial_sum_one, sum_add_distrib, Int.cast_comm, mul_assoc,
-      β] using hθ⟩
   -- `c` times the kernel at generic `x` and `y` is a polynomial in `y` over `ℤ[x]`. As a
   -- semi-invariant it is a combination of the basis `nablaBasis`, with coordinates `f`. The weight
   -- is written with the zero sum that `nabla_le_span_nablaBasis_mul_detPow 0` expects.
@@ -441,26 +471,12 @@ lemma exists_int_branching_of_weylKernel {c : ℤ} {η : WeylIndexFamily n κ₀
       Function.comp_apply, eval₂Hom_C, eval₂Hom_X', branchKernel_borelMul, mul_left_comm,
       implies_true]
   obtain ⟨f, hf⟩ := LinearMap.mem_range.mp (nabla_le_span_nablaBasis_mul_detPow 0 h_semi)
-  -- Compare the coefficients of `y ^ (μ + δ)` in `hθ`: the coefficient of `y ^ δ` in that
-  -- polynomial lies in the range of `detPowToPoly n κ₀ κ' ℤ`. By `coord_mem_of_coeff_mem` so do the
-  -- coordinates `f j`; their preimages `B j` are the columns of the matrix.
+  -- Each `y`-coefficient lies in the range of `detPowToPoly n κ₀ κ' ℤ`; by `coord_mem_of_coeff_mem`
+  -- so do the coordinates `f j`, and their preimages `B j` are the columns of the matrix.
   have h_coeff (δ : Sigma N × ℕ →₀ ℕ) :
       (c • branchKernel ι γ κ' (C ∘ (X : Sigma n × ℕ → MatrixPoly (Sigma n) ℤ)) X).coeff δ ∈
-        (detPowToPoly n κ₀ κ' ℤ).range.toAddSubgroup := by
-    refine ⟨fun i ↦ (θ i).coeff (μ + δ), MvPolynomial.funext fun x ↦ ?_⟩
-    have h_shift : (eval (C ∘ x) (detPowToPoly n κ₀ κ' (MatrixPoly (Sigma N) ℤ) θ)).coeff (μ + δ) =
-        (branchKernel ι γ κ' (fun p : Sigma n × ℕ ↦ (x p : MatrixPoly (Sigma N) ℤ)) X *
-          (c : MatrixPoly (Sigma N) ℤ)).coeff δ := by
-      rw [hθ, coeff_monomial_mul, one_mul]
-      -- On `ℤ` the map `C` is the cast by definition.
-      rfl
-    simpa only [detPowToPoly, LinearMap.coe_comp, Function.comp_apply, LinearMap.mulRight_apply,
-      map_mul, eval_toPoly, dotProduct, weylEval, mulVec, map_apply, Int.cast_eq,
-      mul_comm (eval x _), AddMonoidAlgebra.coeff_smul, Finsupp.coe_smul, Pi.smul_apply, smul_eval,
-      ← coeff_map, map_branchKernel, map_C, eval_X, eq_intCast, map_X, ← map_detPow C,
-      ← map_nablaBasis C, eval_map, ← eval₂_comp, ← zsmul_eq_mul, ← Int.cast_comm,
-      AddMonoidAlgebra.coeff_sum, Finsupp.coe_finsetSum, Finset.sum_apply, Int.zsmul_eq_mul]
-      using h_shift
+        (detPowToPoly n κ₀ κ' ℤ).range.toAddSubgroup :=
+    coeff_branchKernel_mem_range_detPowToPoly ι hη δ
   have h_coord : ∀ j : WeylIndexFamily N (γ + κ'), ∃ b : WeylIndexFamily n κ₀ → ℤ,
       detPowToPoly n κ₀ κ' ℤ b = f j :=
     coord_mem_of_coeff_mem _ _ hf h_coeff
@@ -513,6 +529,23 @@ private def branchingDefect {R : Type} [CommRing R] (κ₀ γ κ' : Φ → ℕ �
   mulRightLinearMap _ R (schur (γ + κ') (blockScalar (R := R) ι g 1)) -
     (∏ τ, (g τ).det ^ κ' τ (rankAt n τ)) • mulLeftLinearMap _ R (schur κ₀ g)
 
+/-- Evaluating the `(i, j)`-entry of `branchingDefect` at the generic matrix tuple
+`genericMatrixAt ℂ n` and `T.map C` at a complex matrix tuple `z` yields the `(i, j)`-entry of
+`branchingDefect` at `z` and `T`. -/
+private lemma evalMatrix_branchingDefect
+    (T : Matrix (WeylIndexFamily n κ₀) (WeylIndexFamily N (γ + κ')) ℂ)
+    (z : ∀ τ : Φ, Matrix (n τ) (n τ) ℂ)
+    (i : WeylIndexFamily n κ₀) (j : WeylIndexFamily N (γ + κ')) :
+    evalMatrix z (branchingDefect ι κ₀ γ κ' (genericMatrixAt ℂ n) (T.map C) i j) =
+      branchingDefect ι κ₀ γ κ' z T i j := by
+  simp only [branchingDefect, Pi.add_apply, blockScalar.eq_unfold, reindex_apply, Pi.one_apply,
+    diagonal_one, LinearMap.sub_apply, mulRightLinearMap_apply, LinearMap.smul_apply,
+    mulLeftLinearMap_apply, Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul, map_sub,
+    map_matrix_mul, Matrix.map_map, Function.comp_def, eval_C, map_id', FitsRanks.refl,
+    ← schur_map, ← submatrix_map, fromBlocks_map, genericMatrixAt_map_evalMatrix, map_zero,
+    Matrix.map_zero, map_one, Matrix.map_one, map_mul, map_prod, map_pow, map_det,
+    mapMatrix_apply]
+
 /-- By Zariski density of the unitary group, a complex matrix `T` that intertwines `weylRep` on
 unitary block matrices `diag(g, 1)` (with `e₀ τ = e τ + κ' τ (rankAt n τ)`) has zero
 `branchingDefect` at every tuple `g` of complex matrices. -/
@@ -525,19 +558,9 @@ private lemma branchingDefect_eq_zero_of_unitary {e e₀ : Φ → ℤ}
         T * weylRep (γ + κ') e x = weylRep κ₀ e₀ g * T)
     (g : (τ : Φ) → Matrix (n τ) (n τ) ℂ) :
     branchingDefect ι κ₀ γ κ' g T = 0 := by
-  -- An entry of the defect is a polynomial in `g` (`h_eval`), and at a unitary `g` the factor
-  -- `det ^ e` cancels from `hT` (`h_unitary`).
+  -- An entry of the defect is a polynomial in `g` (`evalMatrix_branchingDefect`), and at a unitary
+  -- `g` the factor `det ^ e` cancels from `hT` (`h_unitary`).
   ext i j
-  have h_eval (z : ∀ τ : Φ, Matrix (n τ) (n τ) ℂ) :
-      evalMatrix z (branchingDefect ι κ₀ γ κ' (genericMatrixAt ℂ n) (T.map C) i j) =
-        branchingDefect ι κ₀ γ κ' z T i j := by
-    simp only [branchingDefect, Pi.add_apply, blockScalar.eq_unfold, reindex_apply, Pi.one_apply,
-      diagonal_one, LinearMap.sub_apply, mulRightLinearMap_apply, LinearMap.smul_apply,
-      mulLeftLinearMap_apply, Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul, map_sub,
-      map_matrix_mul, Matrix.map_map, Function.comp_def, eval_C, map_id', FitsRanks.refl,
-      ← schur_map, ← submatrix_map, fromBlocks_map, genericMatrixAt_map_evalMatrix, map_zero,
-      Matrix.map_zero, map_one, Matrix.map_one, map_mul, map_prod, map_pow, map_det,
-      mapMatrix_apply]
   have h_unitary (z : ∀ τ : Φ, Matrix (n τ) (n τ) ℂ) (hz : ∀ τ : Φ, (z τ)ᴴ * z τ = 1) :
       branchingDefect ι κ₀ γ κ' z T i j = 0 := by
     obtain ⟨y, hy, h_equiv⟩ := hT (fun τ ↦ ⟨z τ, (z τ)ᴴ, mul_eq_one_symm (hz τ), hz τ⟩) hz
@@ -552,8 +575,9 @@ private lemma branchingDefect_eq_zero_of_unitary {e e₀ : Φ → ℤ}
       mem_univ, ne_eq, det_ne_zero_of_left_inverse (hz _), not_false_eq_true, zpow_ne_zero,
       and_false, exists_false, or_false]
       using congrFun₂ h_equiv i j
-  rw [← h_eval]
-  exact zariski_dense_unitary g _ fun z hz ↦ (h_eval z).trans (h_unitary z hz)
+  rw [← evalMatrix_branchingDefect ι T g i j]
+  exact zariski_dense_unitary g _ fun z hz ↦
+    (evalMatrix_branchingDefect ι T z i j).trans (h_unitary z hz)
 
 omit [(τ : Φ) → DecidableEq (N τ)] in
 /-- Let `x` be the Gram matrix `weylGramOver` times the evaluation vector at the permutation array
@@ -592,12 +616,12 @@ private lemma eq_zero_of_branchingDefect_eq_zero {v : WeylIndexFamily N (γ + κ
   -- By `h_row`, `T'` kills all `x ᵥ* schur κ₀ g` with `g` invertible, and these span.
   have T_mul_gram : T'ᵀ * G₀ = 0 := by
     refine toLin'.injective (ext_schur_weylEval (rowEquivFin n) fun g ↦ ?_)
-    simpa only [d, G₀, toLin'_mul, LinearMap.coe_comp, Function.comp_apply, toLin'_apply,
+    have hd : IsUnit (d fun τ ↦ (g τ).valᵀ) :=
+      IsUnit.prod_univ_iff.mpr fun τ ↦ (isUnit_det_transpose (g τ).val (g τ).det.isUnit).pow _
+    simpa only [G₀, toLin'_mul, LinearMap.coe_comp, Function.comp_apply, toLin'_apply,
       mulVec_mulVec _ weylGramOver, weylGramOver_mul_schur, ← mulVec_mulVec, mulVec_transpose,
-      vecMul_vecMul, map_zero, LinearMap.zero_apply, det_transpose, x_mul_T, zero_vecMul,
-      isUnit_iff_ne_zero, ne_eq, prod_eq_zero_iff, mem_univ, pow_eq_zero_iff',
-      GeneralLinearGroup.det_ne_zero, false_and, and_false, exists_false, not_false_eq_true,
-      IsUnit.smul_eq_zero] using (h_row fun τ ↦ (g τ).valᵀ).symm
+      vecMul_vecMul, map_zero, LinearMap.zero_apply, x_mul_T, zero_vecMul,
+      hd.smul_eq_zero] using (h_row fun τ ↦ (g τ).valᵀ).symm
   let G₀_invertible : Invertible G₀ := weylGramOver_posDef.isUnit.invertible (a := G₀)
   simpa using congrArg (fun M ↦ M * ⅟G₀) T_mul_gram
 

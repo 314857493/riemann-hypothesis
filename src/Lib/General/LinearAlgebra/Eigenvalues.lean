@@ -63,16 +63,8 @@ open Matrix Polynomial IsAlgClosed
 
 namespace New
 
-variable {k n : Type*} [Field k] [IsAlgClosed k] [Fintype n] [DecidableEq n] (A : Matrix n n k)
+variable {k n : Type*} [Field k] [Fintype n] [DecidableEq n] (A : Matrix n n k)
 
-/-- For a square matrix A over an algebraically closed field and a polynomial q, det q(−A) is
-the product of q(−x) over the roots x of the characteristic polynomial of A, counted with
-multiplicity. -/
-lemma det_aeval_neg_eq_prod_roots (q : k[X]) :
-    (aeval (-A) q).det = (A.charpoly.roots.map fun a : k ↦ q.eval (-a)).prod := by
-  simpa [aeval_comp] using det_aeval_eq_prod_roots_charpoly A (q.comp (-X))
-
-omit [IsAlgClosed k] in
 /-- Over a field of characteristic 0, if tr A^m = tr B^m + ∑_{e∈S} α_e^m
 for all m ≥ 0, with S finite, then the characteristic polynomial of A is that of B times
 ∏_{e∈S} (X − α_e). -/
@@ -88,15 +80,13 @@ lemma charpoly_eq_mul_of_trace_pow_add [CharZero k] {r ι : Type*} [Fintype r] [
     simpa [Fintype.card_sum, Nat.cast_add] using h_trace 0
   have hD : A.charpoly = D.charpoly :=
     Matrix.charpoly_eq_of_trace_pow_eq hcard fun m _ _ ↦ by
-      change (A ^ m).trace = (fromBlocks B 0 0 (diagonal fun e : S ↦ α e) ^ m).trace
-      rw [fromBlocks_diagonal_pow, trace_fromBlocks, diagonal_pow, trace_diagonal]
-      change (A ^ m).trace = (B ^ m).trace + ∑ e : S, α e ^ m
-      rw [Finset.sum_coe_sort S (fun e ↦ α e ^ m)]
+      have h_D : (D ^ m).trace = (B ^ m).trace + ∑ e ∈ S, α e ^ m := by
+        simp only [D, fromBlocks_diagonal_pow, trace_fromBlocks, diagonal_pow, trace_diagonal,
+          Pi.pow_apply, Finset.sum_coe_sort S (fun e ↦ α e ^ m)]
+      rw [h_D]
       exact h_trace m
   rw [hD]
-  change (fromBlocks B 0 0 (diagonal fun e : S ↦ α e)).charpoly =
-    B.charpoly * ∏ e ∈ S, (X - C (α e))
-  rw [charpoly_fromBlocks_zero₂₁, charpoly_diagonal,
+  simp only [D, charpoly_fromBlocks_zero₂₁, charpoly_diagonal,
     Finset.prod_coe_sort S (fun e ↦ X - C (α e))]
 
 end New
@@ -109,8 +99,7 @@ multiplicity. -/
 lemma New.det_one_sub_smul_eq_prod_roots_of_isAlgClosed {k ι : Type*} [Field k] [IsAlgClosed k]
     [Fintype ι] [DecidableEq ι] (N : Matrix ι ι k) (c : k) :
     (1 - c • N).det = (N.charpoly.roots.map fun x : k ↦ 1 - c * x).prod := by
-  -- Evaluate the polynomial `1 + c X` at `-N` and at `-x`.
-  simpa [sub_eq_add_neg] using (det_aeval_neg_eq_prod_roots N (1 + c • Polynomial.X) :)
+  simpa using (Matrix.det_aeval_eq_prod_roots_charpoly N (1 - c • Polynomial.X) :)
 
 /-- For a complex square matrix N and a complex number c, det (1 − c N) is the product of 1 − c x
 over the roots x of the characteristic polynomial of N, counted with multiplicity. -/
@@ -354,20 +343,31 @@ lemma apply_mem_inf_iInf_maxGenEigenspace_of_commute_restrict
   obtain ⟨u, hu, rfl⟩ := hv
   exact ⟨g.restrict hg_maps u, apply_mem_iInf_maxGenEigenspace_of_commute h_comm θ u hu, rfl⟩
 
+/-- If `g` preserves the part in `p` of a joint generalised eigenspace, then its restriction
+to `p` preserves the corresponding joint generalised eigenspace of the restrictions. -/
+lemma restrict_preserves_iInf_maxGenEigenspace (θ : I → K)
+    (h_stable : ∀ v ∈ p ⊓ ⨅ a : I, maxGenEigenspace (f a) (θ a),
+      g v ∈ p ⊓ ⨅ a : I, maxGenEigenspace (f a) (θ a)) :
+    ∀ v ∈ ⨅ a : I, maxGenEigenspace ((f a).restrict (hf_maps a)) (θ a),
+      g.restrict hg_maps v ∈ ⨅ a : I, maxGenEigenspace ((f a).restrict (hf_maps a)) (θ a) := by
+  -- Transfer invariance along the inclusion of the eigenspace in `V`.
+  rw [inf_iInf_maxGenEigenspace_of_forall_mapsTo f p hf_maps] at h_stable
+  intro v hv
+  exact p.injective_subtype.mem_set_image.mp (h_stable v ⟨v, hv, rfl⟩)
+
 /-- Let the operators `f a` and `g` on `V` preserve a subspace `p`. Suppose that `g` preserves the
 part in `p` of the joint generalised `θ`-eigenspace of the `f a` and has non-zero trace on it. Then
 the restriction of `g` to `p` has non-zero trace on the joint generalised `θ`-eigenspace of the
-restrictions of the `f a`. The hypothesis `h_stable_restrict` serves to state the conclusion; it is
-equivalent to `h_stable`. -/
+restrictions of the `f a`. -/
 lemma trace_restrict_iInf_maxGenEigenspace_ne_zero (θ : I → K)
     (h_stable : ∀ v ∈ p ⊓ ⨅ a : I, maxGenEigenspace (f a) (θ a),
       g v ∈ p ⊓ ⨅ a : I, maxGenEigenspace (f a) (θ a))
     (h_trace_ne :
-      trace K ↥(p ⊓ ⨅ a : I, maxGenEigenspace (f a) (θ a)) (g.restrict h_stable) ≠ 0)
-    (h_stable_restrict : ∀ v ∈ ⨅ a : I, maxGenEigenspace ((f a).restrict (hf_maps a)) (θ a),
-      g.restrict hg_maps v ∈ ⨅ a : I, maxGenEigenspace ((f a).restrict (hf_maps a)) (θ a)) :
+      trace K ↥(p ⊓ ⨅ a : I, maxGenEigenspace (f a) (θ a)) (g.restrict h_stable) ≠ 0) :
     trace K ↥(⨅ a : I, maxGenEigenspace ((f a).restrict (hf_maps a)) (θ a))
-      ((g.restrict hg_maps).restrict h_stable_restrict) ≠ 0 := by
+      ((g.restrict hg_maps).restrict
+        (restrict_preserves_iInf_maxGenEigenspace hf_maps hg_maps θ h_stable)) ≠ 0 := by
+  let h_stable_restrict := restrict_preserves_iInf_maxGenEigenspace hf_maps hg_maps θ h_stable
   -- The eigenspace in `V` is the image of `U`, on which `g` is conjugate to its restriction.
   let U : Submodule K p := ⨅ a : I, maxGenEigenspace ((f a).restrict (hf_maps a)) (θ a)
   have h_image : p ⊓ ⨅ a : I, maxGenEigenspace (f a) (θ a) = U.map p.subtype :=
@@ -478,13 +478,60 @@ private lemma ne_zero_of_trace_mul_eq_mul_trace_restrict [FiniteDimensional K V]
   have htrace : trace K V f = 0 := by simpa [hzero, hc] using h_id
   exact htr ((trace_restrict_eq_of_forall_mem U f h_range).trans htrace)
 
+/-- If each `π z * f` for `z ∈ S` preserves `U`, then so does `f`, by taking `z = 1`. -/
+private lemma preserves_of_mul_preserves_at_one
+    {R : Type*} [Ring R] [Algebra K R] {S : Submodule K R}
+    {π : R →ₗ[K] End K V} (hπ_one : π 1 = 1) (h_one_mem : (1 : R) ∈ S)
+    {U : Submodule K V} {f : End K V} (hSU : ∀ z ∈ S, ∀ v ∈ U, (π z * f) v ∈ U) :
+    ∀ v ∈ U, f v ∈ U := by
+  intro v hv
+  simpa only [hπ_one, one_mul] using hSU 1 h_one_mem v hv
+
+/-- Let `S` be a finite-dimensional subspace of a `K`-algebra `R` over an algebraically closed field
+`K`, containing `1` and stable under left multiplication by a commuting family `G : κ → R`. Let
+`π : R →ₗ[K] End K V` send `1` to `1`, and let `U ≤ V` be a subspace preserved by `π z * f` for
+every `z ∈ S`. If `f` has non-zero trace on `U`, then some joint generalised eigenvector `z ∈ S` of
+left multiplication by the `G a` makes `π z * f` have non-zero trace on `U`. -/
+private lemma exists_pow_sub_smul_mul_eq_zero_trace_ne_zero [IsAlgClosed K]
+    {R : Type*} {κ : Sort*} [Ring R] [Algebra K R] {S : Submodule K R} [FiniteDimensional K S]
+    {G : κ → R} (hG_comm : ∀ a a' : κ, Commute (G a) (G a'))
+    (hGS : ∀ a : κ, ∀ z ∈ S, G a * z ∈ S) (π : R →ₗ[K] End K V) (hπ_one : π 1 = 1)
+    (h_one_mem : (1 : R) ∈ S) {U : Submodule K V} {f : End K V}
+    (hSU : ∀ z ∈ S, ∀ v ∈ U, (π z * f) v ∈ U)
+    (h_trace_ne : trace K U (f.restrict (preserves_of_mul_preserves_at_one hπ_one h_one_mem hSU))
+      ≠ 0) :
+    ∃ (χ : κ → K) (z : S),
+      trace K U ((π z * f).restrict (hSU z z.property)) ≠ 0 ∧
+      ∀ a : κ, ∃ N : ℕ, (G a - χ a • 1) ^ N * (z : R) = 0 := by
+  -- The linear form `τ z = tr (π z * f | U)` on `S` is non-zero at `1`, by `h_trace_ne`.
+  let ρ : S →ₗ[K] End K U :=
+    { toFun := fun z ↦ (π z * f).restrict (hSU z z.property)
+      map_add' := fun z w ↦ by
+        ext v
+        change (π (z + w) * f) v.val = (π z * f) v.val + (π w * f) v.val
+        simp [map_add, add_mul]
+      map_smul' := fun r z ↦ by
+        ext v
+        change (π (r • z) * f) v.val = r • (π z * f) v.val
+        simp [map_smul] }
+  let τ : S →ₗ[K] K := trace K U ∘ₗ ρ
+  have h_stable := preserves_of_mul_preserves_at_one hπ_one h_one_mem hSU
+  have h_one : τ ⟨1, h_one_mem⟩ = trace K U (f.restrict h_stable) := by
+    refine congrArg (trace K U) ?_
+    ext v
+    change (π 1 * f) v.val = f v.val
+    rw [hπ_one, one_mul]
+  have hτ : τ.ker ≠ ⊤ := fun h_top ↦
+    h_trace_ne (h_one.symm.trans (LinearMap.congr_fun (ker_eq_top.1 h_top) ⟨1, h_one_mem⟩))
+  exact exists_pow_sub_smul_mul_eq_zero_of_commute hG_comm hGS hτ
+
 /-- Let `A : J → End K V` and `A' : I' → End K V'` be commuting families of operators on
 finite-dimensional spaces `V` and `V'` over an algebraically closed field `K`, and let
 `s : End K V'`, `k : I → J`, `j : I → I'`, `b : J`, `i : I'`, and `θ : I → K`. Suppose that `A b`
-preserves and has non-zero trace on the joint generalised `θ`-eigenspace of the `A (k a)` for
-`a : I` (via `h_stable` and `h_trace_ne`), and let `Q` be a set of pairs of operators containing
-`(A b, A' i)` that is stable under left multiplication by the pairs `(A (k a), A' (j a))` for all
-`a : I` and satisfies `tr (t.2 * s) = c * tr t.1` for all `t ∈ Q`, where `c ≠ 0`. Then there is
+has non-zero trace on the joint generalised `θ`-eigenspace of the `A (k a)` for
+`a : I`, and let `Q` be a set of pairs of operators containing `(A b, A' i)` that is stable under
+left multiplication by the pairs `(A (k a), A' (j a))` for all `a : I` and
+satisfies `tr (t.2 * s) = c * tr t.1` for all `t ∈ Q`, where `c ≠ 0`. Then there is
 `y : End K V'` commuting with `A'` such that `y * A' i ≠ 0`, the range of `y` lies in
 `maxGenEigenspace (A' (j a)) (θ a)` for every `a : I`, and it lies in
 `maxGenEigenspace (A' a - A' a') 0` for all `a a' : I'` with `s * A' a = A' a' * s`. -/
@@ -492,10 +539,8 @@ private lemma exists_traceIdentityMultiplier_mul_ne_zero [IsAlgClosed K] [Finite
     [FiniteDimensional K V'] {J : Sort*} {A : J → End K V} {A' : I' → End K V'}
     (hA : ∀ a a' : J, Commute (A a) (A a')) (hA' : ∀ a a' : I', Commute (A' a) (A' a')) (k : I → J)
     (j : I → I') (b : J) (i : I') (θ : I → K)
-    (h_stable : ∀ v ∈ ⨅ a : I, maxGenEigenspace (A (k a)) (θ a),
-      A b v ∈ ⨅ a : I, maxGenEigenspace (A (k a)) (θ a))
-    (h_trace_ne :
-      trace K ↥(⨅ a : I, maxGenEigenspace (A (k a)) (θ a)) ((A b).restrict h_stable) ≠ 0)
+    (h_trace_ne : trace K ↥(⨅ a : I, maxGenEigenspace (A (k a)) (θ a))
+      ((A b).restrict (apply_mem_iInf_maxGenEigenspace_of_commute (fun a ↦ hA b (k a)) θ)) ≠ 0)
     {s : End K V'} {c : K} (hc : c ≠ 0) {Q : Set (End K V × End K V')} (hQ_mem : (A b, A' i) ∈ Q)
     (hQ_trace : ∀ t ∈ Q, trace K V' (t.2 * s) = c * trace K V t.1)
     (hQ_stable : ∀ t ∈ Q, ∀ a : I, (A (k a), A' (j a)) * t ∈ Q) :
@@ -520,26 +565,18 @@ private lemma exists_traceIdentityMultiplier_mul_ne_zero [IsAlgClosed K] [Finite
     rintro (a | ⟨⟨a, a'⟩, h_twist⟩) z hz
     · exact mk_mul_mem_traceIdentityMultipliers hA hA' (fun t ht ↦ hQ_stable t ht a) hz
     · exact zero_sub_mul_mem_traceIdentityMultipliers hA' h_twist hz
-  -- The form `τ (x, y) = tr (x * A b | U)` on `S` is not zero at `1`, by `h_trace_ne`.
-  let ρ : S →ₗ[K] End K U :=
-    { toFun := fun z ↦ ((z : End K V × End K V').1 * A b).restrict (hU z.property.left)
-      map_add' := fun _ _ ↦ rfl
-      map_smul' := fun _ _ ↦ rfl }
-  let τ : S →ₗ[K] K := trace K U ∘ₗ ρ
   have one_mem : (1 : End K V × End K V') ∈ S :=
     ⟨fun _ ↦ .one_left _, fun _ ↦ .one_left _, fun t ht _ ↦ by simpa using hQ_trace t ht⟩
-  have h_one : τ ⟨1, one_mem⟩ = trace K U ((A b).restrict h_stable) := rfl
-  have hτ : τ.ker ≠ ⊤ := fun h_top ↦
-    h_trace_ne (h_one.symm.trans (LinearMap.congr_fun (ker_eq_top.1 h_top) ⟨1, one_mem⟩))
-  -- A generalised eigenvector `(x, y) ∈ S` of multiplication by the `G a` with `τ (x, y) ≠ 0`.
-  obtain ⟨χ, ⟨⟨x, y⟩, hx, hy, htr⟩, hτ_ne, h_nil⟩ : ∃ (χ : κ → K) (z : S), τ z ≠ 0 ∧
-      ∀ a : κ, ∃ N : ℕ, (G a - χ a • 1) ^ N * (z : End K V × End K V') = 0 :=
-    exists_pow_sub_smul_mul_eq_zero_of_commute hG_comm hGS hτ
+  -- A generalised eigenvector `(x, y) ∈ S` of multiplication by the `G a` with
+  -- `tr (x * A b | U) ≠ 0`.
+  obtain ⟨χ, ⟨⟨x, y⟩, hx, hy, htr⟩, hτ_ne, h_nil⟩ :=
+    exists_pow_sub_smul_mul_eq_zero_trace_ne_zero hG_comm hGS (LinearMap.fst K (End K V) (End K V'))
+      rfl one_mem (fun _ hz ↦ hU hz.left) h_trace_ne
   choose N hN using h_nil
   have hN_fst (a : κ) (v : V) : (((G a).1 - χ a • 1) ^ N a) (x v) = 0 :=
     LinearMap.congr_fun (congrArg Prod.fst (hN a)) v
-  have hN_snd (a : κ) (v : V') : (((G a).2 - χ a • 1) ^ N a) (y v) = 0 :=
-    LinearMap.congr_fun (congrArg Prod.snd (hN a)) v
+  have h_range_snd (a : κ) (v : V') : y v ∈ maxGenEigenspace (G a).2 (χ a) :=
+    (mem_maxGenEigenspace _ _ _).2 ⟨N a, LinearMap.congr_fun (congrArg Prod.snd (hN a)) v⟩
   -- The range of `x` is in the generalised `χ a`-eigenspace of `(G a).1`, and `x * A b` is a
   -- non-zero map of `U` to itself: so `χ` is `θ` on the first pairs and `0` on the others.
   have h_eig (v : U) (a : κ) : (x * A b) v ∈ maxGenEigenspace (G a).1 (Sum.elim θ 0 a) := by
@@ -555,11 +592,8 @@ private lemma exists_traceIdentityMultiplier_mul_ne_zero [IsAlgClosed K] [Finite
       (mem_maxGenEigenspace (A (k a)) (θ a) _).2 ⟨N (.inl a), hN_fst (.inl a) (A b v)⟩
   have h_ne : y * A' i ≠ 0 :=
     ne_zero_of_trace_mul_eq_mul_trace_restrict h_range hτ_ne hc (htr _ hQ_mem (hA' i))
-  exact ⟨y, hy, h_ne,
-    fun a v ↦ (mem_maxGenEigenspace _ _ _).2 ⟨N (.inl a), hN_snd (.inl a) v⟩,
-    fun a a' h_twist v ↦
-      (mem_maxGenEigenspace _ _ _).2 ⟨N (.inr ⟨(a, a'), h_twist⟩),
-        hN_snd (.inr ⟨(a, a'), h_twist⟩) v⟩⟩
+  exact ⟨y, hy, h_ne, fun a ↦ h_range_snd (.inl a),
+    fun a a' h_twist ↦ h_range_snd (.inr ⟨(a, a'), h_twist⟩)⟩
 
 /-- Let `A` and `A'` be commuting families of operators on finite-dimensional spaces `V`
 and `V'`, and let `s` be an operator on `V'`. Suppose that `A b` has non-zero trace on the joint
@@ -567,16 +601,13 @@ generalised `θ`-eigenspace of the `A (k a)`. Let `Q` be a set of pairs of opera
 `(A b, A' i)` and is stable under left multiplication by the `(A (k a), A' (j a))`. Suppose that
 `tr (t.2 * s) = c * tr t.1` for all `t` in `Q`, where `c ≠ 0`. Then `A'` has a common eigenvector in
 the image of `A' i` whose system of eigenvalues `Θ` satisfies `Θ ∘ j = θ`, and `Θ a = Θ a'` whenever
-`s * A' a = A' a' * s`. The hypothesis `h_stable` serves to state the trace hypothesis; it follows
-from `hA` by `New.apply_mem_iInf_maxGenEigenspace_of_commute`. -/
+`s * A' a = A' a' * s`. -/
 lemma exists_eigenvector_of_trace_mul_eq [IsAlgClosed K] [FiniteDimensional K V]
     [FiniteDimensional K V'] {J : Sort*} {A : J → End K V} {A' : I' → End K V'}
     (hA : ∀ a a' : J, Commute (A a) (A a')) (hA' : ∀ a a' : I', Commute (A' a) (A' a')) (k : I → J)
     (j : I → I') (b : J) (i : I') (θ : I → K)
-    (h_stable : ∀ v ∈ ⨅ a : I, maxGenEigenspace (A (k a)) (θ a),
-      A b v ∈ ⨅ a : I, maxGenEigenspace (A (k a)) (θ a))
-    (h_trace_ne :
-      trace K ↥(⨅ a : I, maxGenEigenspace (A (k a)) (θ a)) ((A b).restrict h_stable) ≠ 0)
+    (h_trace_ne : trace K ↥(⨅ a : I, maxGenEigenspace (A (k a)) (θ a))
+      ((A b).restrict (apply_mem_iInf_maxGenEigenspace_of_commute (fun a ↦ hA b (k a)) θ)) ≠ 0)
     {s : End K V'} {c : K} (hc : c ≠ 0) {Q : Set (End K V × End K V')} (hQ_mem : (A b, A' i) ∈ Q)
     (hQ_trace : ∀ t ∈ Q, trace K V' (t.2 * s) = c * trace K V t.1)
     (hQ_stable : ∀ t ∈ Q, ∀ a : I, (A (k a), A' (j a)) * t ∈ Q) :
@@ -587,7 +618,7 @@ lemma exists_eigenvector_of_trace_mul_eq [IsAlgClosed K] [FiniteDimensional K V]
   -- generalised `θ a`-eigenspace of `A' (j a)` and the `0`-eigenspace of `A' a - A' a'`
   -- (`exists_traceIdentityMultiplier_mul_ne_zero`).
   obtain ⟨y, hy, h_ne, h_range_j, h_range_twist⟩ :=
-    exists_traceIdentityMultiplier_mul_ne_zero hA hA' k j b i θ h_stable h_trace_ne hc hQ_mem
+    exists_traceIdentityMultiplier_mul_ne_zero hA hA' k j b i θ h_trace_ne hc hQ_mem
       hQ_trace hQ_stable
   -- A common eigenvector of the `A' a` in the range of `y * A' i`. It lies in the range of `y`, so
   -- an eigenvalue of `G' a` on it is `Sum.elim θ 0 a`.
@@ -614,19 +645,17 @@ non-zero trace on the part in `p` of the joint generalised `θ`-eigenspace of th
 be a set of pairs of operators on `p` and `V'` that contains `(B b | p, A' i)` and is stable under
 left multiplication by the `(B (k a) | p, A' (j a))`. Suppose that `tr (t.2 * s) = c * tr t.1` for
 all `t` in `Q`, where `c ≠ 0`. Then `A'` has a common eigenvector in the image of `A' i` whose
-system of eigenvalues `Θ` satisfies `Θ ∘ j = θ`, and `Θ a = Θ a'` whenever `s * A' a = A' a' * s`.
-The hypothesis `h_stable` serves to state the trace hypothesis; it follows from `hB_comm` by
-`New.apply_mem_inf_iInf_maxGenEigenspace_of_commute_restrict`. -/
+system of eigenvalues `Θ` satisfies `Θ ∘ j = θ`, and `Θ a = Θ a'` whenever
+`s * A' a = A' a' * s`. -/
 lemma exists_eigenvector_of_trace_identity [IsAlgClosed K] {p : Submodule K V}
     [FiniteDimensional K p] [FiniteDimensional K V'] {J : Sort*} {B : J → End K V}
     {A' : I' → End K V'} (hB_maps : ∀ a : J, ∀ v ∈ p, B a v ∈ p)
     (hB_comm : ∀ a a' : J, Commute ((B a).restrict (hB_maps a)) ((B a').restrict (hB_maps a')))
     (hA' : ∀ a a' : I', Commute (A' a) (A' a')) (k : I → J) (j : I → I') (b : J) (i : I')
     (θ : I → K)
-    (h_stable : ∀ v ∈ p ⊓ ⨅ a : I, maxGenEigenspace (B (k a)) (θ a),
-      B b v ∈ p ⊓ ⨅ a : I, maxGenEigenspace (B (k a)) (θ a))
-    (h_trace_ne :
-      trace K ↥(p ⊓ ⨅ a : I, maxGenEigenspace (B (k a)) (θ a)) ((B b).restrict h_stable) ≠ 0)
+    (h_trace_ne : trace K ↥(p ⊓ ⨅ a : I, maxGenEigenspace (B (k a)) (θ a))
+      ((B b).restrict (apply_mem_inf_iInf_maxGenEigenspace_of_commute_restrict
+        (fun a ↦ hB_maps (k a)) (hB_maps b) (fun a ↦ hB_comm b (k a)) θ)) ≠ 0)
     {s : End K V'} {c : K} (hc : c ≠ 0) {Q : Set (End K p × End K V')}
     (hQ_mem : ((B b).restrict (hB_maps b), A' i) ∈ Q)
     (hQ_trace : ∀ t ∈ Q, trace K V' (t.2 * s) = c * trace K p t.1)
@@ -636,12 +665,11 @@ lemma exists_eigenvector_of_trace_identity [IsAlgClosed K] {p : Submodule K V}
       v = A' i w ∧ v ≠ 0 ∧ ∀ a : I', A' a v = Θ a • v := by
   -- Pass to the restrictions `A a` to `p` and their joint generalised `θ`-eigenspace `U`.
   let A (a : J) : End K p := (B a).restrict (hB_maps a)
-  let U : Submodule K p := ⨅ a : I, maxGenEigenspace (A (k a)) (θ a)
-  have hU_stable : ∀ v ∈ U, A b v ∈ U :=
-    apply_mem_iInf_maxGenEigenspace_of_commute (fun a ↦ hB_comm b (k a)) θ
-  exact exists_eigenvector_of_trace_mul_eq (A := A) hB_comm hA' k j b i θ hU_stable
+  have h_stable := apply_mem_inf_iInf_maxGenEigenspace_of_commute_restrict
+    (fun a ↦ hB_maps (k a)) (hB_maps b) (fun a ↦ hB_comm b (k a)) θ
+  exact exists_eigenvector_of_trace_mul_eq (A := A) hB_comm hA' k j b i θ
     (trace_restrict_iInf_maxGenEigenspace_ne_zero (fun a ↦ hB_maps (k a)) (hB_maps b) θ h_stable
-      h_trace_ne hU_stable) hc hQ_mem hQ_trace hQ_stable
+      h_trace_ne) hc hQ_mem hQ_trace hQ_stable
 
 end New
 
@@ -687,6 +715,41 @@ lemma exists_adjugate_of_charpoly_mem
     simpa [v, ← aeval_algHom_apply] using congrArg (aeval (-ρ w)) (X_mul (p := Q.divX))
   exact ⟨v, Q.coeff 0, det_eq, cayley_hamilton, comm.trans cayley_hamilton⟩
 
+/-- For a nilpotent element `t` of a `B`-subalgebra `R` of a commutative `B`-algebra `C` with
+`t ^ e = 0`, an `R`-algebra homomorphism `f : M →ₐ[R] Matrix n n C`, and an `R`-spanning set `T`
+of `M` on which `det (1 - c • f s) ∈ R` for all `c : R`, adding `t ^ j • γ` (with `j ≤ e`) to
+`β` preserves membership of `det (1 - t • f β)` in `R`. -/
+private lemma det_one_sub_smul_add_pow_smul_mem
+    {C M : Type*} [CommRing C] [Algebra B C] {R : Subalgebra B C}
+    [Ring M] [Algebra R M] (f : M →ₐ[R] Matrix n n C)
+    {t : R} {e : ℕ} (ht : t ^ e = 0) {T : Set M}
+    (hT_span : ∀ γ : M, γ ∈ span R T)
+    (hT_det : ∀ s ∈ T, ∀ c : R, det (1 - c • f s) ∈ R)
+    {j : ℕ} (hj : j ≤ e) (γ β : M) :
+    det (1 - t • f β) ∈ R → det (1 - t • f (β + t ^ j • γ)) ∈ R := by
+  induction hj using Nat.decreasingInduction generalizing γ β with
+  | self => simp [ht]
+  | of_succ j _ ih =>
+    induction hT_span γ using closure_induction generalizing β with
+    | zero => simp
+    | add γ γ' _ _ ih_γ ih_γ' =>
+      intro hβ
+      simpa [smul_add, ← add_assoc] using ih_γ' _ (ih_γ β hβ)
+    | smul_mem c s hs =>
+      intro hβ
+      -- Multiplying by `1 - t ^ (j + 1) • c • s` adds `t ^ j • c • s` to `β`, up to the error
+      -- `t ^ (j + 1) • δ`, which the induction hypothesis removes.
+      let δ : M := c • β * s
+      let β' : M := β + t ^ j • c • s - t ^ (j + 1) • δ
+      have factor : 1 - t • f β' = (1 - t • f β) * (1 - (t ^ (j + 1) * c) • f s) := by
+        simp only [β', δ, map_sub, map_add, map_smul, map_mul, sub_mul, mul_sub, mul_one, one_mul,
+          smul_mul_assoc, mul_smul_comm]
+        module
+      have h_mem : det (1 - t • f β') ∈ R := by
+        rw [factor, det_mul]
+        exact mul_mem hβ (hT_det s hs _)
+      simpa [β'] using ih δ β' h_mem
+
 /-- Amitsur's theorem. Let ρ be a B-algebra map from Λ to square matrices over a commutative
 B-algebra A. If Λ is spanned over B by the elements s for which the characteristic polynomial of
 ρ(s) has all coefficients in the image of B in A, then every w in Λ has this property. -/
@@ -716,32 +779,10 @@ lemma amitsur_charpoly_mem_of_span
   have mem_span (γ : TensorProduct B R Λ) : γ ∈ span R (TensorProduct.mk B R Λ 1 '' S) := by
     simp [← baseChange_span, show span B S = ⊤ from hρ]
   have stable (j : ℕ) (hj : j ≤ e) (γ β : TensorProduct B R Λ) :
-      det (1 - t • f β) ∈ R → det (1 - t • f (β + t ^ j • γ)) ∈ R := by
-    induction hj using Nat.decreasingInduction generalizing γ β with
-    | self =>
-      have t_pow : t ^ e = 0 := Subtype.ext (by simp [t, ← mk_X, ← map_pow])
-      simp [t_pow]
-    | of_succ j _ ih =>
-      induction mem_span γ using closure_induction generalizing β with
-      | zero => simp
-      | add γ γ' _ _ ih_γ ih_γ' =>
-        intro hβ
-        simpa [smul_add, ← add_assoc] using ih_γ' _ (ih_γ β hβ)
-      | smul_mem c x hx =>
-        obtain ⟨s, hs, rfl⟩ := hx
-        intro hβ
-        -- Multiplying by `1 - t ^ (j + 1) • c • s` adds `t ^ j • c • s` to `β`, up to the error
-        -- `t ^ (j + 1) • δ`, which the induction hypothesis removes.
-        let δ : TensorProduct B R Λ := c • β * 1 ⊗ₜ s
-        let β' : TensorProduct B R Λ := β + t ^ j • c • (1 : R) ⊗ₜ[B] s - t ^ (j + 1) • δ
-        have factor : 1 - t • f β' = (1 - t • f β) * (1 - (t ^ (j + 1) * c) • f (1 ⊗ₜ s)) := by
-          simp only [β', δ, map_sub, map_add, map_smul, map_mul, sub_mul, mul_sub, mul_one, one_mul,
-            smul_mul_assoc, mul_smul_comm]
-          module
-        have h_mem : det (1 - t • f β') ∈ R := by
-          rw [factor, det_mul]
-          exact mul_mem hβ (det_mem s hs _)
-        simpa [β'] using ih δ β' h_mem
+      det (1 - t • f β) ∈ R → det (1 - t • f (β + t ^ j • γ)) ∈ R :=
+    det_one_sub_smul_add_pow_smul_mem f (t := t) (e := e)
+      (Subtype.ext (by simp [t, ← mk_X, ← map_pow])) mem_span
+      (by rintro _ ⟨s, hs, rfl⟩ c; exact det_mem s hs c) hj γ β
   -- The case `j = 0`, `β = 0`: `det (1 - t • ρ w)` is the value at `t` of some `q : B[X]`.
   obtain ⟨q, hq⟩ : det (1 - t • f (0 + t ^ 0 • (1 : R) ⊗ₜ[B] w)) ∈ R :=
     stable 0 e.zero_le (1 ⊗ₜ w) 0 (by simp)

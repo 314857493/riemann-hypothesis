@@ -105,6 +105,17 @@ lemma fromRows_mul_fromCols_eq_one {P : Matrix σ π A} {Q : Matrix π σ A}
     fromRows P (l - l * Q * P) * fromCols Q n = 1 := by
   simp [← fromBlocks_one, hPQ, hPn, hln, Matrix.mul_assoc, sub_eq_add_neg, Matrix.add_mul]
 
+/-- When the block columns form a square matrix, the block left inverse is also a right inverse. -/
+private lemma fromCols_fromRows_inverse [Fintype τ]
+    {P : Matrix σ π A} {Q : Matrix π σ A} {l : Matrix τ π A}
+    (hPQ : P * Q = 1) (hPn : P * n = 0) (hln : l * n = 1)
+    (hπ : card π = card σ + card τ) :
+    fromRows P (l - l * Q * P) * fromCols Q n = 1 ∧
+      fromCols Q n * fromRows P (l - l * Q * P) = 1 := by
+  have h_left : fromRows P (l - l * Q * P) * fromCols Q n = 1 :=
+    fromRows_mul_fromCols_eq_one hPQ hPn hln
+  exact ⟨h_left, (mul_eq_one_comm_of_card_eq π (σ ⊕ τ) A (by rw [card_sum, hπ])).2 h_left⟩
+
 /-- Let `J` be hermitian and invertible, and let `F` and `n` be left invertible, with the columns of
 `F` orthogonal to those of `n` for `J` and as many columns in all as `J` has rows. Then a vector
 orthogonal to the columns of `n` is a combination of the columns of `F`. -/
@@ -122,8 +133,7 @@ lemma exists_mulVec_eq_of_orthogonal [Fintype τ] [StarRing A] {J : GL π A}
   have hPQ : P * Q = 1 := by simpa [P, Q, Matrix.mul_assoc] using congrArg conjTranspose hrF
   let B : Matrix π (σ ⊕ τ) A := fromCols Q n
   let B' : Matrix (σ ⊕ τ) π A := fromRows P (l - l * Q * P)
-  have h_right : B * B' = 1 := (mul_eq_one_comm_of_card_eq π (σ ⊕ τ) A (by rw [card_sum, hπ])).2
-    (fromRows_mul_fromCols_eq_one hPQ hFn hln)
+  have h_right : B * B' = 1 := (fromCols_fromRows_inverse hPQ hFn hln hπ).2
   -- Apply the adjoint of `h_right` for `J` to `v`: the terms through `nᴴ * J` vanish.
   have h_apply : (J⁻¹.val * (B * B')ᴴ * J.val) *ᵥ v = v := by simp [h_right]
   refine ⟨Qᴴ *ᵥ J.val *ᵥ v, ?_⟩
@@ -159,12 +169,13 @@ lemma genIndex_det_conj_of_isIntMatrix [PolishSpace A] (hn : IsIntMatrix R n) (h
     rw [← det_comm' hnl hln, ← Matrix.mul_assoc, ← hu_eq, det_mul]
   simp [h_det, genIndex_det_eq_one ad.isOpen_isCompact.1 ad.isOpen_isCompact.2 hu]
 
-omit [IsTopologicalRing A] [LocallyCompactSpace A] in
+omit [DecidableEq π] [IsTopologicalRing A] [LocallyCompactSpace A] in
 /-- A left invertible matrix whose columns fall into two blocks becomes primitive after
 multiplication by a block upper triangular matrix with invertible diagonal blocks. -/
 lemma exists_isPrimitiveMatrix_mul_fromBlocks (m : Matrix π (σ ⊕ τ) A) (hm : HasLeftInv m) :
     ∃ a : GL σ A, ∃ e : GL τ A, ∃ z : Matrix σ τ A,
       IsPrimitiveMatrix R (m * fromBlocks a.val z 0 e.val) := by
+  classical
   -- Some `b`, block triangular for the weight 0 on `σ` and 1 on `τ`, makes `m * b` primitive.
   obtain ⟨b, hb_tri, _⟩ :=
     ad.isValuationPair.exists_isPrimitiveMatrix_mul (α := ℕ) hm (0 ⊕ᵥ 1)
@@ -177,11 +188,12 @@ lemma exists_isPrimitiveMatrix_mul_fromBlocks (m : Matrix π (σ ⊕ τ) A) (hm 
     exact b.isUnit
   exact ⟨h₁.unit, h₂.unit, b.val.toBlocks₁₂, by simpa [h_blocks]⟩
 
-omit [IsTopologicalRing A] [LocallyCompactSpace A] in
+omit [DecidableEq π] [IsTopologicalRing A] [LocallyCompactSpace A] in
 /-- For an adelic pair `R ⊆ A` and a left invertible matrix `m` over `A`, there is an invertible
 `a` whose columns span `{y | m y integral}` over `R`, with `m * a` primitive over `R`. -/
 lemma exists_preimageLattice_eq_colLattice (hm : HasLeftInv m) :
     ∃ a : GL σ A, preimageLattice R m = colLattice R a.val ∧ IsPrimitiveMatrix R (m * a.val) := by
+  classical
   -- Some invertible `a` makes `m * a` integral with an integral left inverse.
   obtain ⟨a, -, h_prim⟩ := ad.isValuationPair.exists_isPrimitiveMatrix_mul hm
   exact ⟨a, h_prim.preimageLattice_eq_colLattice, h_prim⟩
@@ -195,14 +207,14 @@ lemma hasLeftInv_of_genIndex_det_ne_zero [DecidableEq ρ] {N : Matrix (σ ⊕ ρ
     (hN : N = (fromCols F p)ᴴ * J * fromCols F p + fromBlocks 0 0 0 (c • 1))
     (h_det : genIndex N.det ≠ 0) : HasLeftInv F := by
   refine ⟨toRows₁ (N⁻¹ * (fromCols F p)ᴴ * J), ?_⟩
-  let e : Matrix (σ ⊕ ρ) σ A := fromRows (1 : Matrix σ σ A) (0 : Matrix ρ σ A)
   -- The first block column of `N` is `(F | p)ᴴ * J * F`.
-  have h_col : N * e = (fromCols F p)ᴴ * J * F := by
-    simp [e, hN, Matrix.add_mul, Matrix.mul_assoc, fromCols_mul_fromRows, fromBlocks_mul_fromRows]
-  have h_cancel : N⁻¹ * ((fromCols F p)ᴴ * J * F) = e := by
-    rw [← h_col, N.nonsing_inv_mul_cancel_left e (genIndex.apply_ne_zero_iff.1 h_det)]
-  -- the definition of `toRows₁` has to unfold, hence `using!`
-  simpa [e, ← Matrix.mul_assoc, -fromRows_mul] using! congrArg toRows₁ h_cancel
+  have h_col : N.toCols₁ = (fromCols F p)ᴴ * J * F := by
+    rw [hN, mul_fromCols]
+    ext (i | i) j <;> simp
+  have h_cancel : N⁻¹ * N.toCols₁ = (1 : Matrix (σ ⊕ ρ) (σ ⊕ ρ) A).toCols₁ :=
+    congrArg toCols₁ (N.nonsing_inv_mul (genIndex.apply_ne_zero_iff.1 h_det))
+  rw [h_col, ← Matrix.mul_assoc, ← Matrix.mul_assoc] at h_cancel
+  exact (congrArg toRows₁ h_cancel).trans (Matrix.ext fun _ _ ↦ by simp [Matrix.one_apply])
 
 omit [Fintype π] [DecidableEq π] in
 /-- If `F` is integral and the columns of the invertible `a` span `{y | F y integral}`, the index of
@@ -289,9 +301,8 @@ lemma genIndex_det_orthogonal_mul_submoduleIndex_sq [DecidableEq ρ]
   have hPn : P * n = 0 := by simpa [P, Matrix.mul_assoc] using congrArg (a.valᴴ * ·) hFn
   let B : Matrix π (σ ⊕ τ) A := fromCols Q n
   let B' : Matrix (σ ⊕ τ) π A := fromRows P (l - l * Q * P)
-  have h_left : B' * B = 1 := fromRows_mul_fromCols_eq_one hPQ hPn hln
-  have h_right : B * B' = 1 :=
-    (mul_eq_one_comm_of_card_eq π (σ ⊕ τ) A (by rw [card_sum, hπ])).2 h_left
+  obtain ⟨h_left, h_right⟩ : B' * B = 1 ∧ B * B' = 1 :=
+    fromCols_fromRows_inverse hPQ hPn hln hπ
   have hB : IsIntMatrix R B := fun i ↦ Sum.rec (hQ i) (hn_int i)
   have hB' : IsIntMatrix R B' := Sum.rec hP (hl.sub ((hl.mul hQ).mul hP))
   let X : Matrix π (σ ⊕ ρ) A := fromCols (u⁻¹.val * Pᴴ - Q) (c⁻¹ • p)
@@ -525,6 +536,66 @@ lemma existsUnique_mul_toRealVectors_add_mem [DecidableEq n] {t : RealVectors E 
     congrArg Subtype.val (hl_eq ⟨_, h_mem.2 ⟨y' - y₀, by simp [hy'], rfl⟩⟩ hy'_shift)
   exact sub_eq_iff_eq_add.1 (toRealVectors_injective (ht.mul_left_cancel h_eq))
 
+/-- The adelic box `F × Ôⁿ` inside `n → 𝔸 E`, pulled back along `arrowProdEquivProdArrow`. -/
+private noncomputable def adelicBox (F : Set (RealVectors E n)) : Set (n → 𝔸 E) :=
+  arrowProdEquivProdArrow _ _ n ⁻¹' F ×ˢ Set.univ.pi fun _ ↦ (Ô E : Set (𝔸f E))
+
+/-- The adelic matrix `(diag t, m) ∈ GL_n(𝔸)` built from a unit `t ∈ (E ⊗ ℝ)ⁿ` and
+`m ∈ GL_n(𝔸_f)`. -/
+private noncomputable def diagAdelicGL [DecidableEq n] {t : RealVectors E n} (ht : IsUnit t)
+    (m : GL n (𝔸f E)) : GL n (𝔸 E) :=
+  mkAdelicGL (fun w ↦ (diagGL fun j ↦ (ht.apply j).unit).map (Pi.evalRingHom _ w), m)
+
+/-- For a strict fundamental domain `F` of `classLattice m⁻¹ ⊥ (.smulLeft ht.unit)` and every
+adelic vector `x : n → 𝔸 E`, there is a unique rational vector `ξ : n → E` such that
+`(diag t, m) (ξ + x)` lies in `F × Ôⁿ`. -/
+private lemma encard_mulVec_add_mem_adelicBox_eq_one [DecidableEq n] {t : RealVectors E n}
+    (ht : IsUnit t) {m : GL n (𝔸f E)} {F : Set (RealVectors E n)}
+    (h_fund : ∀ x : RealVectors E n,
+      ∃! l : classLattice m⁻¹ ⊥ (ContinuousLinearEquiv.smulLeft ht.unit), l.val + x ∈ F)
+    (x : n → 𝔸 E) :
+    {ξ : n → E | (diagAdelicGL ht m).val *ᵥ (toAdele ∘ ξ + x) ∈ adelicBox F}.encard = 1 := by
+  -- Translate by the infinite part of `a x`; the class to meet is minus that of its finite part.
+  let z : RealVectors E n := fun i ↦ t i * (x i).1
+  let w : AdelicTorsion E n := torsionClass (-fun i : n ↦ ∑ j : n, m i j * (x j).2)
+  let q : (n → E) → (n → 𝔸 E) := fun ξ ↦ (diagAdelicGL ht m).val *ᵥ (toAdele ∘ ξ + x)
+  -- the infinite part of `a (ξ + x)`
+  have h_inf (ξ : n → E) : (fun i : n ↦ (q ξ i).1) = t * toRealVectors ξ + z := by
+    ext
+    simp [q, diagAdelicGL, z, diagonal, mulVec_eq_sum, mul_add, sum_add_distrib, ← prod_mk_sum]
+  -- the finite part of `a (ξ + x)` is integral iff `ξ` has the class `w`
+  have h_fin (ξ : n → E) : (∀ i : n, (q ξ i).2 ∈ Ô E) ↔ frameTorsionClass m⁻¹ ξ = w := by
+    rw [show frameTorsionClass m⁻¹ ξ = torsionClass (m.val *ᵥ (algebraMap E (𝔸f E) ∘ ξ)) from rfl,
+      torsionClass_eq_iff]
+    simp [q, diagAdelicGL, mulVec_eq_sum, mul_add, mul_comm, Algebra.smul_def, sum_add_distrib,
+      ← prod_mk_sum]
+  have h_mem (ξ : n → E) :
+      q ξ ∈ adelicBox F ↔ t * toRealVectors ξ + z ∈ F ∧ frameTorsionClass m⁻¹ ξ = w := by
+    simp [← h_inf, ← h_fin, adelicBox, arrowProdEquivProdArrow]
+  rw [Set.encard_eq_one, Set.singleton_iff_unique_mem]
+  simpa [q, h_mem] using existsUnique_mul_toRealVectors_add_mem ht h_fund z w
+
+/-- If `F` is measurable and every translate `a (ξ + x)` of `Eⁿ` hits `F × Ôⁿ` exactly once, then
+`volume.real F * volÔ E ^ Fintype.card n = ideleAbs a.det`. -/
+private lemma volume_real_mul_volÔ_pow_eq_ideleAbs_det [DecidableEq n] (a : GL n (𝔸 E))
+    {F : Set (RealVectors E n)} (h_meas : MeasurableSet F)
+    (h_count : ∀ x : n → 𝔸 E,
+      {ξ : n → E | a.val *ᵥ (toAdele ∘ ξ + x) ∈ adelicBox F}.encard = 1) :
+    volume.real F * volÔ E ^ Fintype.card n = ideleAbs a.det := by
+  have hS : MeasurableSet (adelicBox F) :=
+    (arrowProdEquivProdArrow ..).measurable (h_meas.prod (.univ_pi fun _ ↦ isOpen_Ô.measurableSet))
+  -- `lintegral_encard_rat_points`: `|det a⁻¹| * vol S` is the mean of this count over `𝔸ⁿ / Eⁿ`
+  have h_vol : ENNReal.ofReal (ideleAbs a⁻¹.det) * volume (adelicBox F) = 1 := by
+    rw [lintegral_encard_rat_points a⁻¹ hS]
+    simp [h_count]
+  -- `vol S = vol F * volÔ ^ n`
+  have h_volS : (volume (adelicBox F)).toReal = volume.real F * volÔ E ^ Fintype.card n := by
+    rw [adelicBox, (volume_measurePreserving_arrowProdEquivProdArrow ..).measure_preimage_equiv]
+    simp [volume_pi_pi, Measure.volume_eq_prod, Measure.real]
+  have h_inv : (ideleAbs a.det)⁻¹ * (volume (adelicBox F)).toReal = 1 := by
+    simpa using congrArg ENNReal.toReal h_vol
+  simpa [h_volS] using (inv_eq_of_mul_eq_one_right h_inv).symm
+
 /-- Let `t ∈ (E ⊗ ℝ)ⁿ` (here `RealVectors E n`) and the finite adelic matrix `m` be invertible. The
 vectors `(t j v * Φ v (x j))`, for `x ∈ Eⁿ` with `m x` integral (`Φ` is the CM type), form the group
 `classLattice m⁻¹ ⊥ _` (`⊥`: the class of `m x` in `(𝔸_f/Ô)ⁿ` is to be zero; the last argument is
@@ -552,47 +623,11 @@ lemma exists_fundamental_domain_classLattice [DecidableEq n] (t : RealVectors E 
     rw [Module.Basis.ofZLatticeBasis_span] at h_span
     exact ⟨fundamentalDomain b, fundamentalDomain_measurableSet b, h_span⟩
   refine ⟨F, h_meas, ?_, h_fund⟩
-  let a : GL n (𝔸 E) :=
-    mkAdelicGL (fun w ↦ (diagGL fun j ↦ (ht.apply j).unit).map (Pi.evalRingHom _ w), m)
-  -- `S = F × Ôⁿ`, as a set of adelic vectors
-  let S : Set (n → 𝔸 E) :=
-    arrowProdEquivProdArrow _ _ n ⁻¹' F ×ˢ Set.univ.pi fun _ ↦ (Ô E : Set (𝔸f E))
-  have hS : MeasurableSet S :=
-    (arrowProdEquivProdArrow ..).measurable (h_meas.prod (.univ_pi fun _ ↦ isOpen_Ô.measurableSet))
-  have h_count (x : n → 𝔸 E) : {ξ : n → E | a.val *ᵥ (toAdele ∘ ξ + x) ∈ S}.encard = 1 := by
-    -- Translate by the infinite part of `a x`; the class to meet is minus that of its finite part.
-    let z : RealVectors E n := fun i ↦ t i * (x i).1
-    let w : AdelicTorsion E n := torsionClass (-fun i : n ↦ ∑ j : n, m i j * (x j).2)
-    let q : (n → E) → (n → 𝔸 E) := fun ξ ↦ a.val *ᵥ (toAdele ∘ ξ + x)
-    -- the infinite part of `a (ξ + x)`
-    have h_inf (ξ : n → E) : (fun i : n ↦ (q ξ i).1) = t * toRealVectors ξ + z := by
-      ext
-      simp [q, a, z, diagonal, mulVec_eq_sum, mul_add, sum_add_distrib, ← prod_mk_sum]
-    -- the finite part of `a (ξ + x)` is integral iff `ξ` has the class `w`
-    have h_fin (ξ : n → E) : (∀ i : n, (q ξ i).2 ∈ Ô E) ↔ frameTorsionClass m⁻¹ ξ = w := by
-      rw [show frameTorsionClass m⁻¹ ξ = torsionClass (m.val *ᵥ (algebraMap E (𝔸f E) ∘ ξ)) from rfl,
-        torsionClass_eq_iff]
-      simp [q, a, mulVec_eq_sum, mul_add, mul_comm, Algebra.smul_def, sum_add_distrib,
-        ← prod_mk_sum]
-    have h_mem (ξ : n → E) :
-        q ξ ∈ S ↔ t * toRealVectors ξ + z ∈ F ∧ frameTorsionClass m⁻¹ ξ = w := by
-      simp [← h_inf, ← h_fin, S, arrowProdEquivProdArrow]
-    rw [Set.encard_eq_one, Set.singleton_iff_unique_mem]
-    simpa [q, h_mem] using existsUnique_mul_toRealVectors_add_mem ht h_fund z w
-  -- `lintegral_encard_rat_points`: `|det a⁻¹| * vol S` is the mean of this count over `𝔸ⁿ / Eⁿ`
-  have h_vol : ENNReal.ofReal (ideleAbs a⁻¹.det) * volume S = 1 := by
-    rw [lintegral_encard_rat_points a⁻¹ hS]
-    simp [h_count]
-  -- `vol S = vol F * volÔ ^ n`
-  have h_real : volume.real F * volÔ E ^ Fintype.card n = ideleAbs a.det := by
-    have h_volS : (volume S).toReal = volume.real F * volÔ E ^ Fintype.card n := by
-      rw [(volume_measurePreserving_arrowProdEquivProdArrow ..).measure_preimage_equiv]
-      simp [volume_pi_pi, Measure.volume_eq_prod, Measure.real]
-    have h_inv : (ideleAbs a.det)⁻¹ * (volume S).toReal = 1 := by
-      simpa using congrArg ENNReal.toReal h_vol
-    simpa [h_volS] using (inv_eq_of_mul_eq_one_right h_inv).symm
+  have h_real : volume.real F * volÔ E ^ Fintype.card n = ideleAbs (diagAdelicGL ht m).det :=
+    volume_real_mul_volÔ_pow_eq_ideleAbs_det (diagAdelicGL ht m) h_meas
+      (encard_mulVec_add_mem_adelicBox_eq_one ht h_fund)
   rw [← GeneralLinearGroup.val_det_apply, genIndex_eq_inv_finIdeleAbs m.det]
-  simpa [a, field, Core.ideleAbs_det_mkAdelicGL] using h_real
+  simpa [diagAdelicGL, field, Core.ideleAbs_det_mkAdelicGL] using h_real
 
 /-- Let `c` be injective coordinates on a group `G`, with values in additive groups `V i` and
 graded by `deg`, and let `F i` be strict fundamental domains of submonoids `L i` of `V i`. Let `Γ`
@@ -676,12 +711,12 @@ lemma Filling.mem_imSkewLattice_iff_exists_real {t : InfinitePlace E → ℝ} {�
   · rintro ⟨a₀, rfl⟩
     exact ⟨_, (h_skew _).2 ((h_real _).2 ⟨a₀, rfl⟩), h_val (algebraMap _ (𝓞 E) a₀)⟩
 
-/-- Let the CM field `E` contain a primitive 5040th root of unity (`New.HasPrimitiveRoot5040`) and
-let all `t v` be nonzero. Then the group `imSkewLattice t` of rescaled imaginary parts of the
+/-- Let the CM field `E` contain a primitive 5040th root of unity (`HasEnoughRootsOfUnity E 5040`)
+and let all `t v` be nonzero. Then the group `imSkewLattice t` of rescaled imaginary parts of the
 integers `s` of `E` with `star s = -s` has a measurable strict fundamental domain, whose volume is
 `∏ |t v| * √√|disc E|`. -/
-lemma Filling.exists_fundamental_domain_im_skew [HasPrimitiveRoot5040 E] (t : InfinitePlace E → ℝ)
-    (ht : ∀ v : InfinitePlace E, t v ≠ 0) :
+lemma Filling.exists_fundamental_domain_im_skew [HasEnoughRootsOfUnity E 5040]
+    (t : InfinitePlace E → ℝ) (ht : ∀ v : InfinitePlace E, t v ≠ 0) :
     ∃ F : Set (InfinitePlace E → ℝ),
       MeasurableSet F ∧
       -- (a) the volume of `F`
@@ -692,7 +727,7 @@ lemma Filling.exists_fundamental_domain_im_skew [HasPrimitiveRoot5040 E] (t : In
   -- With `ι² = -1`, `star ι = -ι`, the integers `s` with `star s = -s` are the `ι * a` with `a`
   -- an integer of the real subfield, and `Im Φ_v(ι a) = ± Φ_v(a)`. So the lattice is the
   -- Minkowski lattice of that field, rescaled by the diagonal entries `t v * Im Φ_v(ι) = ± t v`.
-  obtain ⟨ι, hι_sq, hι_star⟩ := HasPrimitiveRoot5040.exists_mul_self_eq_neg_one (E := E)
+  obtain ⟨ι, hι_sq, hι_star⟩ := HasEnoughRootsOfUnity.exists_mul_self_eq_neg_one (E := E)
   -- `f` identifies the Minkowski space of `E⁺` with `InfinitePlace E → ℝ`, preserving the measure,
   -- and sends `a ∈ E⁺` to `v ↦ Re Φ_v(a)`
   obtain ⟨f, hf_meas, hf⟩ := exists_mixedEquiv_maximalRealSubfield (E := E)

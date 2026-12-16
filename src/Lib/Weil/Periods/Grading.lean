@@ -500,7 +500,7 @@ lemma mem_besselGroup_iff {g : G E ε} :
         (Y.indexEquiv.symm i).isRight ∨ (Y.indexEquiv.symm k).isRight →
         V.ratCoordMatrix g i k = (1 : Matrix ι ι (𝔸 E)) i k := by
   refine ⟨fun hg i k hle h_string ↦ ?_,
-    fun h_one ↦ by simp_all [mem_besselGroup_iff_sub_one, reindex_equiv Y.indexEquiv]⟩
+    fun h_one ↦ Y.mem_besselGroup.2 fun i k hk _ hle ↦ h_one i k hle (.inr hk)⟩
   -- `mem_besselGroup_iff_sub_one` gives the entries `(i, k)` with `k` on the string and of weight
   -- `≥ 0`. For the others `i` is on the string and of weight `≤ 0`; they come from `g⁻¹`, since the
   -- adjoint of `g⁻¹ - 1` is `g - 1` and duality negates the weights.
@@ -520,8 +520,25 @@ lemma mem_besselGroup_iff {g : G E ε} :
       Y.gradeOf (Y.stringReversal k) ≤ Y.gradeOf (Y.stringReversal i) →
       (V.ratCoordMatrix g⁻¹ - 1) (Y.stringReversal k) (Y.stringReversal i) = 0 :=
     Y.mem_besselGroup_iff_sub_one.1 (inv_mem hg) (Y.stringReversal k) (Y.stringReversal i)
-  suffices (V.ratCoordMatrix g - 1) i k = 0 by simpa [sub_eq_zero]
-  grind [stringReversal, gradeOf_stringReversal]
+  suffices (V.ratCoordMatrix g - 1) i k = 0 by rwa [Matrix.sub_apply, sub_eq_zero] at this
+  -- Test the column threshold first. If it fails, the reversed row meets its threshold:
+  -- at weight zero at least one of the two indices is on the string.
+  by_cases hk : (if (Y.indexEquiv.symm k).isRight then 0 else 1) ≤ Y.gradeOf k
+  · exact direct hk hle
+  have hi_rev :
+      (Y.indexEquiv.symm (Y.stringReversal i)).isRight = (Y.indexEquiv.symm i).isRight := by
+    simp only [stringReversal, Equiv.symm_apply_apply]
+    cases Y.indexEquiv.symm i <;> rfl
+  refine of_dual (dual ?_ ?_)
+  · rw [hi_rev, gradeOf_stringReversal]
+    have hlt : Y.gradeOf i < (if (Y.indexEquiv.symm k).isRight then 0 else 1) :=
+      hle.trans_lt (lt_of_not_ge hk)
+    split_ifs with hi
+    · exact neg_nonneg.mpr (Int.lt_add_one_iff.mp (hlt.trans_le (by split <;> decide)))
+    · rw [ite_eq_left (h_string.resolve_left hi)] at hlt
+      exact Int.add_one_le_iff.mpr (neg_pos.mpr hlt)
+  · rw [gradeOf_stringReversal, gradeOf_stringReversal]
+    exact neg_le_neg hle
 
 /-- The matrix of an element of `New.Grading.besselGroup` in rational coordinates does not lower
 weights: its entry (i, k) is zero when weight(i) < weight(k). -/
@@ -541,6 +558,10 @@ lemma submatrix_inl_map_J :
       stdForm E (1 : X → ℤˣ) := by
   simp [← ext_iff, Y.gram_eq, gradedGram, Matrix.one_apply]
 
+/-- An element of `Y.besselGroup` agrees with the identity at every entry `(i, k)` with `i` or
+`k` on the string and the weight of `i` at most that of `k`. The basis vector `inl x` of `X` has
+weight `0`, so its image under `g`, the column `inl x`, has no component along a string vector
+`inr a` of weight `≤ 0`. -/
 private lemma ratCoordMatrix_inr_inl_eq_zero {g : G E ε} (hg : g ∈ Y.besselGroup)
     (a : Fin s) (x : X) (ha : Y.gradeOf (Y.indexEquiv (Sum.inr a)) ≤ 0) :
     V.ratCoordMatrix g (Y.indexEquiv (Sum.inr a)) (Y.indexEquiv (Sum.inl x)) = 0 := by
@@ -564,7 +585,14 @@ lemma submatrix_inl_ratCoordMatrix_unitary {g : G E ε} (hg : g ∈ Y.besselGrou
       -- no entry from X to a string index of weight ≤ 0.
       simp [← ext_iff, Matrix.mul_apply, reindex_equiv Y.indexEquiv, Y.gram_eq, gradedGram,
         Matrix.one_apply]
-      grind -funext [star_zero, sum_eq_zero]
+      intro x y
+      refine Finset.sum_eq_zero fun a _ ↦ ?_
+      obtain ha | ha := le_or_gt s (2 * a.val + 1)
+      · rw [h_zero a y ha, mul_zero]
+      · rw [Finset.sum_eq_zero fun b _ ↦ ?_, zero_mul]
+        by_cases hb : b = a.rev
+        · rw [hb, h_zero a.rev x (by rw [Fin.val_rev]; omega), star_zero, zero_mul]
+        · simp only [hb, ↓reduceIte, map_zero, mul_zero]
     _ = _ := by
       rw [show (V.ratCoordMatrix g)ᴴ * V.J.map toAdele * V.ratCoordMatrix g = V.J.map toAdele from
         mem_unitaryGroupOf_iff.1 (V.toRatCoords g).property, Y.submatrix_inl_map_J]
@@ -603,11 +631,13 @@ lemma adeleMatrix_besselProj (r : Y.besselGroup) :
       (V.ratCoordMatrix r).submatrix (Y.indexEquiv ∘ Sum.inl) (Y.indexEquiv ∘ Sum.inl) := by
   simp [besselProj, G.adeleMatrix]
 
+/-- The projection `Y.besselProj` from the Bessel group to `U(X)` is continuous. -/
 @[fun_prop]
 lemma continuous_besselProj : Continuous Y.besselProj := by
   simp only [G.continuous_iff, Function.comp_def, adeleMatrix_besselProj]
   fun_prop
 
+/-- The Bessel projection undoes `Y.inclX`: `Y.besselProj ⟨Y.inclX a, _⟩ = a`. -/
 lemma besselProj_inclX (a : G E (1 : X → ℤˣ)) :
     Y.besselProj ⟨Y.inclX a, Y.inclX_mem_besselGroup a⟩ = a :=
   (stdSpace E X).isEmbedding_ratCoordMatrix.injective <| by
@@ -619,10 +649,20 @@ lemma mem_unipotent_iff_besselProj_eq_one (r : Y.besselGroup) :
     (r : G E ε) ∈ Y.unipotent ↔ Y.besselProj r = 1 := by
   -- Off the `X`-block, the conditions for the unipotent and the Bessel group are the same.
   have hr := Y.mem_besselGroup_iff.1 r.property
-  rw [← (stdSpace E X).isEmbedding_ratCoordMatrix.injective.eq_iff]
-  simp_all [adeleMatrix_besselProj, ← ext_iff, reindex_equiv Y.indexEquiv, HasDegreeGe,
-    Matrix.one_apply,
-    sub_eq_zero]
+  rw [← (stdSpace E X).isEmbedding_ratCoordMatrix.injective.eq_iff, ratCoordMatrix_stdSpace,
+    map_one, adeleMatrix_besselProj, ← Matrix.submatrix_one (Y.indexEquiv ∘ Sum.inl)
+      (Y.indexEquiv.injective.comp Sum.inl_injective), ← Matrix.ext_iff]
+  constructor
+  · intro h x y
+    have hxy := Y.mem_unipotent.1 h (Y.indexEquiv (.inl x)) (Y.indexEquiv (.inl y))
+      (by simp only [gradeOf_inl]; omega)
+    exact sub_eq_zero.1 hxy
+  · intro h
+    refine Y.mem_unipotent.2 fun i k hlt ↦ sub_eq_zero.2 ?_
+    obtain ⟨x | a, rfl⟩ := Y.indexEquiv.surjective i <;>
+      obtain ⟨y | b, rfl⟩ := Y.indexEquiv.surjective k
+    · exact h x y
+    all_goals exact hr _ _ (by omega) (by simp)
 
 /-- An element `r` of the Bessel group agrees with the embedding of its projection to U(X) up to a
 unipotent factor on the left. -/
@@ -750,13 +790,18 @@ lemma ratCoordMatrixFin_inclXFin (h : Gf E X) :
   ext (by simp [reindex_equiv Y.indexEquiv, apply_ite, inclXFin, ratCoordMatrixFin_snd,
     ratCoordMatrix_inclX, Matrix.one_apply])
 
-/-- The homomorphism `Y.inclX` sends `(1, h)` to `(1, Y.inclXFin h)`. -/
-lemma inclX_inr (h : Gf E X) : Y.inclX (1, h) = (1, Y.inclXFin h) := by
+/-- The inclusion `Y.inclX` of `U(X)` commutes with taking the finite component. It sends
+the finite part `(1, a_fin)` of `a` to the finite part of `Y.inclX a`. -/
+lemma inclX_mk_one_snd (a : G E (1 : X → ℤˣ)) : Y.inclX (1, a.2) = (1, (Y.inclX a).2) := by
   -- Compare the matrices in rational coordinates, block by block along `Y.indexEquiv`.
   refine V.isEmbedding_ratCoordMatrix.injective (ext ?_)
-  simp [reindex_equiv Y.indexEquiv, ratCoordMatrix_inclX, inclXFin, ratCoordMatrix_inr,
+  simp [reindex_equiv Y.indexEquiv, ratCoordMatrix_inclX, ratCoordMatrix_inr,
     Matrix.one_apply, ratCoordMatrixFin_snd]
   aesop
+
+/-- The homomorphism `Y.inclX` sends `(1, h)` to `(1, Y.inclXFin h)`. -/
+lemma inclX_inr (h : Gf E X) : Y.inclX (1, h) = (1, Y.inclXFin h) :=
+  Y.inclX_mk_one_snd (1, h)
 
 omit [Fintype X] in
 /-- The finite component of an element of the Bessel group lies in `Y.besselFin`. -/
@@ -814,6 +859,7 @@ def DiscreteSeries.frameEquiv : U J ≃ₜ* USign ε :=
 `New.DiscreteSeries.SignFrame J ε`, so that pᴴJp = diag(ε). -/
 def HCParam.dsCoeffInFrame (l : HCParam ε) (g : U J) : ℂ := l.dsCoeff (frameEquiv g)
 
+/-- The framed discrete-series matrix coefficient `l.dsCoeffInFrame` on `U J` is continuous. -/
 @[fun_prop]
 theorem continuous_dsCoeffInFrame : Continuous l.dsCoeffInFrame := by
   fun_prop [HCParam.dsCoeffInFrame]
@@ -849,6 +895,12 @@ theorem isIdempotentKernel_dsCoeffInFrame [Nonempty n] (hl_gap : l.HasLargeGap A
       convolution_eq x y := by simp [← h_kernel.convolution_eq, ← integral_comp_frameEquiv] }
   simpa [dsKernel, HCParam.formalDegree, HCParam.dsCoeffInFrame] using h_pullback
 
+/-- A large-gap discrete-series coefficient is integrable in any frame. -/
+theorem integrable_dsCoeffInFrame [Nonempty n] (h : l.HasLargeGap A) :
+    Integrable (l.dsCoeffInFrame : U J → ℂ) :=
+  (integrable_const_mul_iff (Complex.ofReal_ne_zero.2 (formalDegree_pos h).ne').isUnit _).1
+    (isIdempotentKernel_dsCoeffInFrame h).integrable
+
 end New
 
 /-! ## Degree parts, the degree of T, invariance under the Bessel subgroups, and T†T -/
@@ -871,6 +923,8 @@ def degreePart (d : ℤ) : Matrix ι ι (𝔸 E) →+ Matrix ι ι (𝔸 E) wher
     by_cases h : Y.gradeOf b = Y.gradeOf a + d <;> simp [h]
 
 omit [Fintype X] in
+/-- The `(b, a)` entry of `Y.degreePart d A` is `A b a` when `Y.gradeOf b = Y.gradeOf a + d`,
+and `0` otherwise. -/
 lemma degreePart_apply (d : ℤ) (A : Matrix ι ι (𝔸 E)) (b a : ι) :
     Y.degreePart d A b a = if Y.gradeOf b = Y.gradeOf a + d then A b a else 0 := rfl
 
@@ -883,6 +937,7 @@ lemma degreePart_eq_zero {d d' : ℤ} {A : Matrix ι ι (𝔸 E)}
   exact fun _ ↦ hA b a (by omega)
 
 omit [Fintype X] in
+/-- For `d ≠ 0`, the degree-`d` part of the identity matrix `1` is zero. -/
 lemma degreePart_one {d : ℤ} (hd : d ≠ 0) : Y.degreePart d 1 = 0 := by
   refine Matrix.ext fun b a ↦ ?_
   rw [degreePart_apply, Matrix.zero_apply, ite_eq_right_iff]
@@ -928,16 +983,29 @@ lemma hasDegreeGe_zero_mul_stringMap_mul_sub {g : G E ε} {δ : G E ε'}
   have hT_string (b : ι') (a : ι) (h_ne : T b a ≠ 0) :
       (Y'.indexEquiv.symm b).isRight ∧ (Y.indexEquiv.symm a).isRight := by
     obtain ⟨x | b, rfl⟩ := Y'.indexEquiv.surjective b <;>
-      obtain ⟨y | a, rfl⟩ := Y.indexEquiv.surjective a <;> simp_all [T, stringMap]
+      obtain ⟨y | a, rfl⟩ := Y.indexEquiv.surjective a
+    · simp [T, stringMap] at h_ne
+    · simp [T, stringMap] at h_ne
+    · simp [T, stringMap] at h_ne
+    · simp only [Equiv.symm_apply_apply, Sum.isRight_inr, and_self]
   have h_left : HasDegreeGe Y'.gradeOf Y.gradeOf 0 ((V'.ratCoordMatrix δ - 1) * T) := by
     refine fun b a hlt ↦ Finset.sum_eq_zero fun y _ ↦ by_contra fun h_ne ↦ ?_
-    have hy : Y'.gradeOf b ≤ Y'.gradeOf y := by grind [HasDegreeGe]
-    simp_all [Y'.mem_besselGroup_iff.1 hδ b y hy
-      (.inr (hT_string y a (right_ne_zero_of_mul h_ne)).1)]
+    have hTy : T y a ≠ 0 := right_ne_zero_of_mul h_ne
+    have h_deg : ¬Y'.gradeOf y < Y.gradeOf a + -1 := mt (hT y a) hTy
+    have hy : Y'.gradeOf b ≤ Y'.gradeOf y := by omega
+    exact left_ne_zero_of_mul h_ne <| by
+      dsimp only
+      rw [Matrix.sub_apply, Y'.mem_besselGroup_iff.1 hδ b y hy (.inr (hT_string y a hTy).1),
+        sub_self]
   have h_right : HasDegreeGe Y'.gradeOf Y.gradeOf 0 (T * (V.ratCoordMatrix g - 1)) := by
     refine fun b a hlt ↦ Finset.sum_eq_zero fun z _ ↦ by_contra fun h_ne ↦ ?_
-    have hz : Y.gradeOf z ≤ Y.gradeOf a := by grind [HasDegreeGe]
-    simp_all [Y.mem_besselGroup_iff.1 hg z a hz (.inl (hT_string b z (left_ne_zero_of_mul h_ne)).2)]
+    have hTz : T b z ≠ 0 := left_ne_zero_of_mul h_ne
+    have h_deg : ¬Y'.gradeOf b < Y.gradeOf z + -1 := mt (hT b z) hTz
+    have hz : Y.gradeOf z ≤ Y.gradeOf a := by omega
+    exact right_ne_zero_of_mul h_ne <| by
+      dsimp only
+      rw [Matrix.sub_apply, Y.mem_besselGroup_iff.1 hg z a hz (.inl (hT_string b z hTz).2),
+        sub_self]
   have h_split : V'.ratCoordMatrix δ * (T * V.ratCoordMatrix g) - T =
       (V'.ratCoordMatrix δ - 1) * T * V.ratCoordMatrix g + T * (V.ratCoordMatrix g - 1) := by
     simp [Matrix.sub_mul, Matrix.mul_sub, Matrix.mul_assoc]

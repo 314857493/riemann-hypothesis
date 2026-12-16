@@ -185,6 +185,7 @@ lemma comp_pull_etaOneClass_eq_pullbackAlong_oneLocConst {M : TorsionCoeff g}
   exact (congrArg _ h_nat).trans
     (congrArg (fun f ↦ pullbackAlong f (comp T M.cupClass.toTotalH)) h_one)
 
+/-- Pulling back the zero cohomology class along any comparison datum `c` yields `0`. -/
 private lemma comparison_pull_zero {D D' : Type 1} [Category D] [Category D']
     {F : AbFunctor D} {F' : AbFunctor D'} (c : Comparison F F')
     {N : AbFunctor D} {N' : AbFunctor D'} (α : N' ⟶ c.functor ⋙ N) (n : ℕ) :

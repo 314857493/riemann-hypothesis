@@ -276,10 +276,9 @@ lemma exists_inducesPlace [NumberField K] {ι : Ω →+* PadicAlgCl p} {A : Valu
     exists_galois_restrict Γ (U : Subgroup (Gp p)) ι hU_fixes
   have h_dec (g : (U : Subgroup (Gp p))) : f g ∈ decompGroup Γ ((intQpBar p).comap ι) :=
     decompGroup.map hf (isLocalGalois_padic.mem_decompGroup (g : Gp p))
-  have h_inj (g g' : (U : Subgroup (Gp p))) (h_eq : f g = f g') : g = g' :=
-    injective_of_emb_smul_eq Γ ι hf h_eq
+  have h_inj : Function.Injective f := injective_of_emb_smul_eq Γ ι hf
   have h_bij : Function.Bijective (f.codRestrict _ h_dec) := by
-    refine ⟨fun g g' h_eq ↦ h_inj g g' (congrArg Subtype.val h_eq), fun σ ↦ ?_⟩
+    refine ⟨h_inj.codRestrict h_dec, fun σ ↦ ?_⟩
     obtain ⟨g, hg⟩ := MonoidHom.mem_range.mp (mem_range_of_mem_decompGroup K Γ ι U
       (fun _ h ↦ (fixedFieldOf_fixingSubgroup (Γ := Gp p) (adjoin ℚ_[p] (range k))).le h)
       hf_cont hf σ.prop)
@@ -386,6 +385,24 @@ lemma exists_comap_intQpBar_eq (h_val_lt_one : A p < 1) :
   exact ⟨ι.comp (toRingHom Gal(Ω/ℚ) Ω g⁻¹),
     (ValuationSubring.pointwise_smul_eq_comap g _).symm.trans hg⟩
 
+/-- For a continuous embedding `algebraMap (LocField v) (PadicAlgCl p)`, its image is a closed
+subfield of `ℚ̄_p`, hence contains `ℚ_p` and forms an `IntermediateField ℚ_[p] (PadicAlgCl p)`. -/
+private noncomputable def locFieldIntermediateField
+    (h_cont : Continuous (algebraMap (LocField v) (PadicAlgCl p))) :
+    IntermediateField ℚ_[p] (PadicAlgCl p) :=
+  -- The image of `LocField v` is a line over `LocField v`, so it is closed; a closed subfield
+  -- contains `ℚ_p` (`padic_mem_topologicalClosure`).
+  have : ContinuousSMul (LocField v) (PadicAlgCl p) :=
+    continuousSMul_of_algebraMap _ _ h_cont
+  have h_image_closed :
+      IsClosed (SetLike.coe (Algebra.linearMap (LocField v) (PadicAlgCl p)).range) :=
+    Submodule.isClosed_of_finiteDimensional _
+  have h_padic_mem (x : ℚ_[p]) :
+      algebraMap ℚ_[p] (PadicAlgCl p) x ∈ (algebraMap (LocField v) (PadicAlgCl p)).fieldRange :=
+    h_image_closed.closure_subset
+      (padic_mem_topologicalClosure (algebraMap (LocField v) (PadicAlgCl p)).fieldRange x)
+  (algebraMap (LocField v) (PadicAlgCl p)).fieldRange.toIntermediateField h_padic_mem
+
 /-- Let `Ω` be `New.Ω`, the algebraic closure of `ℚ`, let `Γ` be the Galois group of `Ω` over the
 number field `K`, and let `A` be a place of `Ω`. Suppose the completion `LocField v` embeds
 continuously in `ℚ̄_p` (the algebra instance `a`), and the integers of `ℚ̄_p` pull back to
@@ -397,22 +414,10 @@ lemma nonempty_isCompletionEmb_of_isPadicAt (h_at : IsPadicAt v p A j) :
   -- The decomposition group acts through the open embedding `J` into the Galois group of `ℚ_p`. Its
   -- fixed field is local (`Period.isLocalGalois_of_isOpenEmbedding`); it remains to identify it
   -- with `LocField v`.
-  have h_smul_cont : ContinuousSMul (LocField v) (PadicAlgCl p) :=
-    continuousSMul_of_algebraMap _ _ h_at.continuous
   obtain ⟨J, ⟨-, hJ_equivariant : ∀ (g : decompGroup Γ A) (x : Ω), J g (j x) = j ((g : Γ) • x)⟩,
       hJ_open, hJ_range⟩ := exists_inducesPlace K Γ h_at.comap_eq
   let action : MulSemiringAction (decompGroup Γ A) (PadicAlgCl p) := compHom (PadicAlgCl p) J
-  -- The image `C` of `LocField v` is a line over `LocField v`, so it is closed; a closed subfield
-  -- contains `ℚ_p` (`padic_mem_topologicalClosure`).
-  have h_image_closed :
-      IsClosed (SetLike.coe (Algebra.linearMap (LocField v) (PadicAlgCl p)).range) :=
-    Submodule.isClosed_of_finiteDimensional _
-  have h_padic_mem (x : ℚ_[p]) :
-      algebraMap ℚ_[p] (PadicAlgCl p) x ∈ (algebraMap (LocField v) (PadicAlgCl p)).fieldRange :=
-    h_image_closed.closure_subset
-      (padic_mem_topologicalClosure (algebraMap (LocField v) (PadicAlgCl p)).fieldRange x)
-  let C : IntermediateField ℚ_[p] (PadicAlgCl p) :=
-    (algebraMap (LocField v) (PadicAlgCl p)).fieldRange.toIntermediateField h_padic_mem
+  let C : IntermediateField ℚ_[p] (PadicAlgCl p) := locFieldIntermediateField h_at.continuous
   -- `PadicAlgCl p` is Galois over `ℚ_p`, so over the intermediate field `C`, a copy of
   -- `LocField v`.
   have h_galois : IsGalois (LocField v) (PadicAlgCl p) :=
@@ -692,7 +697,9 @@ lemma exists_isFrob (h : IsPlaceOver A v) : ∃ φ : Γ, IsFrob A v.q φ := by
 
 /-! ### The normalised order -/
 
-/-- Compare powers of a unit with a base-field uniformiser using the order normalised on K. -/
+/-- If A lies over v and `π` is a uniformiser of v, then for a unit x of Ω, the `n`-th power
+of the valuation of x at A equals the `a`-th power of the valuation of `π` at A if and only if
+`n * ordRat K A x = a`. -/
 private lemma valuation_pow_eq_zpow_iff_ordRat (h : IsPlaceOver A v) (G : Type*)
     [Group G] [TopologicalSpace G] [MulSemiringAction G Ω] [IsProGalois G K Ω] {π : Kˣ}
     (hπ : v.valuation K π = exp (-1)) {x : DiscreteUnits Ω} (n : ℕ) (a : ℤ) :

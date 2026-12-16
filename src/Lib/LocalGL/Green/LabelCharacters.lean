@@ -9,6 +9,7 @@ import Mathlib.RingTheory.PicardGroup
 import TauCeti.FieldTheory.Finite.FrobeniusFixed
 import TauCeti.RepresentationTheory.Character.Basic
 import TauCeti.RepresentationTheory.CharacterTable.CentralIdempotent
+import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.DetTwist
 import TauCeti.RepresentationTheory.Simple.Basic
 public import Lib.LocalGL.Green.TauFunctions
 public import Lib.LocalGL.Shintani.CosetDescent
@@ -217,7 +218,10 @@ irreducible and distinct: the class functions Ξ_c attached to labels of one deg
 
 This corresponds to the Deligne–Lusztig orthogonality formula, restricted to GL_r and to the class
 functions Ξ_c of labels of degree r, which are defined by Green's formula rather than by
-Deligne–Lusztig induction. -/
+Deligne–Lusztig induction.
+
+This is a special case of [Green, *The characters of the finite general linear groups*
+(Theorem 14, p. 443)][green1955]. -/
 lemma rankInner_labelChar (c' : k[X]) (hc' : IsLabel r c') :
     rankInner r (labelChar T c) (labelChar T c') = if c = c' then 1 else 0 := by
   -- Induct on the factors of `c`. A factor `greenTau T P` moves to the right as the derivation
@@ -253,7 +257,10 @@ end Label
 k, with an injective multiplicative character T : K → ℂ. Let c be a label of degree |n|, i.e. a
 monic squarefree polynomial of degree |n| with nonzero constant term. Then Green's class function
 Ξ_c, evaluated on GL_n(k), is an irreducible character. Ξ_c is the parabolic-induction product of
-τ_P over the monic irreducible factors P of c. -/
+τ_P over the monic irreducible factors P of c.
+
+This is a special case of [Green, *The characters of the finite general linear groups*
+(Theorem 13, p. 439)][green1955]. -/
 lemma IsLabel.isIrreducibleChar_labelChar (hc : IsLabel (Fintype.card n) c) :
     IsIrreducibleChar ((labelChar T c).evalGL (n := n)) := by
   -- `labelChar T c` is a virtual character, as it has a lift over `ℤ` along `k/k`: the Brauer lift
@@ -371,13 +378,11 @@ lemma labelIdem_orthogonal : OrthogonalIdempotents (labelIdem (k := k) n) := by
   have := FDRep.isIrreducible_of_simple W
   have hne : ¬ Nonempty (Representation.Equiv V.ρ W.ρ) := by
     rintro ⟨e⟩
-    have he := Representation.char_iso e
-    change V.character = W.character at he
-    have hnorm := (hc.isIrreducibleChar_labelChar (n := n) (faithfulChar k)).classInner_self
-    have hzero := rankInner_labelChar (faithfulChar k) hc d hd
-    rw [ite_eq_right hcd] at hzero
-    rw [← classInner_evalGL, ← hV, ← hW, ← he, hV, hnorm] at hzero
-    exact one_ne_zero hzero
+    have he : V.character = W.character := Representation.char_iso e
+    rw [hV, hW] at he
+    have h := congrArg (classInner ((labelChar (faithfulChar k) c).evalGL (n := n))) he
+    simp [classInner_evalGL, rankInner_labelChar (faithfulChar k) hc c hc,
+      rankInner_labelChar (faithfulChar k) hc d hd, hcd] at h
   rw [ite_eq_right hcd, labelIdem_eq_primitiveCentralIdempotent c hc V hV,
     labelIdem_eq_primitiveCentralIdempotent d hd W hW,
     TauCeti.Representation.primitiveCentralIdempotent_mul_primitiveCentralIdempotent,
@@ -588,6 +593,18 @@ lemma IsLabel.scaleRoots (hc : IsLabel r c) : IsLabel r (c.scaleRoots a) := by
 
 variable [Finite k]
 
+/-- For `s ≠ 0` and a prime `l`, `s * (81 * s + 27) + 3` does not divide `l ^ a`: it is divisible
+by `3`, not by `9`, and strictly greater than `3`. -/
+private lemma not_dvd_prime_pow_of_nine_mul_add_three {s l a : ℕ} (hs : s ≠ 0) (hl : Nat.Prime l) :
+    ¬(s * (81 * s + 27) + 3) ∣ l ^ a := by
+  intro h_dvd_pow
+  have h_three_dvd : 3 ∣ s * (81 * s + 27) + 3 := by lia
+  obtain rfl : 3 = l := prime_eq_prime_of_dvd_pow prime_three hl (h_three_dvd.trans h_dvd_pow)
+  obtain ⟨i, -, _⟩ : ∃ i ≤ a, s * (81 * s + 27) + 3 = 3 ^ i := (dvd_prime_pow hl).mp h_dvd_pow
+  -- The expression is `> 3` since `s ≠ 0`, and `9` divides `3 ^ (i + 2)` but not
+  -- `s * (81 * s + 27) + 3`.
+  rcases i with _ | _ | i <;> grind
+
 /-- Let `q = Nat.card k ≡ 1 mod 9` (`h_nine`), `r = 3 ^ (e + 1)`, `ξ` a primitive `(q ^ r - 1)`-th
 root of unity in `K` and `l` a prime. Then `ξ ^ l ^ a` has `r` distinct conjugates: its `q ^ i`-th
 powers, `0 ≤ i < r`, are distinct. -/
@@ -610,13 +627,8 @@ lemma injOn_Iio_pow_card_pow_of_isPrimitiveRoot {ξ : K} {e l : ℕ} (a : ℕ)
     lia
   have h_primitive : IsPrimitiveRoot (ξ ^ (9 * s)) b := hξ.pow (by simpa) h_order_eq
   -- `b` is no power of `l`: it is divisible by `3`, not by `9`, and `b ≠ 3` as `s ≠ 0`
-  have h_not_dvd : ¬b ∣ l ^ a := by
-    intro h_dvd_pow
-    have h_three_dvd_b : 3 ∣ b := by lia
-    obtain rfl : 3 = l := prime_eq_prime_of_dvd_pow prime_three hl (h_three_dvd_b.trans h_dvd_pow)
-    obtain ⟨i, -, _⟩ : ∃ i ≤ a, b = 3 ^ i := (dvd_prime_pow hl).mp h_dvd_pow
-    -- `b ≥ 3`, `b = 3` would force `s = 0`, and `9` divides `3 ^ (i + 2)` but not `b`.
-    rcases i with _ | _ | i <;> grind [one_lt_pow]
+  have hs_ne : s ≠ 0 := by grind [one_lt_pow]
+  have h_not_dvd : ¬b ∣ l ^ a := not_dvd_prime_pow_of_nine_mul_add_three hs_ne hl
   have h_period : minimalPeriod (fun x : K ↦ x ^ Nat.card k) (ξ ^ l ^ a) = 3 ^ (e + 1) := by
     refine minimalPeriod_eq_prime_pow ?_ ?_
     · -- `ξ ^ l ^ a` is not fixed by `x ↦ x ^ Nat.card k ^ 3 ^ e`: that would make
@@ -629,17 +641,22 @@ lemma injOn_Iio_pow_card_pow_of_isPrimitiveRoot {ξ : K} {e l : ℕ} (a : ℕ)
   simpa [h_period] using
     iterate_injOn_Iio_minimalPeriod (f := fun x : K ↦ x ^ Nat.card k) (x := ξ ^ l ^ a)
 
+/-- The character `thetaChar T (Nat.card k) (algebraMap k K a)` on `K` associated with `a : kˣ`. -/
+private noncomputable abbrev scaleThetaChar [Algebra k K] (T : MulChar K ℂ) (a : kˣ) :
+    MulChar K ℂ :=
+  thetaChar T (Nat.card k) (algebraMap k K a)
+
 /-- Let `K` be the algebraically closed field over the finite field `k`, and `T` its faithful
 character. Let `P` be monic and irreducible over `k`, with nonzero constant term and a root `y` in
 `K`, and let `a` be a unit of `k`. Then at every similarity class `x`, `labelChar T (P.scaleRoots a)
-x` equals `labelChar T P x` times `thetaChar T (Nat.card k) a` at the product of the eigenvalues of
-`x` in `K`. -/
+x` equals `labelChar T P x` times `scaleThetaChar T a` at the product of the eigenvalues of `x` in
+`K`. -/
 private lemma labelChar_scaleRoots_of_irreducible [Algebra k K] {P : k[X]} {y : K}
     (hP_monic : P.Monic) (hP_irred : Irreducible P) (hP_coeff : P.coeff 0 ≠ 0)
     (hy : P.aeval y = 0) :
     labelChar T (P.scaleRoots a) = fun x : SimClass k ↦ labelChar T P x *
-      thetaChar T (Nat.card k) (algebraMap k K a) (x.charpoly.aroots K).prod := by
-  let θ : MulChar K ℂ := thetaChar T (.card k) (algebraMap k K a)
+      scaleThetaChar T a (x.charpoly.aroots K).prod := by
+  let θ : MulChar K ℂ := scaleThetaChar T a
   let w (x : SimClass k) : ℂ := θ (x.charpoly.aroots K).prod
   change labelChar T (P.scaleRoots a) = fun x ↦ labelChar T P x * w x
   ext m f
@@ -665,6 +682,27 @@ private lemma labelChar_scaleRoots_of_irreducible [Algebra k K] {P : k[X]} {y : 
       ← range_val, thetaChar_eq_apply_norm_pow T one_lt_card _ _ rfl (pow_one _),
       prod_pow_eq_pow_sum, root_pow_card_pow_eq_self_iff (irreducible_X_sub_C a.val)]
 
+/-- For a faithful character `T`, a label `c` of degree `r`, and `χ : MulChar k ℂ`, scaling the
+roots of `c` by `charName T χ` applies `χ.detTwist` to `labelChar T c` in the Hall algebra. -/
+private lemma labelChar_scaleRoots [Algebra k K] (χ : MulChar k ℂ) (hc : IsLabel r c) :
+    hallEquiv (labelChar T (c.scaleRoots (charName T χ))) =
+      χ.detTwist (hallEquiv (labelChar T c)) := by
+  -- Since `χ.detTwist` is a Hall-algebra endomorphism, by induction on `c` it is enough to twist
+  -- each irreducible factor (`labelChar_scaleRoots_of_irreducible`).
+  refine hc.induction_irreducible_mul K (by simp) fun P _ c y hPm hPi hP0 hy ih ↦ ?_
+  simp only [mul_scaleRoots_of_noZeroDivisors, map_mul, hallEquiv_mul, ih]
+  refine congrArg (· * _) (hallEquiv.symm.injective (Hall.ext fun _ f ↦ ?_))
+  obtain ⟨M, rfl⟩ := Matrix.toLin'.surjective f
+  -- `scaleThetaChar T (charName T χ)` extends `χ` to `K` (`thetaChar_charName`), so `χ (det M)`
+  -- is its value at the product of the eigenvalues of `M` in `K`.
+  have h_det : χ M.det =
+      scaleThetaChar T (charName T χ) ((simClassOf M.toLin').charpoly.aroots K).prod := by
+    rw [← thetaChar_charName T, RingHom.map_det, det_eq_prod_roots_charpoly,
+      RingHom.mapMatrix_apply, charpoly_map, ← charpoly_toLin', ← charpoly_simClassOf]
+  rw [Equiv.symm_apply_apply, hallEquiv_symm_apply, MulChar.detTwist_apply, hallEquiv_apply,
+    Equiv.symm_apply_apply, simClassEquiv_simClassOf, MulChar.detChar_ofEnd, LinearMap.det_toLin',
+    labelChar_scaleRoots_of_irreducible (charName T χ) hPm hPi hP0 hy, h_det, mul_comm]
+
 /-- Let T be faithful, let c be a label of degree r (monic squarefree, with nonzero constant term)
 and let χ be a multiplicative character of k. Then Ξ_c(g)·χ(det g) = Ξ_{c'}(g) for g in GL_n(k), for
 any n, where c' = `c.scaleRoots x_χ` has roots x_χ times those of c. Here Ξ_c = `labelChar T c` is
@@ -675,31 +713,8 @@ lemma evalGL_labelChar_mul_det [Algebra k K]
     [DecidableEq n] (hc : IsLabel r c) (χ : MulChar k ℂ) (g : GL n k) :
     (labelChar T c).evalGL g * χ g.val.det =
       (labelChar T (c.scaleRoots (charName T χ))).evalGL g := by
-  -- `θ` extends `χ` to `K` (`thetaChar_charName`), so `χ (det g)` is the value `w` of `θ` at the
-  -- product of the eigenvalues of `g` in `K`. It is multiplicative in stable subspace and quotient,
-  -- so by induction on `c` it is enough to twist each factor `labelChar T P`.
-  let a : kˣ := charName T χ
-  let θ : MulChar K ℂ := thetaChar T (.card k) (algebraMap k K a)
-  let w (x : SimClass k) : ℂ := θ (x.charpoly.aroots K).prod
-  have h_det_eq : χ g.val.det = w (simClassOf g.val.toLin') := by
-    rw [← thetaChar_charName T, RingHom.map_det, det_eq_prod_roots_charpoly,
-      RingHom.mapMatrix_apply, charpoly_map, ← charpoly_toLin', ← charpoly_simClassOf]
-  have h_w_mul {m : ℕ} {f : Module.End k (Fin m → k)} (W : StableSubspace f) :
-      w (simClassOf f) = w (simClassOf W.endOnSub) * w (simClassOf W.endOnQuot) := by
-    simp [w, ← charpoly_endOnSub_mul_endOnQuot _ W, aroots_mul,
-      (LinearMap.charpoly_monic _).ne_zero]
-  have h_scaleRoots_eq : labelChar T (c.scaleRoots a) = fun x ↦ labelChar T c x * w x := by
-    refine hc.induction_irreducible_mul K ?_ fun P _ c y hP_monic hP_irred hP_coeff hy ih ↦
-      Hall.ext fun _ f ↦ ?_
-    · -- The constant `1`: both sides are read in dimension `0`.
-      funext x
-      simp_all [w, eq_simClassOf_zero_of_dim_eq_zero]
-    simp only [mul_scaleRoots_of_noZeroDivisors, map_mul, ih, mul_simClassOf, finsum_mul]
-    refine finsum_congr fun W ↦ ?_
-    rw [show labelChar T (P.scaleRoots a) = fun x ↦ labelChar T P x * w x from
-      labelChar_scaleRoots_of_irreducible a hP_monic hP_irred hP_coeff hy, h_w_mul W,
-      mul_mul_mul_comm]
-  simp [h_det_eq, h_scaleRoots_eq, a, Hall.evalGL]
+  have h := congrFun (labelChar_scaleRoots (T := T) χ hc) (simClassEquiv (simClassOf g.val.toLin'))
+  simpa [Hall.evalGL, LinearMap.det_toLin', mul_comm] using h.symm
 
 end LabelTwist
 

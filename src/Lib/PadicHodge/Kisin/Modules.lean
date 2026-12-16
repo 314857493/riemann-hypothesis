@@ -25,7 +25,8 @@ unity ζ of the coefficients acts as the Teichmüller lift `ω i = letterTeich i
 
 * `New.Lift.KummerChart.Letter`: the letters, the units i of 𝔽_{p^f}. For coefficients O with
   ζ^(p^f − 1) = 1 (`New.Lift.KummerChart.Coeffs`), the letter i cuts out the part
-  `New.Lift.KummerChart.JumpLattice.letterPart` where ζ = [i].
+  `New.Lift.KummerChart.JumpLattice.letterPart` where ζ = [i]. The embeddings g of O above i, with
+  g(ζ) = θ([i]), form `New.Lift.KummerChart.embeddingsAbove`.
 * `New.Lift.KummerChart.JumpLattice`: a lattice L, crystalline over Γ', with a finite set
   `jumpSet i` of integers for each letter that holds its jumps at the embeddings above i.
 * `New.Lift.KummerChart.JumpLattice.forms`: forms, A_inf-linear maps to B_dR that are Γ'-equivariant
@@ -150,6 +151,10 @@ instance : Invertible (card Letter : ℤ_[p]) :=
 def letterFrob : Equiv.Perm Letter :=
   (Units.mapEquiv (frobeniusEquiv (flatFq k.f) p).toMulEquiv).toEquiv
 
+/-- The `t`-fold Frobenius on letters is the power map `i ↦ i ^ (p ^ t)`. -/
+lemma coe_letterFrob_pow (t : ℕ) : ⇑(k.letterFrob ^ t) = fun i ↦ i ^ p ^ t :=
+  (k.letterFrob.coe_pow t).trans (pow_iterate p t)
+
 /-- The multiplicative map sending a letter to its Teichmüller lift in the Witt vectors of the
 field with p^f elements, viewed in the ring S of the chart. -/
 def letterTeich : Letter →* k.S :=
@@ -157,6 +162,19 @@ def letterTeich : Letter →* k.S :=
 
 /-- The elements ζ of O with ζ^q = 1, where q = p^f − 1 is the number of letters of the chart. -/
 abbrev LetterRoot (O : Type*) [Monoid O] : Type _ := {ζ : O // ζ ^ Nat.card Letter = 1}
+
+open scoped Classical in
+/-- The embeddings of `O` above the letter `i`: those `g` with `g ζ = θ(ω(i))`, where `ω(i)` is the
+Teichmüller lift of `i`. -/
+noncomputable def embeddingsAbove {O : Type*} [CommRing O] [PadicIntegerRing O p]
+    (ζ : LetterRoot O) (i : Letter) : Finset (O →ₐ[ℤ_[p]] ℂ_[p]) :=
+  {g | g ζ = (theta (k.letterTeich i) : ℂ_[p])}
+
+@[simp]
+lemma mem_embeddingsAbove {O : Type*} [CommRing O] [PadicIntegerRing O p] {ζ : LetterRoot O}
+    {i : Letter} {g : O →ₐ[ℤ_[p]] ℂ_[p]} :
+    g ∈ k.embeddingsAbove ζ i ↔ g ζ = (theta (k.letterTeich i) : ℂ_[p]) := by
+  simp [embeddingsAbove]
 
 /-- A ring of coefficients: a finite free Z_p-algebra O with an element ζ, ζ^{p^f−1} = 1, which
 cuts out the letters. -/
@@ -172,7 +190,7 @@ structure Coeffs where
 
 attribute [instance] Coeffs.commRing Coeffs.padicIntegerRing
 
--- A ring of coefficients is read as its underlying type.
+/-- A ring of coefficients `Coeffs` is coerced to its underlying type `Coeffs.O`. -/
 instance : CoeSort Coeffs Type := ⟨Coeffs.O⟩
 
 /-- A lattice with jump sets: a finite free O-module with an action of Γ, crystalline over Γ', with,
@@ -196,6 +214,9 @@ variable {k} {O : Coeffs} {L : JumpLattice O} (L' : JumpLattice O) (i : Letter) 
 permutation x ↦ x^p, so that φ^a sends its Teichmüller lift to that of i. -/
 @[simp]
 abbrev Letter.stepBack : Letter := (k.letterFrob ^ a)⁻¹ i
+
+/-- Stepping back by distance `0` leaves the letter `i` unchanged. -/
+lemma stepBack_zero : i.stepBack 0 = i := rfl
 
 /-- The standard exponent at the step `a` for the level `l` and the weight `u`: `0` for `a < l`
 and `-u` for `a ≥ l`. -/
@@ -318,11 +339,10 @@ projection of 1 ⊗ L to the letter i into t^{−u}B_dR^+. -/
 def formsOfType : Set L.Functional :=
   {μ ∈ L.forms | ∀ t : Rep.of (overZp L.ρ), μ (L.letterProj i (DiagTensor.mk 1 t)) ∈ hodgeFil (-u)}
 
-open scoped Classical in
 /-- The total multiplicity of the Hodge–Tate jump u of L over all embeddings γ of O in ℂ_p above
 the letter i, that is, with γ(ζ) = θ(ω(i)). -/
 abbrev jumpMultiplicity : ℕ :=
-  ∑ γ : O.O →ₐ[ℤ_[p]] ℂ_[p] with γ O.ζ = ↑(theta (k.letterTeich i)), jump L.ρ γ u
+  ∑ γ ∈ k.embeddingsAbove O.ζ i, jump L.ρ γ u
 
 /-- The x in W(C^♭) ⊗ L that some non-zero divisor of A_inf multiplies into the A_inf-span of
 the elements 1 ⊗ y, y in L. -/
@@ -395,10 +415,17 @@ lemma Hom.wittMap_mem_kisinAinf : x ∈ L.kisinAinf → F.wittMap x ∈ L'.kisin
   -- `F.wittMap` commutes with `φ`, and `μ ∘ F.wittMap` is again invariant
   simpa [F.wittMap_smul] using h_fil n _ (F.comp_wittMap_mem_forms hμ)
 
-/-- The map induced by an equivariant `F : L → L'` sends the Kisin module of L into that of L'. -/
-lemma Hom.wittMap_mem_kisinModule (hx : x ∈ L.kisinModule) : F.wittMap x ∈ L'.kisinModule := by
-  obtain ⟨hx_ainf, hx_value⟩ := hx
-  exact ⟨F.wittMap_mem_kisinAinf hx_ainf, fun μ hμ ↦ hx_value _ (F.comp_wittMap_mem_forms hμ)⟩
+/-- `valueFieldPoints` is monotone in the ambient `A_inf`-submodule `Q`. -/
+lemma valueFieldPoints_mono {Q₁ Q₂ : Submodule Ainf L.Ambient} (hQ : Q₁ ≤ Q₂) :
+    L.valueFieldPoints Q₁ ≤ L.valueFieldPoints Q₂ :=
+  fun _ ⟨hx_mem, hx_val⟩ ↦ ⟨hQ hx_mem, hx_val⟩
+
+/-- For an equivariant map `F : L → L'`, if `x` lies in `L.valueFieldPoints Q` and `F.wittMap x`
+lies in `Q'`, then `F.wittMap x` lies in `L'.valueFieldPoints Q'`. -/
+lemma Hom.wittMap_mem_valueFieldPoints {Q : Submodule Ainf L.Ambient}
+    {Q' : Submodule Ainf L'.Ambient} (hx : x ∈ L.valueFieldPoints Q)
+    (hQ' : F.wittMap x ∈ Q') : F.wittMap x ∈ L'.valueFieldPoints Q' :=
+  ⟨hQ', fun _ hμ ↦ hx.2 _ (F.comp_wittMap_mem_forms hμ)⟩
 
 /-- The map induced by an equivariant `F : L → L'` sends `L.frobKisinAinf l`, the image of
 `L.kisinAinf` under φ^l, into `L'.frobKisinAinf l`. -/
@@ -407,6 +434,9 @@ lemma Hom.wittMap_mem_frobKisinAinf :
   simpa [frobKisinAinf] using F.wittMap_mem_kisinAinf hx
 
 /-! ### The projectors to the letters -/
+
+@[simp]
+lemma mulZeta_toLinearMap : L.mulZeta.toLinearMap = LinearMap.lsmul O L.Carrier O.ζ := rfl
 
 /-- The n-th power of `letterOp i`, that is of ω(i)⁻¹ζ, on a pure tensor `a ⊗ t`. -/
 @[simp]
@@ -417,7 +447,7 @@ lemma letterOp_pow_mk (n : ℕ) (a : WittCFlat) (t : Rep.of (overZp L.ρ)) :
   | zero => simp
   | succ n ih =>
     rw [pow_succ', mul_apply_eq_comp, ih]
-    simp [letterOp, pow_succ', mulZeta, smul_smul, mul_comm]
+    simp [letterOp, pow_succ', smul_smul, mul_comm]
 
 /-- x lies in the part at the letter i exactly when ζ acts on it as the Teichmüller lift ω(i). -/
 lemma mem_letterPart_iff_mulZeta :
@@ -456,11 +486,7 @@ lemma phi_pow_smul_letterTeich :
     φ ^ l • (k.letterTeich i⁻¹).val = k.letterTeich ((k.letterFrob ^ l) i)⁻¹ := by
   -- `φ ^ l` raises the Teichmüller lift `letterTeich i⁻¹` to the power `p ^ l`, as `letterFrob ^ l`
   -- does with `i`.
-  rw [phi_pow_smul, k.letterFrob.coe_pow]
-  change _ = (k.letterTeich (((fun j : Letter ↦ j ^ p)^[l] i)⁻¹)).val
-  rw [pow_iterate]
-  change _ = (k.letterTeich ((i ^ p ^ l)⁻¹)).val
-  rw [← inv_pow, map_pow, k.S.coe_pow]
+  rw [phi_pow_smul, coe_letterFrob_pow, ← inv_pow, map_pow, k.S.coe_pow]
   let a : flatFq k.f := (↑(i⁻¹ : (flatFq k.f)ˣ) : flatFq k.f)
   have h_teich : (k.letterTeich i⁻¹).val =
       teichmuller p (algebraMap (flatFq k.f) OFlat a) := by
@@ -504,6 +530,7 @@ lemma phi_pow_smul_mem_letterPart_iff :
 
 /-! ### Small facts on the Kisin module and the constants -/
 
+/-- The `0`-th Frobenius twist `L.frobKisinAinf 0` is the Kisin lattice `L.kisinAinf`. -/
 lemma frobKisinAinf_zero : L.frobKisinAinf 0 = L.kisinAinf := by
   simp [frobKisinAinf, Submodule.ext_iff]
 
@@ -518,6 +545,16 @@ lemma finrank_wittFq {f : ℕ+} : Module.finrank ℤ_[p] (WittFq f) = f :=
 
 /-- Scalar action of the unit `zTauUnit` agrees with scalar action by `zTau`. -/
 lemma zTauUnit_smul : k.zTauUnit • x = k.zTau • x := (rfl)
+
+/-- Scalar multiplication by `k.zTau` on `L.Ambient` is left inverse to `k.zTauUnit⁻¹ • ·`, because
+`k.zTauUnit` is `k.zTau` viewed as a unit of `W(C^♭)`. -/
+lemma zTau_smul_zTauUnit_inv_smul : k.zTau • k.zTauUnit⁻¹ • x = x :=
+  smul_inv_smul k.zTauUnit x
+
+/-- Scalar multiplication by `k.zTauUnit⁻¹` on `L.Ambient` is left inverse to `k.zTau • ·`,
+because `k.zTauUnit` is `k.zTau` viewed as a unit of `W(C^♭)`. -/
+lemma zTauUnit_inv_smul_zTau_smul : k.zTauUnit⁻¹ • k.zTau • x = x :=
+  inv_smul_smul k.zTauUnit x
 
 /-- Scalar action by `frobEUnit a` coincides with action by `(k.frobE a).val`. -/
 @[simp]
@@ -602,6 +639,7 @@ lemma valueAt_frobEUnit_zpow_smul :
     -- `↓`: `smul_smul` must join the unit and its inverse before `frobEUnit_pow_smul` applies.
     simp [↓smul_smul, frobEUnit_pow_smul]
 
+/-- Every elementary tensor `1 ⊗ t` lies in `L.ainfLattice`. -/
 lemma mk_one_mem_ainfLattice (t : Rep.of (overZp L.ρ)) : no_index (.mk 1 t) ∈ L.ainfLattice :=
   subset_span ⟨t, rfl⟩
 
@@ -622,6 +660,7 @@ lemma comp_letterProj_mem_forms (h : μ ∈ L.forms) : μ ∘ₗ L.letterProj i 
   rw [← h_mk, ← gal_smul_letterProj γ]
   exact form_gal_smul γ h (mem_saturateBy_of_mem (letterProj_mk_mem_ainfLattice t))
 
+/-- Evaluating `μ ∘ₗ F.wittMap` via `valueAt a` agrees with evaluating `μ` at `F.wittMap x`. -/
 lemma valueAt_comp_wittMap {μ : L'.Ambient →ₗ[Ainf] BdR} :
     valueAt a (μ ∘ₗ F.wittMap) x = valueAt a μ (F.wittMap x) := by simp [valueAt]
 
@@ -715,7 +754,7 @@ private lemma leadingSymbol_zeta (μ : L.formsOfType i u) (t : Rep.of (overZp L.
     L.leadingSymbol i u μ (O.ζ.val • t) = theta (k.letterTeich i) * L.leadingSymbol i u μ t :=
   thetaBdR_formsOfTypeCoeff_eq (hz := by simp [leadingSymbol, smul_def', -toRingHom_ofId]) <| by
     have h_mk : (DiagTensor.mk 1 (O.ζ.val • t) : L.Ambient) = L.mulZeta.wittMap (.mk 1 t) := by
-      simp [mulZeta]
+      simp
     rw [h_mk, ← mulZeta.wittMap_letterProj (.mk 1 t),
       mem_letterPart_iff_mulZeta.1 letterProj_mem_letterPart, smul_eq_val_smul,
       μ.val.map_smul, ← formsOfTypeCoeff_smul, ← smul_assoc]
@@ -805,8 +844,7 @@ lemma formsOfType_subset_pred_of_notMem (h : n ∉ L.jumpSet i) :
   have no_jump : L.jumpMultiplicity i n = 0 := by
     refine sum_eq_zero fun γ hγ ↦ ?_
     by_contra h_jump
-    have h_over : γ O.ζ = (theta (letterTeich i) : ℂ_[p]) := by simpa using hγ
-    exact h (L.embJumps_subset h_over (L.inClass.mem_of_jump_ne_zero h_jump))
+    exact h (L.embJumps_subset (mem_embeddingsAbove.1 hγ) (L.inClass.mem_of_jump_ne_zero h_jump))
   obtain rfl : r = 0 := Nat.le_zero.1 (hr.trans_eq no_jump)
   intro μ hμ
   simpa using span_ν μ hμ

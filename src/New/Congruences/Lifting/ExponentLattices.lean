@@ -106,88 +106,6 @@ lemma associated_pow_natAbs_sub_one {R : Type*} [CommRing R] (ω : Rˣ) (n : ℤ
   | ofNat m => simp
   | negSucc m => exact ⟨-ω⁻¹ ^ (m + 1), by simp [sub_mul, ← mul_pow]⟩
 
-/-- If `g` in the Galois group `Γ'` of the chart multiplies `E` by `ω`, then `ω - 1` is divisible
-by the product `k.zTau` of the coordinate `z` with the element `τ = [ε^{1/p}] - 1` of `A_inf`. -/
-lemma zTau_dvd_sub_one_of_mul_eq_smul_E {g : k.subgroup} {ω : Ainf}
-    (hω : k.E.val * ω = toGp g.val • k.E.val) : k.zTau ∣ ω - 1 := by
-  have h_dvd : k.zTau * k.E.val ∣ toGp g.val • k.E.val - k.E.val :=
-    zTau_mul_E_dvd_smul_sub ⟨inr g.val, g, rfl⟩ k.E
-  rwa [← hω, ← mul_sub_one, mul_comm, mul_dvd_mul_iff_left k.E_ne_zero] at h_dvd
-
-/-- Let `g` in the Galois group `Γ'` of the Kummer chart multiply the coordinate `z` by
-`[ε] ^ p ^ a` and `E` by `ω`. Then `θ (ω - 1)` divides `p ^ (d + a) θ(δ)` in `O_C`. Here `θ` is
-Fontaine's map `A_inf → O_C`, `δ = k.zTau` is the product of `z` with the element
-`τ = [ε^{1/p}] - 1` of `A_inf`, and `d = differentBound` bounds the different of the chart. -/
-lemma theta_sub_one_dvd_pow_mul_theta_zTau {g : k.subgroup} {ω : Ainf}
-    (hz : toGp g.val • k.z.val = WittVector.teichmuller p epsTilt ^ p ^ a * k.z.val)
-    (hω : k.E.val * ω = toGp g.val • k.E.val) :
-    theta (ω - 1) ∣ p ^ (k.differentBound + a) * theta k.zTau := by
-  -- Apply Taylor's formula at `z` to a polynomial `F` with `F(z) = E G` and
-  -- `θ F'(z) ∣ p ^ differentBound`, divide by `E` and apply `θ`.
-  obtain ⟨F, ⟨G, hG : aeval k.z F = k.E * G⟩, hF'⟩ := k.exists_derivative_dvd_p_pow
-  obtain ⟨u, hu⟩ : ∃ u : Ainfˣ, k.E.val * tau * u = mu := k.associated_E_mul_tau_mu
-  let w : Ainf :=
-    tau * u * (∑ j ∈ Finset.range (p ^ a), WittVector.teichmuller p epsTilt ^ j) * k.z.val
-  have h_diff : toGp g.val • k.z.val - k.z.val = k.E.val * w := by
-    rw [hz, ← sub_one_mul, ← mul_geom_sum, ← mu_eq, ← hu]
-    ring
-  have h_theta_w : theta w = theta tau * theta u * p ^ a * theta k.z := by simp [w]
-  have h_aeval : aeval (toGp g.val • k.z.val) F = toGp g.val • aeval k.z.val F :=
-    aeval_algHom_apply (AlgHom.mk (toRingHom (Gp p) Ainf (toGp g.val)) (fixes g).1) k.z.val F
-  obtain ⟨r, h_taylor⟩ : ∃ r : Ainf, aeval (k.z.val + k.E.val * w) F =
-      aeval k.z.val F + aeval k.z.val F.derivative * (k.E.val * w) + r * (k.E.val * w) ^ 2 := by
-    obtain ⟨r, hr⟩ := (F.map (algebraMap (WittFq k.f) Ainf)).binomExpansion k.z.val (k.E.val * w)
-    exact ⟨r, by simpa only [derivative_map, eval_map_algebraMap] using hr⟩
-  have h_div : ω * toGp g.val • G.val =
-      G.val + (aeval k.z F.derivative).val * w + k.E.val * (r * w ^ 2) := by
-    rw [add_eq_of_eq_sub' h_diff.symm, h_aeval] at h_taylor
-    have hFz : aeval k.z.val F = k.E.val * G.val := by simp [hG]
-    simp only [hFz, aeval_subalgebra_coe, smul_mul', ← hω] at h_taylor ⊢
-    apply mul_left_cancel₀ k.E_ne_zero
-    linear_combination h_taylor
-  -- `θ` kills `E`, and `g` fixes `θ G`
-  have h_theta : theta (ω - 1) * theta G = theta (aeval k.z F.derivative).val * theta w := by
-    simpa [k.theta_E, k.smul_theta_of_fixesThetaZ (fixes g), sub_mul, sub_eq_iff_eq_add'] using
-      congrArg theta h_div
-  calc theta (ω - 1) ∣ theta (aeval k.z F.derivative).val * theta w := Dvd.intro _ h_theta
-    _ ∣ p ^ k.differentBound * theta w := mul_dvd_mul_right hF' _
-    _ = p ^ (k.differentBound + a) * theta k.zTau * theta u := by
-      rw [h_theta_w, zTau, map_mul]
-      ring
-    _ ∣ p ^ (k.differentBound + a) * theta k.zTau := (u.isUnit.map theta).mul_right_dvd.2 dvd_rfl
-
-/-- Let `r` in `A_inf` be divisible by `k.zTau`, the product of the coordinate `z` of the Kummer
-chart with the element `τ = [ε^{1/p}] - 1` of `A_inf`. Then `p θ(r) θ(z)` divides `θ(r) ^ p` in
-`O_C`, for Fontaine's map `θ : A_inf → O_C`. -/
-lemma p_mul_theta_mul_theta_z_dvd_pow {r : Ainf} (hr : k.zTau ∣ r) :
-    p * theta r * theta k.z ∣ theta r ^ p := by
-  -- For `r = τ z d`: `p θτ ∣ θτ ^ p` as `(θτ + 1) ^ p = 1`, and `θz ^ 2 ∣ θz ^ p`, `θd ∣ θd ^ p`.
-  obtain ⟨d, rfl⟩ := hr
-  have h_root : (theta tau + 1) ^ p = 1 := by
-    simp [tau, ← map_pow, show PreTilt.untilt (epsRoot ^ p) = 1 from untilt_epsTilt]
-  obtain ⟨t, ht⟩ := exists_add_pow_prime_eq P.out (theta tau) 1
-  have h_tau : p * theta tau ∣ theta tau ^ p := ⟨-t, by linear_combination h_root - ht⟩
-  calc p * theta (k.zTau * d) * theta k.z
-      = p * theta tau * theta k.z ^ 2 * theta d := by
-        rw [zTau, map_mul, map_mul]
-        ring
-    _ ∣ theta tau ^ p * theta k.z ^ p * theta d ^ p :=
-        mul_dvd_mul (mul_dvd_mul h_tau (pow_dvd_pow _ P.out.two_le))
-          (dvd_pow_self _ P.out.ne_zero)
-    _ = theta (k.zTau * d) ^ p := by rw [zTau, map_mul, map_mul, mul_pow, mul_pow]
-
-/-- For the product `k.zTau` of the coordinate `z` of the chart with `τ = [ε^{1/p}] - 1` in `A_inf`,
-the image under `θ` divides `p ^ (2 a)` times the image under `thetaPhiInv a = θ ∘ φ^{-a}`. -/
-lemma theta_zTau_dvd_pow_mul_thetaPhiInv :
-    theta k.zTau ∣ p ^ (2 * a) * thetaPhiInv a k.zTau := by
-  cases a with
-  | zero => simp [thetaPhiInv]
-  | succ a =>
-    have h_sq : theta k.zTau ∣ p ^ 2 := by
-      grw [zTau, map_mul, k.theta_z_dvd_p, tau_dvd_xi_sub_p]
-      simp [sq]
-    exact (h_sq.trans (pow_dvd_pow _ (by lia))).mul_right _
-
 /-- The data for the step n ≠ 0 of the depth lemma at p_a = φ^a(E) (`k.frobE a`): an element g of
 the Galois group Γ' of the chart (`k.galMonoid`) that multiplies p_a by a unit ω and acts trivially
 on the ring S of the chart modulo p_a, the quotient X of ω^n − 1 by δ = zτ (`k.zTau`), and an
@@ -202,6 +120,30 @@ structure IsDepthStep (a : ℕ) (n : ℤ) (g : k.galMonoid) (ω : Ainfˣ) (υ X 
   /-- δX = ω^n − 1. -/
   zTau_mul_eq_pow_sub_one : k.zTau * X = (ω ^ n).val - 1
 
+/-- If `g z = [ε] ^ p ^ a z`, `g E = E ω`, and `zτ X = φ ^ a (ω ^ n - 1)` for `n ≠ 0`, then
+`thetaPhiInv a X` divides `p ^ cost a n`, by lifting the exponent and cancelling
+`thetaPhiInv a zτ`. -/
+private lemma thetaPhiInv_dvd_pow_cost {g : k.subgroup} {ω : Ainfˣ} {X : Ainf} (hn : n ≠ 0)
+    (hz : toGp g.val • k.z.val = WittVector.teichmuller p epsTilt ^ p ^ a * k.z.val)
+    (hω : k.E.val * ω = toGp g.val • k.E.val) (h_dvd : k.zTau ∣ ω.val - 1)
+    (h_assoc : Associated (ω.val ^ n.natAbs - 1) ((ω ^ n).val - 1))
+    (hX : φ ^ a • ((ω ^ n).val - 1) = k.zTau * X) :
+    thetaPhiInv a X ∣ p ^ cost a n := by
+  have h_lte : theta (ω ^ n.natAbs - 1) ∣ p ^ padicValNat p n.natAbs * theta (ω - 1) :=
+    lifting_the_exponent theta_surjective ω k.z k.not_isUnit_z (dvd_of_mul_left_dvd h_dvd)
+      (p_mul_theta_mul_theta_z_dvd_pow h_dvd) (Int.natAbs_ne_zero.2 hn)
+  have h_ne : thetaPhiInv a k.zTau ≠ 0 := mt frobE_dvd_iff.2 (not_frobE_dvd_zTau a)
+  rw [← mul_dvd_mul_iff_left h_ne]
+  calc thetaPhiInv a k.zTau * thetaPhiInv a X
+      = theta ((ω ^ n).val - 1) := by rw [← map_mul, ← hX, thetaPhiInv_phi_pow]
+    _ ∣ p ^ padicValNat p n.natAbs *
+        (p ^ (k.differentBound + a) * (p ^ (2 * a) * thetaPhiInv a k.zTau)) := by
+      grw [h_assoc.dvd', h_lte, theta_sub_one_dvd_pow_mul_theta_zTau a hz hω,
+        theta_zTau_dvd_pow_mul_thetaPhiInv a]
+    _ = thetaPhiInv a k.zTau * p ^ cost a n := by
+      rw [cost, padicValInt, Nat.padicValNat_def]
+      ring
+
 /-- For an integer n ≠ 0 there are g in the Galois group Γ' of the Kummer chart (`k.galMonoid`), a
 unit ω of A_inf and υ, X in A_inf that form a depth step at p_a = φ^a(E): g p_a = ω p_a, g acts
 trivially on the ring S = Λ⟦z⟧ of the chart modulo p_a, υX ≡ p^c modulo p_a, and δX = ω^n − 1. Here
@@ -213,9 +155,7 @@ lemma exists_isDepthStep (hn : n ≠ 0) :
   -- Take `g` with `g z = [ε] ^ p ^ a z` and `g E = E ω`; the unit asked for is `φ ^ a ω`. Taylor's
   -- formula bounds `θ ω - 1`, `lifting_the_exponent` bounds `θ (ω ^ n - 1)`, and cancelling
   -- `θ φ⁻ᵃ zTau ≠ 0` shows that `θ φ⁻ᵃ X` divides `p ^ cost`; `υ` lifts the quotient.
-  obtain ⟨g, hz⟩ : ∃ g : k.subgroup,
-      toGp g.val • k.z.val = WittVector.teichmuller p epsTilt ^ p ^ a * k.z.val :=
-    k.exists_smul_z (p ^ a)
+  obtain ⟨g, hz⟩ := k.exists_smul_z (p ^ a)
   obtain ⟨ω, hω⟩ : ∃ ω : Ainfˣ, k.E.val * ω = toGp g.val • k.E.val :=
     k.associated_smul_E (toGp g.val)
   have h_dvd : k.zTau ∣ ω - 1 := zTau_dvd_sub_one_of_mul_eq_smul_E hω
@@ -225,21 +165,8 @@ lemma exists_isDepthStep (hn : n ≠ 0) :
       (h_dvd.trans (sub_one_dvd_pow_sub_one ω.val n.natAbs)).trans h_assoc.dvd
     exact (k.zTau_dvd_phi_pow_smul a).trans
       (_root_.map_dvd (toRingHom (FrobGroup Γ) Ainf (φ ^ a)) h_dvd_zpow)
-  have h_lte : theta (ω ^ n.natAbs - 1) ∣ p ^ padicValNat p n.natAbs * theta (ω - 1) :=
-    lifting_the_exponent theta_surjective ω k.z k.not_isUnit_z (dvd_of_mul_left_dvd h_dvd)
-      (p_mul_theta_mul_theta_z_dvd_pow h_dvd) (Int.natAbs_ne_zero.2 hn)
-  have hX_dvd : thetaPhiInv a X ∣ p ^ cost a n := by
-    have h_ne : thetaPhiInv a k.zTau ≠ 0 := mt frobE_dvd_iff.2 (not_frobE_dvd_zTau a)
-    rw [← mul_dvd_mul_iff_left h_ne]
-    calc thetaPhiInv a k.zTau * thetaPhiInv a X
-        = theta ((ω ^ n).val - 1) := by rw [← map_mul, ← hX, thetaPhiInv_phi_pow]
-      _ ∣ p ^ padicValNat p n.natAbs *
-          (p ^ (k.differentBound + a) * (p ^ (2 * a) * thetaPhiInv a k.zTau)) := by
-        grw [h_assoc.dvd', h_lte, theta_sub_one_dvd_pow_mul_theta_zTau a hz hω,
-          theta_zTau_dvd_pow_mul_thetaPhiInv a]
-      _ = thetaPhiInv a k.zTau * p ^ cost a n := by
-        rw [cost, padicValInt, Nat.padicValNat_def]
-        ring
+  have hX_dvd : thetaPhiInv a X ∣ p ^ cost a n :=
+    thetaPhiInv_dvd_pow_cost a hn hz hω h_dvd h_assoc hX
   obtain ⟨υ, hυ⟩ : ∃ υ : Ainf, (p : OC) ^ cost a n = thetaPhiInv a X * theta υ :=
     theta_surjective.exists.1 hX_dvd
   let g' : k.galMonoid := ⟨inr g.val, g, rfl⟩
@@ -248,9 +175,9 @@ lemma exists_isDepthStep (hn : n ≠ 0) :
   refine ⟨g', ω', φ ^ a • υ, X, ?_, fun s ↦ ?_, ?_, ?_⟩
   · rw [val_frobE, smul_phi_pow_comm, hg', ← hω]
     simp [ω', mul_comm]
-  · -- it is enough that `g z ≡ z`, and `[ε] ^ p ^ a = φ ^ a [ε] ≡ 1` modulo `p_a`
+  · -- The image of `[ε]` has order `p ^ a`, so `g` fixes `z` modulo `p_a`.
     have hz_dvd : (k.frobE a).val ∣ toGp g.val • k.z.val - k.z.val := by
-      simp [hz, frobE_dvd_iff, ← iterate_frobEnd_teichmuller, ← phi_pow_smul]
+      simp [hz, frobE_dvd_iff, (isPrimitiveRoot_thetaPhiInv_teichmuller_epsTilt a).pow_eq_one]
     rw [hg']
     exact k.dvd_smul_sub_of_fixesLambda hz_dvd (fixes g).1 s
   · simp [frobE_dvd_iff, hυ, mul_comm]
@@ -281,6 +208,41 @@ lemma sum_pow_eq_zero_of_isPrimitiveRoot {R : Type*} [CommRing R] [IsDomain R] {
   rw [← sum_range, TauCeti.geom_sum_eq_zero_iff_pow_eq_one h_ne, pow_right_comm,
     (hζ.pow_eq_one_iff_dvd N).mpr hN, one_pow]
 
+/-- Averaging the `thetaPhiInv a`-image of a monomial `w • k.z ^ m` over the `p ^ cost a 0`
+Galois elements `t l` (`t l • k.z = [ε] ^ l * k.z`) produces a `k.subgroup`-invariant element of
+`OC`: if `p ^ a ∣ m`, `thetaPhiInv a (k.z ^ m)` is already fixed by `k.subgroup`; otherwise `t l`
+scales the monomial by `(ζ ^ m) ^ l` for a primitive `p ^ a`-th root of unity `ζ`, so the sum
+vanishes. -/
+private lemma smul_sum_thetaPhiInv_z_pow {t : ℕ → k.subgroup}
+    (ht : ∀ l : ℕ, toGp (t l).val • k.z.val = WittVector.teichmuller p epsTilt ^ l * k.z.val)
+    (g : k.subgroup) (w : WittFq k.f) (m : ℕ) :
+    toGp g.val • ∑ l : Fin (p ^ cost a 0), toGp (t l).val • thetaPhiInv a (w • k.z.val ^ m) =
+      ∑ l : Fin (p ^ cost a 0), toGp (t l).val • thetaPhiInv a (w • k.z.val ^ m) := by
+  have h_smul_term (γ : k.subgroup) (r : Ainf) :
+      toGp γ.val • thetaPhiInv a (w • r) = thetaPhiInv a (w • (toGp γ.val • r)) := by
+    rw [← thetaPhiInv_smul, smul_def', smul_def', smul_mul', (fixes γ).1 w]
+  by_cases h_dvd : p ^ a ∣ m
+  · -- `z ^ p ^ a = φ ^ a z` has image `θ z`, which all of `k.galMonoid` fixes
+    obtain ⟨n, hn⟩ := h_dvd
+    have h_fix_term (γ : k.subgroup) :
+        toGp γ.val • thetaPhiInv a (w • k.z.val ^ m) = thetaPhiInv a (w • k.z.val ^ m) := by
+      rw [h_smul_term, hn, pow_mul, ← phi_pow_smul_z]
+      simp only [smul_pow', smul_def', map_mul, map_pow, thetaPhiInv_smul, thetaPhiInv_phi_pow,
+        (fixes γ).2]
+    simp only [smul_sum, h_fix_term]
+  · -- `ζ ^ m ≠ 1` and `a ≤ cost a 0`, so the geometric sum vanishes, and both sides with it
+    let ζ : OC := thetaPhiInv a (WittVector.teichmuller p epsTilt)
+    have h_geom : ∑ l : Fin (p ^ cost a 0), (ζ ^ m) ^ l.val = 0 :=
+      sum_pow_eq_zero_of_isPrimitiveRoot (isPrimitiveRoot_thetaPhiInv_teichmuller_epsTilt a)
+        (pow_dvd_pow p (by simp +arith [cost])) h_dvd
+    have h_eigen (l : ℕ) :
+        toGp (t l).val • thetaPhiInv a (w • k.z.val ^ m) =
+          (ζ ^ m) ^ l * thetaPhiInv a (w • k.z.val ^ m) := by
+      rw [h_smul_term, smul_pow', ht l]
+      simp only [ζ, mul_pow, smul_def', map_mul, map_pow]
+      ring
+    simp only [h_eigen, ← sum_mul, h_geom, zero_mul, smul_zero]
+
 /-- The Galois elements for the step n = 0 of the depth lemma. There are p^c elements t_l of the
 Galois group Γ' of the chart (`k.galMonoid`) such that for every s in the ring S of the chart and
 every g in Γ' one has g(∑_l t_l s) ≡ ∑_l t_l s modulo p_a = φ^a(E) (`k.frobE a`). The exponent
@@ -302,28 +264,12 @@ lemma exists_frobE_dvd_smul_sum_sub_sum :
       thetaPhiInv a s = ∑ m : Fin (p ^ a * k.e), thetaPhiInv a (w m • k.z.val ^ m.val) := by
     simpa [frobE_dvd_iff, k.dvd_iff_coe_dvd, sub_eq_zero] using k.exists_dvd_sub_sum_z_pow a rfl s
   let avg (y : OC) : OC := ∑ l : Fin (p ^ cost a 0), toGp (t l).val • y
-  let term (m : Fin (p ^ a * k.e)) : OC := thetaPhiInv a (w m • k.z.val ^ m.val)
-  suffices h_term : ∀ m : Fin (p ^ a * k.e), toGp g.val • avg (term m) = avg (term m) by
-    have h_avg : avg (thetaPhiInv a s) = ∑ m : Fin (p ^ a * k.e), avg (term m) := by
-      simpa only [avg, hw, smul_sum] using sum_comm
-    have h_fix : toGp g.val • avg (thetaPhiInv a s) = avg (thetaPhiInv a s) := by
-      simp only [h_avg, smul_sum, h_term]
-    simpa [avg, frobE_dvd_iff, sub_eq_zero] using h_fix
-  intro m
-  by_cases h_dvd : p ^ a ∣ m
-  · -- `z ^ p ^ a = φ ^ a z` has image `θ z`, which all of `k.galMonoid` fixes
-    obtain ⟨n, hn⟩ := h_dvd
-    simp only [avg, term, hn, pow_mul, ← phi_pow_smul_z]
-    simp [smul_def', ← thetaPhiInv_smul, fixes]
-  · -- `ζ ^ m ≠ 1` and `a ≤ cost a 0`, so the geometric sum vanishes, and both sides with it
-    let ζ : OC := thetaPhiInv a (WittVector.teichmuller p epsTilt)
-    have h_geom : ∑ l : Fin (p ^ cost a 0), (ζ ^ m.val) ^ l.val = 0 :=
-      sum_pow_eq_zero_of_isPrimitiveRoot (isPrimitiveRoot_thetaPhiInv_teichmuller_epsTilt a)
-        (pow_dvd_pow p (by simp +arith [cost])) h_dvd
-    have h_eigen (l : ℕ) : toGp (t l).val • term m = (ζ ^ m.val) ^ l * term m := by
-      simp [ht, ζ, term, pow_right_comm _ _ m.val, ← thetaPhiInv_smul, mul_pow, smul_def', fixes,
-        mul_left_comm]
-    simp [avg, h_eigen, ← sum_mul, h_geom]
+  have h_avg : avg (thetaPhiInv a s) =
+      ∑ m : Fin (p ^ a * k.e), avg (thetaPhiInv a (w m • k.z.val ^ m.val)) := by
+    simpa only [avg, hw, smul_sum] using sum_comm
+  have h_fix : toGp g.val • avg (thetaPhiInv a s) = avg (thetaPhiInv a s) := by
+    simp only [h_avg, smul_sum, avg, smul_sum_thetaPhiInv_z_pow a ht g]
+  simpa [avg, frobE_dvd_iff, sub_eq_zero] using h_fix
 
 namespace JumpLattice
 
@@ -381,7 +327,7 @@ lemma mem_kisinLocAinf_of_mem_kisinLoc (hx : x ∈ L.kisinLoc) : x ∈ L.kisinLo
 /-- The Kisin module `L.kisinModule` is contained in `L.kisinLoc`, the Kisin module with all
 `φ^a E` inverted. -/
 lemma kisinModule_le_kisinLoc : L.kisinModule ≤ L.kisinLoc :=
-  fun _ ⟨h_span, h_val⟩ ↦ ⟨mem_saturateBy_of_mem h_span, h_val⟩
+  valueFieldPoints_mono fun _ ↦ mem_saturateBy_of_mem
 
 /-- Induction on `L.kisinLoc`, the Kisin module with all `p_a = φ^a E` inverted: a property that
 holds on the Kisin module `L.kisinModule` and passes from `p_a • y` to `y` holds on `L.kisinLoc`. -/
@@ -416,13 +362,8 @@ lemma Hom.wittMap_mem_kisinLocAinf (F : L.Hom L') (hx : x ∈ L.kisinLocAinf) :
 /-- The scalar extension `F.wittMap` to W(C^♭) of a map F: L → L′ of lattice data sends
 `L.kisinLoc`, the Kisin module with all φ^a E inverted, into `L'.kisinLoc`. -/
 lemma Hom.wittMap_mem_kisinLoc (F : L.Hom L') (hx : x ∈ L.kisinLoc) :
-    F.wittMap x ∈ L'.kisinLoc := by
-  -- `F.wittMap` respects the Kisin modules, and `φ^a E` can be cancelled in `L'.kisinLoc`.
-  refine kisinLoc_induction (C := fun y : L.Ambient ↦ F.wittMap y ∈ L'.kisinLoc) hx
-    (fun y hy ↦ kisinModule_le_kisinLoc (F.wittMap_mem_kisinModule hy)) fun a y _ h_smul ↦ ?_
-  have h_unit : k.frobEUnit a ^ (1 : ℤ) • F.wittMap y ∈ L'.kisinLoc := by
-    simpa [smul_def'] using h_smul
-  exact frobEUnit_zpow_smul_mem_kisinLoc_iff.mp h_unit
+    F.wittMap x ∈ L'.kisinLoc :=
+  F.wittMap_mem_valueFieldPoints hx (F.wittMap_mem_kisinLocAinf hx.1)
 
 /-- The A_inf-span `L.kisinAinf` of the Kisin module is stable under the Galois group Γ' of the
 chart (`k.galMonoid`). -/
@@ -435,8 +376,9 @@ lemma galMonoid_smul_mem_kisinAinf (hx : x ∈ L.kisinAinf) : g • x ∈ L.kisi
 lemma galMonoid_smul_frobE_dvd_frobE (g : k.galMonoid) : g • (k.frobE a).val ∣ (k.frobE a).val := by
   obtain ⟨_, γ, rfl⟩ := g
   change toGp γ.val • (k.frobE a).val ∣ (k.frobE a).val
-  exact (associated_smul_of_dvd (toGp γ.val) fun σ ↦ by
-    simp [frobE_dvd_iff, frobE_dvd_iff.1 dvd_rfl]).dvd
+  have h_dvd (σ : Gp p) : (k.frobE a).val ∣ σ • (k.frobE a).val := by
+    simp [frobE_dvd_iff, frobE_dvd_iff.1 dvd_rfl]
+  exact (associated_smul_of_dvd (toGp γ.val) (h_dvd _) (h_dvd _)).dvd
 
 /-- The A_inf-span `L.kisinLocAinf` of the Kisin module with all φ^a E inverted is stable under the
 Galois group Γ' of the chart (`k.galMonoid`). -/
@@ -605,14 +547,6 @@ lemma smul_sub_mem_withOrders (hx : x ∈ L.withOrders i c) (g : k.galMonoid) :
 
 /-! ### Divisibility of `g x - x` by `zTau` -/
 
-
-/-- An element `g` of `k.galMonoid` (the image of `Γ'` under `inr`) that comes from
-`γ` in `Γ'` acts on `B_dR` through the image of `γ` in `G_p`. -/
-lemma galMonoid_smul_eq_toGp_smul {γ : k.subgroup} (hγ : inr γ.val = g.val)
-    (y : BdR) : g • y = toGp γ.val • y := by
-  rw [show g = ⟨inr γ.val, γ, rfl⟩ from Subtype.ext hγ.symm]
-  rfl
-
 /-- Let `x` in `L.Ambient = W(C^♭) ⊗ L` lie in the Kisin module `L.kisinModule` of the Galois
 lattice `L`, and let `g` be an element of the Galois group `Γ'` of the Kummer chart `k`. Then
 `g x - x` is `δ = k.zTau` times a vector of `L.kisinAinf`, the `A_inf`-span of the Kisin module. -/
@@ -646,7 +580,7 @@ lemma zTauUnit_inv_smul_sub_mem_kisinLocAinf (g : k.galMonoid) (hx : x ∈ L.kis
     (fun y hy ↦ ?_) fun a y hy ih ↦ ?_
   · -- For `y ∈ L.kisinModule` the quotient lies in `L.kisinAinf`.
     obtain ⟨w, hw, h_eq⟩ := exists_zTau_smul_eq_smul_sub g hy
-    rw [← h_eq, ← zTauUnit_smul, inv_smul_smul]
+    rw [← h_eq, zTauUnit_inv_smul_zTau_smul]
     exact mem_saturateBy_of_mem hw
   · -- With `g p_a = p_a + zTau E r`, the quotient for `p_a y` is `p_a` times the quotient for `y`
     -- plus `E r g y`, which lies in `L.kisinLocAinf`.
@@ -658,7 +592,7 @@ lemma zTauUnit_inv_smul_sub_mem_kisinLocAinf (g : k.galMonoid) (hx : x ∈ L.kis
         add_sub_right_comm]
     have h_split : k.zTauUnit⁻¹ • (g • (k.frobE a).val • y - (k.frobE a).val • y) =
         (k.frobE a).val • k.zTauUnit⁻¹ • (g • y - y) + (k.E * r) • g • y := by
-      rw [h_expand, smul_add, ← zTauUnit_smul, inv_smul_smul, smul_comm]
+      rw [h_expand, smul_add, zTauUnit_inv_smul_zTau_smul, smul_comm]
     have h_error : (k.E * r) • g • y ∈ L.kisinLocAinf :=
       smul_mem _ _ (galMonoid_smul_mem_kisinLocAinf (mem_kisinLocAinf_of_mem_kisinLoc hy))
     rwa [← frobE_smul_mem_kisinLocAinf_iff (a := a), ← add_mem_cancel_right h_error, ← h_split]
@@ -701,7 +635,10 @@ lemma span_kisinLoc : span Ainf (L.kisinLoc : Set L.Ambient) = L.kisinLocAinf :=
     let f : L.Ambient →ₗ[Ainf] L.Ambient := k.frobEUnit a ^ (-1 : ℤ) • LinearMap.id
     have h_maps : MapsTo f L.kisinLoc L.kisinLoc :=
       fun z hz ↦ frobEUnit_zpow_smul_mem_kisinLoc_iff.2 hz
-    simpa [f, ← frobEUnit_smul] using mapsTo_span h_maps hy
+    have h_mem : f ((k.frobE a).val • y) ∈ span Ainf (L.kisinLoc : Set L.Ambient) :=
+      mapsTo_span h_maps hy
+    rwa [LinearMap.smul_apply, LinearMap.id_apply, ← frobEUnit_smul, zpow_neg_one,
+      inv_smul_smul] at h_mem
   exact span_eq_of_le _ (fun x ↦ mem_kisinLocAinf_of_mem_kisinLoc)
     fun x hx ↦ saturateBy_induction hx h_base h_step
 
@@ -719,7 +656,26 @@ lemma sum_map_smul_eq_zero_of_mem_kisinLoc (f : Ainf →ₗ[k.S] k.S) {ι : Type
     {v : ι → L.Ambient} {b : ι → Ainf} (hv : ∀ i : ι, v i ∈ L.kisinLoc)
     (h_zero : ∑ i : ι, b i • v i = 0) : ∑ i : ι, f (b i) • v i = 0 := by
   refine sum_map_smul_eq_zero_of_mem_valueFieldPoints f (fun i ↦ ?_) h_zero
-  exact ⟨kisinLocAinf_le_fracSpan (hv i).1, (hv i).2⟩
+  exact valueFieldPoints_mono kisinLocAinf_le_fracSpan (hv i)
+
+/-- An S-linear map `f : Ainf → S` preserves linear expressions among elements of `L.kisinLoc`:
+if `a • x = ∑ i, b i • v i` with `a, b i ∈ Ainf` and `x, v i ∈ L.kisinLoc`, then
+`f a • x = ∑ i, f (b i) • v i` (obtained by applying `sum_map_smul_eq_zero_of_mem_kisinLoc` to
+`-a • x + ∑ i, b i • v i = 0`). -/
+lemma map_smul_eq_sum_of_smul_eq_sum_kisinLoc (f : Ainf →ₗ[k.S] k.S) {ι : Type} [Fintype ι]
+    {x : L.Ambient} {a : Ainf} {v : ι → L.Ambient} {b : ι → Ainf}
+    (hx : x ∈ L.kisinLoc) (hv : ∀ i : ι, v i ∈ L.kisinLoc)
+    (h_eq : a • x = ∑ i : ι, b i • v i) :
+    f a • x = ∑ i : ι, f (b i) • v i := by
+  -- Apply `sum_map_smul_eq_zero_of_mem_kisinLoc` to `-a • x + ∑ i, b i • v i = 0`, indexed by
+  -- `Option ι`.
+  let w : Option ι → L.Ambient := fun l ↦ l.elim x v
+  let c : Option ι → Ainf := fun l ↦ l.elim (-a) b
+  have hw : ∀ l : Option ι, w l ∈ L.kisinLoc := Option.forall.2 ⟨hx, hv⟩
+  have h_zero : ∑ l, c l • w l = 0 := by
+    simpa only [Fintype.sum_option, c, w, Option.elim, neg_smul, neg_add_eq_zero] using h_eq
+  simpa only [Fintype.sum_option, c, w, Option.elim, map_neg, neg_smul, neg_add_eq_zero] using
+    sum_map_smul_eq_zero_of_mem_kisinLoc f hw h_zero
 
 /-- Let L be a Galois lattice over the Kummer chart and a ≥ 0. Let μ be a form, that is, an
 A_inf-linear map `L.Ambient` = W(C^♭) ⊗ L → B_dR that is Γ'-equivariant on 1 ⊗ L, and let x lie in
@@ -733,10 +689,12 @@ lemma valueAt_mem_valueField (hμ : μ ∈ L.forms) (hx : x ∈ L.kisinLoc) :
   -- be solved for `valueAt a μ x` in the field `valueField a`.
   obtain ⟨r, hr, hrx⟩ : ∃ r ∈ nonZeroDivisors Ainf, r • (φ ^ a)⁻¹ • x ∈ L.ainfLattice :=
     smul_mem_fracSpan (φ ^ a)⁻¹ (kisinLocAinf_le_fracSpan (mem_kisinLocAinf_of_mem_kisinLoc hx))
+  have h_mem : tau ^ L.jumpBound • r • (φ ^ a)⁻¹ • x ∈ L.kisinLocAinf :=
+    mem_saturateBy_of_mem (tau_pow_jumpBound_smul_mem_kisinAinf_of_mem_ainfLattice hrx)
+  rw [← span_kisinLoc] at h_mem
   obtain ⟨n, t, v, hv⟩ : ∃ (n : ℕ) (t : Fin n → Ainf) (v : Fin n → L.kisinLoc),
       ∑ l : Fin n, t l • (v l).val = tau ^ L.jumpBound • r • (φ ^ a)⁻¹ • x :=
-    mem_span_set'.1 (span_kisinLoc.ge
-      (mem_saturateBy_of_mem (tau_pow_jumpBound_smul_mem_kisinAinf_of_mem_ainfLattice hrx)))
+    mem_span_set'.1 h_mem
   let ρ : Ainf := φ ^ a • (tau ^ L.jumpBound * r)
   have hρx : ρ • x = ∑ l : Fin n, (φ ^ a • t l) • φ ^ a • (v l).val := by
     simpa [ρ, smul_sum, frobGroup_smul_smul, smul_smul] using
@@ -744,19 +702,15 @@ lemma valueAt_mem_valueField (hμ : μ ∈ L.forms) (hx : x ∈ L.kisinLoc) :
   obtain ⟨f, hf⟩ : ∃ f : Ainf →ₗ[k.S] k.S, f ρ ≠ 0 := by
     have hρ_ne : ρ ≠ 0 := by simp [ρ, smul_eq_zero_iff_eq, nonZeroDivisors.ne_zero hr]
     exact (not_forall.1 (mt k.adicBasis.eq_zero_of_coord hρ_ne)).elim fun j hj ↦ ⟨_, hj⟩
-  have h_rel : f ρ • x = ∑ l : Fin n, f (φ ^ a • t l) • φ ^ a • (v l).val := by
-    -- the relation `-ρ x + ∑ (φ ^ a t l) (φ ^ a v l) = 0`, indexed by `Option (Fin n)`
-    let w : Option (Fin n) → L.Ambient := fun l ↦ l.elim x fun l ↦ φ ^ a • (v l).val
-    let b : Option (Fin n) → Ainf := fun l ↦ l.elim (-ρ) fun l ↦ φ ^ a • t l
-    have hw : ∀ l : Option (Fin n), w l ∈ L.kisinLoc :=
-      Option.forall.2 ⟨hx, fun l ↦ phi_pow_smul_mem_kisinLoc (v l).prop⟩
-    have h_zero : ∑ l, b l • w l = 0 := by simpa [b, w, neg_add_eq_zero] using hρx
-    simpa [b, w, neg_add_eq_zero] using sum_map_smul_eq_zero_of_mem_kisinLoc f hw h_zero
+  have h_rel : f ρ • x = ∑ l : Fin n, f (φ ^ a • t l) • φ ^ a • (v l).val :=
+    map_smul_eq_sum_of_smul_eq_sum_kisinLoc f hx (fun l ↦ phi_pow_smul_mem_kisinLoc (v l).prop) hρx
   have h_val : valueAt a μ x =
       (phiInvToBdR a (f ρ))⁻¹ * ∑ l : Fin n, phiInvToBdR a (f (φ ^ a • t l)) * μ (v l) := by
-    have h_phi (y : L.Ambient) : valueAt a μ (φ ^ a • y) = μ y := by simp [valueAt]
+    have h_phi (y : L.Ambient) : valueAt a μ (φ ^ a • y) = μ y := by
+      rw [valueAt_def, inv_smul_smul]
     rw [eq_inv_mul_iff_mul_eq₀ (by simpa using hf)]
-    simpa [smul_eq_val_smul, h_phi] using congrArg (valueAt a μ) h_rel
+    simpa only [smul_eq_val_smul, map_smulₛₗ, map_sum, smul_eq_mul, h_phi] using
+      congrArg (valueAt a μ) h_rel
   have h_field (l : Fin n) : μ (v l) ∈ valueField a := by
     obtain ⟨-, h_values⟩ := (v l).prop
     exact valueField_zero_le (h_values μ hμ)
@@ -871,7 +825,7 @@ lemma zTauUnit_inv_smul_sub_mem_withOrders (hx : x ∈ L.kisinLoc)
     k.zTauUnit⁻¹ • (g • x - x) ∈ L.withOrders i c := by
   refine mem_withOrders_of_smul not_frobE_dvd_zTau (zTauUnit_inv_smul_sub_mem_kisinLocAinf g hx)
     ?_
-  rwa [← zTauUnit_smul, smul_inv_smul]
+  rwa [zTau_smul_zTauUnit_inv_smul]
 
 end JumpLattice
 
@@ -946,15 +900,6 @@ lemma exists_valueAt_sub_mem_hodgeFil {μ : L.Functional} (hx : x ∈ L.kisinLoc
     ∃ c : localFieldOf k.subgroup, valueAt a μ x - c ∈ hodgeFil n :=
   exists_const_sub_mem_hodgeFil_of_smul_sub_mem fun g ↦ by
     simpa only [valueAt_smul_sub hx hμ] using h_smul_sub g
-
-/-- The Galois group `k.galMonoid` of the chart fixes the image in `B_dR` of its fixed field
-`localFieldOf k.subgroup`. -/
-lemma galMonoid_smul_localFieldOf (c : localFieldOf k.subgroup) (g : k.galMonoid) :
-    g • (c : BdR) = c := by
-  obtain ⟨γ, hγ⟩ : ∃ γ : k.subgroup, FrobGroup.inr γ.val = g.val := g.prop
-  have h_fix : toGp γ.val (c : PadicAlgCl p) = c := mem_localFieldOf.1 c.prop γ
-  change g • ((c : PadicAlgCl p) : BdR) = ((c : PadicAlgCl p) : BdR)
-  rw [galMonoid_smul_eq_toGp_smul hγ, BdR.smul_algebraMap_padicAlgCl, h_fix]
 
 /-- Let `x` lie in `L.kisinLocAinf` and let `μ` be a `Γ'`-equivariant form. If the value
 `valueAt a μ x` is congruent modulo `hodgeFil n` to a constant `c` in the fixed field of `Γ'`, then
@@ -1080,7 +1025,7 @@ private lemma valueAt_zTauUnit_inv_smul_sub_mem_hodgeFil {m : ℤ} {t : k.galMon
   set w : L.Ambient := k.zTauUnit⁻¹ • (t • x - x) with hw
   have h_zTau_w : phiInvToBdR a k.zTau * valueAt a μ w = t • y - y :=
     calc _ = valueAt a μ (k.zTau • w) := by simp
-      _ = valueAt a μ (t • x - x) := by rw [hw, ← zTauUnit_smul, smul_inv_smul]
+      _ = valueAt a μ (t • x - x) := by rw [hw, zTau_smul_zTauUnit_inv_smul]
       _ = t • y - y := by
         rw [valueAt_smul_sub (mem_kisinLocAinf_of_mem_kisinLoc hx) hμ, hy, smul_sub,
           galMonoid_smul_localFieldOf, sub_sub_sub_cancel_right]
@@ -1162,7 +1107,7 @@ lemma exists_valueAt_sub_mem_hodgeFil_succ (a : ℕ) (n : ℤ) :
         ∑ l, t l • valueAt a μ x := by
       have h_gal (g : k.galMonoid) : valueAt a μ (g • x) = g • valueAt a μ x := by
         simpa using valueAt_smul_sub (g := g) (mem_kisinLocAinf_of_mem_kisinLoc hx) hμ
-      simp [depthStepOperator_apply, ← zTauUnit_smul, h_gal]
+      simp [depthStepOperator_apply, zTau_smul_zTauUnit_inv_smul, h_gal]
     have h_fix (g : k.galMonoid) :
         g • ∑ l, t l • valueAt a μ x - ∑ l, t l • valueAt a μ x ∈ hodgeFil 1 :=
       smul_sub_mem_hodgeFil_of_valueField g t (valueAt_mem_valueField hμ hx) h_int (ht g)

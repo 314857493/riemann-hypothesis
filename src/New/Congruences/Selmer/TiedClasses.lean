@@ -117,12 +117,11 @@ theorem tiedSelmer_inf_B1_eq_bot :
     (T.reductionModule_ρ_γ ha) T.isUnit_ζ_sub_one (Submodule.mem_inf.1 hz).2
     (T.apply_γ_eq_zero (Submodule.mem_inf.1 hz).1)
 
-open scoped Classical
-
 variable {x : FinPlace E → AuxPrimeData E (ℓ ^ N) × (ι → O)}
   (hp : IsTiedPrimes ℓ S₀ V W N P₀ J x)
 include hp
 
+open scoped Classical in
 /-- Let `J` be a set of tied primes, where the elements with `V i` act trivially on `T / ℓ ^ M`,
 and let `J' ⊆ J`. Then the module `T.tiedCocycles R J' x i a` with the ties on `J'` contains the
 coboundaries: the tame generators `γ_v` act trivially, and so do the Frobenius elements `φ_v` with
@@ -138,12 +137,6 @@ lemma B1_le_tiedCocyclesZ1_of_subset (hV : ∀ g : Gal(Ω/E), V i g → reduceMo
     (Set.union_subset_union_right _ ?_) (fun _ hv ↦ Finset.mem_union_left _ hv)
   rintro _ ⟨⟨⟨v, hv⟩, side⟩, rfl⟩
   exact ⟨(⟨v, hJ' hv⟩, side), rfl⟩
-
-/-- If `V i g` says that `g` acts trivially on `T / ℓ ^ M`, the module `T.tiedCocycles` for tied
-primes `J` contains the coboundaries. -/
-lemma B1_le_tiedCocyclesZ1 (hV : ∀ g : Gal(Ω/E), V i g ↔ reduceModPow ℓ M T.ρ g = 1) :
-    B1 (T.reductionModule ha).ρ ≤ T.tiedCocyclesZ1 ha R J x i :=
-  T.B1_le_tiedCocyclesZ1_of_subset ha hp (fun g ↦ (hV g).mp) (fun _ hv ↦ hv)
 
 /-- Under the hypotheses of `B1_le_tiedCocyclesZ1_of_subset`, the tied Selmer group with the ties
 on `J' ⊆ J` has the length of the module of classes of `T.tiedCocycles R J' x i a` in
@@ -193,7 +186,8 @@ def tiedSelmerEquivClasses :
     infVanishingAtEquivMap (W := (T.tiedCocyclesZ1 ha R J x i).toAddSubgroup)
       (T.reductionModule_ρ_γ ha) T.isUnit_ζ_sub_one (T.reductionModule ha).continuous_orbit _
       (T.reductionModule ha).ker_classMap
-      ((Submodule.toAddSubgroup_le _ _).2 (T.B1_le_tiedCocyclesZ1 ha hp hV))
+      ((Submodule.toAddSubgroup_le _ _).2
+        (T.B1_le_tiedCocyclesZ1_of_subset ha hp (fun g ↦ (hV g).mp) (fun _ hv ↦ hv)))
 
 /-- The tied Selmer group has as many elements as the group of classes of `T.tiedCocycles` in
 `continuousCohomology 1` of `T / a`. -/

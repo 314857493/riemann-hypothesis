@@ -119,7 +119,8 @@ def IsNearIsometry (A : S →ₗ[ℂ] T) (ε : ℝ) : Prop :=
   ∀ U : Submodule ℂ S, finrank ℂ U - ε * finrank ℂ S ≤ hilbertSchmidtNorm (A ∘ₗ orthoProj U) ^ 2
 
 omit [FiniteDimensional ℂ T] in
-/-- The near-isometry bound expressed with Tau Ceti's Frobenius seminorm. -/
+/-- `IsNearIsometry A ε` holds if and only if `A.IsNearIsometry ε`, expressing the near-isometry
+bound with Tau Ceti's Frobenius seminorm. -/
 private lemma isNearIsometry_iff_frobenius (A : S →ₗ[ℂ] T) (ε : ℝ) :
     IsNearIsometry A ε ↔ A.IsNearIsometry ε :=
   LinearMap.isNearIsometry_iff.symm
@@ -174,16 +175,14 @@ section UnitaryRep
 variable (hρ : ∀ (s : Γ) (x y : T), ⟪ρ s x, ρ s y⟫_ℂ = ⟪x, y⟫_ℂ)
 include hρ
 
-/-- If `ρ` preserves the inner product on `T`, the adjoint of `ρ s` is `ρ s⁻¹`. -/
-lemma adjoint_rep_of_unitary (s : Γ) :
-    (ρ s).adjoint = ρ s⁻¹ := by
-  refine ((eq_adjoint_iff _ _).2 fun x y ↦ ?_).symm
-  rw [← hρ s, ρ.self_inv_apply]
-
 omit [FiniteDimensional ℂ T] in
 /-- A representation that preserves inner products preserves norms. -/
-private lemma norm_rep_of_unitary (s : Γ) (x : T) : ‖ρ s x‖ = ‖x‖ := by
-  simp only [norm_eq_sqrt_re_inner (𝕜 := ℂ), hρ]
+private lemma norm_rep_of_unitary (s : Γ) (x : T) : ‖ρ s x‖ = ‖x‖ :=
+  (LinearMap.norm_map_iff_inner_map_map (ρ s)).2 (hρ s) x
+
+/-- If `ρ` preserves the inner product on `T`, the adjoint of `ρ s` is `ρ s⁻¹`. -/
+lemma adjoint_rep_of_unitary (s : Γ) : (ρ s).adjoint = ρ s⁻¹ :=
+  ρ.adjoint_eq_inv (norm_rep_of_unitary hρ) s
 
 /-- Let `ρ` be a unitary representation of `Γ` on `T`. The vector `hilbertSchmidtVector X` lists the
 values of a map `X` on an orthonormal basis, so `⟪hilbertSchmidtVector X, hilbertSchmidtVector Y⟫`

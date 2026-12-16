@@ -39,8 +39,8 @@ blocks up to scalars. First `φ` is replaced by the mean of its conjugates under
   `y ∈ X` under `N` fill the coset `y N` (`integral_indicator_iwasawaSet_eq_zero`).
 
 Notions from other files:
-* `upperBlocks ε` is the set of the upper right blocks, the matrices `z` with `ε z = z` and
-  `z ε = 0`.
+* `TauCeti.upperBlocks k ε` is the set of the upper right blocks, the matrices `z`
+  with `ε z = z` and `z ε = 0`.
 * `radicalHom hε Y` is `1 + ε Y (1 - ε)`, an element of the unipotent radical that belongs to the
   idempotent `ε`; `coordProjector T` is the projector on the coordinates in `T`.
 * `intGL n O` is `GL_n(O)`, and `localIntGL n w` is `GL_n(O_w)`. A `TestFunction` on a space is a
@@ -85,10 +85,10 @@ lemma mem_blockDiagonalGroup {h : GL n k} : h ∈ blockDiagonalGroup ε ↔ h.1 
 /-- The radical of the idempotent `ε` consists of the `u` for which `u - 1` is an upper right
 block. -/
 lemma mem_range_radicalHom (hε : IsIdempotentElem ε) {u : GL n k} :
-    u ∈ (radicalHom hε).range ↔ u.val - 1 ∈ upperBlocks ε := by
+    u ∈ (radicalHom hε).range ↔ u.val - 1 ∈ TauCeti.upperBlocks k ε := by
   refine ⟨?_, fun hu ↦ ⟨ofAdd (u.val - 1), Units.ext ?_⟩⟩
   · rintro ⟨Y, rfl⟩
-    simpa [coe_radicalHom] using mul_mul_one_sub_mem_upperBlocks hε Y.toAdd
+    simpa [coe_radicalHom] using hε.mul_mul_one_sub_mem_upperBlocks (k := k) Y.toAdd
   · rw [coe_radicalHom_of_mem hε hu, add_sub_cancel]
 
 /-- The block diagonal group of an idempotent `ε` normalises the radical of `ε`. -/
@@ -99,17 +99,24 @@ lemma conj_mem_range_radicalHom (hε : IsIdempotentElem ε) {h u : GL n k}
     rw [← mul_assoc, ← mem_blockDiagonalGroup.1 hg, mul_assoc, hε.eq]
   have h_eq : (h⁻¹ * u * h).val - 1 = h⁻¹.val * (u.val - 1) * h.val := by simp [mul_sub, sub_mul]
   rw [mem_range_radicalHom, h_eq]
-  exact mul_mem_upperBlocks_right (h_keeps hh)
-    (mul_mem_upperBlocks_left (h_keeps (inv_mem hh)) ((mem_range_radicalHom hε).1 hu))
+  exact TauCeti.mul_mem_upperBlocks_right (h_keeps hh)
+    (TauCeti.mul_mem_upperBlocks_left (h_keeps (inv_mem hh)) ((mem_range_radicalHom hε).1 hu))
+
+/-- `u - 1` maps into the image of `ε` and vanishes there, so its square is zero. -/
+private lemma radical_identities {hε : IsIdempotentElem ε} {u : GL n k}
+    (hu : u ∈ (radicalHom hε).range) :
+    ε * (u.val - 1) = u.val - 1 ∧ u.val * ε = ε ∧ (u.val - 1) * (u.val - 1) = 0 := by
+  have hz := (mem_range_radicalHom hε).1 hu
+  obtain ⟨hl, hr⟩ := TauCeti.mem_upperBlocks_iff.mp hz
+  exact ⟨hl, by simpa [sub_mul, sub_eq_zero] using hr, TauCeti.mul_eq_zero_of_mem_upperBlocks hz hl⟩
 
 /-- For `h` block diagonal and `u` in the radical of the idempotent `ε`, the two diagonal blocks of
 `h u` add up to `h`. -/
 lemma diagonal_blocks_mul_radical (hε : IsIdempotentElem ε) {h u : GL n k}
     (hh : h ∈ blockDiagonalGroup ε) (hu : u ∈ (radicalHom hε).range) :
     ε * (h * u).val * ε + (1 - ε) * (h * u).val * (1 - ε) = h.val := by
-  obtain ⟨h_left, h_right⟩ := mem_upperBlocks_iff.mp ((mem_range_radicalHom hε).1 hu)
+  obtain ⟨h_left, h_fix, -⟩ := radical_identities hu
   have h_comm : h.val * ε = ε * h.val := mem_blockDiagonalGroup.1 hh
-  have h_fix : u.val * ε = ε := by linear_combination (norm := noncomm_ring) h_right
   have h_first : ε * (h.val * u.val) * ε = h.val * ε := by
     rw [mul_assoc, mul_assoc, h_fix, h_comm, ← mul_assoc, hε.eq]
   have h_second : (1 - ε) * (h.val * u.val) = h.val * (1 - ε) := by
@@ -166,7 +173,7 @@ the radical conjugates `ε` to `e`. -/
 lemma semiconjBy_radicalHom_sub (hε : IsIdempotentElem ε) {e : Matrix n n k}
     (h_range : ε * e = e) (h_fix : e * ε = ε) :
     SemiconjBy (radicalHom hε (ofAdd (ε - e))).val ε e := by
-  have h_mem : ε - e ∈ upperBlocks ε := mem_upperBlocks_iff.mpr
+  have h_mem : ε - e ∈ TauCeti.upperBlocks k ε := TauCeti.mem_upperBlocks_iff.mpr
     ⟨by rw [mul_sub, hε.eq, h_range], by rw [sub_mul, hε.eq, h_fix, sub_self]⟩
   have h_idem : e * e = e := by rw [← h_range, mul_assoc, ← mul_assoc e, h_fix, ← mul_assoc, hε.eq]
   rw [SemiconjBy, coe_radicalHom_mul_idempotent, coe_radicalHom_of_mem hε h_mem, mul_add, mul_sub,
@@ -177,10 +184,8 @@ lemma semiconjBy_radicalHom_sub (hε : IsIdempotentElem ε) {e : Matrix n n k}
 `1 + (ε - e)`. -/
 lemma radicalHom_sub_eq (hε : IsIdempotentElem ε) {u : GL n k} (hu : u ∈ (radicalHom hε).range)
     {e : Matrix n n k} (he : SemiconjBy u.val ε e) : radicalHom hε (ofAdd (ε - e)) = u := by
-  have h_mem : u.val - 1 ∈ upperBlocks ε := (mem_range_radicalHom hε).1 hu
-  obtain ⟨h_left, h_right⟩ := mem_upperBlocks_iff.mp h_mem
-  have h_fix : u.val * ε = ε := by linear_combination (norm := noncomm_ring) h_right
-  have h_sq : (u.1 - 1) * (u.1 - 1) = 0 := mul_eq_zero_of_mem_upperBlocks h_mem h_left
+  have h_mem : u.val - 1 ∈ TauCeti.upperBlocks k ε := (mem_range_radicalHom hε).1 hu
+  obtain ⟨h_left, h_fix, h_sq⟩ := radical_identities hu
   have h_sub : ε - e = u.val - 1 := u.isUnit.mul_right_cancel <| by
     linear_combination (norm := noncomm_ring) he.eq - h_fix + h_left - h_sq
   exact Units.ext (by rw [h_sub, coe_radicalHom_of_mem hε h_mem, add_sub_cancel])
@@ -200,12 +205,9 @@ def columnSpace (a : Matrix n n k) : Set (Matrix n n k) := Set.range fun M : Mat
 /-- If `a u = g b` with `u` and `g` invertible, then `g` moves the image of `b` onto that of `a`. -/
 lemma columnSpace_eq_smul (g u : GL n k) (h_eq : a * u.val = g.val * b) :
     columnSpace a = g • columnSpace b := by
-  ext M
-  constructor
-  · rintro ⟨N, rfl⟩
-    exact ⟨b * (u⁻¹.val * N), Set.mem_range_self _, by simp [← mul_assoc, ← h_eq]⟩
-  · rintro ⟨M', ⟨N, rfl⟩, rfl⟩
-    exact ⟨u.val * N, by simp [← mul_assoc, h_eq]⟩
+  rw [columnSpace, columnSpace, Set.smul_set_range,
+    ← u.mulLeft_bijective.surjective.range_comp (a * ·)]
+  simp [Function.comp_def, ← mul_assoc, h_eq]
 
 omit [DecidableEq n] in
 /-- An idempotent fixes the columns of every matrix with the same image. -/
@@ -239,12 +241,10 @@ lemma isConj_mul_self_of_mem_range_radicalHom [NeZero (2 : F)] {ε : Matrix n n 
   have h_inv : (1 + ε) * (1 - (2⁻¹ : F) • ε) = 1 := by
     simp [mul_sub, add_mul, hε.eq, ← two_smul F, smul_smul,
       inv_mul_cancel₀ (NeZero.ne (2 : F))]
-  have h_mem : m.val - 1 ∈ upperBlocks ε := (mem_range_radicalHom hε).1 hm
-  obtain ⟨h_left, h_right⟩ := mem_upperBlocks_iff.mp h_mem
-  have h_sq : (m.1 - 1) * (m.1 - 1) = 0 := mul_eq_zero_of_mem_upperBlocks h_mem h_left
+  obtain ⟨h_left, h_fix, h_sq⟩ := radical_identities hm
   -- With `m = 1 + z`, both sides equal `1 + ε + 2 z`.
   have h_semiconj : (1 + ε) * m.val = m.val * m.val * (1 + ε) := by
-    linear_combination (norm := noncomm_ring) h_left - h_sq - (m.val + 1) * h_right
+    linear_combination (norm := noncomm_ring) h_left - h_sq - (m.val + 1) * h_fix
   exact isConj_iff.2 ⟨⟨1 + ε, 1 - (2⁻¹ : F) • ε, h_inv, mul_eq_one_comm.1 h_inv⟩,
     mul_inv_eq_iff_eq_mul.2 (Units.ext h_semiconj)⟩
 
@@ -338,13 +338,13 @@ lemma isIdempotentElem_aeval_of_charpoly_eq (huv : u * A + v * B = 1) (hy : y.ch
 of coordinates has `deg A` elements. -/
 lemma exists_finset_card_eq_natDegree (hA : ¬IsUnit A) (hB : ¬IsUnit B) (hy : y.charpoly = A * B) :
     ∃ T : Finset n, T ≠ ∅ ∧ T ≠ Finset.univ ∧ T.card = A.natDegree := by
-  obtain ⟨hA_ne, hB_ne⟩ : A ≠ 0 ∧ B ≠ 0 := by simpa [hy] using y.charpoly_monic.ne_zero
-  have hA_pos : 0 < A.natDegree := natDegree_pos_iff_degree_pos.2 <|
-    degree_pos_of_ne_zero_of_nonunit hA_ne hA
-  have hB_pos : 0 < B.natDegree := natDegree_pos_iff_degree_pos.2 <|
-    degree_pos_of_ne_zero_of_nonunit hB_ne hB
+  have hA_pos : 0 < A.natDegree :=
+    natDegree_pos_of_not_isUnit_of_dvd_monic y.charpoly_monic hA ⟨B, hy⟩
+  have hB_pos : 0 < B.natDegree :=
+    natDegree_pos_of_not_isUnit_of_dvd_monic y.charpoly_monic hB ⟨A, hy.trans (mul_comm _ _)⟩
   have h_sum : A.natDegree + B.natDegree = (Finset.univ : Finset n).card := by
-    rw [← natDegree_mul hA_ne hB_ne, ← hy, charpoly_natDegree_eq_dim, Finset.card_univ]
+    rw [← natDegree_mul (ne_zero_of_natDegree_gt hA_pos) (ne_zero_of_natDegree_gt hB_pos), ← hy,
+      charpoly_natDegree_eq_dim, Finset.card_univ]
   obtain ⟨T, -, hT⟩ := Finset.exists_subset_card_eq (Nat.le.intro h_sum)
   exact ⟨T, by grind, by grind, hT⟩
 
@@ -419,13 +419,13 @@ lemma ofSplitPlace_conj_eq_mul {y : Gf E n} {a b : GL n (LocField w)}
   set c : Gf E n := y * (ofSplitPlace hw g)⁻¹ with hc
   have hc_trivial : c ∈ Gf.trivialOn n {w} :=
     Gf.mem_trivialOn.2 <| by simp [hc, hg, atPlace_ofSplitPlace]
-  have h_comm : Commute (ofSplitPlace hw a⁻¹) c :=
-    Gf.commute_supportedOn_trivialOn (ofSplitPlace_mem_supportedOn hw a⁻¹) hc_trivial
+  have h_comm : Commute (ofSplitPlace hw a) c :=
+    Gf.commute_supportedOn_trivialOn (ofSplitPlace_mem_supportedOn hw a) hc_trivial
   have hy : y = c * ofSplitPlace hw g := (inv_mul_cancel_right y _).symm
-  calc (ofSplitPlace hw a)⁻¹ * y * ofSplitPlace hw a = c * ofSplitPlace hw (a⁻¹ * (g * a)) := by
-        rw [hy, ← map_inv, ← mul_assoc, h_comm.eq, map_mul, map_mul, mul_assoc, mul_assoc]
-    _ = y * ofSplitPlace hw b := by
-        rw [← h_semiconj.eq, inv_mul_cancel_left, map_mul, ← mul_assoc, ← hy]
+  -- Combine the local semiconjugacy with commutation away from w.
+  rw [mul_assoc, inv_mul_eq_iff_eq_mul]
+  simpa only [map_mul, ← mul_assoc c, ← hy] using
+    (SemiconjBy.mul_right h_comm (h_semiconj.map (ofSplitPlace hw))).eq.symm
 
 variable (n) in
 /-- The elements of `Gf E n` whose component at `w` has characteristic polynomial `P`. -/
@@ -776,8 +776,7 @@ theorem eq_zero_of_coprime_factors (hAB : IsCoprime A B) (hA : ¬IsUnit A) (hB :
       (by simpa only [hΨ y hy.2] using integrable_prodMk_left Ψ Measure.haar y)
   -- Step 2: `I` kills the image of `Ψ`.
   have h_zero : I ((vol : ℂ) • ψ) = 0 :=
-    hI.eq_zero_of_isImage h_slice (isOpen_localIntGL w) (isCompact_localIntGL w) Measure.haar
-      h_integral h_image
+    hI.eq_zero_of_isImage h_slice Measure.haar h_integral h_image
   rw [map_smul, hI.map_compactMean] at h_zero
   simpa [h_vol] using h_zero
 

@@ -379,6 +379,17 @@ structure New.IsRankOneCharacter (κ : InfinitePlace E → ℤ)
     (hx : Valued.v x.val = WithZero.exp (-1)) {Q : Polynomial ℂ} (hQ : HasHeckePolyAt f w hw Q) :
     θ.val.1 (locIdele w x) = -Q.coeff 0
 
+/-- If `z : A →* G` is continuous, `f : G → V` has open right stabiliser, and `χ : A →* ℂˣ`
+records eigenvalues of `rightRegular ℂ G V (z x)` acting on `f`, then `χ.ker` is open. -/
+private lemma isOpen_ker_of_eigenvalues {A G V : Type*} [Group A] [TopologicalSpace A]
+    [SeparatelyContinuousMul A] [Group G] [TopologicalSpace G] [AddCommGroup V] [Module ℂ V]
+    {z : A →* G} (hz : Continuous z) {f : G → V} (hf : IsOpen (rightStabilizer f : Set G))
+    {χ : A →* ℂˣ} (hχ : ∀ (x : A) (c : ℂ), rightRegular ℂ G V (z x) f = c • f → χ x = c) :
+    IsOpen (χ.ker : Set A) := by
+  have h_ker : (rightStabilizer f).comap z ≤ χ.ker := fun x hx ↦
+    Units.ext (hχ x 1 ((funext hx).trans (one_smul ℂ f).symm))
+  exact Subgroup.isOpen_mono h_ker (hf.preimage hz)
+
 /-- Every nonzero automorphic form `f` on `U(1)` of weight `(0, κ)` determines an algebraic Hecke
 character `θ` satisfying `New.IsRankOneCharacter κ f θ`, extending the eigenvalues of
 `x ↦ scalarFin (Fin 1) (x / star x)` on `f`. -/
@@ -393,10 +404,8 @@ private lemma New.exists_isRankOneCharacter_of_mem_forms {E : Type} [Field E] [C
   obtain ⟨χ, hχ⟩ : ∃ χ : (𝔸f E)ˣ →* ℂˣ, ∀ (x : (𝔸f E)ˣ) (c : ℂ), π (z x) f = c • f → χ x = c :=
     exists_character_of_eigenvalues (π.comp z) hf_ne
   -- The kernel of `χ` contains the open group of `x` for which `z x` fixes `f`.
-  have h_ker : (rightStabilizer f).comap z ≤ χ.ker := fun x hx ↦
-    Units.ext (hχ x 1 ((funext hx).trans (one_smul ℂ f).symm))
   have h_open : IsOpen (χ.ker : Set (𝔸f E)ˣ) :=
-    Subgroup.isOpen_mono h_ker (hf.1.preimage continuous_scalarFin_divStar)
+    isOpen_ker_of_eigenvalues continuous_scalarFin_divStar (f := f) hf.1 hχ
   let m (σ : E →+* ℂ) : ℤ := (if σ = Φ (.mk σ) then 1 else -1) * κ (.mk σ)
   have h_type (x : Eˣ) : χ (principalIdele x) = ∏ σ : E →+* ℂ, σ x.val ^ (-m σ) := by
     rw [hχ _ _ (apply_mul_scalarFin_divStar_principalIdele hf x),

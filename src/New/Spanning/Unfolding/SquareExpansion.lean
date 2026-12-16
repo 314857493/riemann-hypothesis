@@ -4,7 +4,7 @@ import Mathlib.Algebra.Order.Star.Int
 import Mathlib.Algebra.Order.Star.Real
 import TauCeti.Analysis.Real.Sqrt
 public import New.Spanning.RemainingTerms.Size
-public import New.Spanning.Unfolding.Climbing
+public import New.Spanning.Unfolding.FrameCommonVectors
 import Lib.Adelic.Unitary.CongruenceLevels
 import New.Spanning.RemainingTerms.Sum
 
@@ -157,19 +157,6 @@ namespace Filling
 
 /-! ### Terms of cell rank `0` and scalar cosets -/
 
-/-- For `γ` in the Bessel subgroup and classes `c`, `c'` with representatives `h_c`, `h_c'`, the
-finite adelic element `h_c⁻¹ γ h_c'` lies in the Bessel subgroup. -/
-lemma translateByClassReps_mem_besselS {γ : S.G E} (hγ : γ ∈ besselS) (c c' : S.Classes) :
-    S.translateByClassReps c c' γ ∈ besselS := by
-  obtain ⟨u, hu, η, rfl⟩ := exists_besselU_mul_toBesselH hγ
-  have h_rep (k : Gf E 𝔰.κ) : S.inclHFin k ∈ besselS :=
-    mem_partialUnitriangularGroup_of_mem_floorGroup (inclHFin_mem_besselH k)
-  -- The representatives `h_c`, `h_c'` are values of `inclHFin`.
-  refine mul_mem (mul_mem (inv_mem (h_rep _)) ?_) (h_rep _)
-  rw [map_mul, ratToFin_toBesselH]
-  exact mul_mem (mem_partialUnitriangularGroup_of_mem_besselU (ratToFin_mem_besselU_iff.2 hu))
-    (h_rep _)
-
 /-- If `h_c⁻¹ γ h_c' = translateByClassReps c c' γ` is an element `k` of the stabilizer of the
 lattice, then the diagonal entry of `γ` at the first frame vector `e₁` is integral, being the same
 entry of `k`. -/
@@ -178,14 +165,8 @@ lemma apply_besselFrame_zero_mem_Ô {γ : S.G E} {c c' : S.Classes} {k : S.latti
     ((γ : GL 𝔰.BesselIndex E).val (𝔰.besselFrame 0) (𝔰.besselFrame 0) : 𝔸f E) ∈ Ô E := by
   have h_first : 𝔰.besselFrame 0 = .inl ⟨0, pos_of_gt S.ten_pow_five_le_varrho⟩ :=
     besselFrame_castSucc ⟨0, _⟩
-  have h_frame : frameImage ((k : S.GFin) : GL 𝔰.BesselIndex (𝔸f E)).val =
-      S.classCoord c * finAdeleMatrix (frameImage (γ : GL 𝔰.BesselIndex E).val) := by
-    rw [hk, frameImage_translateByClassReps]
-  have h_entry : (k : S.GFin).val (𝔰.besselFrame 0) (𝔰.besselFrame 0) =
-      ((γ : GL 𝔰.BesselIndex E).val (𝔰.besselFrame 0) (𝔰.besselFrame 0) : 𝔸f E) := by
-    simpa [classCoord_eq_fromBlocks, Matrix.mul_apply, Matrix.one_apply, h_first]
-      using congrFun₂ h_frame (𝔰.besselFrame 0) 0
-  rw [← h_entry]
+  nth_rw 1 [h_first]
+  rw [← translateByClassReps_inl_besselFrame (c := c) (c' := c'), ← hk]
   exact k.property.isIntMatrix _ _
 
 /-- If the matrix of an element `z` of the stabilizer of the lattice is the scalar `ζ`, an integral
@@ -268,15 +249,12 @@ lemma meetsAt_of_eq_of_mem_reducedImage {s t : S.ResidueGL} (ht : t ∈ S.reduce
     {i : Fin 2} (hs : s i = t i) (w : S.chosenPlaces i) (isConj : Bool) :
     S.MeetsAt s (⟨i, w⟩, isConj) := by
   obtain ⟨k, hk, rfl⟩ : ∃ k : S.latticeStabilizer, (k : S.GFin) ∈ besselS ∧ S.reduction k = t := ht
-  have h_action : S.actionAt s (⟨i, w⟩, isConj) = S.actionAt (S.reduction k) (⟨i, w⟩, isConj) := by
-    simp only [actionAt, hs]
   refine ⟨Pi.single 0 1, Pi.single 0 1, by simp, funext fun j ↦ ?_⟩
-  have h_col : (k : S.GFin).val j (𝔰.besselFrame 0) = if j = 𝔰.besselFrame 0 then 1 else 0 := by
-    rw [apply_besselFrame_zero_of_mem_besselS hk j, Matrix.one_apply]
-  rw [h_action, actionAt_reduction, mulVec_single_one, mulVec_single_one]
-  obtain rfl | hj := eq_or_ne j (𝔰.besselFrame 0)
-  · simp [h_col, ← Submonoid.one_def, Matrix.one_apply]
-  · simp [hj, h_col, ← ZeroMemClass.zero_def]
+  have h_col : S.actionAt (S.reduction k) (⟨i, w⟩, isConj) j (𝔰.besselFrame 0) =
+      S.actionAt (S.reduction 1) (⟨i, w⟩, isConj) j (𝔰.besselFrame 0) := by
+    simp only [actionAt_reduction]
+    exact congrArg (S.reduceAboveM _) (Subtype.ext (apply_besselFrame_zero_of_mem_besselS hk j))
+  simpa [mulVec_single_one, actionAt, Matrix.one_apply, hs] using h_col.symm
 
 /-- An element `s` of `ζ` times the reduction of the Bessel subgroup is not open (`IsOpenElement`):
 at every chosen place the leading minor of size `1` of the products of the frame with its image
@@ -406,7 +384,7 @@ lemma besselFn_mul_of_eq_embedH {side : FullOrCut} {u η : S.G E} (hu : u ∈ be
         toEuclideanCLM (𝕜 := ℂ) ((S.besselSystem v).rep h).1 ((S.besselSystem v).besselFn side z) :=
     ((S.besselSystem v).isCutPair.isBesselFunction side).map_unitary_mul h z
   ext
-  simp [besselFn, hk, h_map, kroneckerPi, mulVec, dotProduct, Fintype.prod_sum, prod_mul_distrib]
+  simp [besselFn, hk, h_map, mulVec, dotProduct, Fintype.prod_sum, prod_mul_distrib]
 
 /-- For `side` either the full Bessel function or its cut, an element `γ` of the Bessel subgroup
 `besselS` acts on the values of `besselFn side` by a unitary matrix. That is, there is a unitary `M`
@@ -421,7 +399,7 @@ lemma exists_unitary_besselFn_mul {side : FullOrCut} {γ : S.G E} (hγ : γ ∈ 
   -- A scalar of modulus one times a tensor product of unitary matrices is unitary.
   have h_star : star (kroneckerPi fun v ↦ ((S.besselSystem v).rep (k v)).val) =
       kroneckerPi fun v ↦ star ((S.besselSystem v).rep (k v)).val :=
-    Matrix.ext fun _ _ ↦ by simp [kroneckerPi]
+    Matrix.ext fun _ _ ↦ by simp
   have h_norm : ‖S.unipotentChar (S.ratToFin u)‖ = 1 := norm_selfDualChar
   rw [mem_unitaryGroup_iff, star_smul, smul_mul_smul_comm, h_star, ← kroneckerPi_mul,
     Complex.star_def, mul_conj', norm_inv, h_norm]
@@ -449,7 +427,7 @@ lemma besselKernel_mul_mul_inv {side : FullOrCut} {σ τ : S.G E}
 
 section Admissible
 
-variable [HasPrimitiveRoot5040 E] [S.IsAdmissible]
+variable [HasEnoughRootsOfUnity E 5040] [S.IsAdmissible]
 
 open scoped Classical in
 /-- Let `E` contain a primitive `5040`-th root of unity and let the filling `S` be admissible
@@ -677,6 +655,17 @@ private lemma pow_div_prod_levelPrime_mul_mainSecondMoment_le [hS : S.IsAdmissib
       field
     _ ≤ (S.b ^ 30)⁻¹ * S.identitySecondMoment := by grw [pow_le_pow_right₀ S.one_le_b h_exp]
 
+/-- If `0 ≤ b`, `0 ≤ y`, `√a ≤ √x + (b ^ k)⁻¹ * √y`, and `x ≤ (b ^ (k * 2))⁻¹ * y`, then
+`√a ≤ 2 * (b ^ k)⁻¹ * √y`. -/
+private lemma sqrt_le_two_mul_inv_pow_mul_sqrt {a x y b : ℝ} {k : ℕ} (hb : 0 ≤ b) (hy : 0 ≤ y)
+    (h₁ : √a ≤ √x + (b ^ k)⁻¹ * √y) (h₂ : x ≤ (b ^ (k * 2))⁻¹ * y) :
+    √a ≤ 2 * (b ^ k)⁻¹ * √y :=
+  calc √a ≤ √x + (b ^ k)⁻¹ * √y := h₁
+    _ ≤ √((b ^ (k * 2))⁻¹ * y) + (b ^ k)⁻¹ * √y := by grw [h₂]
+    _ = 2 * (b ^ k)⁻¹ * √y := by
+      rw [Real.sqrt_mul' _ hy, Real.sqrt_inv, pow_mul b k 2, Real.sqrt_sq (by positivity)]
+      ring
+
 /-- The second moment near the Bessel subgroup. Let `E` contain a primitive `5040`-th root of unity
 and let the filling `S` be admissible (`IsAdmissible`). Let `Ω` be the set of `s` that coincide with
 an element of `R̄₀` at the chosen places above `p_i`. Then the second moment over `Ω` of the terms
@@ -686,7 +675,8 @@ and of the terms in the Bessel subgroup, divided by `unipotentCovolume`, `R̄₀
 the Bessel subgroup, `p_i = levelPrime i`, `b` is the parameter `S.b` of the filling and
 `𝒟_id = identitySecondMoment = #R̄₀ D_X`, with `D_X = sourceDim` the number of pairs of a class and
 a coordinate. -/
-theorem secondMoment_compl_besselS_le [HasPrimitiveRoot5040 E] [hS : S.IsAdmissible] (i : Fin 2) :
+theorem secondMoment_compl_besselS_le [HasEnoughRootsOfUnity E 5040] [hS : S.IsAdmissible]
+    (i : Fin 2) :
     secondMoment (S.amplitudeSum .full (S.ratMiddle E).besselSᶜ)
       {s : S.ResidueGL | ∃ t ∈ S.reducedImage besselS, s i = t i} ≤ (S.b ^ 12)⁻¹ *
         S.identitySecondMoment := by
@@ -705,17 +695,10 @@ theorem secondMoment_compl_besselS_le [HasPrimitiveRoot5040 E] [hS : S.IsAdmissi
     pow_div_prod_levelPrime_mul_mainSecondMoment_le i
   have h_sqrt : √(secondMoment (S.amplitudeSum .full (S.ratMiddle E).besselSᶜ) Ω) ≤
       2 * (S.b ^ 15)⁻¹ * √S.identitySecondMoment :=
-    calc _ ≤ √((S.b ^ (2 * Core.numInfPlaces E) / meetBound) ^ 𝔰.k * S.mainSecondMoment) +
-          (S.b ^ 15)⁻¹ * √S.identitySecondMoment :=
-          sqrt_secondMoment_compl_besselS_le (avoidsScalarCosets_setOf_exists_apply_eq i)
-            (by positivity)
-            (linkSecondMoment_le_of_le_meetNorm h_meetBound_ne h_meet)
-      _ ≤ √((S.b ^ 30)⁻¹ * S.identitySecondMoment) + (S.b ^ 15)⁻¹ * √S.identitySecondMoment := by
-        grw [h_links]
-      _ = 2 * (S.b ^ 15)⁻¹ * √S.identitySecondMoment := by
-        rw [Real.sqrt_mul' _ h_id_nonneg, Real.sqrt_inv, pow_mul _ 15 2,
-          Real.sqrt_sq (by positivity)]
-        ring
+    sqrt_le_two_mul_inv_pow_mul_sqrt (by positivity) h_id_nonneg
+      (sqrt_secondMoment_compl_besselS_le (avoidsScalarCosets_setOf_exists_apply_eq i)
+        (by positivity) (linkSecondMoment_le_of_le_meetNorm h_meetBound_ne h_meet))
+      h_links
   have h_small : (2 * (S.b ^ 15)⁻¹) ^ 2 ≤ (S.b ^ 12)⁻¹ := by
     have h_four : 4 ≤ S.b ^ 18 := le_trans (by linarith) (le_self_pow₀ S.one_le_b (by norm_num))
     field_simp

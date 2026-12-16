@@ -1,5 +1,6 @@
 module
 
+import TauCeti.Analysis.Matrix.L2OpNorm
 import Mathlib.Algebra.Order.Archimedean.Real.Hom
 public import Lib.DiscreteSeries.Haar.CayleyChart
 public import Lib.Adelic.QuotientMeasure.Basic
@@ -84,6 +85,7 @@ noncomputable def toBesselH (𝔰 : Shape) (N : A) : U (1 : Matrix 𝔰.κ 𝔰.
         splitGram, fromBlocks_multiply,
       fromBlocks_mul_fromRows, fromCols_mul_fromBlocks])
 
+/-- The image of a unitary matrix `u` on `X₀` under `toBesselH 𝔰 N` lies in `besselH`. -/
 @[simp]
 lemma toBesselH_mem (u : U (1 : Matrix 𝔰.κ 𝔰.κ A)) : toBesselH 𝔰 N u ∈ besselH := by
   -- In the columns not indexed by κ the block matrix agrees with the identity.
@@ -333,7 +335,8 @@ namespace RealPlace
 frame (e₁, …, e_ϱ, z) and `J₁ = 𝔰.J₁`. -/
 lemma realFrameGram_eq_conjTranspose_mul (γ : 𝔰.G₁) :
     realFrameGram γ = 𝔰.frameColsᴴ * 𝔰.J₁ * (γ.val.val * 𝔰.frameCols) := by
-  simp [← Matrix.ext_iff, inclMatrix, Shape.Form.frameGram, Matrix.mul_apply, Matrix.one_apply]
+  rw [Matrix.mul_assoc, mul_inclMatrix]
+  exact Filling.frameGram_eq_frameImage _
 
 /-- Coordinates on matrices, as a continuous `ℝ`-linear map. For a set `p` of positions `(a, i)`,
 a matrix `M` goes to its complex entries in row `e_a` and column `i` for `(a, i)` in `p`,
@@ -379,6 +382,7 @@ family x. -/
 def unitriangularMatrix (x : UpperEntries j) : Matrix (Fin j) (Fin j) ℂ :=
   of fun a b : Fin j ↦ if h : a < b then x ⟨(a, b), h⟩ else if a = b then 1 else 0
 
+/-- Forming an upper unitriangular matrix from its strict upper entries is continuous. -/
 @[fun_prop]
 lemma continuous_unitriangularMatrix :
     Continuous (unitriangularMatrix : UpperEntries j → Matrix (Fin j) (Fin j) ℂ) := by
@@ -453,11 +457,8 @@ theorem inclMatrix_gram_mul_eq_self (h_inj : ∀ i j : m, e i = e j → i = j) :
 
 /-- The inclusion matrix of an injective map of indices has operator norm at most one. -/
 theorem norm_inclMatrix_le_one [DecidableEq m] {e : n → m} (h_inj : e.Injective) :
-    ‖inclMatrix ℂ e‖ ≤ 1 := by
-  -- `‖inclMatrix ℂ e‖ ^ 2` is the norm of `(inclMatrix ℂ e)ᴴ * inclMatrix ℂ e = 1`.
-  refine le_of_sq_le_sq ?_ zero_le_one
-  simp [sq, ← l2_opNorm_conjTranspose_mul_self, inclMatrix_gram_eq_one h_inj,
-    IsStarProjection.norm_le]
+    ‖inclMatrix ℂ e‖ ≤ 1 :=
+  (l2_opNorm_submatrix_le (1 : Matrix m m ℂ) Function.injective_id h_inj).trans l2_opNorm_one_le
 
 /-- The Gram matrix in terms of basis columns: `e_a` pairs with `e*_a`, the `x_i` are orthonormal
 and `z` has square `-1`. -/
@@ -536,6 +537,12 @@ theorem coe_embedH (h : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ)) :
 hermitian form. -/
 theorem conjTranspose_definiteCols_mul_self : 𝔰.definiteColsᴴ * 𝔰.definiteCols = 1 :=
   inclMatrix_gram_eq_one (by simp)
+
+/-- The matrix `J₁` of the form fixes the basis vectors `x_i` of `X₀`. -/
+theorem J₁_mul_definiteCols : 𝔰.J₁ * 𝔰.definiteCols = 𝔰.definiteCols := by
+  simp [J₁_eq, Matrix.sub_mul, Matrix.add_mul, Matrix.mul_assoc,
+    conjTranspose_definiteCols_mul_self,
+    inclMatrix_gram_eq_zero]
 
 /-- For `h` in the unitary group `H` of `X₀`, the element `embedH h` of `G₁` acts on the basis
 vectors `x_i` of `X₀` by the matrix `h`. -/
@@ -624,6 +631,31 @@ theorem unipotentOf_mul_dualCols_add (q : 𝔰.UnipotentParams) (a : Matrix (Fin
     Matrix.mul_assoc, inclMatrix_gram_eq_one, inclMatrix_gram_eq_zero, inclMatrix_gram_mul_eq_zero]
   abel
 
+/-- If the columns of `C` span an isotropic subspace for `𝔰.J₁` and are dual to `𝔰.frameCols`, then
+the `e*_a` rows of `C` form the identity matrix, the `z` row vanishes, and the hermitian part of the
+`e_a` rows is determined by the `x_k` rows. -/
+private theorem entries_of_frameCols_dual_and_isotropic {C : Matrix 𝔰.BesselIndex (Fin 𝔰.ϱ) ℂ}
+    (h_dual : 𝔰.frameColsᴴ * 𝔰.J₁ * C = inclMatrix ℂ castSucc)
+    (h_isotropic : Cᴴ * 𝔰.J₁ * C = 0) :
+    (∀ a b : Fin 𝔰.ϱ, C (eStar a) b = if a = b then 1 else 0) ∧
+      (∀ b : Fin 𝔰.ϱ, C 𝔰.z b = 0) ∧
+      (∀ a b : Fin 𝔰.ϱ, 2⁻¹ * (C (Sum.inl a) b - star (C (Sum.inl b) a)) -
+        2⁻¹ * ∑ k : 𝔰.κ, star (C (𝔰.indexX₀ k) a) * C (𝔰.indexX₀ k) b = C (Sum.inl a) b) := by
+  -- Duality fixes the rows of `C` at `e*_a` and `z`.
+  obtain ⟨h_dual_eStar, h_dual_z⟩ :
+      (∀ a b : Fin 𝔰.ϱ, C (eStar a) b = if a = b then 1 else 0) ∧ (∀ b, C 𝔰.z b = 0) := by
+    simpa [← Matrix.ext_iff, splitGram, middleGram, Matrix.mul_assoc, inclMatrix,
+      Matrix.mul_apply, Matrix.one_apply, forall_fin_succ', ne_of_gt] using h_dual
+  -- Isotropy then says that the hermitian part of the rows at `e_a` is determined by the `x_k`
+  -- rows.
+  have h_block (a b : Fin 𝔰.ϱ) : star (C (Sum.inl b) a) + C (Sum.inl a) b +
+      ∑ k : 𝔰.κ, star (C (𝔰.indexX₀ k) a) * C (𝔰.indexX₀ k) b = 0 := by
+    have h := congr_fun₂ h_isotropic a b
+    simp [splitGram, middleGram, Matrix.mul_apply, Matrix.one_apply, h_dual_eStar, h_dual_z] at h ⊢
+    linear_combination h
+  refine ⟨h_dual_eStar, h_dual_z, fun a b ↦ ?_⟩
+  linear_combination (-2⁻¹ : ℂ) * h_block a b
+
 /-- Let h be the form `J₁`, and let the `ϱ` columns `C_b` of `C` span an isotropic space and be dual
 to the frame (`frameCols`): h(e_a, C_b) = δ_ab and h(z, C_b) = 0. Then C = u (e*_0, …, e*_{ϱ-1})
 for some u = `New.RealPlace.unipotentOf` q: the first coordinate of q is read off the rows of `C`
@@ -634,24 +666,12 @@ private theorem exists_unipotentOf_mul_dualCols_eq {C : Matrix 𝔰.BesselIndex 
     ∃ q : 𝔰.UnipotentParams, (unipotentOf q).val.val * 𝔰.dualCols = C := by
   let q : 𝔰.UnipotentParams := (-Cᴴ * 𝔰.definiteCols, skewCoords (skewAdjointPart ℝ C.toRows₁))
   refine ⟨q, ?_⟩
-  -- Duality fixes the rows of `C` at `e*_a` and `z`.
-  have h_dual_eStar (a b : Fin 𝔰.ϱ) : C (eStar a) b = if a = b then 1 else 0 := by
-    simpa [J₁_eq, inclMatrix, Matrix.mul_sub, Matrix.mul_add, Matrix.sub_mul, Matrix.add_mul,
-      Matrix.mul_assoc, Matrix.mul_apply, Matrix.one_apply] using congr_fun₂ h_dual a.castSucc b
-  have h_dual_z (b : Fin 𝔰.ϱ) : C 𝔰.z b = 0 := by
-    simpa [J₁_eq, inclMatrix, Matrix.mul_sub, Matrix.mul_add, Matrix.sub_mul, Matrix.add_mul,
-      Matrix.mul_assoc, Matrix.mul_apply, Matrix.one_apply, Fin.ne_of_gt (Fin.castSucc_lt_last b)]
-      using congr_fun₂ h_dual (Fin.last 𝔰.ϱ) b
-  -- Isotropy then says that the hermitian part of the rows at `e_a` is `-q.1 * q.1ᴴ / 2`.
-  have h_block (a b : Fin 𝔰.ϱ) : star (C (Sum.inl b) a) + C (Sum.inl a) b +
-      ∑ k : 𝔰.κ, star (C (𝔰.indexX₀ k) a) * C (𝔰.indexX₀ k) b = 0 := by
-    have h := congr_fun₂ h_isotropic a b
-    simp [J₁_eq, inclMatrix, Matrix.mul_sub, Matrix.mul_add, Matrix.mul_apply, Matrix.one_apply,
-      h_dual_eStar, h_dual_z] at h ⊢
-    linear_combination h
-  have h_top (a b : Fin 𝔰.ϱ) : 2⁻¹ * (C (Sum.inl a) b - star (C (Sum.inl b) a)) -
-      2⁻¹ * ∑ k : 𝔰.κ, star (C (𝔰.indexX₀ k) a) * C (𝔰.indexX₀ k) b = C (Sum.inl a) b := by
-    linear_combination (-2⁻¹ : ℂ) * h_block a b
+  obtain ⟨h_dual_eStar, h_dual_z, h_top⟩ :
+      (∀ a b : Fin 𝔰.ϱ, C (eStar a) b = if a = b then 1 else 0) ∧
+      (∀ b : Fin 𝔰.ϱ, C 𝔰.z b = 0) ∧
+      (∀ a b : Fin 𝔰.ϱ, 2⁻¹ * (C (Sum.inl a) b - star (C (Sum.inl b) a)) -
+        2⁻¹ * ∑ k : 𝔰.κ, star (C (𝔰.indexX₀ k) a) * C (𝔰.indexX₀ k) b = C (Sum.inl a) b) :=
+    entries_of_frameCols_dual_and_isotropic h_dual h_isotropic
   -- Simplify `(unipotentOf q).val.val * 𝔰.dualCols` using column orthogonality, then match entries.
   have h_skew : skewOfReal q.2 = (skewAdjointPart ℝ C.toRows₁ : Matrix _ _ ℂ) :=
     skewOfReal_skewCoords (by
@@ -697,9 +717,9 @@ theorem exists_embedH_eq_of_fix_frameCols {s : 𝔰.G₁}
   obtain ⟨q, _⟩ : ∃ q, (s * unipotentOf q).val.val * 𝔰.dualCols = 𝔰.dualCols := by
     -- The dual columns are dual to the frame, which `s` fixes, and span an isotropic space.
     refine exists_mul_unipotentOf_dualCols_eq ?_ ?_
-    · rw [h_fix]
-      simp [inclMatrix, ← ext_iff, Matrix.mul_apply, Matrix.one_apply, forall_fin_succ', ne_of_gt]
-    · simp [inclMatrix, ← ext_iff, Matrix.mul_apply]
+    rw [h_fix]
+    all_goals simp [↓conjTranspose_inclMatrix_mul_mul_inclMatrix, inclMatrix, ← ext_iff,
+      forall_fin_succ', Matrix.one_apply, ne_of_gt]
   suffices h_mem : s * unipotentOf q ∈ besselH from ⟨q, exists_eq_toBesselH h_mem isUnit_one⟩
   -- `s` and `unipotentOf q` both fix the frame.
   have h_frame := mem_besselFixer_of_mem_besselU0 (unipotentOf_mem_besselU0 q)
@@ -784,7 +804,11 @@ For `h` in `U(κ)` = `U (1 : Matrix 𝔰.κ 𝔰.κ ℂ)` (written `U 1` below),
 `New.RealPlace.embedH`, `F (h y) = rep h (F y)`.
 
 Here `ψ(n)` is `New.wave` of the sum of the entries just above the diagonal of `n` on the frame
-`New.Shape.besselFrame`. -/
+`New.Shape.besselFrame`.
+
+Reference: [Gan, Gross and Prasad, *Symplectic local root numbers, central critical L-values, and
+restriction problems in the representation theory of classical groups*
+(§12, Orthogonal and Hermitian Cases (Bessel Models), p. 45)][gan-gross-prasad2012]. -/
 structure IsBesselFunction (F : 𝔰.G₁ → EuclideanSpace ℂ I) extends IsBoundedMeasurable F where
   /-- `F` transforms by the fixed character `n ↦ wave (simpleRootSum n)` under the unipotent
   group. -/

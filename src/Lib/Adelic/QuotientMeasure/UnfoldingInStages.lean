@@ -110,14 +110,21 @@ noncomputable def New.cosetMeasure (i : H →* G) : Measure G :=
 
 variable [ν.IsMulRightInvariant]
 
+/-- For a closed embedding `i : H →* G`, the left translation action `compHom G i` preserves `μ`,
+is proper, and admits a cutoff function for `ν`. -/
+private lemma New.cosetMeasure_action_props {i : H →* G} (hi : IsClosedEmbedding i) :
+    letI : MulAction H G := compHom G i
+    SMulInvariantMeasure H G μ ∧ ProperSMul H G ∧ HasCutoff ν G := by
+  let : MulAction H G := compHom G i
+  have : ProperSMul H G := properSMul_of_isClosedEmbedding i hi fun _ _ ↦ rfl
+  exact ⟨⟨by simp [compHom_smul_def]⟩, this, hasCutoff_of_proper⟩
+
 /-- For a closed embedding, the coset measure is s-finite and unfolds to Haar measure. -/
 private lemma New.cosetMeasure_unfold {i : H →* G} (hi : IsClosedEmbedding i) :
     SFinite (cosetMeasure μ ν i) ∧ MeasurePreserving (fun p : G × H ↦ i p.2 * p.1)
       ((cosetMeasure μ ν i).prod ν) μ := by
   let : MulAction H G := compHom G i
-  have : SMulInvariantMeasure H G μ := ⟨by simp [compHom_smul_def]⟩
-  have : ProperSMul H G := properSMul_of_isClosedEmbedding i hi fun _ _ ↦ rfl
-  have : HasCutoff ν G := hasCutoff_of_proper
+  obtain ⟨_, _, _⟩ := cosetMeasure_action_props μ ν hi
   exact ⟨inferInstanceAs (SFinite (orbitMeasure ν μ)), measurePreserving_orbitMeasure⟩
 
 /-- Integration in stages. Let `i : H → G` be a closed embedding, `Λ` a discrete subgroup of the
@@ -150,9 +157,7 @@ lemma dense_eq_zero_of_integral_cosetMeasure_eq_zero {ρ : G → ℝ} (hρ_nonne
     (hρ_inv : ∀ (a : H) (g : G), ρ (i a * g) = ρ g) (hρ_int : Integrable ρ (cosetMeasure μ ν i))
     (h_zero : ∫ g : G, ρ g ∂cosetMeasure μ ν i = 0) : Dense {g : G | ρ g = 0} := by
   let : MulAction H G := compHom G i
-  have : SMulInvariantMeasure H G μ := ⟨by simp [compHom_smul_def]⟩
-  have : ProperSMul H G := properSMul_of_isClosedEmbedding i hi fun _ _ ↦ rfl
-  have : HasCutoff ν G := hasCutoff_of_proper
+  obtain ⟨_, _, _⟩ := cosetMeasure_action_props μ ν hi
   exact dense_eq_zero_of_integral_orbitMeasure_eq_zero hρ_nonneg hρ_inv hρ_int h_zero
 
 /-- Let `i : H → G` be a closed embedding of a unimodular group and `ρ ≥ 0` a continuous function
@@ -184,6 +189,21 @@ variable [T2Space H] {L : Type*} [Group L] [TopologicalSpace L] [MeasurableSpace
   (κ : Measure L) [κ.IsMulRightInvariant]
 
 omit [LocallyCompactSpace G] [SecondCountableTopology G] [T2Space G] [MeasurableSpace G]
+  [BorelSpace G] [MeasurableSpace L] [κ.IsMulRightInvariant] in
+/-- For a fixed `l : L`, right-translating the `H`-variable in `a ↦ F (i (l, a) * g)` preserves the
+integral over `Λ \ H`. -/
+private lemma New.integral_quotMeasure_translate_snd {i : L × H →* G}
+    (hi : Continuous i) {F : G → V} (hF : Continuous F)
+    (hF_inv : (Λ.map (i.comp (MonoidHom.inr L H))).FixesLeft F) (l : L) (h : H) (g : G) :
+    ∫ a : H, F (i (l, a * h) * g) ∂Λ.quotMeasure ν =
+      ∫ a : H, F (i (l, a) * g) ∂Λ.quotMeasure ν := by
+  have h_left (γ : Λ) (a : H) : F (i (l, γ • a) * g) = F (i (l, a) * g) := by
+    simpa [Subgroup.smul_def, ← mul_assoc, ← map_mul] using
+      hF_inv (i (1, γ)) ⟨γ, γ.property, rfl⟩ (i (l, a) * g)
+  exact (identDistrib_orbitMeasure_mul_right (F := fun a ↦ F (i (l, a) * g)) h h_left
+    (Continuous.measurable (by fun_prop))).integral_eq
+
+omit [LocallyCompactSpace G] [SecondCountableTopology G] [T2Space G] [MeasurableSpace G]
   [BorelSpace G] in
 /-- Let `i : L × H → G` be a continuous homomorphism, `κ` a right invariant measure on `L`, `ν` a
 right invariant Haar measure on `H`, and `F` continuous, left invariant under the image of the
@@ -196,12 +216,8 @@ lemma New.integral_integral_quotMeasure_translate [MeasurableMul L] {i : L × H 
       ∫ l : L, ∫ a : H, F (i (l, a) * g) ∂Λ.quotMeasure ν ∂κ := by
   -- Translate first in `Λ \ H`, then in `L`.
   have h_fibre (l : L) :
-      ∫ a, F (i (l, a * k.2) * g) ∂Λ.quotMeasure ν = ∫ a, F (i (l, a) * g) ∂Λ.quotMeasure ν := by
-    have h_left (γ : Λ) (a : H) : F (i (l, γ • a) * g) = F (i (l, a) * g) := by
-      simpa [Subgroup.smul_def, ← mul_assoc, ← map_mul] using
-        hF_inv (i (1, γ)) ⟨γ, γ.property, rfl⟩ (i (l, a) * g)
-    exact (identDistrib_orbitMeasure_mul_right (F := fun a ↦ F (i (l, a) * g)) k.2 h_left
-      (Continuous.measurable (by fun_prop))).integral_eq
+      ∫ a, F (i (l, a * k.2) * g) ∂Λ.quotMeasure ν = ∫ a, F (i (l, a) * g) ∂Λ.quotMeasure ν :=
+    integral_quotMeasure_translate_snd Λ ν hi hF hF_inv l k.2 g
   calc
     _ = ∫ l, ∫ a, F (i (l * k.1, a * k.2) * g) ∂Λ.quotMeasure ν ∂κ := by
       simp [Prod.mul_def, ← mul_assoc, ← map_mul]

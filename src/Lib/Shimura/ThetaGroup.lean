@@ -100,6 +100,8 @@ the R-module H⁰(L) of global sections. -/
 def coordSection (j : ι) : L.H0 R :=
   ⟨fun i ↦ L.transition i j, h.isSection j, fun _ _ _ ht ↦ h.transition_eq_zero j ht⟩
 
+/-- On the `i`-th chart, the `j`-th coordinate section `coordSection h j` is the transition
+function `L.transition i j`. -/
 lemma coordSection_val (i j : ι) : (coordSection h j).val i = L.transition i j :=
   rfl
 
@@ -119,6 +121,8 @@ lemma H0_ext {r s : L.H0 R}
   · exact h_agree (hr_reg i) (hs_reg i) B t ht
   · rw [hr_zero i B t ht, hs_zero i B t ht]
 
+/-- Scalar multiplication on `L.H0 R` acts pointwise on each chart via the structure map
+`R → B` of the point `t : Spec B ⟶ X.left`. -/
 @[local simp]
 lemma H0_smul (a : R) (s : L.H0 R) (i : ι) (B : CommRingCat) (t : Spec B ⟶ X.left) :
     (a • s).val i B t = (preimage (t ≫ X.hom)).hom a * s.val i B t :=
@@ -326,6 +330,25 @@ lemma IsSectionLift.exists_eq_smul {Ψ : L.H0 R → L'.H0 R'} [AddObj X']
   have h_lands : LandsIn t ((L'.mul (L.pull f).inv).opens (i, a)) := by tauto
   simp [hconst, hΦ s i a B t hi ha, hΨ s i a B t hi ha, hc (i, a) B t h_lands, mul_assoc]
 
+/-- If a square of morphisms between schemes commutes and global functions on the source group
+scheme are constant, then section lifts along the two paths around the square compose to
+proportional maps. -/
+lemma IsSectionLift.exists_comp_eq_smul_comp
+    {X'' : Over (Spec (CommRingCat.of R''))} [AddObj X'']
+    {R''' : Type} [CommRing R'''] {X''' : Over (Spec (CommRingCat.of R'''))}
+    {μ ν : Type} {L'' : LineBundle X''.left μ} {L''' : LineBundle X'''.left ν}
+    {g : X''.left ⟶ X'.left} {f' : X''.left ⟶ X'''.left} {g' : X'''.left ⟶ X.left}
+    {Θ : ↥(L'.H0 R') → ↥(L''.H0 R'')} {Φ' : ↥(L'''.H0 R''') → ↥(L''.H0 R'')}
+    {Θ' : ↥(L.H0 R) → ↥(L'''.H0 R''')}
+    (h_const : HasConstFunctions X''.hom) (h_sq : g ≫ f = f' ≫ g')
+    (hΘ : IsSectionLift (R' := R'') (X' := X'') (κ := μ) L'' L' g Θ)
+    (hΦ : IsSectionLift L' L f Φ)
+    (hΦ' : IsSectionLift (R := R''') (R' := R'') (X := X''') (X' := X'') (ι := ν) (κ := μ)
+      L'' L''' f' Φ')
+    (hΘ' : IsSectionLift (R' := R''') (X' := X''') (κ := ν) L''' L g' Θ') :
+    ∃ c : R'', ∀ s : L.H0 R, Θ (Φ s) = c • Φ' (Θ' s) :=
+  (hΘ.comp hΦ).exists_eq_smul h_const (h_sq ▸ hΦ'.comp hΘ')
+
 /-- A lift along a quasi-compact, scheme-theoretically dominant morphism `f` is injective: a section
 is determined by its pull-back along `f`. -/
 lemma IsSectionLift.injective [IsSchemeTheoreticallyDominant f] [QuasiCompact f]
@@ -368,6 +391,7 @@ lemma IsTranslationLift.mul {w : 𝟙_ (Over (Spec (CommRingCat.of R))) ⟶ A}
   simpa [← comp_left, add_assoc, IsTranslationLift, comp_add, FunLike.coe_mul_eq_comp] using
     hΦ.comp hΨ
 
+/-- If `Φ` lifts the translation by `z`, then `Φ ^ k` lifts the translation by `k • z`. -/
 lemma IsTranslationLift.pow (hΦ : IsTranslationLift L z Φ) (k : ℕ) :
     IsTranslationLift L (k • z) (Φ ^ k) := by
   induction k with
@@ -402,8 +426,8 @@ private lemma IsTranslationLift.commute_pow_of_nsmul_eq_zero
   apply hΦ.injective
   simpa [pow_mul_comm', ← mul_assoc] using LinearMap.congr_fun h_commute.eq v
 
-/-- Relate existence of a translation lift on `L` along `z` to equality of `L.picClass`
-with its pullback along `(translation z).left`. -/
+/-- There exists a translation lift on `L` along `z` if and only if `L.picClass` equals its
+pullback along `(translation z).left`. -/
 private lemma exists_translationLift_iff_picClass_eq_pull :
     (∃ Φ : Module.End R ↥(L.H0 R), IsTranslationLift L z Φ) ↔
       L.picClass = L.picClass.pull (translation z).left :=
@@ -478,18 +502,14 @@ into the line through `X 0`. -/
 private lemma sum_apply_mem_span_singleton {U : H → Module.End R (N.H0 R)}
     (hU : ∀ s t : H, U s (coordSection hN t) = c s t • coordSection hN (s + t))
     (v : ↥(N.H0 R)) : (∑ l : Lg, U (-l)) v ∈ R ∙ coordSection hN 0 := by
-  -- First apply `U t` to `X l = X 0`.
-  have h_shift (l : H) (hl : l ∈ Lg) (t : H) :
-      coordSection hN (t + l) = c t (-l) • coordSection hN t :=
-    h.coordSection_add_of_mem hU hl t
   let P : End R (N.H0 R) := ∑ l : Lg, U (-l)
-  -- by `h_shift`, `P` multiplies `X t` by `∑ l, c t l ^ 2`, which is `0` for `t ∉ Lg`
-  -- (`h.sum_sq_eq_zero`); for `t ∈ Lg` the coordinate `X t` is `X 0`
+  -- By `coordSection_add_of_mem`, `P` multiplies `X t` by `∑ l, c t l ^ 2`. This vanishes
+  -- for `t ∉ Lg` by `h.sum_sq_eq_zero`. For `t ∈ Lg` the coordinate `X t` is `X 0`.
   have hP_coord (t : H) : P (coordSection hN t) ∈ R ∙ coordSection hN 0 := by
     by_cases ht : t ∈ Lg
     · simp_all [P, h.coordSection_eq_of_mem, nsmul_mem]
-    · simp_all [P, ← sq, h.sum_sq_eq_zero, ← h.neg_eq_swap t, add_comm _ t, ← Finset.sum_smul,
-        smul_smul]
+    · simp [P, hU, h.coordSection_add_of_mem hU, ← sq, h.sum_sq_eq_zero t ht,
+        ← h.neg_eq_swap t, add_comm _ t, ← Finset.sum_smul, smul_smul]
   -- the coordinates span, so the image of `P` lies in the line through `X 0`
   have h_le : span R (range (coordSection hN)) ≤ (R ∙ coordSection hN 0).comap P :=
     span_le.mpr (forall_mem_range.mpr hP_coord)
@@ -528,31 +548,6 @@ lemma pull_eq_of_intertwines {A' : Over (Spec (CommRingCat.of R))} [AddObj A']
 
 end SpanTop
 
-end IsThetaStructure
-
-/-- Let `f : A ⟶ A'` be an additive homomorphism that sends a section `z` of `A` to `z'` of `A'`,
-and let `m : ℤ`. If global functions on `A` are constant on fibers over `R`, `T` lifts `f` from `L'`
-to `L`, `Ψ` lifts `y ↦ m • y + z` on `L`, and `Ψ'` lifts `y ↦ m • y + z'` on `L'`, then there exists
-`b : R` such that `T (Ψ' v) = b • Ψ (T v)` for all `v : L'.H0 R`. -/
-private lemma IsSectionLift.exists_comp_eq_smul_comp {κ : Type}
-    {A' : Over (Spec (CommRingCat.of R))} [AddObj A'] {L' : LineBundle A'.left κ}
-    {f : A ⟶ A'} [IsAdditive f] {z' : 𝟙_ (Over (Spec (CommRingCat.of R))) ⟶ A'} {m : ℤ}
-    {T : ↥(L'.H0 R) → ↥(L.H0 R)} {Ψ : ↥(L.H0 R) → ↥(L.H0 R)} {Ψ' : ↥(L'.H0 R) → ↥(L'.H0 R)}
-    (hT : IsSectionLift L L' f.left T) (h_const : HasConstFunctions A.hom) (hz : z ≫ f = z')
-    (hΨ : IsSectionLift L L ((m • 𝟙 A) ≫ translation z).left Ψ)
-    (hΨ' : IsSectionLift L' L' ((m • 𝟙 A') ≫ translation z').left Ψ') :
-    ∃ b : R, ∀ v, T (Ψ' v) = b • Ψ (T v) := by
-  -- `f` is additive and carries `z` to `z'`, so it intertwines `y ↦ m y + z` on `A` and
-  -- `y ↦ m y + z'` on `A'`.
-  have h_map : ((m • 𝟙 A) ≫ translation z).left ≫ f.left =
-      f.left ≫ ((m • 𝟙 A') ≫ translation z').left := by
-    simp [← comp_left, hz, AddGrpObj.zsmul_comp, comp_add, add_comp]
-  have h_lift : IsSectionLift L L' (f.left ≫ ((m • 𝟙 A') ≫ translation z').left) (Ψ ∘ T) := by
-    simpa only [h_map] using hΨ.comp hT
-  exact (hT.comp hΨ').exists_eq_smul h_const h_lift
-
-namespace IsThetaStructure
-
 variable (h : IsThetaStructure Lg η hN c)
 
 include h
@@ -580,13 +575,14 @@ finite group `H` of odd order and the same subgroup `Lg`. Assume that global fun
 constant on the fibres over `R` (`h_const`) and that the coordinates of `N` span `H⁰(N)` (`h_span`).
 If a homomorphism `f: A ⟶ A'` carries `η` to `η'` and `[N] = f^* [N']` in the Picard group, then
 `f^* N' = N` as linear systems: `f` matches the coordinates. -/
-lemma pull_eq_of_picClass_eq [Finite H] (h_const : HasConstFunctions A.hom)
+lemma pull_eq_of_picClass_eq (h_const : HasConstFunctions A.hom)
     (h_span : span R (range (coordSection hN)) = ⊤) {A' : Over (Spec (CommRingCat.of R))}
     [AddObj A'] {η' : H →+ (𝟙_ (Over (Spec (CommRingCat.of R))) ⟶ A')}
     {N' : LineBundle A'.left H} {hN' : N'.IsLinearSystem} {c' : H → AddChar H R}
     (h' : IsThetaStructure Lg η' hN' c') (h_odd : Odd (card H)) (f : A ⟶ A') [IsAdditive f]
     (hη : ∀ s : H, η s ≫ f = η' s) (h_cls : N.picClass = N'.picClass.pull f.left) :
     N'.pull f.left = N := by
+  have : Finite H := Nat.finite_of_card_ne_zero (by rintro h_zero; simp [h_zero] at h_odd)
   -- Take a lift `T` of `f`. It intertwines the lifts `U' m s` and `U m s` up to scalars, which
   -- cancel in the relation `mul_neg_one_zero_mul` between `U 1 (s + s)`, `U 1 s`, and `U (-1) 0`.
   -- As `card H` is odd, every element of `H` is some `s + s`, and `pull_eq_of_intertwines`
@@ -594,9 +590,14 @@ lemma pull_eq_of_picClass_eq [Finite H] (h_const : HasConstFunctions A.hom)
   obtain ⟨T, hT⟩ := exists_isSectionLift f h_cls
   choose U hU U_coord using h.theta_law
   choose U' hU' U'_coord using h'.theta_law
-  -- By `hη`, `T ∘ U' m s` and `U m s ∘ T` lift the same map `A ⟶ A'`, so they are proportional.
+  -- By `hη`, `f` intertwines `y ↦ m y + η s` and `y ↦ m y + η' s`, so `T ∘ U' m s` and
+  -- `U m s ∘ T` lift the same composite and are proportional.
+  have h_map (m : ℤˣ) (s : H) :
+      f.left ≫ (((m : ℤ) • 𝟙 A') ≫ translation (η' s)).left =
+        (((m : ℤ) • 𝟙 A) ≫ translation (η s)).left ≫ f.left := by
+    simp [← comp_left, hη s, AddGrpObj.zsmul_comp, comp_add, add_comp]
   choose b hb using fun m s ↦
-    hT.exists_comp_eq_smul_comp h_const (hη s) (hU m s) (hU' m s)
+    hT.exists_comp_eq_smul_comp h_const (h_map m s) (hU' m s) (hU m s) hT
   -- Moving `T` to the right gives the scalar `b 1 s * b (-1) 0` on both sides.
   have h_transfer (s : H) (v : N'.H0 R) :
       T (U' 1 s (U' (-1) 0 v)) = U 1 (s + s) (T (U' (-1) 0 (U' 1 s v))) := by
