@@ -82,7 +82,7 @@ lemma minorsMatrix_diagonal {R : Type} [CommRing R] (x : ∀ τ : Φ, n τ → R
       diagonal fun T : ColumnFilling n κ ↦ ∏ τ : Φ, ∏ h : Fin (rankAt n τ), ∏ j : Fin (κ τ h),
         ∏ s : Fin h, x τ (fillingRows T τ h j s) := by
   ext T T'
-  rw [minorsMatrix, of_apply, diagonal_apply]
+  rw [minorsMatrix_apply, diagonal_apply]
   split_ifs with h_eq
   · subst h_eq
     simp [submatrix_diagonal _ _ (fillingRows_injective T _ _ _)]
