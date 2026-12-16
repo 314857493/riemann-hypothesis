@@ -198,10 +198,9 @@ at the dual vectors `e*_a`, followed by its coordinate at `z` multiplied by `-N`
 lemma frameImage_one_conjTranspose_mulVec_ratGram (v : 𝔰.BesselIndex → E) :
     (frameImage (1 : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E))ᴴ *ᵥ S.ratGram *ᵥ v =
       Fin.snoc (fun a : Fin 𝔰.ϱ ↦ v (eStar a)) (-(S.N * v 𝔰.z)) := by
-  ext i
-  refine Fin.lastCases ?_ (fun a ↦ ?_) i
-  · simp [ratGram, Shape.middleGram, Shape.Form.splitGram, mulVec, dotProduct, Matrix.one_apply]
-  · simp [ratGram, Shape.Form.splitGram, mulVec, dotProduct, Matrix.one_apply, apply_ite star]
+  -- Multiply by blocks before expanding the individual coordinates.
+  simp [funext_iff, forall_fin_succ', ratGram, Shape.middleGram, Shape.Form.splitGram,
+    ↓fromBlocks_mulVec, mulVec, dotProduct, Matrix.one_apply]
 
 /-- For the coefficients `x` of a combination of the frame `e_1, …, e_ϱ, z_N`, the product, for the
 form `S.ratGram`, of this combination with `y` is the sum of `x̄_a y(e*_a)` over `a ≤ ϱ` minus
