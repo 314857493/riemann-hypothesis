@@ -146,7 +146,13 @@ theorem conjTranspose_frameCols_mul_self : 𝔰.frameColsᴴ * 𝔰.frameCols = 
 
 /-- The columns `e_a, x_i` of `freeCols` are orthonormal for the standard hermitian form. -/
 theorem conjTranspose_freeCols_mul_self : 𝔰.freeColsᴴ * 𝔰.freeCols = 1 := by
-  simp [← ext_iff, inclMatrix, Matrix.mul_apply, Matrix.one_apply, eq_comm]
+  let e : Fin 𝔰.ϱ ⊕ 𝔰.κ → 𝔰.BesselIndex := Sum.elim Sum.inl 𝔰.indexX₀
+  have h_cols : 𝔰.freeCols = inclMatrix ℂ e := by
+    ext i j : 1
+    cases j <;> rfl
+  rw [h_cols]
+  apply inclMatrix_gram_eq_one
+  rintro (i | i) (j | j) h <;> simpa [e, Shape.indexX₀] using h
 
 /-- The columns `e_a, x_i` of `freeCols` are orthogonal to the frame `e_0, …, e_{ϱ-1}, z` for
 the form `J₁`. -/
