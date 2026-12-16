@@ -633,22 +633,21 @@ private lemma pderiv_rowSubst (Q : MatrixPoly ((τ : Φ) × n' τ) R) (τ : Φ) 
     (rowSubst z Q).pderiv (⟨τ, a⟩, k) =
       ∑ b : n' τ, z τ b a • rowSubst z (Q.pderiv (⟨τ, b⟩, k)) := by
   classical
-  -- By induction on `Q` (Leibniz rule).
-  induction Q using MvPolynomial.induction_on with
-  | C r => simp [rowSubst]
-  | add Q₁ Q₂ h₁ h₂ => simp [h₁, h₂, sum_add_distrib, smul_add]
-  | mul_X Q j h_Q =>
-    -- The Leibniz rule for `rowSubst z Q * rowSubst z (X j)`; the derivative of `rowSubst z (X j)`
-    -- is an entry of `z`.
-    obtain ⟨⟨τ', b'⟩, k'⟩ := j
-    -- Both sides are `z τ b' a • rowSubst z Q` if `τ' = τ` and `k' = k`, and `0` otherwise;
-    -- `aesop` matches the dependent pairs.
-    suffices h : (rowSubst z Q * ∑ x : n τ',
-          if (τ' = τ ∧ x ≍ a) ∧ k' = k then z τ' b' x • 1 else 0) =
-        ∑ x : n' τ, if (τ' = τ ∧ b' ≍ x) ∧ k' = k then z τ x a • rowSubst z Q else 0 by
-      simpa [h_Q, mul_sum (ι := n' _), apply_ite, sum_add_distrib, Pi.single_apply, smul_add,
-        rowSubst_X] using h
-    aesop (add simp ite_and)
+  let column : n' τ ↪ (Σ t, n' t) × ℕ :=
+    ⟨fun b ↦ (⟨τ, b⟩, k), fun _ _ h ↦ sigma_mk_injective (congrArg Prod.fst h)⟩
+  let rows := univ.map column
+  have h_chain := pderiv_aeval_of_vars_subset (rowSubst z ∘ X) (⟨τ, a⟩, k)
+    (p := Q) (s := Q.vars ∪ rows) subset_union_left
+  rw [← aeval_unique] at h_chain
+  rw [h_chain, ← sum_subset (subset_union_right : rows ⊆ Q.vars ∪ rows)]
+  · rw [show rows = univ.map column from rfl, sum_map]
+    have h_column (b : n' τ) : column b = (⟨τ, b⟩, k) := rfl
+    simp [h_column, rowSubst_X, Pi.single_apply, apply_ite]
+  · rintro ⟨⟨t, b⟩, j⟩ - hi
+    have h_outside (c : n t) : ¬ ((t = τ ∧ c ≍ a) ∧ j = k) := by
+      rintro ⟨⟨rfl, _⟩, rfl⟩
+      exact hi (mem_map.mpr ⟨b, mem_univ _, rfl⟩)
+    simp [rowSubst_X, h_outside]
 
 /-- The adjoint of substitution by `z` for the Fock pairing is substitution by the transposes. -/
 lemma fockPairing_rowSubst (p : MatrixPoly ((τ : Φ) × n' τ) R) :
