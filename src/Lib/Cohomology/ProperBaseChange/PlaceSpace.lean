@@ -134,10 +134,14 @@ def denominator : j.valuationSubring :=
   if h : ↑t ∈ j.valuationSubring then 1 else
     ⟨t⁻¹, (j.valuationSubring.mem_or_inv_mem' t).resolve_left h⟩
 
+/-- Integral branch of the ratio presentation `t = numerator t / denominator t`: when `t` is already
+integral at `j`, no clearing denominator is needed, so `j.denominator t = 1`. -/
 lemma denominator_eq_one {t : P} {j : ResiduePlace α} (h_mem : ↑t ∈ j.valuationSubring) :
     j.denominator t = 1 :=
   dite_eq_left h_mem
 
+/-- Non-integral branch of the ratio presentation: because a valuation ring contains every element
+or its inverse, `t⁻¹` lies in `j.valuationSubring` and serves as the clearing denominator. -/
 lemma coe_denominator_of_notMem {t : P} {j : ResiduePlace α} (h_notMem : ↑t ∉ j.valuationSubring) :
     (j.denominator t : j.PlaceField) = (↑t)⁻¹ := by
   simp [denominator, h_notMem]
@@ -158,13 +162,19 @@ def numerator : j.valuationSubring :=
     · rw [mul_coe_denominator_of_notMem h_mem]
       exact one_mem _⟩
 
+/-- The fraction identity behind presenting `t` as `numerator t / denominator t` in the residue
+field `κ(q)`: multiplying `t` by its clearing denominator recovers `j.numerator t`. -/
 lemma val_numerator {t : P} {j : ResiduePlace α} :
     (j.numerator t).val = (t : j.PlaceField) * j.denominator t := rfl
 
+/-- Integral branch for the numerator: when `t` already lies in `j.valuationSubring`, the clearing
+denominator is `1` and `t` serves as its own numerator. -/
 lemma numerator_eq_mk {t : P} {j : ResiduePlace α} (h_mem : ↑t ∈ j.valuationSubring) :
     j.numerator t = ⟨t, h_mem⟩ :=
   Subtype.ext (by simp [val_numerator, denominator_eq_one h_mem])
 
+/-- Non-integral branch for the numerator: when `t` lies outside `j.valuationSubring`, multiplying
+by its inverse clears the fraction to `1`. -/
 lemma numerator_eq_one_of_notMem {t : P} {j : ResiduePlace α}
     (h_notMem : ↑t ∉ j.valuationSubring) : j.numerator t = 1 :=
   Subtype.ext (mul_coe_denominator_of_notMem h_notMem)
