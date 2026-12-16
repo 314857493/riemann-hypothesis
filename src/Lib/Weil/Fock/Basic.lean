@@ -211,8 +211,8 @@ private def toTauCetiUnitary : TauCeti.Fock.unitaryGroup ε :=
     rw [TauCeti.Fock.unitaryGroup, TauCeti.Fock.signMatrix_eq_diagonal]
     exact u.prop⟩
 
-/-- The determinant of Tau Ceti's negative block is the principal minor on the indices of
-sign −1. -/
+/-- Tau Ceti's negative block of `x` is the submatrix of `x` on the indices of sign −1, so its
+determinant is the principal minor of `x` on these indices. -/
 private theorem det_negBlock (x : Matrix ι ι ℂ) :
     (TauCeti.Fock.negBlock ε x).det = principalMinor x (ε · = -1) :=
   congrArg det (Matrix.ext fun i j ↦ TauCeti.Fock.negBlock_apply x i j)
