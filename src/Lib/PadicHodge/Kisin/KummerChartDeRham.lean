@@ -330,6 +330,24 @@ monoid. -/
 lemma galMonoid_smul_mem_hodgeFil (hx : x ∈ hodgeFil n) : g • x ∈ hodgeFil n :=
   smul_mem_hodgeFil _ hx
 
+/-- An element `g` of `k.galMonoid` (the image of `Γ'` under `inr`) that comes from `γ` in `Γ'`
+acts on `B_dR` through the image of `γ` in `G_p`. -/
+lemma galMonoid_smul_eq_toGp_smul {g : k.galMonoid} {γ : k.subgroup} (hγ : inr γ.val = g.val)
+    (y : BdR) : g • y = toGp γ.val • y := by
+  rw [show g = ⟨inr γ.val, γ, rfl⟩ from Subtype.ext hγ.symm]
+  rfl
+
+/-- The Galois group `k.galMonoid` of the chart fixes the image in `B_dR` of its fixed field
+`localFieldOf k.subgroup`. -/
+lemma galMonoid_smul_localFieldOf (c : localFieldOf k.subgroup) (g : k.galMonoid) :
+    g • algebraMap (localFieldOf k.subgroup) BdR c =
+      algebraMap (localFieldOf k.subgroup) BdR c := by
+  obtain ⟨γ, hγ⟩ : ∃ γ : k.subgroup, FrobGroup.inr γ.val = g.val := g.prop
+  have h_fix : toGp γ.val (c : PadicAlgCl p) = c := mem_localFieldOf.1 c.prop γ
+  change g • algebraMap (PadicAlgCl p) BdR (c : PadicAlgCl p) =
+    algebraMap (PadicAlgCl p) BdR (c : PadicAlgCl p)
+  rw [galMonoid_smul_eq_toGp_smul hγ, BdR.smul_algebraMap_padicAlgCl, h_fix]
+
 /-- For r in A_inf, the image of φ^{−a}(r) in B_dR lies in tB_dR^+ if and only if φ^a(E) divides
 r in A_inf. -/
 lemma phiInvToBdR_mem_hodgeFil_one_iff :
