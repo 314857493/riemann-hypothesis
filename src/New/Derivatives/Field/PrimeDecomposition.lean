@@ -151,9 +151,10 @@ lemma betaKInE_mul_one_sub (P : Parameters) (s : ℕ) :
 
 /-- `β_K + β̄_K = 1`: the complex conjugate of `β_K` in `𝓞 E` is `1 - β_K`. -/
 lemma star_betaKInE (P : Parameters) (s : ℕ) : star (betaKInE P s) = 1 - P.betaKInE s := by
-  have h_star : 2 * star (P.betaKInE s) - 1 = -(2 * P.betaKInE s - 1) := by
-    simpa [sqrtNegDInE, map_ofNat] using star_sqrtNegDInE (P := P) (s := s)
-  exact mul_left_cancel₀ two_ne_zero (by linear_combination h_star)
+  apply RingOfIntegers.ext
+  change star (algebraMap P.K (P.E s) (betaK P.d)) = 1 - algebraMap P.K (P.E s) (betaK P.d)
+  rw [← map_star_CM, ← coe_star_ringOfIntegers, star_betaK]
+  simp
 
 /-- The field `E` contains a primitive root of unity of order `5040`. -/
 instance : HasEnoughRootsOfUnity (P.E s) 5040 where
