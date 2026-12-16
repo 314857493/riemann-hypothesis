@@ -9,6 +9,7 @@ public import Lib.Adelic.Unitary.GramMatrix
 public import Lib.Weil.DualPair.Kronecker
 public import Lib.Adelic.Adeles.LocalFactors -- shake: keep (needed public by an exposed definition)
 
+import TauCeti.InformationTheory.Coding.CharacterSum
 import TauCeti.MeasureTheory.Group.OpenSubgroup.FiniteQuotient
 
 /-!
@@ -692,14 +693,12 @@ lemma schrodingerOp_single_eq_mean_translate_projOn {s : n → ℤˣ} (V : Space
       ∑ b : n → 𝔪.ResidueRing, (Fintype.card (n → 𝔪.ResidueRing) : ℂ)⁻¹ • 𝔪.primAddChar (-a ⬝ᵥ b) •
         V.finHeisenbergOp (star (idem 𝔪.places • 𝔪.generator⁻¹.val • (↑) ∘ u b))
           (V.projOn 𝔪.places f) := by
-  -- Fourier inversion writes the point mass as a mean of characters, and each character names a
-  -- translate (`schrodingerOp_char_eq_translate_projOn`).
+  -- Fourier inversion writes the point mass as a mean of characters that act by translation.
   have h_inv : (Pi.single a 1 : (n → 𝔪.ResidueRing) → ℂ) =
       ∑ b : n → 𝔪.ResidueRing, (Fintype.card (n → 𝔪.ResidueRing) : ℂ)⁻¹ • 𝔪.primAddChar (-a ⬝ᵥ b) •
-        fun y : n → 𝔪.ResidueRing ↦ 𝔪.primAddChar (y ⬝ᵥ b) := by
-    ext y
-    simp [← Finset.mul_sum, ← AddChar.map_add_eq_mul, neg_add_eq_sub, ← sub_dotProduct,
-      sum_addChar_dotProduct 𝔪.isPrimitive_primAddChar, sub_eq_zero, Pi.single_apply]
+        (fun y : n → 𝔪.ResidueRing ↦ 𝔪.primAddChar (y ⬝ᵥ b)) := funext fun y ↦ by
+    simpa [smul_eq_mul, mul_assoc] using
+      AddChar.pi_single_eq_sum_dotProduct 𝔪.isPrimitive_primAddChar a y
   -- A vector supported at the places conjugate to those of `𝔪` has norm zero.
   have h_norm (w : n → 𝔸f E) :
       star (star (idem 𝔪.places • w)) ⬝ᵥ star (idem 𝔪.places • w) = 0 := by
