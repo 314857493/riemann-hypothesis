@@ -15,6 +15,7 @@ import Mathlib.CategoryTheory.WithTerminal.Lemmas
 import Mathlib.Order.CompletePartialOrder
 import Mathlib.Tactic.Linter.HaveILetI
 import TauCeti.Algebra.Category.Ring.TestRing
+public import TauCeti.RingTheory.TestRing.SolutionClosed
 public import Lib.Cohomology.Etale.BijectiveComparisons
 import Lib.Cohomology.Etale.DenseSubfunctors
 
@@ -510,11 +511,7 @@ def IsSolution (a : ℕ → V) (x : V) : ℕ → Prop
 
 /-- Formal names for solutions over B: a term is an equation number o with a sequence of
 coefficients, each a polynomial over B in finitely many earlier terms. -/
-inductive SolutionName
-  /-- Builds a solution name from an equation number `o` and, for each `k`, a polynomial `P k` over
-  `B` in `n k` variables together with the `n k` solution names `t k` substituted into it. -/
-  | op (o : ℕ) (n : ℕ → ℕ) (P : ∀ k : ℕ, MvPolynomial (Fin (n k)) B)
-      (t : ∀ k : ℕ, Fin (n k) → SolutionName)
+abbrev SolutionName := TauCeti.TestRing.SolutionName B
 
 /-- g: W → V is injective, and every equation `New.Variety.Envelope.IsSolution` with coefficients in
 g(W) that has a solution in V has one in g(W). -/
@@ -529,17 +526,13 @@ variable {B g}
 satisfies the closure condition `New.Variety.Envelope.IsSolutionClosed`. -/
 lemma exists_isSolutionClosed (φ : B →+* V) :
     ∃ g : MvPolynomial (SolutionName B) B →+* V, g.comp C = φ ∧ IsSolutionClosed g.kerLift := by
-  -- Send the variable named `op o n P t` to a chosen solution of equation `o` with coefficients the
-  -- polynomials `P k` evaluated at the values of the names `t k`.
-  let val : SolutionName B → V :=
-    SolutionName.rec fun o _ P _ v ↦ Classical.epsilon fun x ↦ IsSolution
-    (fun k ↦ (P k).eval₂ φ (v k)) x o
-  refine ⟨eval₂Hom φ val, by simp, RingHom.kerLift_injective _, fun o ↦ ?_⟩
-  -- lift the coefficients to polynomials `a k`; each is a polynomial `P k` in finitely many names
-  refine mk_surjective.comp_left.forall.2 fun a h_sol ↦ ?_
-  choose n t _ P hP using fun k ↦ (a k).exists_fin_rename
-  use mk _ (X (.op o n P t))
-  simpa [val, hP, eval₂_rename, Function.comp_def] using! Classical.epsilon_spec h_sol
+  obtain ⟨g, hg, h_closed⟩ := TauCeti.TestRing.exists_isSolutionClosed φ
+  refine ⟨g, hg, h_closed.injective, fun o a h_solution ↦ ?_⟩
+  have h_equations (x : V) :
+      TauCeti.TestRing.IsSolution (g.kerLift ∘ a) x o ↔ IsSolution (g.kerLift ∘ a) x o := by
+    obtain _ | (_ | o) := o <;> simp [IsSolution]
+  obtain ⟨x, hx⟩ := h_closed.exists_solution o a (h_solution.imp fun x ↦ (h_equations x).mpr)
+  exact ⟨x, (h_equations _).mp hx⟩
 
 /-- If g : W → V is solution-closed (`New.Variety.Envelope.IsSolutionClosed`), then g x divides
 g y in V exactly when x divides y in W. -/
