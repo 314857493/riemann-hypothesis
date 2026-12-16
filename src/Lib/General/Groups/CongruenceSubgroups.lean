@@ -159,11 +159,11 @@ lemma gram_replicateCol {ι A : Type*} [Fintype ι] [Semiring A] [Star A]
   ext ⟨⟩ ⟨⟩
   exact (dotProduct_mulVec (star x) J y).symm
 
-variable [Fintype n] [CommRing R] [CommRing S] {O : Subring R}
-
 /-- Multiplying M on the right by the inclusion matrix of u selects the columns u(j) of M. -/
-lemma mul_inclMatrix {l : Type*} (M : Matrix l n R) (u : m → n) :
+lemma mul_inclMatrix [Fintype n] [Semiring R] {l : Type*} (M : Matrix l n R) (u : m → n) :
     M * inclMatrix R u = M.submatrix id u := mul_submatrix_one (Equiv.refl n) u M
+
+variable [Fintype n] [CommRing R] [CommRing S] {O : Subring R}
 
 /-- Multiplying on the left by the adjoint of an inclusion matrix selects rows. -/
 lemma conjTranspose_inclMatrix_mul [StarRing R] {l : Type*} (u : l → n) (M : Matrix n m R) :
