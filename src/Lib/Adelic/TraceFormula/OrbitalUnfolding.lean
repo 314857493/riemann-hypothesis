@@ -400,10 +400,8 @@ lemma row_mul_eq_smul_of_commute {A t : Matrix n n ℂ} {k : (Matrix n n ℂ)ˣ}
   have h_comm : Commute M (diagonal d) := (hk.mul_left ht).mul_left hk.units_inv_symm_left
   have h_diag := (TauCeti.isDiag_of_commute_diagonal d.injective h_comm.symm).diagonal_diag
   have h_row : diagonal (Pi.single i 1) * M = M i i • diagonal (Pi.single i 1) := by
-    rw [← h_diag, diagonal_mul_diagonal, ← diagonal_smul]
-    congr 1
-    ext j
-    by_cases hji : j = i <;> simp [hji]
+    rw [← h_diag, diagonal_single]
+    simp [TauCeti.single_mul_diagonal, Matrix.smul_single, smul_eq_mul]
   calc diagonal (Pi.single i 1) * k.val * t = diagonal (Pi.single i 1) * M * k.val := by
         simp only [M, mul_assoc, Units.inv_mul, mul_one]
     _ = M i i • (diagonal (Pi.single i 1) * k.val) := by rw [h_row, smul_mul_assoc]
