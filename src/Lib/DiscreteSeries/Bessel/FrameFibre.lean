@@ -152,7 +152,7 @@ theorem conjTranspose_freeCols_mul_self : 𝔰.freeColsᴴ * 𝔰.freeCols = 1 :
     cases j <;> rfl
   rw [h_cols]
   apply inclMatrix_gram_eq_one
-  rintro (i | i) (j | j) h <;> simpa [e, Shape.indexX₀] using h
+  rintro (i | i) (j | j) h <;> simp_all [e, Shape.indexX₀]
 
 /-- The columns `e_a, x_i` of `freeCols` are orthogonal to the frame `e_0, …, e_{ϱ-1}, z` for
 the form `J₁`. -/
