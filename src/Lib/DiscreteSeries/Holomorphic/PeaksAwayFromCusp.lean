@@ -110,8 +110,8 @@ lemma transvection_mul {n : Type} [Fintype n] [DecidableEq n] {s : n → ℤˣ} 
     (a c : ℂ) (iso : star y ⬝ᵥ signMatrix s *ᵥ y = 0) :
     (1 - a • vecMulVec y (star y) * signMatrix s) * (1 - c • vecMulVec y (star y) * signMatrix s) =
       1 - (a + c) • vecMulVec y (star y) * signMatrix s := by
-  simp [iso, mul_sub, vecMulVec_mul, sub_mul, mul_vecMulVec, vecMulVec_mulVec, ← dotProduct_mulVec]
-  module
+  simpa only [← neg_add, unitaryTransvection_neg_eq_sub_rankOne] using
+    unitaryTransvection_mul_unitaryTransvection (σ := starRingEnd ℂ) iso (-a) (-c)
 
 /-- The factorisation `exists_unitary_mul_triangular` along the upper half plane. Let the signs `1`
 of `J = diag s` come first in `o`, let the weight `u` have gap `1` and size at most `B ≥ 2` and let
