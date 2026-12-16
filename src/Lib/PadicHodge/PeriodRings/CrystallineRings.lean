@@ -109,7 +109,8 @@ instance [Algebra R Amax] : IsAdicComplete (span {(p : R)}) Amax :=
 /-- The image of the period ring A in B^+ = A[1/p], as an A_inf-subalgebra. -/
 def amaxImage : Subalgebra Ainf BPlus := (toAlgHom Ainf Amax BPlus).range
 
-/-- The element X = ξ/p of the period ring A: the image of the variable of A_inf[X]/(pX − ξ). -/
+/-- The element X = ξ/p of the period ring A: the image of the generator ξ/p of A_inf[ξ/p],
+so that p·X = ξ. -/
 def Amax.xiDivP : Amax := AMax.xiDivP p epsTilt
 
 open Amax IsLocalization Away Function MulSemiringAction
@@ -330,8 +331,8 @@ open TauCeti.Perfectoid (AMax)
 
 variable {p : ℕ} [ThePrime p] {f : Ainf[X]}
 
-/-- Let A (`Amax`) be the p-adic completion of A_inf[X]/(pX − ξ), and write `X` also for the image
-of the variable in A, so that p·X = ξ. There is a ring homomorphism from A to (A_inf/(p, ξ))[X] with
+/-- Let A (`Amax`) be the p-adic completion of A_inf[ξ/p], and write `X` for the image of the
+generator ξ/p in A, so that p·X = ξ. There is a ring homomorphism from A to (A_inf/(p, ξ))[X] with
 kernel pA that sends P(X) to the reduction of P for every polynomial P over A_inf; so
 A/p = (A_inf/(p, ξ))[X]. -/
 lemma exists_reduction_mod_p :
@@ -348,7 +349,7 @@ lemma p_pow_dvd_of_dvd_aeval_mul (hf_monic : f.Monic) (y : Amax) (m : ℕ)
     (h_dvd : (p : Amax) ^ m ∣ aeval xiDivP f * y) : (p : Amax) ^ m ∣ y :=
   AMax.natCast_pow_dvd_of_dvd_aeval_mul p epsTilt isSMulRegular_xi_mod_p hf_monic h_dvd
 
-/-- Let `Amax` be the period ring A, the p-adic completion of A_inf[X]/(pX − ξ), and let `ν ∈ A_inf`
+/-- Let `Amax` be the period ring A, the p-adic completion of A_inf[ξ/p], and let `ν ∈ A_inf`
 with `ξ` in the ideal `(p, ν)`, that is, `ν ∣ ξ - p b` for some `b ∈ A_inf`. For every `n` and every
 `y` in A there are `a ∈ A_inf` and `z` in A with `p ^ n y = a + ν ^ n z`. -/
 lemma exists_p_pow_mul_eq_add {ν : Ainf} (h_xi : ∃ b : Ainf, ν ∣ xi - p * b) (n : ℕ) (y : Amax) :
@@ -407,7 +408,7 @@ variable {p : ℕ} {R : Type*} [ThePrime p]
   {y : BPlus} [CommRing R] [Algebra R BPlus] {x : BdRPlus} {a : Ainf}
 
 /-- The natural map from the period ring `Amax` (Colmez's `A_max`, the p-adic completion of
-`A_inf[X]/(pX − ξ)`) to `B⁺ = Amax[1/p]` is injective, since `p` is not a zero divisor in `Amax`. -/
+`A_inf[ξ/p]`) to `B⁺ = Amax[1/p]` is injective, since `p` is not a zero divisor in `Amax`. -/
 lemma injective_Amax_BPlus : Injective ((↑) : Amax → BPlus) :=
   IsLocalization.injective _ (Submonoid.powers_le.mpr p_mem_nonZeroDivisors)
 
@@ -553,7 +554,7 @@ lemma BPlus.exists_Ainf_approx (y : BPlus) (k n : ℕ) :
 
 /-- For `a` in `A_inf` and every `j`, applying the Frobenius `φ` (`frobEnd`) `j` times to the image
 of `a` in the period ring `B⁺ = Amax[1/p]` gives the image of `φ^j a`. Here `Amax` is Colmez's
-`A_max`, the p-adic completion of `A_inf[X]/(pX − ξ)`, and `A_inf` maps to `B⁺` through `Amax`. -/
+`A_max`, the p-adic completion of `A_inf[ξ/p]`, and `A_inf` maps to `B⁺` through `Amax`. -/
 @[simp]
 lemma BPlus.iterate_frobEnd_algebraMap (j : ℕ) : frobEnd^[j] (a : BPlus) = frobEnd^[j] a :=
   (Function.Semiconj.iterate_right (f := algebraMap Ainf BPlus)
@@ -738,7 +739,7 @@ instance : IsDomain Bmax := isDomain _ mu_ne_zero
 
 /-- The natural map from `B⁺ = Amax[1/p]` to Colmez's period ring `B = B⁺[1/μ]` (`Bmax`) is
 injective, since `B⁺` is a domain and `μ ≠ 0`. Here `Amax` is the p-adic completion of
-`A_inf[X]/(pX − ξ)`, and `μ = [ε] − 1` (`mu`), where `[ε]` is a Teichmüller lift. -/
+`A_inf[ξ/p]`, and `μ = [ε] − 1` (`mu`), where `[ε]` is a Teichmüller lift. -/
 lemma injective_BPlus_Bmax : Injective ((↑) : BPlus → Bmax) :=
   IsLocalization.injective _ (powers_le_nonZeroDivisors_of_noZeroDivisors mu_ne_zero)
 
@@ -782,8 +783,9 @@ lemma New.Period.exists_Ainf_eq_of_contraction {p : ℕ} [ThePrime p] (V : Set B
     (u : Ainf) (hV : ∀ v ∈ V, v ∈ amaxImage)
     (h_phi : ∀ v ∈ V, ∃ w ∈ V, xi ^ n • v = u • frobEnd w) (v : BPlus) (hv : v ∈ V) :
     ∃ a : Ainf, ↑a = p ^ n.succ * v := by
-  -- Delegate Frobenius contraction to Tau Ceti using `(p, ξ)`-completeness of `A_inf`, `p`-adic
-  -- separatedness of `Amax`, and `ξ ^ n`-divisibility descent from `B⁺` to `A_inf`.
+  -- Iterate `ξ ^ n • v = u • φ w` so the approximations converge in the `(p, ξ)`-adic topology of
+  -- `A_inf`; by `p`-adic separatedness of `Amax` and `ξ ^ n` descent, the limit maps to
+  -- `p ^ (n + 1) * v`.
   have : IsHausdorff (span {(algebraMap Ainf Amax) (p : Ainf)}) Amax :=
     map_natCast (algebraMap Ainf Amax) p ▸ inferInstance
   rw [← map_natCast (algebraMap Ainf BPlus) p]
