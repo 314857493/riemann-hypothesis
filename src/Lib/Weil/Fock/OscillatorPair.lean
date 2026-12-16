@@ -115,12 +115,8 @@ lemma complexLinearPart_apply (i j : ι) :
 
 /-- The matrix `complexLinearPart u` is invertible, since both diagonal blocks of u are. -/
 lemma isUnit_complexLinearPart : IsUnit (complexLinearPart u) := by
-  let g : TauCeti.Fock.unitaryGroup ε := ⟨u.val, by
-    change u.val ∈ Matrix.unitaryGroupOf (TauCeti.Fock.signMatrix ε)
-    rw [TauCeti.Fock.signMatrix_eq_diagonal]
-    exact u.property⟩
   rw [complexLinearPart_eq_library]
-  exact TauCeti.Fock.isUnit_complexLinearPart ε g
+  exact TauCeti.Fock.isUnit_complexLinearPart ε (toTauCetiUnitary u)
 
 noncomputable instance : Invertible (complexLinearPart u) := (isUnit_complexLinearPart u).invertible
 
