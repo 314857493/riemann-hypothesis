@@ -335,7 +335,8 @@ namespace RealPlace
 frame (e₁, …, e_ϱ, z) and `J₁ = 𝔰.J₁`. -/
 lemma realFrameGram_eq_conjTranspose_mul (γ : 𝔰.G₁) :
     realFrameGram γ = 𝔰.frameColsᴴ * 𝔰.J₁ * (γ.val.val * 𝔰.frameCols) := by
-  simp [← Matrix.ext_iff, inclMatrix, Shape.Form.frameGram, Matrix.mul_apply, Matrix.one_apply]
+  rw [Matrix.mul_assoc, mul_inclMatrix]
+  exact Filling.frameGram_eq_frameImage _
 
 /-- Coordinates on matrices, as a continuous `ℝ`-linear map. For a set `p` of positions `(a, i)`,
 a matrix `M` goes to its complex entries in row `e_a` and column `i` for `(a, i)` in `p`,
