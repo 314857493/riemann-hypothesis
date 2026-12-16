@@ -98,7 +98,7 @@ theorem dsCoeff_one : l.dsCoeff 1 = 1 := by
   have h_norm : ∫ k : maxCompactU ε, weightMinors l.lowestKType k *
       conj (weightMinors l.lowestKType k) ∂haarK ε = (l.lowestKType.kTypeNormSq : ℂ) := by
     simp [RCLike.mul_conj, kTypeNormSq, ← integral_complex_ofReal]
-  simp [dsCoeff, flenstedJensen, ← maxCompactU.coe_inv, h_norm, ne_of_gt]
+  simp [dsCoeff, flenstedJensen, maxCompactU.conjTranspose_mul_self, h_norm, ne_of_gt]
 
 /-- For a parameter l = 2λ of gap h (`l.HasGap h`), p, q in K = U(diag ε)∩U(n) and z in U(diag ε)
 positive definite, c_λ(pzq⁻¹) equals ∫_K m_Λ(pu) conj(m_Λ(qu)) / m_{−λ−ρ}(uᴴzu) du divided by ∫_K
@@ -186,7 +186,7 @@ theorem dsCoeff_of_mem_blockDiagAlg (hg : l.HasGap h) {a : Matrix n n ℂ} (ha :
         l.lowestKType.kTypeNormSq * weightMinors l.lowestKType a :=
     integral_weightMinors_mul_conj hg.neg.injective hg.isKDominant_lowestKType ha_det
   rw [dsCoeff, blockDiagPart_of_mem ha, nonsing_inv_mul a ha_det.isUnit, flenstedJensen]
-  simp [h_int, ← maxCompactU.coe_inv, ne_of_gt, GeneralLinearGroup.det_ne_zero]
+  simp [h_int, maxCompactU.conjTranspose_mul_self, ne_of_gt]
 
 /-- For a parameter λ of gap h and k in K = U(diag ε) ∩ U(n), c_λ(k) = m_Λ(k), the product of
 principal minors of weight Λ = λ + ρ − 2ρ_c. -/
@@ -388,7 +388,7 @@ private theorem New.eventually_forall_accretive_circleFactorization {o μ : n �
       ∀ᶠ b : USign ε in nhds 1, ∀ k : maxCompactU ε, P (S b k) := by
     simpa using ((show Continuous fun b : USign ε ↦ (b : Matrix n n ℂ) by fun_prop).tendsto' 1 1
       rfl).eventually <| isCompact_univ.eventually_forall_mem
-        S {z | P z} fun k _ ↦ hP.filter_mono (by simp [S, ← maxCompactU.coe_inv])
+        S {z | P z} fun k _ ↦ hP.filter_mono (by simp [S, maxCompactU.conjTranspose_mul_self])
   have h_acc_near : ∀ᶠ y : Matrix n n ℂ in nhds 1, ∀ j ∈ Set.univ,
       S ((blockDiagPart ε x)⁻¹ * x) j * y ∈ {z : Matrix n n ℂ | z.IsAccretive} :=
     isCompact_univ.eventually_forall_mem _ _ (by

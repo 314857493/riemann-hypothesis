@@ -119,29 +119,6 @@ lemma vacuumScale_pow_mul_pow_rowLengthSum_ne_zero (k : ℕ) :
       0 := by
   simp
 
-variable (p) in
-/-- For a critical pair `p : D.CriticalPair`, `(1 : ℝ) ≤ p.z`. -/
-lemma one_le_cast_z : (1 : ℝ) ≤ p.z := mod_cast p.z_mem.left
-
-variable (p) in
-/-- The weight `-c` of the character `ν` of a pair `p = (ν, z)`, that is, the function
-`v ↦ -(p.negWeight v)` on `D.Φ` with `c = p.negWeight`, is not zero, as `1 ≤ z ≤ c(v)` for every
-`v`. -/
-lemma neg_negWeight_ne_zero : (fun v : D.Φ ↦ -(p.negWeight v : ℤ)) ≠ 0 := by
-  refine Function.ne_iff.2 ⟨1, ?_⟩
-  simpa [Nat.one_le_iff_ne_zero] using p.z_mem.left.trans (p.le_negWeight 1)
-
-variable (p) in
-/-- Let `p = (ν, z)` be a pair, `ϑ` a tame character and `s` an integer. The `L`-function of
-`(ν ϑ ^ s)⁻¹`, without the Euler factors at the chosen places, the modulus `ϑ.Q` and their
-conjugates, is not zero at `z`. -/
-lemma L_mul_zpow_inv_ne_zero (s : ℤ) :
-    (p.character * ϑ.toAutChar ^ s)⁻¹.L ({w : FinPlace D.E | D.IsChosen w} ∪ ϑ.Q) p.z ≠ 0 := by
-  -- As `ϑ` has weight zero, `(ν ϑ ^ s)⁻¹` has weight `c ≠ 0`.
-  refine (p.hasWeight.mul (ϑ.hasWeight.zpow s)).inv.L_ne_zero
-    (D.finite_isChosen.union ϑ.Q.finite_toSet) ?_ p.one_le_cast_z
-  simpa using p.neg_negWeight_ne_zero
-
 /-- The norm `ϑ.normQ = ∏ w ∈ ϑ.Q, w.q` of the modulus of a tame character `ϑ` is positive. -/
 private lemma normQ_pos : 0 < ϑ.normQ :=
   Nat.pos_of_ne_zero (by simp [Finset.prod_eq_zero_iff, IsDedekindDomain.HeightOneSpectrum.ne_bot])
@@ -242,21 +219,6 @@ lemma ratio_eq_integralAlgebraicPart_div :
     p.ratio ϑ = integralAlgebraicPart H ϑ / integralAlgebraicPart H TameChar.one := by
   rw [ratio_eq_algPart_div H, integralAlgebraicPart, integralAlgebraicPart,
     mul_div_mul_left _ _ p.cast_chosenGroupOrder_mul_denomBound_sq_ne_zero]
-
-variable (p) in
-/-- For a pair `p = (ν, z)`, a tame character `ϑ` and a sign `s = ±1`, the ratio `p.ratio ϑ s` of
-the absolute values of the `L`-values at `z` of `(ν ϑ ^ s)⁻¹` and of `ν⁻¹` is nonzero. -/
-lemma ratio_ne_zero (s : ℤˣ) : p.ratio ϑ s ≠ 0 := by
-  have h_den : p.character⁻¹.L {w | D.IsChosen w} p.z ≠ 0 := by
-    simpa [toAutChar_one_and_toTwist_one_and_Q_one] using p.L_mul_zpow_inv_ne_zero .one 0
-  simpa [ratio, -mul_inv_rev] using ⟨p.L_mul_zpow_inv_ne_zero ϑ s, h_den⟩
-
-variable (p) in
-/-- For a pair `p`, a tame character `ϑ` and a sign `s = ±1`, the ratio `p.ratio ϑ s`, a quotient
-of absolute values, is real: complex conjugation fixes it. -/
-lemma star_ratio (s : ℤˣ) :
-    star (p.ratio ϑ s) = p.ratio ϑ s := by
-  simp [ratio]
 
 end New.Data.CriticalPair
 
