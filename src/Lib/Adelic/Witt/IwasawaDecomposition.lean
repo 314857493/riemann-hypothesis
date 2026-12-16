@@ -7,6 +7,7 @@ import Lib.Adelic.Landherr
 import Lib.Adelic.Unitary.RationalPoints
 import Lib.Adelic.Witt.WittTheorem
 import Lib.DiscreteSeries.Holomorphic.MaximalCompactMinors
+import TauCeti.LinearAlgebra.Matrix.Diagonal.Sign
 
 /-!
 # Maximal compact subgroup, splittings of isotropic frames and the Iwasawa decomposition
@@ -143,10 +144,7 @@ open scoped Classical in
 of coordinates `i` with `s i = ε`, for either sign `ε`. -/
 lemma rank_le_card_preimage_of_isotropic [Finite p] :
     X.rank ≤ card (s ⁻¹' {ε}) := by
-  rw [← rank_conjTranspose_mul_self X, ← twice_gram_signRows h_iso ε]
-  calc
-    _ ≤ card {i // s i = ε} := (rank_mul_le_right _ _).trans (rank_le_card_height _)
-    _ = card (s ⁻¹' {ε}) := Fintype.card_congr (Equiv.refl _)
+  exact TauCeti.rank_le_card_preimage_of_isotropic (s := s) h_iso ε
 
 end New
 
