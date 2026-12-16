@@ -215,6 +215,9 @@ permutation x ↦ x^p, so that φ^a sends its Teichmüller lift to that of i. -/
 @[simp]
 abbrev Letter.stepBack : Letter := (k.letterFrob ^ a)⁻¹ i
 
+/-- Stepping back by distance `0` leaves the letter `i` unchanged. -/
+lemma stepBack_zero : i.stepBack 0 = i := rfl
+
 /-- The standard exponent at the step `a` for the level `l` and the weight `u`: `0` for `a < l`
 and `-u` for `a ≥ l`. -/
 @[grind]
