@@ -386,21 +386,16 @@ private lemma sum_phi_mul_conj_phi_eq_ite {ℓ r M z e : ℕ} (hℓ : ℓ.Prime)
   set N : ℕ := P.q₁ s
   set n : ℕ := (P.d + 1) / 4
   have hN_pos : 0 < N := NeZero.pos N
-  have hζ : IsPrimitiveRoot (P.zetaInt s) N := isPrimitiveRoot_zetaInt
   have h_phi_t (ρ : P.Φ s) : Φ ρ (t : P.E s) = 1 - quadGen P.d + (n : ℂ) * (z : ℂ) := by
     simp [ht, phi_betaKInE]
-  have hN_comm : N = r * ℓ := hr.trans (mul_comm _ _)
-  have h_prim_a : IsPrimitiveRoot a ℓ := ha ▸ hζ.pow hN_pos hN_comm
-  have h_sum_a : ∑ i : Fin ℓ, (a : P.E s) ^ i.val = 0 := by
-    have h0 : ∑ i ∈ range ℓ, a ^ i = 0 := h_prim_a.geom_sum_eq_zero hℓ.one_lt
-    rw [← Fin.sum_univ_eq_sum_range] at h0
-    exact_mod_cast h0
+  have h_prim_a : IsPrimitiveRoot (a : P.E s) ℓ := by
+    rw [ha]
+    exact isPrimitiveRoot_zeta.pow hN_pos (hr.trans (mul_comm _ _))
+  have h_sum (f : P.E s →+* ℂ) : ∑ i : Fin ℓ, f a ^ i.val = 0 := by
+    rw [Fin.sum_univ_eq_sum_range]
+    exact (h_prim_a.map_of_injective f.injective).geom_sum_eq_zero hℓ.one_lt
   let α : ℂ := Φ σ (a : P.E s)
   let β' : ℂ := conj (Φ τ (a : P.E s))
-  have h_sum_ασ : ∑ i : Fin ℓ, α ^ i.val = 0 := by
-    simpa [α, map_sum, map_pow] using congrArg (Φ σ) h_sum_a
-  have h_sum_ατ : ∑ i : Fin ℓ, β' ^ i.val = 0 := by
-    simpa [β', map_sum, map_pow] using congrArg (conj ∘ Φ τ) h_sum_a
   let γ : ℂ := Φ σ (P.zetaInt s : P.E s) * conj (Φ τ (P.zetaInt s : P.E s))
   have h_prod_sum :
       (∑ j : Fin r, γ ^ j.val) * (∑ i : Fin ℓ, (γ ^ r) ^ i.val) =
@@ -413,6 +408,8 @@ private lemma sum_phi_mul_conj_phi_eq_ite {ℓ r M z e : ℕ} (hℓ : ℓ.Prime)
         ((0 : ℂ) ^ k.val * α ^ i.val + W * (α ^ i.val - α ^ k.val)) *
           ((0 : ℂ) ^ k.val * β' ^ i.val + conj W * (β' ^ i.val - β' ^ k.val)) =
         (1 + W + conj W + 2 * (ℓ : ℂ) * (W * conj W)) * ∑ i : Fin ℓ, (γ ^ r) ^ i.val := by
+    have h_sum_ασ : ∑ i : Fin ℓ, α ^ i.val = 0 := h_sum (Φ σ)
+    have h_sum_ατ : ∑ i : Fin ℓ, β' ^ i.val = 0 := h_sum ((starRingEnd ℂ).comp (Φ τ))
     simpa [h_αβ] using sum_inner_frame hℓ.pos h_sum_ασ h_sum_ατ
   have h_factor_val :
       (1 + W + conj W + 2 * (ℓ : ℂ) * (W * conj W)) * (N : ℂ) =
@@ -425,7 +422,7 @@ private lemma sum_phi_mul_conj_phi_eq_ite {ℓ r M z e : ℕ} (hℓ : ℓ.Prime)
             ((0 : ℂ) ^ k.val * β' ^ i.val + conj W * (β' ^ i.val - β' ^ k.val))) := by
     simp only [hv, map_mul, map_add, map_sub, map_div₀, map_pow, map_zero, map_natCast,
       h_phi_t, W, α, β', γ, mul_pow]
-    exact mul_mul_mul_comm ..
+    ring
   calc ∑ x, Φ σ (v x) * conj (Φ τ (v x))
       = ∑ j : Fin r, ∑ k : Fin ℓ, ∑ i : Fin ℓ,
           Φ σ (v (j, k, i)) * conj (Φ τ (v (j, k, i))) := by
@@ -434,9 +431,12 @@ private lemma sum_phi_mul_conj_phi_eq_ite {ℓ r M z e : ℕ} (hℓ : ℓ.Prime)
           ((1 + W + conj W + 2 * (ℓ : ℂ) * (W * conj W)) * ∑ i : Fin ℓ, (γ ^ r) ^ i.val) := by
         simp_rw [h_u_apply, ← Finset.mul_sum, h_inner, ← Finset.sum_mul]
     _ = (1 + W + conj W + 2 * (ℓ : ℂ) * (W * conj W)) *
-          ((∑ j : Fin r, γ ^ j.val) * (∑ i : Fin ℓ, (γ ^ r) ^ i.val)) := mul_left_comm ..
+          ((∑ j : Fin r, γ ^ j.val) * (∑ i : Fin ℓ, (γ ^ r) ^ i.val)) := by ring
     _ = if σ = τ then ((N + M * (1 + 2 * n * (z + ℓ * (M * e))) : ℕ) : ℂ) else 0 := by
-        rw [h_prod_sum, mul_ite, h_factor_val, mul_zero]
+        rw [h_prod_sum]
+        split_ifs
+        · exact h_factor_val
+        · ring
 
 /-- Let `N ≠ 0` be a number whose prime factors all divide `n`, and for each prime factor `ℓ` of `N`
 let `M ℓ` be divisible by exactly the prime factors of `N` other than `ℓ`. Then
