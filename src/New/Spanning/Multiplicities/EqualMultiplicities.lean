@@ -73,8 +73,7 @@ lemma exists_isPrimitivePolynomial
     (hc : c ∈ D.goodTupleFamilies) :
     ∃ x : (i : Fin 2) × D.ChosenPlace i, IsPrimitivePolynomial (Fintype.card D.RowIndex) (c x) := by
   classical
-  rw [goodTupleFamilies, Finset.mem_map_equiv, Fintype.mem_piFinset] at hc
-  obtain ⟨-, -, w, h_prim⟩ := Finset.mem_filter.1 (hc 0)
+  obtain ⟨-, w, h_prim⟩ := mem_goodTuples.1 (D.mem_goodTupleFamilies.1 hc 0)
   exact ⟨⟨0, w⟩, h_prim⟩
 
 open scoped Pointwise in
