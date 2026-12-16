@@ -470,8 +470,7 @@ theorem IsLaplaceDatum.laplace_method [TopologicalSpace S] [BorelSpace S]
   let J : S →* USign (Sum.elim ε η) := (U.sum (signMatrix_sum ε η)).comp j
   have hJ : IsProperMap J := isProperMap_sum hj hj'
   have hQ : signMatrix (Sum.elim ε η) ∈ unitary (Matrix (n ⊕ m) (n ⊕ m) ℂ) :=
-    Matrix.mem_unitaryGroup_iff'.2 <| by
-      rw [Matrix.star_eq_conjTranspose, conjTranspose_signMatrix, signMatrix_mul_self]
+    IsHermitianInvolution.mem_unitary
   have hθ_cont : Continuous (l.laplaceIntegrand k j φ) := by
     have hj_cont : Continuous fun s : S ↦ (j s).1 := hj.continuous
     obtain rfl : (fun s : S ↦ l.phase k (subOnePair j s)) = φ := funext h_datum.phase_eq
