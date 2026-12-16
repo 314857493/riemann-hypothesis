@@ -4,6 +4,7 @@ import Mathlib.Algebra.Ring.IsFormallyReal
 public import New.Spanning.Unfolding.Link
 import Lib.Adelic.Adeles.StrongApproximation
 import TauCeti.Analysis.Matrix.PosSemidef.Determinant
+import TauCeti.LinearAlgebra.Matrix.Range
 
 /-!
 # Links, lifts and gauges of a term
@@ -140,6 +141,12 @@ lemma gram_linkMatrix_mul {S : Filling E 𝔰} {γ γ' : S.G E} {t : Matrix 𝔰
   simp [linkMatrix_mulVec, fromBlocks_mulVec, smul_mulVec, neg_mulVec, dotProduct, mul_sum,
     sub_eq_add_neg, mul_add, mul_left_comm]
 
+omit [CMType E] in
+/-- If the column span of a matrix `y` is contained in a submodule `V`, then every column of `y`
+lies in `V`. -/
+lemma col_mem_of_colSpan_le {m σ : Type} [Fintype σ] {y : Matrix m σ E} {V : Submodule E (m → E)}
+    (hy : colSpan y ≤ V) (a : σ) : y.col a ∈ V := hy (y.col_mem_range_mulVecLin a)
+
 /-- Let `A` be the isotropic span of the basis vectors `e₁, …, e_ϱ`. The link of `γ` is the space of
 the pairs of middle coordinates (those in `X₀ ⊕ E z`) of `t` and `γ⁻¹ t`, for `t` orthogonal to `A`
 and `γ A`. Two matrices `v`, `u` with columns in the link are orthogonal for the form
@@ -148,12 +155,11 @@ lemma gram_linkForm_eq_zero_of_le_link [Fintype τ] {S : Filling E 𝔰} {γ : S
     {v : Matrix (𝔰.MiddleIndex ⊕ 𝔰.MiddleIndex) τ E} [Fintype σ]
     {u : Matrix (𝔰.MiddleIndex ⊕ 𝔰.MiddleIndex) σ E}
     (hv : colSpan v ≤ link γ) (hu : colSpan u ≤ link γ) : vᴴ * S.linkForm * u = 0 := by
-  classical
   -- each entry pairs a column of `v` with a column of `u`, and both lie in the link
   rw [Matrix.mul_assoc]
   ext i j
-  have huj : u.col j ∈ link γ := hu ⟨Pi.single j 1, u.mulVec_single_one j⟩
-  have hvi : v.col i ∈ link γ := hv ⟨Pi.single i 1, v.mulVec_single_one i⟩
+  have huj : u.col j ∈ link γ := col_mem_of_colSpan_le hu j
+  have hvi : v.col i ∈ link γ := col_mem_of_colSpan_le hv i
   change star (v.col i) ⬝ᵥ S.linkForm *ᵥ u.col j = 0
   exact mem_link_iff_orthogonal.1 huj _ hvi
 
