@@ -329,9 +329,8 @@ lemma length_ker_le_addVal_det (M : Matrix n n O) (p : O) :
       simp
   · -- Embed `O ⧸ (p)` into `K ⧸ O`, whose `M`-kernel has length `addVal O M.det`.
     let K := FractionRing O
-    let ι : QuotSpan p →ₗ[O] K ⧸ range (Algebra.linearMap O K) :=
-      Submodule.subtype _ ∘ₗ (TauCeti.quotientEquivTorsionBySet (K := K) hp).toLinearMap
-    have hι : Function.Injective ι := Subtype.val_injective.comp (LinearEquiv.injective _)
+    let ι : QuotSpan p →ₗ[O] K ⧸ range (Algebra.linearMap O K) := TauCeti.divQuotient p
+    have hι : Function.Injective ι := TauCeti.divQuotient_injective hp
     have h_maps : ∀ w ∈ ker (M • 1 : End O (n → QuotSpan p)),
         ι.compLeft n w ∈ M.ker (K ⧸ range (Algebra.linearMap O K)) := fun w hw ↦
       Matrix.mem_ker.2 fun i ↦ by
