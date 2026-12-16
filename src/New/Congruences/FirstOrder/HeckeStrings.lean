@@ -188,37 +188,19 @@ lemma exists_integral_multiple_eval_one {A A' B C : (PadicAlgCl ℓ)[X]} (hB : B
   rw [← eval_one_map, Polynomial.map_mul, ha, map_C, eval_mul, eval_C]
   exact mul_inv_cancel₀ hA_ne
 
-/-- In an ultrametric normed field, if `i < j` and `‖y ^ (j - i) - 1‖ = 1`, then a single `μ`
-cannot satisfy both `‖1 - y ^ i * μ‖₊ < 1` and `‖1 - y ^ j * μ‖₊ < 1`. -/
-private lemma one_le_nnnorm_one_sub_pow_mul_of_lt {K : Type*} [NormedField K]
-    [IsUltrametricDist K] {y μ : K} {i j : ℕ} (hij : i < j) (hy : ‖y ^ (j - i) - 1‖ = 1)
-    (hi : ‖1 - y ^ i * μ‖₊ < 1) : 1 ≤ ‖1 - y ^ j * μ‖₊ := by
-  by_contra! hj
-  -- `y^i μ` is a unit, so `y^j μ − y^i μ = y^i μ (y^(j−i) − 1)` is one too; but it is the
-  -- difference of two numbers of norm < 1.
-  have h_unit : valuation (y ^ i * μ) = 1 := by
-    simpa only [sub_sub_cancel] using valuation.map_one_sub_of_lt hi
-  have h_step : valuation (y ^ (j - i) - 1) = 1 := NNReal.eq hy
-  have h_factor : 1 - y ^ i * μ - (1 - y ^ j * μ) = y ^ i * μ * (y ^ (j - i) - 1) := by
-    rw [← pow_sub_mul_pow y hij.le]
-    ring
-  exact (valuation.map_sub_lt hi hj).ne (by rw [h_factor, map_mul, h_unit, h_step, mul_one])
-
-/-- Let `p` be a nonzero polynomial over an ultrametric normed field, and let `y^j − 1` have norm
-one for `1 ≤ j ≤ deg p`. Then for some `i` every root `μ` of `p` has `‖1 − y^i μ‖ ≥ 1`, that is,
-`y^i μ` is not congruent to one modulo the maximal ideal. -/
+/-- Let `p` be a polynomial over an ultrametric normed field, and let `y^j − 1` have norm one for
+`1 ≤ j ≤ deg p`. Then for some `i` every root `μ` of `p` has `‖1 − y^i μ‖ ≥ 1`, that is, `y^i μ` is
+not congruent to one modulo the maximal ideal. -/
 lemma exists_one_le_nnnorm_one_sub_pow_mul_root {K : Type*} [NormedField K] [IsUltrametricDist K]
-    {p : K[X]} (hp : p ≠ 0) {y : K}
+    {p : K[X]} {y : K}
     (hy : ∀ j ∈ Set.Icc 1 p.natDegree, ‖y ^ j - 1‖ = 1) :
     ∃ i : ℕ, ∀ μ ∈ p.roots, 1 ≤ ‖1 - y ^ i * μ‖₊ := by
-  -- Each root μ has y^i μ ≡ 1 for at most one i ≤ deg p, and there are at most deg p roots.
-  by_contra! h_all
-  choose μ h_root h_lt using h_all
-  have h_ne (i j : Fin (p.natDegree + 1)) (hij : i < j) : μ i ≠ μ j := fun h_eq ↦
-    (one_le_nnnorm_one_sub_pow_mul_of_lt hij (hy _ ⟨by omega, by omega⟩) (h_lt i)).not_gt
-      (h_eq ▸ h_lt j)
-  exact hp <| eq_zero_of_natDegree_lt_card_of_eval_eq_zero p (Function.Injective.of_lt_imp_ne h_ne)
-    (fun i ↦ isRoot_of_mem_roots (h_root i)) (by simp)
+  classical
+  have hcard : p.roots.toFinset.card ≤ p.natDegree :=
+    (Multiset.toFinset_card_le p.roots).trans (Polynomial.card_roots' p)
+  obtain ⟨i, -, hi⟩ := p.roots.toFinset.exists_le_card_forall_mem_one_le_norm_one_sub_pow_mul
+    fun j hj1 hj2 ↦ (hy j ⟨hj1, hj2.trans hcard⟩).ge
+  exact ⟨i, fun μ hμ ↦ hi μ (Multiset.mem_toFinset.2 hμ)⟩
 
 /-- Let `T` be a continuous map from a topological space `X` to `n × n` matrices over an
 algebraically closed ultrametric normed field `K`. Let `δ_i` be a sequence in `X` with
@@ -231,7 +213,7 @@ lemma exists_eventually_one_le_norm_eval_charpoly {X K n : Type*} [TopologicalSp
     ∃ i : ℕ, ∀ᶠ φ : X in nhds (δ i), 1 ≤ ‖(T φ).charpoly.eval 1‖ := by
   -- Choose i with 1 ≢ y^i μ for the eigenvalues μ of A. The bound on det(1 − T(φ)) is open.
   obtain ⟨i, hi⟩ : ∃ i : ℕ, ∀ μ ∈ A.charpoly.roots, 1 ≤ ‖1 - y ^ i * μ‖₊ :=
-    exists_one_le_nnnorm_one_sub_pow_mul_root (charpoly_monic A).ne_zero fun j hj ↦
+    exists_one_le_nnnorm_one_sub_pow_mul_root fun j hj ↦
       hy j ⟨hj.1, hj.2.trans (by rw [charpoly_natDegree_eq_dim]; omega)⟩
   have h_one_le : 1 ≤ ‖(1 - T (δ i)).det‖₊ := by
     rw [hTδ, det_one_sub_smul_eq_prod_roots_of_isAlgClosed, Multiset.nnNorm_prod_map]
