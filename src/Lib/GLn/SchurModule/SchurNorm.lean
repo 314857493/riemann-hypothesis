@@ -66,39 +66,8 @@ namespace New
 open Finset Matrix ComplexOrder MatrixOrder «GL» Complex
 
 variable {Φ : Type} {n n' : Φ → Type} [∀ τ : Φ, Fintype (n τ)] {κ : Φ → ℕ → ℕ}
-
-/-- The rows in one column of a column filling are distinct. -/
-lemma fillingRows_injective (T : ColumnFilling n κ) (τ : Φ) (h : Fin (rankAt n τ))
-    (j : Fin (κ τ h)) : Function.Injective (fillingRows T τ h j) :=
-  (rowEquivFin n τ).symm.injective.comp (T τ h j).property.injective
-
-variable [Fintype Φ] [∀ τ : Φ, DecidableEq (n τ)]
-
-/-- Diagonal matrices act diagonally on tensors: `minorsMatrix` multiplies the basis tensor of a
-column filling `T` by the product of the diagonal entries at the rows that occur in `T`. -/
-lemma minorsMatrix_diagonal {R : Type} [CommRing R] (x : ∀ τ : Φ, n τ → R)
-    [DecidableEq (ColumnFilling n κ)] :
-    minorsMatrix κ (fun τ : Φ ↦ diagonal (x τ)) =
-      diagonal fun T : ColumnFilling n κ ↦ ∏ τ : Φ, ∏ h : Fin (rankAt n τ), ∏ j : Fin (κ τ h),
-        ∏ s : Fin h, x τ (fillingRows T τ h j s) := by
-  ext T T'
-  rw [minorsMatrix_apply, diagonal_apply]
-  split_ifs with h_eq
-  · subst h_eq
-    simp [submatrix_diagonal _ _ (fillingRows_injective T _ _ _)]
-  · -- Two different increasing sequences have different ranges, so that minor has a zero line.
-    obtain ⟨τ, h, j, h_ne⟩ : ∃ τ h j, T τ h j ≠ T' τ h j := by simpa [funext_iff] using h_eq
-    have h_range : Set.range (T τ h j).val ≠ Set.range (T' τ h j).val :=
-      mt ((T τ h j).2.range_inj_of_wellFoundedLT (T' τ h j).2).1 (Subtype.coe_ne_coe.2 h_ne)
-    refine prod_eq_zero (mem_univ τ) (prod_eq_zero (mem_univ h) (prod_eq_zero (mem_univ j) ?_))
-    simp only [Ne, Set.Subset.antisymm_iff, not_and_or, Set.range_subset_iff, not_forall] at h_range
-    obtain ⟨s, hs⟩ | ⟨t, ht⟩ := h_range
-    · exact det_eq_zero_of_row_eq_zero s fun t ↦
-        diagonal_apply_ne _ fun h_row ↦ hs ⟨t, ((Equiv.injective _) h_row).symm⟩
-    · exact det_eq_zero_of_column_eq_zero t fun s ↦
-        diagonal_apply_ne _ fun h_row ↦ ht ⟨s, (Equiv.injective _) h_row⟩
-
-variable [DecidableEq Φ] [∀ τ : Φ, Fintype (n' τ)] [∀ τ : Φ, DecidableEq (n' τ)]
+  [Fintype Φ] [∀ τ : Φ, DecidableEq (n τ)]
+  [DecidableEq Φ] [∀ τ : Φ, Fintype (n' τ)] [∀ τ : Φ, DecidableEq (n' τ)]
 
 /-- The adjoint formula: let `w`, `z` be families of complex `n' τ × n τ` matrices, and assume
 `FitsRanks n n' κ`: at each `τ`, `#(n τ) ≤ #(n' τ)` and `κ τ h = 0` for `#(n τ) < h < #(n' τ)`. Let
@@ -367,7 +336,7 @@ lemma weylNormSq_schur_le (z : ∀ τ : Φ, Matrix (n' τ) (n τ) ℂ) :
   have h_le : c * N ≤
       ∏ τ : Φ, ∏ i ∈ range (rankAt n τ), ρ τ i ^ diagramWeight (rankAt n') κ (τ, i) := by
     rw [prod_pow_diagramWeight_eq hF]
-    exact mul_le_mul' (prod_le_prod fun τ _ ↦ pow_le_pow_left' (h_prod τ univ) _) le_rfl
+    exact mul_le_mul' (prod_le_prod fun τ _ ↦ pow_le_pow_left (h_prod τ univ) _) le_rfl
   calc weylNormSq (schur κ z *ᵥ ξ)
     _ ≤ c * (N * weylNormSq ξ) := mod_cast h_bound
     _ ≤ _ := by
