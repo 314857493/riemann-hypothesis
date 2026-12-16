@@ -9,6 +9,7 @@ public import Lib.GaloisRep.Main.Defs
 public import Lib.General.LinearAlgebra.MatrixPolynomials
 import TauCeti.LinearAlgebra.LinearIndependent.Evaluation
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Minpoly
+import TauCeti.LinearAlgebra.Matrix.Rank.DiagonalPowMinor
 
 /-!
 # Free cocharacter weights force rank n and identify killing polynomials
@@ -374,28 +375,6 @@ private lemma HasNoSmallRelations.injective (he : HasNoSmallRelations e) : e.Inj
     (he 1 (Nat.one_le_pow 2 (n + 1) n.succ_pos) (h_deg i) (h_deg j)
       (by simpa [Finsupp.weight_single] using h_eq))
 
-/-- Let `e : Fin n → ℤ` be injective, `κ : N → ℤ` and `l : Fin n → N` with `κ (l i) = e i`. If all
-minors of order `n + 1` of the first `n + 1` powers of the diagonal matrix with entries `T (κ j)`
-vanish, then every `κ j` is one of the `e i`: otherwise the minor at the diagonal places
-`j, l 0, …, l (n - 1)` would be a Vandermonde determinant of distinct monomials. -/
-private lemma exists_eq_of_powMinor_diagonal_eq_zero (he_inj : e.Injective) {κ : N → ℤ}
-    {l : Fin n → N} (hl : ∀ i : Fin n, κ (l i) = e i)
-    (h_minor : ∀ a : Fin (n + 1) → N × N,
-      powMinor (diagonal (T ∘ κ) : Matrix N N k[T;T⁻¹]) (n + 1) a = 0)
-    (j : N) : ∃ i : Fin n, e i = κ j := by
-  let a : Fin (n + 1) → N := cons j l
-  obtain ⟨i, i', h_T_eq, h_ne⟩ : ∃ i i', (T (κ (a i)) : k[T;T⁻¹]) = T (κ (a i')) ∧ i ≠ i' := by
-    apply det_vandermonde_eq_zero_iff.mp
-    simpa [powMinor, diagonal_pow, flip_def, uncurry, vandermonde, comp_def] using
-      h_minor (Function.diag ∘ a)
-  have hκ_eq : κ (a i) = κ (a i') :=
-    AddMonoidAlgebra.single_left_injective (one_ne_zero : (1 : k) ≠ 0) h_T_eq
-  -- The equal weights are at `j` and some `l i`, or at two `l i`, which `e` injective rules out.
-  have h_not_inj : ¬Injective (cons (κ j) e : Fin (n + 1) → ℤ) := by
-    rw [← show κ ∘ l = e from funext hl, ← comp_cons]
-    exact fun h_inj ↦ h_ne (h_inj hκ_eq)
-  simpa [cons_injective_iff, he_inj] using h_not_inj
-
 /-- Let `Q` be an invertible matrix over `k`, let `φ` send a matrix `M` over `K` to `Q * M * Q⁻¹`
 over `k`, and let the `K`-subspace `V` contain every diagonal matrix. Then the matrices `φ x`,
 `x ∈ V`, do not all have entry `0` at `(a, b)` and equal entries at `(a, a)` and `(b, b)`: for the
@@ -435,15 +414,23 @@ private lemma eventually_mostFrobenii_of_open {E : Type} [Field E] [EmbeddedNumb
   exact h_O s hs_O
 
 /-- Let `e : Fin n → ℤ` be injective and let every `e i` be a value of `κ : N → ℤ`. If all minors
-of order `n + 1` of the powers of `diagonal (T ∘ κ)` vanish, then `κ = e ∘ c` for an onto `c`. -/
+of order `n + 1` of the powers of `diagonal (T ∘ κ)` vanish, then `κ = e ∘ c` for an onto `c`:
+otherwise some minor at diagonal places would be a Vandermonde determinant of `n + 1` distinct
+monomials. -/
 private lemma exists_surjective_comp_eq_of_powMinor_diagonal_eq_zero (he_inj : e.Injective)
     {κ : N → ℤ} (hκ : ∀ i : Fin n, e i ∈ Set.range κ)
     (h_minor : ∀ a : Fin (n + 1) → N × N,
       powMinor (diagonal (T ∘ κ) : Matrix N N k[T;T⁻¹]) (n + 1) a = 0) :
     ∃ c : N → Fin n, Surjective c ∧ e ∘ c = κ := by
-  choose l hl using hκ
-  choose c hc using exists_eq_of_powMinor_diagonal_eq_zero he_inj hl h_minor
-  exact ⟨c, fun i ↦ ⟨l i, he_inj ((hc (l i)).trans (hl i))⟩, funext hc⟩
+  refine Matrix.exists_surjective_comp_eq_of_powMinor_diagonal_single_eq_zero (R := k) he_inj hκ ?_
+  -- `powMinor` lists the powers in columns, Tau Ceti's `Matrix.powMinor` in rows.
+  rw [Fintype.card_fin]
+  intro a
+  rw [Matrix.powMinor_def, ← det_transpose, ← h_minor a]
+  congr 1
+  ext i j : 1
+  rw [transpose_apply, submatrix_apply, Matrix.powRows_apply]
+  rfl
 
 /-- If a polynomial relation on `Q * r g` near `1` extends to `diagonal (T ∘ κ) * Q` over
 `k[T;T⁻¹]`, and the `m`-th power minors of `φ (r g) = Q * r g * Q⁻¹` vanish on a neighbourhood of
