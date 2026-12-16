@@ -1,5 +1,6 @@
 module
 
+import TauCeti.RingTheory.MvPolynomial.JetPairing.Rescale
 public import New.Derivatives.FormalGroup.Resolution
 public import New.Derivatives.Vacuum.IntegralVacuum
 
@@ -38,24 +39,13 @@ open NumberField ComplexConjugate MvPolynomial
 
 namespace New
 
-/-- Scaling all variables of a power series `F` by `a` multiplies the derivative `jetPairing Q F` at
-zero along a homogeneous polynomial `Q` of degree `l` by `a ^ l`. -/
-lemma jet_rescale {R X : Type*} [CommSemiring R] {Q : MvPolynomial X R} {l : ℕ}
-    (hQ : Q.IsHomogeneous l) (a : R) (F : MvPowerSeries X R) :
-    jetPairing Q (MvPowerSeries.rescale (fun (_ : X) ↦ a) F) = a ^ l * jetPairing Q F := by
-  rw [jetPairing_eq_sum, jetPairing_eq_sum, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun α hα ↦ ?_
-  simp only [MvPowerSeries.coeff_rescale, Finsupp.prod, Finset.prod_pow_eq_pow_sum,
-    ← hQ.degree_eq_sum_deg_support hα]
-  ac_rfl
-
 /-- Multiplying the scale `b` of `V.jetSeries b f` by `a` multiplies its derivative at zero along a
 homogeneous polynomial `Q` of degree `l` by `a ^ l`. -/
 lemma Space.jet_jetSeries_mul {E n : Type} [Field E] [CMType E] [WeilData E] [Fintype n]
     [DecidableEq n] {ε : n → ℤˣ} (V : Space E n ε) {Q : MvPolynomial (InfinitePlace E × n) ℂ}
     {l : ℕ} (hQ : Q.IsHomogeneous l) (a b : ℂ) (f : 𝒮 V) :
     jetPairing Q (V.jetSeries (a * b) f) = a ^ l * jetPairing Q (V.jetSeries b f) := by
-  rw [jetSeries_mul_eq_rescale, jet_rescale hQ]
+  rw [jetSeries_mul_eq_rescale, hQ.jetPairing_rescale]
 
 /-- Let `E` be a CM number field with a chosen CM type (`CMType`) and the data of its Weil
 representation (`WeilData`). For a homogeneous polynomial `Q` of degree `l` and a vector `f` of
