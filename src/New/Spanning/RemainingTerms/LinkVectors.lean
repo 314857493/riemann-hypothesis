@@ -246,13 +246,6 @@ lemma conjTranspose_linkVectorPairs_mul_mulVec_apply {p : 𝔰.MiddleIndex ⊕ �
   rw [linkMetric_form_of_mem_link (col_linkVectorPairs_mem γ a) hp, linkSource_col_linkVectorPairs,
     star_neg, neg_dotProduct]
 
-omit [CMType E] in
-/-- If the column span of a matrix `y` is contained in a submodule `V`, then every column of `y`
-lies in `V`. -/
-lemma col_mem_of_colSpan_le {m σ : Type} [Fintype σ] {y : Matrix m σ E} {V : Submodule E (m → E)}
-    (hy : colSpan y ≤ V) (a : σ) : y.col a ∈ V := by
-  classical exact hy ⟨Pi.single a 1, y.mulVec_single_one a⟩
-
 /-- Let the columns of `w` lie in the link of `γ`. Their products with the columns of
 `linkVectorPairs γ` for `S.linkMetric` are the two rows `zRowBlockDiagonal (S.ratMiddle E)` applied
 to them: the products with `z` on each half of a pair. -/
