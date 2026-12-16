@@ -179,7 +179,7 @@ lemma isIntegralAbove_of_finiteImage_mem (hp_not_dvd : ¬p ∣ P.q₁ s) {y : n 
     simp [finiteImage, WeilData.α]
   calc w.valuation (P.E s) (y i) = Valued.v ((P.α s).val w) * Valued.v (finiteImage y i w) := by
         simpa using congrArg (fun x : 𝔸f (P.E s) ↦ Valued.v (x w)) h_global
-    _ ≤ 1 := mul_le_one' hα (by simpa using hy i w hw)
+    _ ≤ 1 := mul_le_one hα (by simpa using hy i w hw)
 
 /-- **Normal form at a non-split prime.** Let `V` be a standard hermitian space over the cyclotomic
 extension `E = P.E s` of `ℚ(√-d)` (`IsStd`: all signs are `+1` and the adelic point is the identity
