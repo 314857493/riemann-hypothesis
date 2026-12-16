@@ -4,6 +4,7 @@ public import Mathlib.RingTheory.Henselian
 public import Mathlib.RingTheory.RegularLocalRing.Defs
 public import Mathlib.RingTheory.SimpleRing.Principal
 import TauCeti.Topology.Algebra.Group.Subgroup
+import TauCeti.Topology.Algebra.GroupAction.Discrete
 import Mathlib.FieldTheory.Galois.Profinite
 import Mathlib.Topology.Connected.Separation
 public import Lib.ClassField.GaloisCohomology.ContinuousCocycles
@@ -104,16 +105,9 @@ ring homomorphism. A map `φ : Γ' → Γ` with `j (φ g • x) = g • j x` for
 continuous. -/
 lemma continuous_of_equivariant_emb [IsProGalois Γ' L Ω'] {φ : Γ' → Γ}
     (hφ : ∀ (g : Γ') (x : Ω), j (φ g • x) = g • j x) : Continuous φ := by
-  -- With `Ω` discrete, `g ↦ (g • ·)` embeds the compact group `Γ` in the space of maps `Ω → Ω`.
-  let uniformSpace_discrete : UniformSpace Ω := ⊥
-  have h_emb : IsClosedEmbedding fun (g : Γ) (x : Ω) ↦ g • x :=
-    (continuous_pi fun x ↦ (isLocallyConstant_smul x).continuous).isClosedEmbedding
-      fun g g' h_eq ↦ G.faithful.eq_of_smul_eq_smul (congrFun h_eq)
-  refine h_emb.continuous_iff.mpr (continuous_pi fun x ↦ IsLocallyConstant.continuous ?_)
-  -- `g ↦ φ g • x` is locally constant because its composite with the injection `j` is.
-  have h_const : IsLocallyConstant fun g ↦ j (φ g • x) := by
-    simpa only [hφ] using isLocallyConstant_smul (j x)
-  exact h_const.desc _ j j.injective
+  let : FaithfulSMul Γ Ω := G.faithful
+  exact TauCeti.continuous_of_smul_eq_smul_of_isOpen_stabilizer
+    G.isOpen_stabilizer j.injective (fun x ↦ IsProGalois.isOpen_stabilizer (j x)) hφ
 
 variable (Γ Γ')
 
