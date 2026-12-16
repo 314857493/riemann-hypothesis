@@ -151,13 +151,10 @@ vectors `e*_a` and at `z_N` vanish. -/
 lemma orthogonal_frame_iff :
     (∀ x : Fin (𝔰.ϱ + 1) → E, star (frameImage 1 *ᵥ x) ⬝ᵥ S.ratGram *ᵥ y = 0) ↔
       (∀ a : Fin 𝔰.ϱ, y (eStar a) = 0) ∧ y 𝔰.z = 0 := by
-  simp only [form_frameImage_one]
-  refine ⟨fun h ↦ ⟨fun a ↦ ?_, ?_⟩, fun ⟨h_dual, h_z⟩ x ↦ by simp [h_dual, h_z]⟩
-  · -- The vector `e_a` reads off the coordinate at `e*_a`.
-    simpa [Pi.single_apply, castSucc_inj, (castSucc_ne_last a).symm, apply_ite star]
-      using h (Pi.single a.castSucc 1)
-  · -- The vector `z_N` has the norm `-N ≠ 0`.
-    simpa [Pi.single_apply, castSucc_ne_last, S.N_prime.ne_zero] using h (Pi.single 𝔰.top 1)
+  -- The dual coordinates and the final coordinate are the entries of the frame pairing.
+  rw [← conjTranspose_mul_ratGram_mulVec_eq_zero_iff, ← mulVec_mulVec,
+    S.frameImage_one_conjTranspose_mulVec_ratGram]
+  simp [funext_iff, Fin.forall_fin_succ', S.N_prime.ne_zero]
 
 /-- Let `A⁺_γ = A⁺ + γ A⁺`, where `A⁺ = ⟨e_1, …, e_ϱ, z_N⟩`, and take orthogonal complements for the
 hermitian form `S.ratGram`. A vector `y` lies in `(A⁺_γ)^⊥` if and only if it is orthogonal to
