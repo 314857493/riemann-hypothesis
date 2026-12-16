@@ -151,7 +151,8 @@ vectors `e*_a` and at `z_N` vanish. -/
 lemma orthogonal_frame_iff :
     (∀ x : Fin (𝔰.ϱ + 1) → E, star (frameImage 1 *ᵥ x) ⬝ᵥ S.ratGram *ᵥ y = 0) ↔
       (∀ a : Fin 𝔰.ϱ, y (eStar a) = 0) ∧ y 𝔰.z = 0 := by
-  -- The dual coordinates and the final coordinate are the entries of the frame pairing.
+  -- The pairing gives the coordinates at `e*_a` followed by `-N` times the coordinate at `z_N`.
+  -- Since `N ≠ 0`, the last entry vanishes exactly when that coordinate does.
   rw [← conjTranspose_mul_ratGram_mulVec_eq_zero_iff, ← mulVec_mulVec,
     S.frameImage_one_conjTranspose_mulVec_ratGram]
   simp [funext_iff, Fin.forall_fin_succ', S.N_prime.ne_zero]
