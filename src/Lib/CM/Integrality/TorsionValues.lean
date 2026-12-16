@@ -281,11 +281,13 @@ lemma naiveHeight_two_mul (w : ℂ) : C.naiveHeight (2 * w) = C.naiveHeight w ^ 
     exact (pow_left_monotoneOn.map_max (norm_nonneg _) (norm_nonneg _)).symm
   have h_double : v (2 * w) = doublingForms (ιₚ C.a₁) (v w) := by
     ext
-    · simp only [v, doublingForms, C.theta_two_mul w, map_sub, map_pow, ← pow_mul]
-    · simpa only [v, doublingForms, map_mul, map_add, map_pow, map_ofNat, ← pow_mul]
+    · simp only [v, doublingForms, WeierstrassCurve.orderTwoFormDoubling_fst,
+        C.theta_two_mul w, map_sub, map_pow, ← pow_mul]
+    · simpa only [v, doublingForms, WeierstrassCurve.orderTwoFormDoubling_snd,
+        map_mul, map_add, map_pow, map_ofNat, ← pow_mul]
         using congrArg ιₚ (C.sigma_two_mul_sq w)
   have h_sq : C.naiveHeight (2 * w) ^ 2 = (C.naiveHeight w ^ 4) ^ 2 := by
-    rw [← h_norm, h_double, norm_doublingForms C.norm_a₁_le_one (C.norm_disc_eq_one ιₚ), h_norm]
+    rw [← h_norm, h_double, norm_doublingForms (C.norm_disc_eq_one ιₚ), h_norm]
     ring
   exact (sq_eq_sq₀ (C.naiveHeight_pos _).le (pow_pos (C.naiveHeight_pos w) 4).le).1 h_sq
 
