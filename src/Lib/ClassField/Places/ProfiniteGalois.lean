@@ -163,7 +163,8 @@ lemma exists_apply_smul_eq_of_comp_algebraMap_eq (j' : Ω →+* Ω')
   -- Through `j`, the field `Ω'` is an `Ω`-algebra and `j'` is a `K`-algebra map. As `Ω / K` is
   -- normal, every such map is `j` composed with a `K`-automorphism of `Ω`.
   algebraize [j, j.comp (algebraMap K Ω)]
-  obtain ⟨σ, hσ⟩ := (Normal.algHomEquivAut K Ω' Ω).symm.surjective ⟨j', ext_iff.mp h_agree.symm⟩
+  obtain ⟨σ, hσ⟩ := (Normal.algHomEquivAut K Ω' Ω).symm.surjective
+    { toRingHom := j', commutes' := ext_iff.mp h_agree.symm }
   obtain ⟨g, rfl⟩ := toAlgAut_surjective Γ σ
   exact ⟨g, fun x ↦ DFunLike.congr_fun hσ x⟩
 

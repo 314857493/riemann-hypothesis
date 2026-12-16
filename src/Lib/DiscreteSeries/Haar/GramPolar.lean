@@ -8,6 +8,7 @@ import Mathlib.RingTheory.SimpleRing.Principal
 import Mathlib.Topology.Algebra.Group.Units
 import Mathlib.Topology.Separation.CompletelyRegular
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Gram.Section
+import TauCeti.LinearAlgebra.Determinant.Prod
 import TauCeti.LinearAlgebra.Prod
 import TauCeti.MeasureTheory.Measure.Haar.Matrix.Complex
 import TauCeti.Topology.Instances.Matrix

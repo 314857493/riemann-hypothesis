@@ -1,7 +1,7 @@
 module
 
 import Mathlib.RingTheory.Coalgebra.CoassocSimps
-import TauCeti.NumberTheory.Padics.PadicIntegers
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
 public import Lib.Cohomology.Etale.EllAdicCohomology
 public import Lib.PadicComparison.Primitive.PeriodCoefficients
 import Lib.PadicComparison.Descent.TestCovers
@@ -94,7 +94,8 @@ noncomputable def wittIncludeRight (A : TestRing) :
     (wittLocConst p).obj A →ₐ[ℤ_[p]]
       (oFlatLocConst ⋙ wittFunctor ⋙ algBaseChange S ⋙ restrictAlg ℤ_[p] S).obj A := by
   open Algebra.TensorProduct in
-    refine ⟨includeRight.toRingHom.comp (map includeRight.toRingHom), fun z ↦ ?_⟩
+    refine { toRingHom := includeRight.toRingHom.comp (map includeRight.toRingHom)
+             commutes' := fun z ↦ ?_ }
     -- Compare Witt coordinates, which come from `ZMod p`.
     have h_coord :
         WittVector.map includeRight.toRingHom (algebraMap ℤ_[p] ((wittLocConst p).obj A) z) =
@@ -199,7 +200,7 @@ private lemma tensorModPEquiv_tmul (B : CommAlg (ZMod p)) (s : S) (x : B) :
 /-- The zeroth Witt coordinate `W(LC(A)) → LC(A)` as a `ℤ_[p]`-algebra map. -/
 private noncomputable abbrev wittLocConstZeroCoord (A : TestRing) :
     (wittLocConst p).obj A →ₐ[ℤ_[p]] locConstAlg.obj A.obj :=
-  ⟨constantCoeff, fun _ ↦ congrArg (algebraMap _ _) (cast_id p _)⟩
+  { toRingHom := constantCoeff, commutes' := fun _ ↦ congrArg (algebraMap _ _) (cast_id p _) }
 
 /-- The base-change map `wittLocConstBaseChange S` intertwines the zeroth Witt coordinates on
 `S ⊗ W(LC(A))` and `S ⊗ W(O♭ ⊗ LC(A))` through `tensorModPEquiv S (locConstAlg.obj A.obj)`. -/

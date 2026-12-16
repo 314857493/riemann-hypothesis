@@ -1,6 +1,6 @@
 module
 
-public import TauCeti.FieldTheory.Finite.PrimitivePolynomial
+public import TauCeti.FieldTheory.Finite.PrimitivePolynomial.Basic
 public import Lib.General.Groups.BesselGroups
 public import Lib.LocalGL.Green.LabelCharacters
 public import New.Reduction.Data.LevelAndTwists

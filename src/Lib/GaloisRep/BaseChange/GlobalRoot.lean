@@ -165,7 +165,7 @@ private lemma New.IsStep.exists_eq_principalIdele_mul_adeleNorm {E E' L : Type} 
       (eq_fixingSubgroup_of_isProGalois (J := hψ)).1
     have hf_E' (t : E') : f (algebraMap E' Ω t) = algebraMap E' Ω t :=
       χ_ker.le hf_ker ⟨algebraMap E' Ω t, Set.mem_range_self t⟩
-    let f' : L →ₐ[E'] Ω := ⟨f.toRingHom.comp (algebraMap L Ω), hf_E'⟩
+    let f' : L →ₐ[E'] Ω := { toRingHom := f.toRingHom.comp (algebraMap L Ω), commutes' := hf_E' }
     have hf_L (t : L) : f (algebraMap L Ω t) = algebraMap L Ω t :=
       AlgHom.adjoin_le_equalizer f' (algHom E' L Ω) (Set.eqOn_singleton.mpr (f.commutes x))
         (hL.ge trivial)

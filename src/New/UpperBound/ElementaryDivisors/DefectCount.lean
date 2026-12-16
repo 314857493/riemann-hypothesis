@@ -6,7 +6,7 @@ import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.BoxIntegral.UnitPartition
 import Mathlib.Analysis.Convex.Measure
 import Mathlib.RingTheory.Etale.Weakly
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block.Basic
 import TauCeti.MeasureTheory.Measure.Lebesgue.Weighted.Orthant
 import TauCeti.RingTheory.MvPolynomial.Rescale
 import Std.Tactic.BVDecide.Normalize.Bool
@@ -16,6 +16,7 @@ import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
 public import New.UpperBound.ElementaryDivisors.RootLemma
 import Lib.General.Measure.IntegralOperators
 import Lib.LocalGL.Green.CuspidalFunctions
+public import Mathlib.GroupTheory.Complement
 
 /-!
 # The dimension of the forms of bounded defect

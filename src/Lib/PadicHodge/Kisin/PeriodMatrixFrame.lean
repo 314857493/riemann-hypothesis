@@ -3,7 +3,7 @@ module
 import Mathlib.RingTheory.Etale.Weakly
 import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.RingTheory.TotallySplit
-import TauCeti.LinearAlgebra.Matrix.ValuationKernel
+import TauCeti.LinearAlgebra.Matrix.Valuation.Kernel
 public import Lib.PadicHodge.Kisin.PeriodMatrixBasis
 
 /-!

@@ -9,6 +9,7 @@ public import Lib.LocalGL.Shintani.CosetDescent
 import Lib.General.NumberTheory.FrobeniusOrbits
 import Lib.LocalGL.Green.CuspidalFunctions
 import Lib.LocalGL.Green.LabelCharacters
+public import Mathlib.Algebra.Algebra.Subalgebra.IsSimpleOrder
 
 /-!
 # Shintani lifting of Green's characters along extensions of prime degree
@@ -514,7 +515,7 @@ variable {k k' n K : Type*} {r : ℕ} [Field k] [Field k'] [Algebra k k'] [Finit
 (`h_roots`). Then for every `η : K → ℂ` the Brauer lift of `y ↦ η (y ^ a)` lifts to the Brauer
 lift of `η`: over `ℂ` every class function is a combination of characters. -/
 private lemma lift_brauerLift_pow_of_forall_eq_one [Algebra k' k']
-    (h_gal : ∀ τ : Gal(k'/k'), τ = 1) {a : ℕ}
+    (h_gal : ∀ τ : @AlgEquiv k' k' k' _ _ _ _ Algebra.toSMul Algebra.toSMul, τ = 1) {a : ℕ}
     (h_roots : ∀ P : k'[X], (P.map (algebraMap k' k')).aroots K =
       (P.aroots K).map fun y : K ↦ y ^ a)
     (η : K → ℂ) : Lift ℂ (brauerLift k' fun y : K ↦ η (y ^ a)) (brauerLift k' η) := by
@@ -531,7 +532,8 @@ itself also keep irreducible polynomials irreducible (`h_irr`). Then for every l
 the function `labelChar T` of the image of `c` lifts to `labelChar T c`, by induction on the
 irreducible factors of `c`. -/
 private lemma lift_labelChar_map_of_forall_eq_one [Algebra k' k']
-    (h_gal : ∀ τ : Gal(k'/k'), τ = 1) {a : ℕ} [NeZero a]
+    (h_gal : ∀ τ : @AlgEquiv k' k' k' _ _ _ _ Algebra.toSMul Algebra.toSMul, τ = 1) {a : ℕ}
+    [NeZero a]
     (h_roots : ∀ P : k'[X], (P.map (algebraMap k' k')).aroots K =
       (P.aroots K).map fun y : K ↦ y ^ a)
     (h_irr : ∀ P : k'[X], Irreducible P → Irreducible (P.map (algebraMap k' k')))
@@ -563,7 +565,7 @@ private lemma evalGL_map_eq_of_lift [Algebra k' k'] {F F' : Hall k'} (h_lift : L
     (h_surj : Function.Surjective (algebraMap k' k')) (g : GL n k') :
     F'.evalGL (g.map (algebraMap k' k')) = F.evalGL g := by
   obtain ⟨Φ, -, hΦ_twist, hΦ⟩ := h_lift.hasCommonLift n
-  have h_fixed : HasFixedField k' (1 : Gal(k'/k')) :=
+  have h_fixed : HasFixedField k' (1 : @AlgEquiv k' k' k' _ _ _ _ Algebra.toSMul Algebra.toSMul) :=
     Set.ext fun y ↦ iff_of_true (h_surj y) rfl
   calc F'.evalGL (g.map (algebraMap k' k'))
     _ = Φ (inl (g.map (algebraMap k' k'))) := by rw [← DescendsTo.iff_comp_inl_eq_evalGL.mp hΦ]
@@ -583,7 +585,7 @@ lemma evalGL_labelChar_map (σ : Gal(k'/k)) {c : k'[X]} (hc : IsLabel r c) (g : 
   let twist : Algebra k' k' := σ.toRingEquiv.toRingHom.toAlgebra
   obtain ⟨i, hσ_pow⟩ := exists_forall_apply_eq_pow k _ k' σ
   have h_lift := lift_labelChar_map_of_forall_eq_one T
-    (fun τ ↦ AlgEquiv.ext (σ.surjective.forall.2 τ.commutes))
+    (fun τ ↦ DFunLike.ext _ _ (σ.surjective.forall.2 τ.commutes))
     (aroots_map_frobenius_pow _ hσ_pow)
     (fun _ hP ↦ hP.map (mapEquiv σ.toRingEquiv)) hc
   have h_alg : algebraMap k' k' = (σ : k' →+* k') := RingHom.ext fun _ ↦ rfl

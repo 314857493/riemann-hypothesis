@@ -2,7 +2,7 @@ module
 
 public import Mathlib.GroupTheory.Nilpotent
 import Mathlib.RingTheory.Coalgebra.IsFrobenius
-import TauCeti.NumberTheory.Padics.PadicIntegers
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
 public import Lib.Cohomology.Etale.FilteredLimits
 public import Lib.PadicComparison.Completion
 
@@ -169,7 +169,7 @@ private def unflipTruncate {X : Type*} [TopologicalSpace X] (k : ℕ) :
     WittVector ℓ (LocallyConstant X (ZMod ℓ)) →+
       LocallyConstant X (TruncatedWittVector ℓ k (ZMod ℓ)) :=
   .mk' (fun x ↦ unflip (truncate k x)) fun x y ↦ LocallyConstant.ext fun a ↦
-    ((truncate k).comp (map (evalRingHom a : LocallyConstant X (ZMod ℓ) →+* ZMod ℓ))).map_add x y
+    ((truncate k).comp (map (FunLike.evalRingHom (LocallyConstant X (ZMod ℓ)) a))).map_add x y
 
 /-- `unflipTruncate` is surjective, and its kernel consists of the Witt vectors whose first `k`
 coordinates vanish. -/

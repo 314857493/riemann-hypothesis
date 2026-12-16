@@ -8,6 +8,7 @@ import TauCeti.NumberTheory.NumberField.Quadratic.MaximalRealSubfield
 public import New.Reduction.Data.AdmissibleData
 import Lib.General.NumberTheory.SUnitsAndClassNumber
 import New.Reduction.Data.Magnitudes
+public import Mathlib.RingTheory.Polynomial.Cyclotomic.Expand
 
 /-!
 # Tight frames in `𝔞₀`

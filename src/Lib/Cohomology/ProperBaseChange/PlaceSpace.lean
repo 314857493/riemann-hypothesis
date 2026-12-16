@@ -2,7 +2,7 @@ module
 
 public import Aesop.BuiltinRules
 public import Mathlib.Order.CompletePartialOrder
-import TauCeti.RingTheory.Valuation.Composite
+import TauCeti.RingTheory.Valuation.Composite.Basic
 import Mathlib.RingTheory.Henselian
 import Mathlib.RingTheory.Localization.Pi
 import Mathlib.RingTheory.SimpleRing.Principal

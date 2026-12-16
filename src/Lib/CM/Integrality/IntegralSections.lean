@@ -7,6 +7,8 @@ import Lib.CM.GoodReduction
 import Lib.General.Algebra.SeriesBounds
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Uniformization
 import TauCeti.RingTheory.PowerSeries.Rescale
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
+
 
 /-!
 # The integrality principle in one variable
@@ -72,6 +74,7 @@ lemma translatedY_sub_translatedY_neg (z : ℂ) :
     PeriodPair.derivWeierstrassP_add_coe, PeriodPair.derivWeierstrassP_neg]
   ring
 
+set_option synthInstance.maxHeartbeats 40000 in
 /-- A section of degree `m` is `θ ^ m (P₀(x) + y P₁(x))` off `t + Λ`, where `x = translatedX`,
 `y = translatedY`, and `P₀`, `P₁` are polynomials whose terms `x ^ i`, `y x ^ i` have pole order
 at most `m`. -/
@@ -204,8 +207,13 @@ lemma taylorVia_eq_of_eq_theta_pow_mul_eval
   have h_eval : map ιₚ (P.aeval (taylorAtZero C.translatedX)) =
       (P.map ιₚ).aeval (taylorVia ιₚ C.translatedX) :=
     Polynomial.map_aeval_eq_aeval_map (RingHom.ext fun c ↦ (map_C ιₚ c).symm) P _
-  simp (disch := fun_prop) only [taylorVia, C.taylorAtZero_congr h_eq, taylorAtZero_mul,
-    taylorAtZero_pow, taylorAtZero_eval, map_mul, map_pow, h_eval]
+  have hθ : AnalyticAt ℂ C.θ 0 := C.differentiable_theta.analyticAt 0
+  have hX := C.analyticAt_translatedX_zero
+  simp only [taylorVia] at h_eval ⊢
+  have hPX : AnalyticAt ℂ (fun z ↦ P.eval (C.translatedX z)) 0 :=
+    ((Polynomial.differentiable P).analyticAt _).comp hX
+  rw [C.taylorAtZero_congr h_eq, taylorAtZero_mul (f := fun z ↦ C.θ z ^ m) (hθ.pow m) hPX,
+    taylorAtZero_pow hθ, taylorAtZero_eval hX, map_mul, map_pow, h_eval]
 
 /-! ### A general integral point and the integrality principle -/
 

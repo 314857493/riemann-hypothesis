@@ -167,8 +167,14 @@ oscillator pair with rows for T and columns for S. -/
 theorem isBlockRule_iff_isMatch :
     IsBlockRule γ γ' l l' ↔ IsMatch (.std t s γ (-γ')) l' (-l) := by
   rw [isBlockRule_iff_tauCeti, TauCeti.DiscreteSeries.isBlockRule_iff_isMatching, isMatch_std_iff]
-  exact ⟨fun ⟨⟨hg, hg'⟩, hr, hc⟩ ↦ ⟨hasGap_iff_tauCeti.2 hg, hasGap_iff_tauCeti.2 hg', hr, hc⟩,
-    fun ⟨hg, hg', hr, hc⟩ ↦ ⟨⟨hasGap_iff_tauCeti.1 hg, hasGap_iff_tauCeti.1 hg'⟩, hr, hc⟩⟩
+  -- `TauCeti.DiscreteSeries.IsMatchedPair` is not exposed, so it is unfolded by hand.
+  have e {c r} := @TauCeti.DiscreteSeries.isMatchedPair_iff _ _ _ _ s t γ γ' l l' c r
+  exact ⟨fun ⟨⟨hg, hg'⟩, hr, hc⟩ ↦ ⟨hasGap_iff_tauCeti.2 hg, hasGap_iff_tauCeti.2 hg',
+      fun r ↦ (hr r).imp_left fun ⟨c, h⟩ ↦ ⟨c, e.1 h⟩,
+      fun c ↦ (hc c).imp_left fun ⟨r, h⟩ ↦ ⟨r, e.1 h⟩⟩,
+    fun ⟨hg, hg', hr, hc⟩ ↦ ⟨⟨hasGap_iff_tauCeti.1 hg, hasGap_iff_tauCeti.1 hg'⟩,
+      fun r ↦ (hr r).imp_left fun ⟨c, h⟩ ↦ ⟨c, e.2 h⟩,
+      fun c ↦ (hc c).imp_left fun ⟨r, h⟩ ↦ ⟨r, e.2 h⟩⟩⟩
 
 namespace IsBlockRule
 

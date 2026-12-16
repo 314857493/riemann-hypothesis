@@ -991,7 +991,7 @@ lemma inner_periodLift (y : D.goodForms (D.spaceW j)) (ζ : FormTuples j) :
       ∫ g : G D.E (D.signsW j), (y : G D.E (D.signsW j) → ℂ) g * choiceFn j i g *
         thetaKernelPairing j (fun c : D.SecondFactorClasses ↦ ζ (i, c)) g
           ∂(D.spaceW j).quotMeasure := by
-  simpa [periodLift] using twistFactor_mul_inner_adjoint_glue j 1 y ζ
+  simpa [periodLift, inner_smul_right] using twistFactor_mul_inner_adjoint_glue j 1 y ζ
 
 /-- The seesaw identity `c′_ϑ glue_ϑ* Θ_{j,ϑ} = Θ°`: the number `twistFactor j ϑ` times the
 composite of the lift `goodLift` with the adjoint of the gluing map `glue` is the map

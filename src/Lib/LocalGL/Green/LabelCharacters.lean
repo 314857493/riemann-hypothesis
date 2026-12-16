@@ -9,12 +9,14 @@ import Mathlib.RingTheory.PicardGroup
 import TauCeti.FieldTheory.Finite.FrobeniusFixed
 import TauCeti.RepresentationTheory.Character.Basic
 import TauCeti.RepresentationTheory.CharacterTable.CentralIdempotent
-import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.DetTwist
+import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.DetTwist.Basic
 import TauCeti.RepresentationTheory.Simple.Basic
 public import Lib.LocalGL.Green.TauFunctions
 public import Lib.LocalGL.Shintani.CosetDescent
 import Lib.General.NumberTheory.FrobeniusOrbits
 import Lib.LocalGL.Green.CuspidalFunctions
+public import Mathlib.LinearAlgebra.Matrix.Dual
+public import Mathlib.Algebra.Module.LinearMap.DivisionRing
 
 /-!
 # Label characters Ξ_c: orthonormality, central idempotents and twisting by χ∘det
@@ -475,7 +477,7 @@ private lemma finMean_labelChar_mul_inv_det_hyperplaneGroup {K : Type*} [Field K
     have h_const : g.val 1 = -(LinearMap.charpoly g.val).coeff 0 := by
       simp [← LinearMap.det_ring, LinearMap.det_eq_sign_charpoly_coeff]
     simp [mul_comm (labelChar _ c _), h_det, h_cls, ← χ.star_apply', Hall.evalGL,
-      h_const, detChar]
+      h_const, detChar, -Matrix.toLin'_apply']
   rw [finMean_equiv param (fun p ↦ h_term p.1 p.2), finMean_prod]
   simpa only [finMean_const_mul] using h_skew_at
 
@@ -629,7 +631,7 @@ lemma injOn_Iio_pow_card_pow_of_isPrimitiveRoot {ξ : K} {e l : ℕ} (a : ℕ)
     lia
   have h_primitive : IsPrimitiveRoot (ξ ^ (9 * s)) b := hξ.pow (by simpa) h_order_eq
   -- `b` is no power of `l`: it is divisible by `3`, not by `9`, and `b ≠ 3` as `s ≠ 0`
-  have hs_ne : s ≠ 0 := by grind [one_lt_pow]
+  have hs_ne : s ≠ 0 := by grind [Nat.one_lt_pow]
   have h_not_dvd : ¬b ∣ l ^ a := not_dvd_prime_pow_of_nine_mul_add_three hs_ne hl
   have h_period : minimalPeriod (fun x : K ↦ x ^ Nat.card k) (ξ ^ l ^ a) = 3 ^ (e + 1) := by
     refine minimalPeriod_eq_prime_pow ?_ ?_

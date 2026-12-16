@@ -313,8 +313,9 @@ lemma conj_mem_unitriangular {lev : n → α} {u d : GL n R} (hd : d.val.BlockTr
     d⁻¹ * u * d ∈ unitriangular lev R := fun i j hij ↦ sub_eq_zero.mp <| by
   -- `u - 1` vanishes on and below the block diagonal, and multiplying by the block triangular
   -- `d⁻¹` and `d` preserves this; `d⁻¹ * (u - 1) * d = d⁻¹ * u * d - 1`.
-  have h := hd.mul_apply_eq_zero_of_le' (((parabolic lev).inv_mem hd).mul_apply_eq_zero_of_le
-    (N := u.val - 1) fun a b hab ↦ sub_eq_zero.mpr (hu a b hab)) hij
+  have h := Matrix.StrictBlockTriangular.mul_blockTriangular
+    (((parabolic lev).inv_mem hd).mul_strictBlockTriangular (N := u.val - 1)
+      fun a b hab ↦ sub_eq_zero.mpr (hu a b hab)) hd hij
   rwa [Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_one, d.inv_mul] at h
 
 /-- A matrix has determinant `1` if it is block upper unitriangular for the level function `lev`,

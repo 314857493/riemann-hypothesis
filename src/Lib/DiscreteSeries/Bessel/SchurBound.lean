@@ -270,8 +270,9 @@ theorem IsBoundedMeasurable.integral_inner_translate_eq_inv_mul (a b : G) :
     ∫ y : G, ⟪F (y * a), F (y * b)⟫_ℂ ∂ν = ∫ y : G, ⟪F y, F (y * (a⁻¹ * b))⟫_ℂ ∂ν := by
   have h_inv (u : S) (y : G) :
       ⟪F (u • y), F (u • y * (a⁻¹ * b))⟫_ℂ = ⟪F y, F (y * (a⁻¹ * b))⟫_ℂ := by
-    simp [Subgroup.smul_def, mul_assoc, hF_left _ u.property,
-      mul_left_comm (c (u : G)), Complex.mul_conj', hc]
+    rw [Subgroup.smul_def, smul_eq_mul, mul_assoc (u : G) y, hF_left _ u.property,
+      hF_left _ u.property, inner_smul_left, inner_smul_right, ← mul_assoc, Complex.conj_mul', hc]
+    simp
   have h_meas : StronglyMeasurable fun y : G ↦ ⟪F y, F (y * (a⁻¹ * b))⟫_ℂ := by fun_prop
   simpa [hν, mul_assoc] using (identDistrib_orbitMeasure_mul_right (ν := ρ) (μ := volume)
     a h_inv h_meas.measurable).integral_eq

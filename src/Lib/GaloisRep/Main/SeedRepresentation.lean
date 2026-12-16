@@ -771,7 +771,6 @@ private lemma New.GaloisRep.exists_padicRep_of_pel_twist {ℓ : ℕ} {E : Type} 
   -- At an embedding inducing `w` the type of the twist is `μ`, which cancels the shift in `J`.
   simp +contextual [J, h_s₀ w hw, hμ, hv₀, AlgHeckeChar.baseChange, apply_ite, algebraMap_toAlgebra,
     Pi.single_apply]
-  lia
 
 /-- The representation for one embedding. Under the hypotheses of
 `New.GaloisRep.exists_rep_of_cuspidal_type` other than the free jumps, for each complex embedding

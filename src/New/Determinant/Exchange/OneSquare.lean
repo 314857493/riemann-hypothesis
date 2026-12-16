@@ -911,10 +911,10 @@ private lemma sum_rowLift_eq_div_smul_sum_columnLift
       hκ h_part h_theta f₁ z
   calc
     inner ℂ z ((∑ y, Ψ' y • Θ' i y) f₁) = ∑ y, Ψ' y * inner ℂ z (Θ' i y f₁) := by
-      simp
+      simp [inner_sum, inner_smul_right]
     _ = κ / c * ∑ x, Ψ x * inner ℂ z (Θ i x f₁) := by
       rw [div_mul_eq_mul_div, h_scalar, mul_div_cancel_left₀ _ hc]
-    _ = inner ℂ z (((κ / c) • ∑ x, Ψ x • Θ i x) f₁) := by simp
+    _ = inner ℂ z (((κ / c) • ∑ x, Ψ x • Θ i x) f₁) := by simp [inner_sum, inner_smul_right]
 
 /-- On matched functions, a transposed lift followed by a lift is a multiple, possibly zero, of a
 lift followed by a transposed lift.

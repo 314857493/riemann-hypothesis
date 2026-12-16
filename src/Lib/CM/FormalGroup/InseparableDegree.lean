@@ -120,7 +120,7 @@ private lemma reducedOrder_eq_of_norm_coeff_eq_one {f : ℂ_[p]⟦X⟧} (hf : f 
   have hy₀ := C.constantCoeff_taylorVia_translatedY (p := p)
   have hy₁ := C.coeff_one_taylorVia_translatedY (p := p)
   have hy : (taylorVia ιₚ C.translatedY : ℂ_[p]⟦X⟧).order = 1 :=
-    (order_eq_one_iff_of_constantCoeff_eq_zero hy₀).2 (by simp [hy₁])
+    order_eq_one_iff.2 ⟨by simp [hy₁], hy₀⟩
   -- Substitution by the parameter preserves the order and the coefficient in degree `n`.
   rw [order_subst hy₀, hy, one_mul] at hn
   rw [coeff_subst_eq_mul_pow hy₀ hn, hy₁, one_pow, mul_one, Algebra.algebraMap_self_apply] at h_unit

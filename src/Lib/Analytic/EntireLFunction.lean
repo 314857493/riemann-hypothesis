@@ -104,7 +104,7 @@ lemma isPolar_of_tendsto {r Φ : ℂ → ℂ} (hΦ : MeromorphicOn Φ {s | 0 < s
     have h_cover : (-1 : WithTop ℤ) ⋖ 0 := WithTop.coe_covBy_coe.2 (Order.covBy_succ (-1 : ℤ))
     have h_one : meromorphicOrderAt Φ ρ = (-1 : ℤ) := (h_cover.le_of_lt h_neg).antisymm h_order
     exact TauCeti.Contour.residue_eq_meromorphicTrailingCoeffAt_of_order_eq_neg_one h_one
-  · exact TauCeti.Contour.residue_eq_zero_of_meromorphicOrderAt_nonneg (not_lt.1 h_neg)
+  · exact TauCeti.Contour.residue_eq_zero_of_meromorphicOrderAt_nonneg (hΦ ρ hρ) (not_lt.1 h_neg)
 
 /-- If the summands indexed by the characters modulo `q` have norm at most `C`, then subtracting
 `1` from their sum and dividing by `q.totient` gives norm at most `C + 1`. -/
@@ -151,6 +151,7 @@ lemma entireL_ne_zero (hs : 1 ≤ s.re) : entireL χ s ≠ 0 := by
     · exact LFunction_ne_zero_of_one_le_re χ (.inl hχ) hs
   · exact (entireL_ne_zero_iff χ hs_ne).2 (LFunction_ne_zero_of_one_le_re χ (.inr hs_ne) hs)
 
+open scoped Classical in
 /-- For `re s > 1`, the series `∑ χ(n) Λ(n) n^{-s}` has the sum `-L'/L(s, χ)`, written through
 `entireL χ`, which is `L(s, χ)`, or `(s - 1) L(s, χ)` for principal `χ`. The term `1 / (s - 1)` is
 present only for `χ = 1`.

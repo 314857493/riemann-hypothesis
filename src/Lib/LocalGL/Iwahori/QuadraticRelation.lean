@@ -4,7 +4,7 @@ public import Lib.LocalGL.Iwahori.ParahoricStructure
 import Lib.General.LinearAlgebra.HermiteForm
 import TauCeti.Algebra.Order.GroupWithZero.WithZeroInt
 import TauCeti.RepresentationTheory.Smooth.Iwahori.QuadraticRelation
-import TauCeti.RepresentationTheory.Smooth.Iwahori.UOperatorInjective
+import TauCeti.RepresentationTheory.Smooth.Iwahori.UOperatorBijective
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Iwahori
 
 /-!
@@ -288,14 +288,14 @@ lemma exists_iwahoriHeckeHom_injective [CompactSpace 𝒪[F]] (hϖ : v ϖ.val = 
   have hI₁ : proIwahori = I₁ := proIwahori_eq_map_iwahoriOne
   have : CompactSpace I₁ := hI₁ ▸ inferInstance
   have heq := (Valued.v (R := F)).isEquiv_valuation_valuationSubring
-  obtain ⟨t, ht, h_inj⟩ := Representation.exists_strictMono_iwahoriUOperatorHom_injective ρ.ρ
+  obtain ⟨t, ht, h_bij⟩ := Representation.exists_strictMono_iwahoriUOperatorHom_bijective ρ.ρ
     (TauCeti.hasUnitProOrder_of_algebra ℂ)
     (ϖ := ϖ) (heq.lt_one_iff_lt_one.mp (by simp [hϖ])) fun x hx ↦ (heq x ϖ.val).mp <| by
       rw [hϖ]
       exact TauCeti.lt_one_iff_le_exp_neg_one.mp (heq.lt_one_iff_lt_one.mpr hx)
   refine ⟨t, fun _ _ hij ↦ heq.lt_iff_lt.mpr (ht hij),
     (injective_iff_map_eq_zero _).mpr fun x hx ↦ ?_⟩
-  have hx' := (injective_iff_map_eq_zero _).mp h_inj
+  have hx' := (injective_iff_map_eq_zero _).mp h_bij.injective
     ⟨x.val, fun g ↦ by simpa using x.prop ⟨g.1, hI₁.symm ▸ g.2⟩⟩ <| Subtype.ext <| by
       simp only [Representation.coe_iwahoriUOperatorHom_apply, Representation.uOperator_apply,
         ZeroMemClass.coe_zero, ← diagGL_eq_tauCeti]

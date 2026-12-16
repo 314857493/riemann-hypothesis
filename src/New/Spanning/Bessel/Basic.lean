@@ -151,7 +151,13 @@ lemma norm_sum_le_mul_norm_sum_frameVector {ι : Type*} [Fintype ι] (e : ι →
       ‖(s * y).val.val‖ * ‖∑ a : ι, c a • frameVector y (e a)‖ := by
   -- The left side is an entry of `(s * y) *ᵥ ∑ c a • frameVector y (e a)`.
   grw [← l2_opNorm_mulVec, ← PiLp.norm_apply_le _ i]
-  simp [frameVector, mulVec_sum, mulVec_smul, ← Matrix.mul_apply, mulVec_apply_eq_sum]
+  refine le_of_eq (congrArg norm ?_)
+  simp only [frameVector, mulVec_sum, mulVec_smul, WithLp.ofLp_sum, WithLp.ofLp_smul,
+    Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
+  -- each term is an entry of `(s * y) * y⁻¹ = s`
+  refine Finset.sum_congr rfl fun a _ ↦ congrArg (c a * ·) ?_
+  rw [mulVec, dotProduct, ← Matrix.mul_apply, ← Units.val_mul, ← Subgroup.coe_mul,
+    mul_inv_cancel_right]
 
 /-- For `s` in the Bessel subgroup `besselS`, the length `besselLength y` is at most `‖s * y‖ + 1`
 (operator norm). -/
@@ -214,6 +220,7 @@ end SizeFunction
 namespace New
 
 open Matrix RealPlace Norms.L2Operator Finset WithLp Subgroup CStarRing InnerProductSpace
+open scoped WithCStarModule
 
 variable {𝔰 : Shape} (γ y : 𝔰.G₁) (a b : Fin (𝔰.ϱ + 1)) {M : ℝ}
 

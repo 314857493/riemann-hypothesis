@@ -6,7 +6,7 @@ import Mathlib.Algebra.Category.Grp.Zero
 import Mathlib.CategoryTheory.Abelian.CommSq
 import Mathlib.CategoryTheory.Limits.Types.Multicoequalizer
 import TauCeti.RingTheory.Idempotents.Product
-public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.ZariskiDescent
+public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Zariski.Descent
 public import Lib.Cohomology.Etale.BijectiveComparisons
 import TauCeti.CategoryTheory.Subfunctor.MayerVietoris
 

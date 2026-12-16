@@ -503,6 +503,10 @@ theorem measurableEmbedding_cayleyChart :
       ({y : Matrix n n ℝ | (cayleyDenom J y).det ≠ 0}.domRestrict (cayleyChart J)) := by
   have := (measurableSet_det_cayleyDenom_ne_zero (J := J)).standardBorel
   have : SecondCountableTopology (U J) := inferInstance
+  have : MeasurableSpace.CountablyGenerated (U J) := inferInstance
+  have : MeasurableSpace.SeparatesPoints (U J) := inferInstance
+  have : MeasurableSpace.CountablySeparated (U J) :=
+    MeasurableSpace.countablySeparated_of_separatesPoints
   exact (measurable_cayleyChart.comp measurable_subtypeVal).measurableEmbedding
     cayleyChart_injOn.injective
 
@@ -788,10 +792,10 @@ private theorem haarU_eq_smul_cayleyMeasure (J : Matrix n n ℂ) [IsHermitianInv
     change ENNReal.ofReal (Complex.normSq (cayleyDenom J y).det ^ card n)⁻¹ = _
     rw [Complex.normSq_eq_norm_sq]
     simp [cayleyDensity, hnorm]
-  refine ext_of_lintegral _ fun f hf ↦ ?_
+  refine ext_of_lintegral _ fun f _ ↦ ?_
   change (∫⁻ g : U J, f g) = _
   rw [lintegral_eq_cayleyChart, lintegral_smul_measure,
-    unitaryGroupOf.lintegral_cayleyMeasure _ isHermitian hf, he.lintegral_map, smul_eq_mul,
+    unitaryGroupOf.lintegral_cayleyMeasure _ isHermitian f, he.lintegral_map, smul_eq_mul,
     ← lintegral_const_mul' _ _ (ENNReal.inv_ne_top.2 (ENNReal.ofReal_pos.2 (volU_pos _)).ne'),
     ← lintegral_indicator measurableSet_det_cayleyDenom_ne_zero]
   refine lintegral_congr fun y ↦ ?_

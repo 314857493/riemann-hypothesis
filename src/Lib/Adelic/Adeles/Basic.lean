@@ -353,8 +353,8 @@ lemma exists_v_locMap_eq_pow (hw : w.comap f = u) :
   have : w.asIdeal.LiesOver u.asIdeal := .mk (congrArg HeightOneSpectrum.asIdeal hw).symm
   -- Take for `e` the ramification index of `w` over `u` in Tau Ceti's valuation formula
   -- (`valued_adicCompletionExtension`), which is nonzero since `w` lies over the prime `u`.
-  exact ⟨u.asIdeal.ramificationIdx' w.asIdeal,
-    IsDedekindDomain.ramificationIdx'_ne_zero_of_liesOver w.asIdeal u.ne_bot,
+  exact ⟨w.asIdeal.ramificationIdx (𝓞 K),
+    (Ideal.ramificationIdx_pos_of_isDedekindDomain' w.asIdeal u.ne_bot).ne',
     u.valued_adicCompletionExtension K L w⟩
 
 attribute [irreducible] locMap

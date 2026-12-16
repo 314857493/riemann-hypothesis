@@ -17,7 +17,7 @@ import TauCeti.NumberTheory.Padics.Complex.Basic
 import TauCeti.RingTheory.IntegralClosure.AbsolutelyIntegrallyClosed
 import TauCeti.RingTheory.Perfectoid.Chart.Ring
 import TauCeti.RingTheory.Perfectoid.ShiftedFontaineTheta
-import TauCeti.RingTheory.PowerSeries.AdicComplete
+import TauCeti.RingTheory.PowerSeries.Adic.Complete
 import TauCeti.RingTheory.PowerSeries.Trunc
 import TauCeti.RingTheory.WittVector.FiniteField
 import TauCeti.RingTheory.WittVector.Frobenius.Basic
@@ -370,10 +370,11 @@ instance : c.maxIdeal.IsMaximal := by
         constantCoeff_surj).symm
   have h_max : maximalIdeal (WittFq c.f)⟦X⟧ = span {X, C (p : WittFq c.f)} := by
     simpa using eq_span_insert_X_of_X_mem_of_span_eq prime_X.not_isUnit h_const
-  have h_map : (maximalIdeal (WittFq c.f)⟦X⟧).map c.seriesEquiv = c.maxIdeal := by
+  have h_map : (maximalIdeal (WittFq c.f)⟦X⟧).map
+      (c.seriesEquiv.toRingEquiv : (WittFq c.f)⟦X⟧ →+* c.S) = c.maxIdeal := by
     simp [h_max, pair_comm X, map_span, seriesEquiv_X]
   rw [← h_map]
-  exact map_isMaximal_of_equiv c.seriesEquiv
+  exact map_isMaximal_of_equiv c.seriesEquiv.toRingEquiv
 
 /-- The ring `S` of a chart is complete and separated for its maximal ideal `(p, z)`. -/
 instance : IsAdicComplete c.maxIdeal c.S := by

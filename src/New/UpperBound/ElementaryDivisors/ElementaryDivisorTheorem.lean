@@ -6,7 +6,7 @@ import Mathlib.RingTheory.Henselian
 import Mathlib.RingTheory.RegularLocalRing.Defs
 import Mathlib.RingTheory.SimpleRing.Principal
 import Mathlib.Topology.Sheaves.Presheaf
-import TauCeti.NumberTheory.ThetaLift.FrobeniusCycle.EdgeColength
+import TauCeti.NumberTheory.ThetaLift.FrobeniusCycle.Edge.Colength
 public import New.UpperBound.ElementaryDivisors.NearInverse
 import Lib.General.LinearAlgebra.HermiteForm
 import New.UpperBound.ElementaryDivisors.AveragingMap

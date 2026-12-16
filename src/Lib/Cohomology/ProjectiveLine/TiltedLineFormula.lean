@@ -353,12 +353,12 @@ instance TestOver.hasCoveringPoints : HasCoveringPoints (ι _ : TestOver A ⥤ C
     ![(forget₂ _ CommRingCat) B]
   let := ((η (.of B)).hom.comp (algebraMap A B)).toAlgebra
   let c : TestOver A := ⟨of A (E (.of B)), hE _⟩
-  let y : B ⟶ c.obj := ofHom ⟨(η (.of B)).hom, fun _ ↦ rfl⟩
+  let y : B ⟶ c.obj := ofHom { toRingHom := (η (.of B)).hom, commutes' := fun _ ↦ rfl }
   refine ⟨c, ⟨y⟩, fun c' φ ↦ ?_⟩
   -- A point `φ` of `B` in a test factors as `η ≫ ψ`, and `ψ` is a map of `A`-algebras.
   obtain ⟨ψ, hψ⟩ := hfac 0 ⟨_, c'.property⟩ ((forget₂ ..).map φ.down)
   exact ⟨⟨⟨CommAlg.homOfRingHom ψ.hom fun a ↦ congr($hψ _).trans (φ.down.hom'.commutes' a)⟩⟩,
-    congr(⟨ofHom ⟨$(hψ).hom', _⟩⟩)⟩
+    congr(⟨ofHom { toRingHom := $(hψ).hom', commutes' := _ }⟩)⟩
 
 /-- A power ℙ¹^J of the projective line, as a functor on A-algebras, is affinely covered along the
 inclusion `ι` of tests over A (`New.Variety.IsAffinelyCovered`): it is separated, and the affine

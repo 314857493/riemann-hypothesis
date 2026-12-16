@@ -127,7 +127,7 @@ lemma exists_local_universal_point :
   obtain ⟨Γ, _, _, _, u₀, h_bij⟩ := exists_finite_universal_point hp hp₀
   -- Localize `Γ` at the origin `o`.
   obtain ⟨o, ho : placeTorsionMap o u₀ = 0⟩ := (h_bij k).surjective 0
-  let B : Type := Localization.AtPrime (comap o ⊥)
+  let B : Type := Localization.AtPrime (Ideal.comap (o : Γ →+* k) ⊥)
   -- A map out of `B` is determined by its restriction to `Γ`.
   have h_inj_B {C : Type} [CommRing C] [Algebra k C] :
       Function.Injective fun ψ : B →ₐ[k] C ↦
@@ -142,7 +142,7 @@ lemma exists_local_universal_point :
   -- As `π ∘ ψ = o`, the map `ψ` sends elements outside the kernel of `o` to units.
   have hψ : π.comp ψ = o := (h_bij k).injective (by simp [ho, hy])
   have hπ_surj : Function.Surjective π.toRingHom := fun c ↦ ⟨_, π.commutes c⟩
-  have h_unit (g : primeCompl (Ideal.comap o ⊥)) : IsUnit (ψ g) := by
+  have h_unit (g : primeCompl (Ideal.comap (o : Γ →+* k) ⊥)) : IsUnit (ψ g) := by
     have h_ne : π (ψ g) ≠ 0 := (AlgHom.congr_fun hψ g).trans_ne g.prop
     exact (IsLocalHom.of_surjective π.toRingHom hπ_surj).map_nonunit _ h_ne.isUnit
   refine ⟨IsLocalization.liftAlgHom h_unit, ?_⟩

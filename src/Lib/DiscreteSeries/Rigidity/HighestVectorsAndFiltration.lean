@@ -72,6 +72,7 @@ vectors, Ann. of Math. 70 (1959) 572-615.
 @[expose] public section
 
 open Finset Submodule
+open scoped WithCStarModule
 
 namespace New
 
@@ -380,14 +381,17 @@ theorem HCParam.IsKHighest.casimirK_bound_of_highest (hx : l.IsKHighest ρ ν x)
   let T : End ℂ H := α • D * ρ.casimirK ε - β • D
   let B : End ℂ U := U.orthogonalProjectionOnto.toLinearMap ∘ₗ T.domRestrict U
   have hB_symm : B.IsSymmetric :=
-    fun _ ↦ by simp [B, T, ← inner_conj_symm (D _), ← hD_form, hJ.sum_inner_casimirK hρ]
+    fun _ ↦ by simp [B, T, ← inner_conj_symm (D _), ← hD_form, hJ.sum_inner_casimirK hρ,
+      inner_sub_left, inner_sub_right, inner_smul_left_eq_star_smul, inner_smul_right_eq_smul,
+      -Submodule.coe_orthogonalProjectionOnto_apply]
   suffices h_nonneg : ∀ e : ℝ, HasEigenvalue B e → 0 ≤ e by
     -- In an eigenvector basis `B` is a diagonal matrix with nonnegative entries.
     have hB_pos : B.IsPositive := by
       simpa [← B.posSemidef_toMatrix_iff (hB_symm.eigenvectorBasis rfl),
         hB_symm.toMatrix_eigenvectorBasis] using
         fun t ↦ h_nonneg _ (hB_symm.hasEigenvalue_eigenvalues rfl t)
-    simpa [B, T, ← hD_form, sq] using hB_pos.re_inner_nonneg_right ⟨y, hy⟩
+    simpa [B, T, ← hD_form, sq, inner_sub_right, inner_smul_right_eq_smul] using
+      hB_pos.re_inner_nonneg_right ⟨y, hy⟩
   intro e h_eigenvalue
   -- The eigenspace `W` of `B` for `e`: the `z ∈ U` with `T z - e z` orthogonal to `U`.
   let W : Submodule ℂ H := U ⊓ Uᗮ.comap (T - (e : ℂ) • 1)

@@ -104,7 +104,8 @@ lemma finMean_labelChar_radicalHom {c : k[X]} (hc_monic : c.Monic) (hc_irr : Irr
   have hW : Module.finrank k W ≠ 0 := by
     simpa [W, Nat.sub_eq_zero_iff_le, card_lt_iff_ne_univ] using hT_univ
   calc _ = finMean fun Z : Matrix n n k ↦ f (upperRightBlock T Z) := by
-        simp [f, χ, labelChar_eq_greenTau _ hc_irr hc_monic, Hall.evalGL, simClassOf_radicalHom]
+        simp [f, χ, labelChar_eq_greenTau _ hc_irr hc_monic, Hall.evalGL, simClassOf_radicalHom,
+          -Matrix.toLin'_apply']
     _ = χ.blockAverage (simClassOf (1 : Module.End k V)) (simClassOf (1 : Module.End k W)) :=
       (finMean_comp_upperRightBlock T f).trans (Hall.blockAverage_simClassOf χ 1 1).symm
     _ = 0 := by apply isCuspidal_greenTau <;> rwa [dim_simClassOf]

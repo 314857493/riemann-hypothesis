@@ -124,8 +124,10 @@ lemma gramDiscReal_div_two_le_and_isBoundedInCell {M P : ℝ} {Z' : 𝔰.FrameMa
     (hZ : ∀ a b : Fin (𝔰.ϱ + 1), ‖Z a b‖ ≤ M ^ 2) (hP : M ^ (9 * 𝔰.n) ≤ P)
     (hZ' : Z' ∈ ball Z (P ^ 6)⁻¹) :
     gramDiscReal Z / 2 ≤ gramDiscReal Z' ∧ IsBoundedInCell Z' P := by
+  have hϱ : (0 : ℝ) ≤ 𝔰.ϱ := Nat.cast_nonneg _
   obtain ⟨h_disc', h_cell⟩ := Matrix.gramDisc_div_two_le_and_isBoundedInCell hZ
-    (h_disc.trans_eq (gramDiscReal_eq_gramDisc Z)) hM hP (mem_ball_iff_norm.1 hZ').le
+    (h_disc.trans_eq (gramDiscReal_eq_gramDisc Z)) (by linarith) (by linarith) hP
+    (mem_ball_iff_norm.1 hZ').le
   rw [gramDiscReal_eq_gramDisc, gramDiscReal_eq_gramDisc]
   exact ⟨h_disc', isBoundedInCell_of_matrix h_cell⟩
 

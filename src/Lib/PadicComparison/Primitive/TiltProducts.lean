@@ -1,7 +1,7 @@
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Biproducts
-public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.ZariskiDescent
+public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Zariski.Descent
 public import Lib.PadicComparison.Completion
 public import Lib.PadicComparison.Descent.TestCovers
 

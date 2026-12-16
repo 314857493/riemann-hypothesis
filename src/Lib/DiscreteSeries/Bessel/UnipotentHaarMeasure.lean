@@ -328,6 +328,11 @@ theorem IsUnimodularHaar.of_freeEntries
   -- Right translation acts on the coordinates by a volume preserving map.
   have h_right : ν.IsMulRightInvariant := ⟨fun g ↦ by
     obtain ⟨T, hT, hT_act⟩ := exists_measurePreserving_freeEntries hS hp (h_le g.property)
+    -- (instance search for this times out)
+    have : MeasurableSpace.CountablyGenerated ((Subtype p → ℂ) × (Fin 𝔰.ϱ → ℝ)) := inferInstance
+    have : MeasurableSpace.SeparatesPoints ((Subtype p → ℂ) × (Fin 𝔰.ϱ → ℝ)) := inferInstance
+    have : MeasurableSpace.CountablySeparated ((Subtype p → ℂ) × (Fin 𝔰.ϱ → ℝ)) :=
+      MeasurableSpace.countablySeparated_of_separatesPoints
     refine (hν.measurable.measurableEmbedding h_inj).map_injective ?_
     simpa [map_map hν.measurable, measurable_mul_const, hν.map_eq, comp_def, hT_act] using
       (hT.comp hν).map_eq⟩

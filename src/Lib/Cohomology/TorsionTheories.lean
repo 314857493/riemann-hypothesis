@@ -725,7 +725,7 @@ lemma TestOver.exists_quotient (B : TestOver A) (I : Ideal ((ringOf (𝟭 (TestO
       Surjective π.hom.hom' ∧
       (∀ (E : TestOver A) (f : B ⟶ E),
         ⟨f⟩ ∈ killingMaps (ringOf (𝟭 (TestOver A))) I E → ∃! k : D ⟶ E, π ≫ k = f) ∧
-      I.map π.hom.hom' = ⊥ := by
+      I.map (π.hom.hom' : B.obj →+* D.obj) = ⊥ := by
   -- `D` is the quotient of `B` by the radical of `I`, a test since the radical is a radical ideal
   let J : Ideal B.obj := I
   let : J.radical.IsTwoSided := ⟨fun b hb ↦ mul_comm b _ ▸ J.radical.smul_mem b hb⟩

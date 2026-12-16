@@ -4,7 +4,7 @@ import Mathlib.Algebra.AffineMonoid.UniqueSums
 public import Lib.GaloisRep.Main.Defs
 public import Lib.LocalGL.Iwahori.HeckeDegrees
 import Lib.LocalGL.Iwahori.QuadraticRelation
-import TauCeti.NumberTheory.HeckeRing.GLn.HeckePolynomial.RootChain
+import TauCeti.NumberTheory.HeckeRing.GLn.HeckePolynomial.RootChain.Basic
 
 /-!
 # Chains of roots of the Hecke polynomial of a spherical vector

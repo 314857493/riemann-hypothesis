@@ -8,6 +8,7 @@ import Mathlib.RingTheory.PicardGroup
 public import Lib.GaloisRep.Main.Defs
 public import Lib.General.LinearAlgebra.MatrixPolynomials
 import TauCeti.LinearAlgebra.LinearIndependent.Evaluation
+public import Mathlib.LinearAlgebra.Matrix.Charpoly.Minpoly
 
 /-!
 # Free cocharacter weights force rank n and identify killing polynomials

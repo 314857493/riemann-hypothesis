@@ -257,7 +257,7 @@ lemma eq_map_C_of_ne_bot_of_le_map_C {A σ : Type*} [CommRing A] [IsDomain A]
   -- `J'` inside the extension of `p`, which has height at most one; so the two are equal.
   obtain ⟨w, hw_mem, hw_ne⟩ := J.ne_bot_iff.1 hJ_ne
   obtain ⟨n, u, hu, w, rfl⟩ := w.exists_fin_rename
-  let J' : Ideal (MvPolynomial (Fin n) A) := J.comap (rename u)
+  let J' : Ideal (MvPolynomial (Fin n) A) := J.comap (rename u).toRingHom
   have h_le : J' ≤ p.map C := by
     refine fun a ha ↦ (mem_map_C_iff (I := p) (f := a)).2 fun m ↦ ?_
     rw [← coeff_rename_mapDomain u hu]

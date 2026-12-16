@@ -11,6 +11,7 @@ public import Lib.Adelic.Adeles.IdeleModulus
 public import Lib.Adelic.Unitary.Defs
 import Lib.Adelic.Adeles.StrongApproximation
 import Lib.General.Algebra.IntegerPowerProducts
+public import Mathlib.Data.Fin.Tuple.Sort
 
 /-!
 # Adelic Minkowski theorems and counts of rational points in boxes

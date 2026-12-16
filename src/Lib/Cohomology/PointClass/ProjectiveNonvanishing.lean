@@ -346,7 +346,7 @@ lemma projSpace.cutsOutLocus_stdChart_zero_X :
   change _ ↔ projSpace.mk _ _ = projSpace.mk _ _
   refine Iff.trans ?_ mk_eq_mk_iff_cross_mul.symm
   simp +contextual
-  change Ideal.span (Set.range X) ≤ RingHom.ker α.hom ↔
+  change Ideal.span (Set.range X) ≤ RingHom.ker α.hom.toRingHom ↔
     0 = α.hom (X 0) ∧ α.hom (X 0) = 0
   constructor
   · intro h

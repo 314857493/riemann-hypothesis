@@ -213,9 +213,10 @@ lemma New.Variety.eq_inl_comp_fst_of_formallyUnramified {A B K M : Type*} [CommR
     (hθ : ∀ a : A, (θ (algebraMap A B a)).snd = 0) :
     θ = (TrivSqZeroExt.inlHom K M).comp ((TrivSqZeroExt.fstHom K K M).toRingHom.comp θ) := by
   algebraize [θ.comp (algebraMap A B)]
-  let θ₀ : B →ₐ[A] TrivSqZeroExt K M := ⟨(inlHom K M).comp ((fstHom K K M).toRingHom.comp θ),
-    fun a ↦ TrivSqZeroExt.ext rfl (hθ a).symm⟩
-  have θ_eq : θ₀ = ⟨θ, fun _ ↦ rfl⟩ :=
+  let θ₀ : B →ₐ[A] TrivSqZeroExt K M :=
+    { toRingHom := (inlHom K M).comp ((fstHom K K M).toRingHom.comp θ)
+      commutes' a := TrivSqZeroExt.ext rfl (hθ a).symm }
+  have θ_eq : θ₀ = { toRingHom := θ, commutes' := fun _ ↦ rfl } :=
     FormallyUnramified.ext' _ ⟨2, kerIdeal_sq K M⟩ _ _ (fun y ↦ by simp [θ₀])
   exact congrArg AlgHom.toRingHom θ_eq.symm
 

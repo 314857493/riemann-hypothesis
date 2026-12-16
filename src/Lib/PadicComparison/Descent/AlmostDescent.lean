@@ -256,7 +256,8 @@ private lemma exists_faithfullyFlat_of_cell_map (B : CommAlg OFlat) [IsDomain B]
     exact ((hv.map (teichmuller p)).map (fontaineTheta c.fst.ProdRing p)).apply ()
   have h_kerLift_local : IsLocalHom φ.kerLift :=
     ⟨Quot.ind fun v hv ↦ (h_local v hv).map (mkₐ B _)⟩
-  refine ⟨⟨φ, hφ_alg⟩, .of_flat_of_isLocalHom, fun v (hφv : φ v = 0) ↦ ?_⟩
+  refine ⟨{ toRingHom := φ
+            commutes' := hφ_alg }, .of_flat_of_isLocalHom, fun v (hφv : φ v = 0) ↦ ?_⟩
   -- If `v` divided `pFlat`, then `pFlat` would vanish in the tilt, where it is regular.
   have h_tilt_ne : algebraMap OFlat c.fst.TiltRing pFlat ≠ 0 :=
     IsLeftRegular.ne_zero (R := c.fst.TiltRing) c.fst.isPerfectTorsionFree_tilt.right
@@ -289,17 +290,17 @@ lemma exists_faithfullyFlat_padicTest (V : CommAlg OFlat) [IsDomain V] [Valuatio
   let π : OC ⊗[Ainf] wittFunctor.obj V →ₐ[Ainf] ResidueField V :=
     TensorProduct.productMap
       (.liftOfSurjective (ofId Ainf OC) theta_surjective (ofId Ainf (ResidueField V)) h_theta)
-      ⟨.comp (residue V) constantCoeff, fun _ ↦ rfl⟩
+      { toRingHom := .comp (residue V) constantCoeff, commutes' := fun _ ↦ rfl }
   -- The ring `OC ⊗ W(V)` has no `p`-torsion, as `pFlat` is regular on the domain `V`, and `ker π`
   -- is a prime ideal that contains `p`.
   have hp_reg : IsSMulRegular (OC ⊗[Ainf] wittFunctor.obj V) p :=
     isSMulRegular_tensor_witt (.of_ne_zero (NeZero.ne p))
       ⟨inferInstance, (isSMulRegular_algebraMap_iff _).mp (.of_ne_zero h_ne)⟩
-  have hp_mem : (p : OC ⊗[Ainf] wittFunctor.obj V) ∈ RingHom.ker π := by
+  have hp_mem : (p : OC ⊗[Ainf] wittFunctor.obj V) ∈ RingHom.ker π.toRingHom := by
     simp only [RingHom.mem_ker, map_natCast, natCast_eq_zero_of_algebra_oFlat]
   obtain ⟨W, hW_ring, hW_cell, ρ, hρ⟩ : ∃ (W : Type) (_ : CommRing W) (_ : IsCell p W)
-      (ρ : OC ⊗[Ainf] wittFunctor.obj V →+* W), ∀ x ∈ RingHom.ker π, ¬IsUnit (ρ x) :=
-    exists_cell_over (ker_isPrime π) hp_reg hp_mem
+      (ρ : OC ⊗[Ainf] wittFunctor.obj V →+* W), ∀ x ∈ RingHom.ker π.toRingHom, ¬IsUnit (ρ x) :=
+    exists_cell_over (ker_isPrime π.toRingHom) hp_reg hp_mem
   obtain ⟨φ, hφ_ff, hφ_ker⟩ := exists_faithfullyFlat_of_cell_map V ρ fun v hv ↦
     hρ (1 ⊗ₜ teichmuller p v) (eq_zero_iff_mem.mpr (mul_mem_left _ _ hv))
   exact ⟨_, φ, hφ_ff, hφ_ker⟩
@@ -551,8 +552,9 @@ their images under `k` divides the other, then `ker k` is a prime ideal. -/
 private lemma isPrime_ker_of_dvd_total {S₀ R B : Type*} [CommRing S₀] [CommRing R] [CommRing B]
     [IsReduced B] [Algebra S₀ R] [Algebra S₀ B] (k : R →ₐ[S₀] B) (hk : k.toLinearMap ≠ 0)
     (h_total : ∀ x y : R, k x ∣ k y ∨ k y ∣ k x) :
-    (RingHom.ker k).IsPrime := by
-  refine ⟨fun h_top ↦ hk (LinearMap.ext fun x ↦ (eq_top_iff.mp h_top trivial : x ∈ RingHom.ker k)),
+    (RingHom.ker k.toRingHom).IsPrime := by
+  refine ⟨fun h_top ↦ hk (LinearMap.ext fun x ↦
+    (eq_top_iff.mp h_top trivial : x ∈ RingHom.ker k.toRingHom)),
     fun {x y} hxy ↦ ?_⟩
   -- If `a ∣ b`, then `ab ∣ b²`. A zero product therefore forces `b = 0` by reducedness.
   have eq_zero_of_dvd {a b : B} (h_dvd : a ∣ b) (h_mul : a * b = 0) : b = 0 := by
@@ -639,20 +641,21 @@ lemma exists_perfect_valuationRing_factor {ψ : a.obj →ₐ[S] d.obj} {k : d.ob
   -- `d ⧸ ker k` is a perfect domain. Inside it, `V` is the saturation of the image of `a`: the
   -- `y` with `v * y` in the image for some `v ≠ 0` in the image.
   have : IsReduced b.obj := isReduced_of_perfectRing b.property
-  have h_prime : (RingHom.ker k).IsPrime :=
+  have h_prime : (RingHom.ker k.toRingHom).IsPrime :=
     isPrime_ker_of_dvd_total k hk hk_total
-  have h_perf : PerfectRing (d.obj ⧸ RingHom.ker k) p := by
+  have h_perf : PerfectRing (d.obj ⧸ RingHom.ker k.toRingHom) p := by
     refine perfectRing_of_pow_surjective natCast_eq_zero_of_algebra_oFlat fun y ↦ ?_
     obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective y
     obtain ⟨x, rfl⟩ := d.property.bijective_frobenius.surjective y
     exact ⟨mkₐ S _ x, rfl⟩
-  let f : a.obj →ₐ[S] d.obj ⧸ RingHom.ker k := (mkₐ S (RingHom.ker k)).comp ψ
-  let V : Subalgebra S (d.obj ⧸ RingHom.ker k) :=
+  let f : a.obj →ₐ[S] d.obj ⧸ RingHom.ker k.toRingHom := (mkₐ S (RingHom.ker k.toRingHom)).comp ψ
+  let V : Subalgebra S (d.obj ⧸ RingHom.ker k.toRingHom) :=
     f.range.saturation (f.range.toSubmonoid ⊓ nonZeroDivisors _) inf_le_left
   have hV_perf : PerfectRing V p :=
     perfectRing_saturation_range f
   have hV_val : ValuationRing V := valuationRing_saturation_range f fun x y ↦
-    (hψ_total x y).imp (map_dvd (mkₐ S (RingHom.ker k))) (map_dvd (mkₐ S (RingHom.ker k)))
+    (hψ_total x y).imp (map_dvd (mkₐ S (RingHom.ker k.toRingHom)))
+      (map_dvd (mkₐ S (RingHom.ker k.toRingHom)))
   -- `α` is `f` with values in `V`, and `β` is `k` on `V`; `k ∘ ψ = β ∘ α` by definition.
   let α : a.obj →ₐ[S] V := f.codRestrict V fun x ↦ f.range.le_saturation ⟨x, rfl⟩
   let β : V →ₐ[S] b.obj := (kerLiftAlg k).comp V.val
@@ -838,7 +841,7 @@ private def restrictPerfectAlg (b : PerfectAlg p OFlat) :
 `perfectAlgAlong w`. -/
 private def toRestrictPerfectAlg {b A : PerfectAlg p OFlat} (w : b ⟶ A) :
     A ⟶ (restrictPerfectAlg b).obj (perfectAlgAlong w) :=
-  ⟨ofHom ⟨.id _, fun s ↦ (w.hom.hom.commutes s).symm⟩⟩
+  ⟨ofHom { toRingHom := .id _, commutes' := fun s ↦ (w.hom.hom.commutes s).symm }⟩
 
 /-- Restriction of scalars `restrictPerfectAlg b` has universal points for `reprBy b` and the
 almost-coefficient functor `almostCoeff N`: over a point `w : b ⟶ A`, the universal point is `A`
@@ -853,7 +856,7 @@ private lemma hasUniversalPoints_restrictPerfectAlg (b : PerfectAlg p OFlat) :
   · -- `f` is a map of `b`-algebras, and the only one over `f`
     have hf_comm (s : b.obj) : f.hom.hom (w.down.hom.hom s) = algebraMap b.obj B.obj s :=
       (congrArg (fun v ↦ v.down.hom.hom s) hf).symm.trans (x.down.hom.hom.commutes s)
-    refine ⟨⟨ofHom ⟨f.hom.hom.toRingHom, hf_comm⟩⟩, ⟨?_, rfl⟩, ?_⟩
+    refine ⟨⟨ofHom { toRingHom := f.hom.hom.toRingHom, commutes' := hf_comm }⟩, ⟨?_, rfl⟩, ?_⟩
     · -- two maps of `b`-algebras out of `b` agree
       refine ULift.down_injective (ObjectProperty.hom_ext _ ?_)
       ext
@@ -888,7 +891,7 @@ private lemma isCover_reprMap_of_forall_subsingleton {b b' : PerfectAlg p OFlat}
     have hw_comm (s : b.obj) : w.down.hom.hom (y.hom.hom s) = algebraMap b.obj B.obj s :=
       (congrArg (fun v ↦ v.down.hom.hom s) hw).trans (g.down.hom.hom.commutes s)
     -- two maps of `b`-algebras out of `b` agree
-    refine ⟨⟨⟨ofHom ⟨w.down.hom.hom.toRingHom, hw_comm⟩⟩⟩,
+    refine ⟨⟨⟨ofHom { toRingHom := w.down.hom.hom.toRingHom, commutes' := hw_comm }⟩⟩,
       ULift.down_injective (ObjectProperty.hom_ext _ ?_)⟩
     ext
 
@@ -931,11 +934,11 @@ lemma isCover_of_points (hN : ∀ x : N, pFlat • x = 0) {b b' : PerfectAlg p O
     -- `V ⧸ ker φ`, and it vanishes there by descent along the faithfully flat map
     -- `V ⧸ ker φ → c.TiltRing`, where `c.TiltRing` is a `b`-algebra through `y ≫ g`.
     obtain ⟨⟨g⟩, hg⟩ := hy c ⟨⟨ofHom (φ.comp (algHom ..))⟩⟩
-    refine tensorPush_quotient_ne_zero i hN hα (RingHom.ker φ) (.inl hφ_ker) ?_
+    refine tensorPush_quotient_ne_zero i hN hα (RingHom.ker φ.toRingHom) (.inl hφ_ker) ?_
     -- `φ` on `V ⧸ ker φ`, and `g` on `b'`, as maps of `b`-algebras
     exact faithfullyFlat_descent (a := perfectAlgAlong (y ≫ g))
-      ⟨φ.kerLift, fun s ↦ congr($(hg.symm).down.hom s)⟩ hφ_flat i
-      ⟨ofHom ⟨g.hom.hom.toRingHom, fun s ↦ rfl⟩⟩ _
+      { toRingHom := φ.kerLift, commutes' := fun s ↦ congr($(hg.symm).down.hom s) } hφ_flat i
+      ⟨ofHom { toRingHom := g.hom.hom.toRingHom, commutes' := fun s ↦ rfl }⟩ _
 
 end VDescent
 

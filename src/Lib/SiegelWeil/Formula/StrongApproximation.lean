@@ -5,6 +5,7 @@ public import Lib.SiegelWeil.SingularForms.UnimodularCoefficients
 public import Lib.Adelic.Witt.WittTheorem
 import Lib.Adelic.Unitary.RationalPoints
 import Lib.Adelic.Unitary.WeakApproximation
+public import Mathlib.GroupTheory.GroupAction.DomAct.Basic
 
 /-!
 # Strong approximation and constancy of automorphic functions in equal rank
@@ -160,7 +161,7 @@ lemma exists_torus_mul_rational_fixes (γ : U W₀.J) :
   -- `Γ` is the group of all rational points of `W₀` with this property: those that lift to an
   -- element of the Levi group whose components on `R ∪ R̄` stabilise `D` under left translation.
   let fixing : Subgroup (GL Unit (𝔸 E) × G E s₀) :=
-    ((stabilizer _ᵈᵐᵃ D).unop.comap (closurePart R)).comap H.levi
+    ((stabilizer (G E s)ᵈᵐᵃ D).unop.comap (closurePart R)).comap H.levi
   let Γ : Subgroup (U W₀.J) := (fixing.map (MonoidHom.snd ..)).comap W₀.ratEmbed
   have mem_Γ (δ : U W₀.J) : δ ∈ Γ ↔ ∃ a : GL Unit (𝔸 E), ∀ g : G E s,
       D (closurePart R (H.levi (a, W₀.ratEmbed δ)) * g) = D g := by

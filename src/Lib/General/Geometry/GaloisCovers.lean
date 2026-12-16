@@ -19,6 +19,9 @@ public import Lib.General.Geometry.DenseComplexPoints
 import Lib.General.Algebra.ComplexEmbeddings
 import Lib.General.Geometry.GeometricPoints
 import Lib.General.Geometry.PointsOfProperSchemes
+public import Mathlib.AlgebraicGeometry.FunctionField
+public import Mathlib.Data.Finsupp.Encodable
+public import Mathlib.Topology.Baire.CompleteMetrizable
 
 /-!
 # Complex points over countable rings, Zariski generic members and Galois coverings
@@ -597,9 +600,11 @@ private lemma IsGaloisCovering.exists_algebraMap_eq_of_invariant {R : CommRingCa
   have hv_int : IsIntegral A v := .tower_bot hN_inj (by rwa [hv])
   obtain ⟨x, rfl⟩ : ∃ x : A, algebraMap A N x = v := IsIntegrallyClosedIn.isIntegral_iff.mp hv_int
   -- The invariant `x - z` and its conjugates lie in `ker χ`, so it is nilpotent, hence zero.
-  have h_ker (g : Δ) : (σ g).unop (algebraMap A B x - z) ∈ RingHom.ker χ := by
-    rw [map_sub, AlgHom.commutes, hz, mem_ker, map_sub, hχ, hv, sub_self]
-  have h_bot : (RingHom.ker χ).comap (algebraMap A B) = ⊥ := comap_bot_of_injective _ hA_inj
+  have h_ker (g : Δ) : (σ g).unop (algebraMap A B x - z) ∈
+      RingHom.ker (χ : B →+* ∀ m : MaximalSpectrum N, Ω m) := by
+    rw [map_sub, AlgHom.commutes, hz, mem_ker, AlgHom.coe_toRingHom, map_sub, hχ, hv, sub_self]
+  have h_bot : (RingHom.ker (χ : B →+* ∀ m : MaximalSpectrum N, Ω m)).comap (algebraMap A B) = ⊥ :=
+    comap_bot_of_injective _ hA_inj
   exact ⟨x, sub_eq_zero.mp (hG.isNilpotent_of_forall_mem h_char hp hσ h_bot h_ker).eq_zero⟩
 
 /-- Let `c : W ⟶ Z` be a Galois covering with group `Δ`, with `W` proper and `Z` separated over
@@ -637,6 +642,10 @@ lemma IsGaloisCovering.etale_of_isPullback {R : CommRingCat} {W Z : Over (Spec R
   have : IsArtinianRing N := of_finite F N
   let (m : MaximalSpectrum N) : Field (N ⧸ m.asIdeal) := Quotient.field m.asIdeal
   let Ω (m : MaximalSpectrum N) : Type := AlgebraicClosure (N ⧸ m.asIdeal)
+  -- The scalar tower `N → N ⧸ m → Ω m`, stated with the actions of the algebra structures.
+  have (m : MaximalSpectrum N) :
+      @IsScalarTower N (N ⧸ m.asIdeal) (Ω m) Algebra.toSMul Algebra.toSMul Algebra.toSMul :=
+    .of_algebraMap_eq fun _ ↦ rfl
   have hN_inj : Function.Injective (algebraMap N (∀ m : MaximalSpectrum N, Ω m)) :=
     algebraMap_pi_injective fun _ ↦ RingHom.injective _
   have h_point (m : MaximalSpectrum N) : Nonempty (B →ₐ[A] Ω m) := by

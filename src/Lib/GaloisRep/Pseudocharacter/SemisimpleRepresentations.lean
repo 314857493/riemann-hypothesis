@@ -150,7 +150,7 @@ exactly when its trace is zero. -/
 lemma trace_of_idempotent [CharZero k] (hp : IsIdempotentElem p) :
     p.trace = p.rank ∧ (p = 0 ↔ p.trace = 0) :=
   ⟨IsIdempotentElem.trace_eq_rank hp, fun h ↦ by simp [h],
-    Matrix.IsIdempotentElem.eq_zero_of_trace_eq_zero hp⟩
+    (Matrix.IsIdempotentElem.trace_eq_zero_iff hp).1⟩
 
 attribute [local ext] ext_linearMap
 

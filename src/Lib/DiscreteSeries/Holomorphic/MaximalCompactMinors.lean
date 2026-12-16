@@ -310,8 +310,10 @@ theorem IsKDominant.weightMinors_mul_borel (ho : o.Injective) (hw : IsKDominant 
     weightMinors w (x * b) = weightMinors w x * diagChar w b := by
   rw [weightMinors_eq_principalMinorProd (det_mul_ne_zero hx hb_borel.2),
     weightMinors_eq_principalMinorProd hx]
-  exact TauCeti.IsKDominant.principalMinorProd_mul_right (TauCeti.isKDominant_iff.2 hw)
-    ho (mem_blockDiagAlg.mp hb) hb_borel.1 (hb_borel.diag_ne_zero ho) x
+  -- Tau Ceti's `Matrix.diagChar` is `New.diagChar`.
+  exact (TauCeti.IsKDominant.principalMinorProd_mul_right (TauCeti.isKDominant_iff.2 hw)
+    ho (mem_blockDiagAlg.mp hb) hb_borel.1 (hb_borel.diag_ne_zero ho) x).trans
+    (by rw [Matrix.diagChar_def, diagChar])
 
 /-- Let `o` be injective and `w` dominant within each block of `ε` for `o`, not `-o`
 (`New.IsKDominant ε o w`: `w j ≤ w i` whenever `ε i = ε j` and `o i < o j`). Left multiplication of
@@ -326,8 +328,9 @@ lemma IsKDominant.weightMinors_oppBorel_mul (ho : o.Injective) (hw : IsKDominant
     fun i j hij ↦ hb_borel.1 (neg_lt_neg (OrderDual.toDual_lt_toDual.mp hij))
   rw [weightMinors_eq_principalMinorProd (det_mul_ne_zero hb_borel.2 hx),
     weightMinors_eq_principalMinorProd hx]
-  exact TauCeti.IsKDominant.principalMinorProd_mul_left (TauCeti.isKDominant_iff.2 hw)
-    ho (mem_blockDiagAlg.mp hb) hb_dual (hb_borel.diag_ne_zero (neg_injective.comp ho)) x
+  exact (TauCeti.IsKDominant.principalMinorProd_mul_left (TauCeti.isKDominant_iff.2 hw)
+    ho (mem_blockDiagAlg.mp hb) hb_dual (hb_borel.diag_ne_zero (neg_injective.comp ho)) x).trans
+    (by rw [Matrix.diagChar_def, diagChar])
 
 /-- For a weight that decreases weakly along the injective order `o`, multiplying by an invertible
 lower triangular `b'` on the left and an upper triangular `b` on the right multiplies

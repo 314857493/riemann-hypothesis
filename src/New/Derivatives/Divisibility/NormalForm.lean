@@ -86,7 +86,7 @@ lemma hasSum_couplingSum :
 /-- The series `couplingSum S pr l = ∑_{e ∈ S} ∑_j λ_{e j} Γ_e ^ p ^ j` has no constant term. -/
 lemma constantCoeff_couplingSum :
     constantCoeff (couplingSum S pr l : MvPowerSeries (Φ × c) (valRingCp p)) = 0 :=
-  MvPowerSeries.constantCoeff_couplingSum (Fact.out : p.Prime).one_lt
+  MvPowerSeries.constantCoeff_couplingSum (Fact.out : p.Prime).ne_zero
 
 /-- Let `Ξ = couplingSum S pr l` be the series `∑_{e ∈ S} ∑_j λ_{e j} Γ_e ^ p ^ j`. As `Γ_e` is
 homogeneous of degree `p ^ e + 1`, the series `Ξ(α z)` is the same sum with `λ_{e j}` multiplied by

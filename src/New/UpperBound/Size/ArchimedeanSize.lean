@@ -9,7 +9,7 @@ import Lib.General.LinearAlgebra.MatrixNormBounds
 import New.Reduction.Data.Sizes
 import New.UpperBound.Divisibility.ChainDatumExpansion
 import New.UpperBound.Divisibility.ChainValuation
-import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RowSizes
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Row.Sizes
 
 /-!
 # Archimedean size of the composite lift, and passage to target forms by the good projection

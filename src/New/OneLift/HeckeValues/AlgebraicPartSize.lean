@@ -188,7 +188,7 @@ lemma New.Parameters.exists_eq_star_map_star_and_placePerm_eq (s : ℕ)
     ∃ σ' : Gal(ℂ/K P), (∀ x : ℂ, σ' x = star (σ (star x))) ∧ placePerm s σ' = placePerm s σ := by
   have h_comm (x : K P) : star (σ (star (x : ℂ))) = x := by
     simpa using congrArg star (σ.commutes (star x))
-  let σ' : Gal(ℂ/K P) := { starRingAut * σ.toRingEquiv * starRingAut with commutes' := h_comm }
+  let σ' : Gal(ℂ/K P) := .ofCommutes (starRingAut * σ.toRingEquiv * starRingAut) h_comm
   have h_emb : (σ' : ℂ →+* ℂ).comp (Φ (1 : P.Φ s)) = (σ : ℂ →+* ℂ).comp (Φ (1 : P.Φ s)) :=
     RingHom.ext fun x ↦ by simp [σ', ← map_star_complex, apply_Phi_eq_Phi_placePerm]
   exact ⟨σ', fun _ ↦ rfl, by rw [placePerm, placePerm, h_emb]⟩

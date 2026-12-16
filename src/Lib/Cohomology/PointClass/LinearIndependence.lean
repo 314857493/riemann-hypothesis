@@ -96,14 +96,15 @@ inside `ker ζ`, kills exactly the `x` with `x * γ = 0`, and does not kill `γ`
 private lemma exists_residueField_algHom_ker_le {A : Type} [Field k] [CommRing A]
     [Algebra k A] [Algebra.FiniteType k A] [IsReduced A] (ζ : A →ₐ[k] k) :
     ∃ (q : Ideal A) (_ : q.IsPrime) (γ : A) (ψ : A →ₐ[k] q.ResidueField),
-      ker ψ ≤ ker ζ ∧ (∀ x : A, ψ x = 0 ↔ x * γ = 0) ∧ ψ γ ≠ 0 := by
+      ker (ψ : A →+* q.ResidueField) ≤ ker (ζ : A →+* k) ∧ (∀ x : A, ψ x = 0 ↔ x * γ = 0) ∧
+        ψ γ ≠ 0 := by
   have h_noetherian : IsNoetherianRing A := FiniteType.isNoetherianRing k A
-  have h_ker_prime : (ker ζ).IsPrime := ker_isPrime ζ
-  obtain ⟨q, hq, hζ⟩ : ∃ q ∈ (colon (⊥ : Ideal A) {1}).minimalPrimes, q ≤ ker ζ :=
+  have h_ker_prime : (ker (ζ : A →+* k)).IsPrime := ker_isPrime _
+  obtain ⟨q, hq, hζ⟩ : ∃ q ∈ (colon (⊥ : Ideal A) {1}).minimalPrimes, q ≤ ker (ζ : A →+* k) :=
     exists_minimalPrimes_le fun x hx ↦ by simp_all
   have h_q_prime : q.IsPrime := Ideal.IsMinimalPrime.isPrime hq
   obtain ⟨γ, hγ⟩ := Submodule.exists_eq_colon_of_mem_minimalPrimes hq
-  obtain ⟨ψ, hψ⟩ : ∃ ψ : A →ₐ[k] q.ResidueField, q = ker ψ :=
+  obtain ⟨ψ, hψ⟩ : ∃ ψ : A →ₐ[k] q.ResidueField, q = ker (ψ : A →+* q.ResidueField) :=
     ⟨algHom .., q.ker_algebraMap_residueField.symm⟩
   have hψ_iff (x : A) : ψ x = 0 ↔ x * γ = 0 := by simpa [hψ] using Ideal.ext_iff.mp hγ x
   refine ⟨q, h_q_prime, γ, ψ, hψ ▸ hζ, hψ_iff, ?_⟩
@@ -163,7 +164,7 @@ lemma exists_generic_chart [Field k] [CharZero k] [Algebra R.carrier k]
     rw [← ht]
     exact IsHomogeneousSolution.smul (AlgHom.id k _) _ .refl
   exact ⟨a.away β, q.ResidueField, inferInstance, inferInstance, κ, w, n, Λ, ζ ∘ w₀, hκ, hw, hw₁,
-    hΛw, hw₀.comp ζ, .of_ker _ _ hζ h_cone⟩
+    hΛw, hw₀.comp ζ, .of_ker (φ := κ.hom'.comp (toAway β).hom') _ (fun _ hr ↦ hζ hr) h_cone⟩
 
 /-- If `Λ` is a Noether normalisation of the image of `w` in a field and `Λ 0` is `1` at `w`, then
 the values of `Λ 1`, …, `Λ n` at `w` are algebraically independent. -/
@@ -447,10 +448,10 @@ lemma isOpenSubfunctor_fieldLocus_eq_imp_mem [CommRing k] {W X : CommAlg k ⥤ T
   refine isOpenSubfunctor_fieldLocus fun A x ↦ ?_
   obtain ⟨J, hJ⟩ := IsSeparatedFunctor.exists_ideal_coincidence u u' x
   obtain ⟨I, hI⟩ : ∃ I : Ideal A, ∀ (B : CommAlg k) (φ : A ⟶ B),
-      W.map φ x ∈ V.obj B ↔ I.map φ.hom = ⊤ := hV A x
+      W.map φ x ∈ V.obj B ↔ I.map (φ.hom : A →+* B) = ⊤ := hV A x
   -- Over a field: `φ` kills `J` exactly at a coincidence, and does not kill `I` exactly on `V`.
   refine ⟨I ⊔ J, fun K φ hK ↦ ?_⟩
-  have h_mem : W.map φ x ∈ V.obj K ↔ ¬I ≤ ker φ.hom :=
+  have h_mem : W.map φ x ∈ V.obj K ↔ ¬I ≤ ker (φ.hom : A →+* K) :=
     (hI K φ).trans (map_eq_top_iff_not_le_ker_of_isField I φ hK)
   rw [hJ K φ, h_mem, sup_le_iff, not_and]
   exact imp_not_comm

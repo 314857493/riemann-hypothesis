@@ -1,7 +1,7 @@
 module
 
 import TauCeti.NumberTheory.Padics.AlgebraicClosure.CoeffRing
-import TauCeti.NumberTheory.Padics.PadicIntegers
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.RingTheory.Length
 public import Lib.General.Algebra.AdicCompletion
 public import Lib.General.Algebra.FittingIdealsAndLengths

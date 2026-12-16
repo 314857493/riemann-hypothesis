@@ -283,7 +283,8 @@ lemma Lift.rankPart_of_hasCommonLift {m : ℕ} (h : HasCommonLift Z F F' (Fin m)
   intro n
   obtain rfl | hn := eq_or_ne n m
   · -- In dimension `n` the two parts are `F` and `F'` themselves.
-    simpa [HasCommonLift, DescendsTo, DescendsOnCoset, evalGL]
+    simp [HasCommonLift, DescendsTo, DescendsOnCoset, evalGL] at h ⊢
+    exact h
   · -- Both parts vanish in dimension `n`, and so does the zero function.
     simpa [HasCommonLift, DescendsTo, DescendsOnCoset, evalGL, hn] using
       Lift.zero (k := k) (k' := k') (Z := Z) n
@@ -644,7 +645,7 @@ private lemma descendsTo_induceClassFn_greenCuspidal_mulMoebius [Finite k] (hran
   rw [classInner_evalGL, Fintype.card_fin, h_rank_eq,
     rankInner_greenCuspidal_mulMoebius θ ((AlgHom.liftEquiv k k' L K).symm φ) Y]
   -- the matrix of `z` in `b` has the class of multiplication by `z`
-  simp [ι, classInner, evalGL, simClassOf_leftMulMatrix]
+  simp [ι, classInner, evalGL, simClassOf_leftMulMatrix, -Matrix.toLin'_apply']
 
 omit [Algebra k K] [IsScalarTower k k' K] in
 /-- Descent over `k'` in `exists_torus_induced_descendsTo`. Let `B` be a `k'`-basis of `k' ⊗[k] L`,
@@ -701,7 +702,7 @@ private lemma descendsTo_induceClassFn_of_rankInner_eq (φ : k' ⊗[k] L →ₐ[
     aesop (add simp [hϑ_eq_prod, hβ_val, map_prod])
   rw [classInner_evalGL, Fintype.card_fin, hX Y]
   -- the matrix of `t` in `B` has the class of multiplication by `t`
-  simp [classInner, evalGL, simClassOf_leftMulMatrix, h_summand]
+  simp [classInner, evalGL, simClassOf_leftMulMatrix, h_summand, -Matrix.toLin'_apply']
 
 variable [Finite k]
 

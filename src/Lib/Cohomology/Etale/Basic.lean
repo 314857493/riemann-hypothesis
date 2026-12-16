@@ -864,7 +864,7 @@ abbrev CommAlg (k : Type) [CommRing k] : Type 1 := CommAlgCat.{0, 0} k
 /-- A ring map of k-algebras that respects the structure maps, as a morphism of k-algebras. -/
 abbrev CommAlg.homOfRingHom {A T : CommAlg k} (f : A →+* T)
     (e : ∀ (r : k), f.toFun ((algebraMap k A) r) = (algebraMap k T) r) : A ⟶ T :=
-  (ConcreteCategory.ofHom ⟨f, e⟩ : A ⟶ T)
+  (ConcreteCategory.ofHom { toRingHom := f, commutes' := e } : A ⟶ T)
 
 variable (k) (k' : Type) [CommRing k'] [Algebra k k'] (R : CommRingCat.{0}) [Algebra R k]
 

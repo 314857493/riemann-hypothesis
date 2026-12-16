@@ -14,6 +14,7 @@ import Lib.Adelic.Reduction.DefiniteClassSums
 import Lib.Cohomology.Etale.Basic
 import Lib.GLn.SchurModule.SchurNorm
 import Lib.Weil.Unramified.HeckeGL
+public import Mathlib.LinearAlgebra.Matrix.Dual
 
 /-!
 # ℓ-adic models of algebraic forms and congruences that change the weight
