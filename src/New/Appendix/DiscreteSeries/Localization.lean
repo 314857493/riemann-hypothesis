@@ -500,12 +500,12 @@ noncompact part. -/
 lemma norm_noncompactPart_mul_of_mem_blockDiagAlg {g₀ : USign ε}
     (hg₀ : (g₀ : Matrix n n ℂ) ∈ blockDiagAlg ε) (g : USign ε) :
     ‖noncompactPart ε (g₀ * g : USign ε)‖ = ‖noncompactPart ε g‖ := by
-  have hg₀_unitary : (g₀ : Matrix n n ℂ) ∈ unitaryGroup n ℂ :=
-    maxCompactU.mem_unitaryGroup ⟨g₀, mem_maxCompactU.2 hg₀⟩
+  have hg₀_unitary : (g₀ : Matrix n n ℂ)ᴴ * g₀ = 1 :=
+    maxCompactU.conjTranspose_mul_self ⟨g₀, mem_maxCompactU.2 hg₀⟩
   have h_mul : noncompactPart ε (g₀ * g : USign ε) = g₀ * noncompactPart ε g := by
     rw [noncompactPart, noncompactPart, Subgroup.coe_mul, Units.val_mul,
       blockDiagPart_mul_left hg₀, mul_sub]
-  rw [h_mul, frobenius_norm_mul_of_unitary (mem_unitaryGroup_iff'.1 hg₀_unitary)]
+  rw [h_mul, frobenius_norm_mul_of_unitary hg₀_unitary]
 
 /-! ### Decay away from the maximal compact subgroup -/
 
