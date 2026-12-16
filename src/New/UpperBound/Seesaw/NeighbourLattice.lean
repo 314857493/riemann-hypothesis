@@ -1,5 +1,6 @@
 module
 
+import TauCeti.Algebra.Star.Pi
 import TauCeti.LinearAlgebra.Matrix.UnitaryTransvection
 public import New.UpperBound.Objects.LiftLawsModuloN
 public import New.UpperBound.Seesaw.AdmissibleCombinations
@@ -196,8 +197,8 @@ lemma conjTranspose_mul_one_add_smul_vecMulVec {R n : Type*} [CommRing R] [StarR
     [DecidableEq n] {ρ : n → R} {A : R} (hρ : star ρ ⬝ᵥ ρ = 1) (hA : star (1 + A) * (1 + A) = 1) :
     (1 + A • vecMulVec ρ (star ρ))ᴴ * (1 + A • vecMulVec ρ (star ρ)) = 1 := by
   have h : A + star A + A * star A = 0 := by grind [star_one]
-  have hs : starRingEnd R ∘ ρ = star ρ := rfl
-  simpa [Matrix.unitaryTransvection_def, hs, Matrix.star_eq_conjTranspose] using
+  simpa [Matrix.unitaryTransvection_def, TauCeti.starRingEnd_comp_eq_star,
+    Matrix.star_eq_conjTranspose] using
     Matrix.star_unitaryTransvection_mul_mul_self_of_eq_zero (v := ρ) (a := A)
       (Matrix.isHermitian_one : (1 : Matrix n n R).IsHermitian) (by simpa [hρ] using h)
 
