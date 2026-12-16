@@ -188,9 +188,8 @@ omit [AddCommGroup W] [Module ℚ W] in
 /-- A left `Γ`-invariant and right `K`-invariant `f` takes the same value at `g` and at the chosen
 representative of the double coset `Γ g K`. -/
 lemma apply_doubleCoset_out (hl : Γ.FixesLeft f) (hK : K ≤ rightStabilizer f) (g : G) :
-    f (mk Γ K g).out = f g := by
-  obtain ⟨γ, hγ, k, hk, h_out⟩ := mk_out_eq_mul Γ K g
-  rw [h_out, hK hk, hl γ hγ]
+    f (mk Γ K g).out = f g :=
+  DoubleCoset.apply_out_mk hl (fun x _ hk ↦ (mem_rightStabilizer.mp (hK hk)) x) g
 
 /-! ### Finite sums over the classes -/
 
