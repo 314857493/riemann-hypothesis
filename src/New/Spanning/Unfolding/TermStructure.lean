@@ -5,6 +5,7 @@ import TauCeti.LinearAlgebra.Matrix.Rank
 public import New.Spanning.Unfolding.Link
 import Lib.Cohomology.Etale.Basic
 import New.Spanning.RemainingTerms.BorderedDeterminant
+import TauCeti.LinearAlgebra.Matrix.ColumnRowPartitioned
 import New.Spanning.Unfolding.Climbing
 
 /-!
@@ -112,7 +113,8 @@ lemma mem_linkedX₀ : v ∈ linkedX₀ γ ↔ linkIsometry γ (v ⊕ᵥ 0) (inr
 /-- The columns of `framePair γ`, namely the frame `e_1, …, e_ϱ, z_N` and its image under `γ`, span
 `A⁺_γ = A⁺ + γ A⁺` (`frameSum γ`). -/
 lemma colSpan_framePair (γ : S.G E) : colSpan (framePair γ) = frameSum γ := by
-  rw [frameSum, framePair, colSpan_fromCols]
+  rw [frameSum, framePair]
+  exact Matrix.range_mulVecLin_fromCols _ _
 
 /-- A vector pairs to zero with the columns of `B` exactly when it pairs to zero with every
 linear combination of them. -/
