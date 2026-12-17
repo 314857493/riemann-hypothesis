@@ -1,6 +1,7 @@
 module
 
 import Mathlib.Analysis.Matrix.Spectrum
+import TauCeti.MeasureTheory.Group.Convolution.Inv
 public import New.Spanning.Frames.Correlations
 public import Lib.DiscreteSeries.Bruhat.ComplexPlace
 public import Lib.DiscreteSeries.Haar.GramFibre
@@ -417,8 +418,8 @@ lemma RealPlaceSizes.leGramFiber_partialGroupMeasure {l : ℕ}
         (((2⁻¹ : ℝ≥0∞) ^ (2 * a.val) • (hF.complexData.partialGroupMeasure 0 a).inv) ∗ₘ
           ((2⁻¹ : ℝ≥0∞) • (hF.complexData.floorMeasure a).inv)) ∗ₘ
             ((2⁻¹ : ℝ≥0∞) • complexPlace.heisenbergMeasure a) := by
-      simp only [descConv_succ, inv_mconv, Measure.inv_eq_self, mconv_smul_left, mconv_smul_right,
-        smul_smul, mconv_assoc]
+      simp only [descConv_succ, Measure.inv_mconv, Measure.inv_eq_self, mconv_smul_left,
+        mconv_smul_right, smul_smul, mconv_assoc]
       ring_nf
     have h_index (i : 𝔰.BesselIndex) :
         floorOf i < a + 1 ↔ (floorOf i < a ∨ i = .inl a) ∨ i = eStar a := by
@@ -461,7 +462,7 @@ lemma RealPlaceSizes.inv_groupMeasure_le :
     hF.leGramFiber_mconv_floorMeasure 𝔰.top h_index (hF.leGramFiber_partialGroupMeasure le_rfl)
   calc hF.complexData.groupMeasure.inv
       = (hF.complexData.partialGroupMeasure 0 𝔰.ϱ).inv ∗ₘ (hF.complexData.floorMeasure 𝔰.ϱ).inv ∗ₘ
-          volume.map embedH := by simp [descConv_succ, inv_mconv, mconv_assoc]
+          volume.map embedH := by simp [descConv_succ, Measure.inv_mconv, mconv_assoc]
     _ = (2 : ℝ≥0∞) ^ (2 * 𝔰.ϱ + 1) • (m ∗ₘ volume.map embedH) := by
         simp only [m, mconv_smul_left, mconv_smul_right, smul_smul, mconv_assoc, ← pow_succ',
           ← mul_pow, ENNReal.mul_inv_cancel two_ne_zero ofNat_ne_top, one_pow, one_smul]

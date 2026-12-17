@@ -459,15 +459,6 @@ lemma leFiberMeasure_dualVector (a : Fin 𝔰.ϱ) :
 
 /-! ### Inversion -/
 
-/-- The image under inversion of the convolution `μ ∗ₘ ν` of two s-finite measures is the
-convolution of their images in the opposite order. -/
-lemma inv_mconv {G : Type*} [Group G] [MeasurableSpace G] [MeasurableMul₂ G] [MeasurableInv G]
-    (μ ν : Measure G) [SFinite μ] [SFinite ν] : (μ ∗ₘ ν).inv = ν.inv ∗ₘ μ.inv := by
-  simp only [Measure.mconv, Measure.inv_def, Measure.map_prod_map _ _ measurable_inv measurable_inv]
-  rw [← Measure.prod_swap (μ := μ) (ν := ν)]
-  simp (disch := fun_prop) only [Measure.map_map, Function.comp_def, _root_.mul_inv_rev]
-  rfl
-
 /-- The Haar measure of the unitary group of the span of the vectors `x_i`, carried into `G₁` by
 `embedH`, is invariant under inversion. -/
 instance : (volume.map (embedH (𝔰 := 𝔰))).IsInvInvariant where
