@@ -1,6 +1,7 @@
 module
 
 public import Lib.Adelic.Unitary.Defs
+import TauCeti.Algebra.Polynomial.Map.Basic
 
 /-!
 # Twisted norms, matching pairs and base change maps for unitary groups
@@ -135,9 +136,7 @@ variable {R n : Type*} [CommRing R] [Fintype n] [DecidableEq n]
 /-- The `i`-th power of `Polynomial.mapRingHom f` maps the coefficients by `f ^ i`. -/
 theorem _root_.Polynomial.mapRingHom_pow_apply {R : Type*} [Semiring R] (f : R →+* R) (i : ℕ)
     (p : R[X]) : (mapRingHom f ^ i) p = p.map (f ^ i) :=
-  let F : (R →+* R) →* R[X] →+* R[X] :=
-    ⟨⟨mapRingHom, mapRingHom_id⟩, fun f g ↦ (mapRingHom_comp f g).symm⟩
-  DFunLike.congr_fun (map_pow F f i).symm p
+  DFunLike.congr_fun (Polynomial.mapRingHom_pow f i) p
 
 /-- The twisted norm `z · σ(z) ⋯ σ^(p-1)(z)` of a polynomial `z`, with `σ` acting on coefficients,
 is the product of the polynomials `z.map (σ ^ i)` for `i < p`. -/
