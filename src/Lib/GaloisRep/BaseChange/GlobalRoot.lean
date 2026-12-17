@@ -1,5 +1,6 @@
 module
 
+import TauCeti.Algebra.Star.RootQuotient.Gluing
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Basic
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Unitary
 import Mathlib.Analysis.CStarAlgebra.Matrix
@@ -626,22 +627,10 @@ lemma New.isUnit_and_isRootQuotient_of_isSelfAdjoint {R n ι : Type} [CommRing R
     (h_adj : ∀ i : ι, IsSelfAdjoint (star (θ i c) * θ i x)) :
     IsUnit (aeval (γ : Matrix n n R) x) ∧
       ∀ a : Matrix n n R, IsRootQuotient γ x a → IsRootQuotient γ c a := by
-  have h_inv_γ : aeval (γ : Matrix n n R) x * aeval (γ : Matrix n n R) x' = 1 := by
-    simpa only [map_mul, map_one] using
-      (h_glue (f := x * x') (f' := 1) fun i ↦ by rw [map_mul, h_inv, map_one])
-  refine ⟨.of_mul_eq_one _ h_inv_γ, fun a ha ↦ ?_⟩
-  have β_eq : aeval (γ : Matrix n n R) (β c) = aeval (γ : Matrix n n R) (β x * (c * x')) := by
-    refine h_glue fun i ↦ ?_
-    have h_swap : star (θ i x) * θ i c = star (θ i c) * θ i x := by
-      rw [← (h_adj i).star_eq, star_mul, star_star]
-    rw [map_mul, map_mul, hβ_star, hβ_star, ← mul_assoc, h_swap, mul_assoc, h_inv, mul_one]
-  calc
-    a * (aeval (γ : Matrix n n R) c)ᴴ =
-        a * (aeval (γ : Matrix n n R) x)ᴴ * aeval (γ : Matrix n n R) (c * x') := by
-      rw [hβ_adjoint, hβ_adjoint, β_eq, map_mul, mul_assoc]
-    _ = aeval (γ : Matrix n n R) (c * (x * x')) := by rw [ha, ← map_mul, mul_left_comm]
-    _ = aeval (γ : Matrix n n R) c := by
-      rw [map_mul, map_mul, h_inv_γ, mul_one]
+  obtain ⟨h_unit, h_quot⟩ :=
+    TauCeti.isUnit_and_isRootQuotient_of_isSelfAdjoint (γ := (γ : Matrix n n R)) θ
+      h_glue (hβ_adjoint x) (hβ_adjoint c) (hβ_star · x) (hβ_star · c) h_inv h_adj
+  exact ⟨h_unit, fun a ha ↦ isRootQuotient_iff.mp (h_quot a (isRootQuotient_iff.mpr ha))⟩
 
 /-- The complex roots of a factor `q` of the characteristic polynomial `P` of a unitary matrix over
 a CM field have absolute value `1`. -/
