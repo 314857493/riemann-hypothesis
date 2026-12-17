@@ -2,6 +2,7 @@ module
 
 import TauCeti.LinearAlgebra.Matrix.Range
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.SiegelTransvection
+import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.UnitaryTransvection
 import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Witt.Basic
 import Mathlib.RingTheory.Coalgebra.IsFrobenius
 import Mathlib.RingTheory.Etale.Weakly
@@ -77,16 +78,9 @@ invertible, and σ is a unit with σ + σ̄ = h(v, v). -/
 noncomputable def quasiReflection (hJ : Jᴴ = J) (hJ' : IsUnit J) (v : n → R) (σ : Rˣ)
     (h : (σ : R) + star (σ : R) = star v ⬝ᵥ J *ᵥ v) : U J :=
   U.of hJ' (1 - (↑σ⁻¹ : R) • vecMulVec v (star v ᵥ* J)) <| by
-    set τ : R := ↑σ⁻¹
-    have h_coeff : τ * star τ * (star v ᵥ* J ⬝ᵥ v) = star τ + τ := by
-      have hτ : τ * σ = 1 := σ.inv_mul
-      have hτ_star : star τ * star (σ : R) = 1 := by rw [← star_mul', hτ, star_one]
-      rw [← dotProduct_mulVec, ← h]
-      linear_combination star τ * hτ + τ * hτ_star
-    ext i j
-    simp [sub_mul, mul_sub, vecMulVec_mul, mul_vecMulVec, star_vecMul, vecMulVec_mulVec,
-      vecMulVec_apply, hJ]
-    linear_combination (J *ᵥ v) i * (star v ᵥ* J) j * h_coeff
+    have h_hermitian : J.IsHermitian := hJ
+    simpa only [star_eq_conjTranspose, unitaryGroupOf.val_quasiReflection] using
+      mem_unitaryGroupOf_iff.1 (unitaryGroupOf.quasiReflection h_hermitian v σ h).property
 
 /-- The quasi-reflection along `v` with parameter `σ` sends `x` to `x − σ⁻¹ h(v, x) v`. -/
 lemma quasiReflection_mulVec (hJ : Jᴴ = J) (hJ' : IsUnit J) (v : n → R) (σ : Rˣ)
