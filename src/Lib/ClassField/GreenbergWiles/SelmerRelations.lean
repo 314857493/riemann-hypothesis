@@ -226,11 +226,6 @@ theorem card_mul_pow_le (hu : ∀ g ∈ inertiaAbove (S : Set (FinPlace K))ᶜ, 
       simpa [Nat.card_fun, Nat.card_pi, ← S.prod_attach] using h_count
     _ = _ := by ring
 
-/-- A prime does not divide two coprime integers. -/
-lemma _root_.New.natCast_notMem_of_coprime {F : Type} [Field F] {v : FinPlace F}
-    {p q : ℕ} (hqp : q.Coprime p) (hq : ↑q ∈ v.asIdeal) : ↑p ∉ v.asIdeal :=
-  v.isPrime.notMem_of_isCoprime_of_mem hqp.cast hq
-
 /-- Any nonzero natural number `n` coprime to `p` eventually divides the product of the integers in
 `[1, k]` coprime to `p`. -/
 private lemma eventually_dvd_prod_coprime {n p : ℕ} (hn : n ≠ 0) (hnp : n.Coprime p) :
