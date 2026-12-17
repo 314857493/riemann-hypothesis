@@ -214,9 +214,9 @@ lemma New.exists_mul_prod_eq_one {G ι : Type*} [Monoid G] [Fintype ι] (ψ : G 
       ∑ T : Finset ι, Finsupp.single (ψ * T.prod c) 1 :=
     linearIndependent_monoidHom G ℂ (funext fun x ↦ by simpa [← mul_sum, ← h_expand] using hψ x)
   -- The coefficient of `1` is zero on the right; on the left it counts the `T` with product `1`.
-  have h_prod_ne_one : ∀ ⦃T : Finset ι⦄, T.prod c ≠ 1 := by
+  have h_prod_ne_one : ∀ ⦃T : Finset ι⦄, 1 ≠ T.prod c := by
     simpa [Finsupp.single_apply, hne] using DFunLike.congr_fun h_coeffs 1
-  exact h_prod_ne_one prod_empty
+  exact h_prod_ne_one prod_empty.symm
 
 variable {K : Type*}
   (L : Type*) [Field K] [NumberField K] [Field L] [NumberField L] [Algebra K L] [IsGalois K L]

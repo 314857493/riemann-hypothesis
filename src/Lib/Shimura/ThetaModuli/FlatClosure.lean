@@ -347,7 +347,7 @@ lemma IsCutOut.ncard_diff_leadingExponents_le [Finite J]
   -- As `m` is not among the `e b`, the coefficient of `m` in the reduction of `g` is the minor of
   -- the `e b` at the points `a`, which is nonzero.
   have h_coeff : (g.map φ).coeff m = (of fun s b ↦ eval (φ ∘ P (a s)) (monomial (e b) 1)).det := by
-    simp [g, cofactorForm, μ, Fin.sum_univ_succ, SetCoe.ext_iff, hm, coeff_map, RingHom.map_det,
+    simp [g, cofactorForm, μ, Fin.sum_univ_succ, SetCoe.ext_iff, fun b ↦ (hm b).symm, coeff_map, RingHom.map_det,
       Matrix.map, map_eval]
   have hg_ne : (g.map φ).coeff m ≠ 0 := h_coeff.trans_ne ha
   -- So the reduction has a leading exponent; it is leading, yet occurs in `g`, so is standard.

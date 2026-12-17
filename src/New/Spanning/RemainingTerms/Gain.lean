@@ -276,7 +276,7 @@ lemma det_conjTranspose_mul_linkForm_mul_ne_zero {ρ : Type} [Fintype ρ] {i : �
       gram_linkForm_eq_zero_of_le_link hm hy', ht]
   rw [mem_link_iff_orthogonal, ← hmy]
   rintro _ ⟨w, rfl⟩
-  rw [mulVecLin_apply, star_mulVec_dotProduct, mulVec_mulVec, mulVec_mulVec, h_orth,
+  rw [mulVecLin_apply, Matrix.star_mulVec_dotProduct, mulVec_mulVec, mulVec_mulVec, h_orth,
     dotProduct_zero]
 
 /-- Let `a w` and `b w'` be adelic combinations of the rational columns `a` and `b`. Their matrix

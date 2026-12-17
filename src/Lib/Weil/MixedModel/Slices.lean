@@ -153,7 +153,7 @@ noncomputable def _root_.New.Space.Splitting.IsAdapted.mixedModel (h : D.IsAdapt
     rw [two_nsmul a, add_assoc a a a', ← h_β]
     simpa [← hT, ↓ conjTranspose_nonsing_inv, ↓ integrated_realHeisenbergOp,
       ↓ realVec_realMatrix_mulVec, mulVec_add, ↓ Splitting.slice, ↓ adelicHeisenberg,
-      ↓ star_mulVec_dotProduct] using
+      ↓ Matrix.star_mulVec_dotProduct] using
       D.isMixedLaw_slice (t⁻¹.valᴴ *ᵥ _)
         (D.lAdelic *ᵥ t⁻¹.valᴴ *ᵥ _ + D.iAdelic *ᵥ _ + D.kAdelic *ᵥ t.val *ᵥ _) _
   · -- The vacuum becomes the Gaussian.
@@ -189,7 +189,7 @@ lemma slice_integrated (hD : D.IsAdapted 1 t) (x : p → 𝔸 E) (v : fockSpace 
       V.integrated (realHeisenbergOp a v) (V.ϱ y f) := by
     rw [integrated_realHeisenbergOp, ← V.rho_integrated v f hy_real]
     simp [a, y, xfin, ↓ realVec_realMatrix_mulVec, ← mulVec_add, realVec_realCoord_add, Rep.mul,
-      ↓ star_mulVec_dotProduct, Matrix.mul_assoc, adelicHeisenberg]
+      ↓ Matrix.star_mulVec_dotProduct, Matrix.mul_assoc, adelicHeisenberg]
   have h_proj : V.projReal (V.ϱ y f) = V.ϱ y (V.projReal f) :=
     (V.rho_integrated IsVacuum.vacElem f hy_real).symm
   calc D.slice (t⁻¹.valᴴ *ᵥ x) (V.integrated v f)

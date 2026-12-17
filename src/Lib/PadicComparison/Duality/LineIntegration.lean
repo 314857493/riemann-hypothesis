@@ -526,7 +526,7 @@ sending a class a + ηb over the points of P¹ to b. -/
 def integrate :
     TotalH (elementsProj (projLineAlong g) ⋙ S) (elementsProj (projLineAlong g) ⋙ M.functor) →+
       TotalH S M.functor :=
-  (applyAddHom false).comp
+  (FunLike.evalAddMonoidHom (Bool →₀ TotalH S M.functor) false).comp
     (LinearEquiv.ofBijective (lerayHirsch M.lineBasis S) (h S)).symm.toAddMonoidHom
 
 /-- If additive maps `f` on the base and `f'` over the points of the line are compatible with the

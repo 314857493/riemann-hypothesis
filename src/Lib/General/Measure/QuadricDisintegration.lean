@@ -535,7 +535,7 @@ lemma IsDisintegration.map [DecidableEq ι] {l : skewAdjoint A → Measure (ι �
   have h_emb : Topology.IsClosedEmbedding (M *ᵥ ·) :=
     LeftInverse.isClosedEmbedding (f := (L *ᵥ ·)) (fun x ↦ by simp [hL]) (by fun_prop) (by fun_prop)
   have h_form (x : ι → A) : star (M *ᵥ x) ⬝ᵥ J *ᵥ M *ᵥ x = star x ⬝ᵥ T *ᵥ x := by
-    simp [star_mulVec_dotProduct, ← Matrix.mul_assoc, hJ]
+    simp [Matrix.star_mulVec_dotProduct, ← Matrix.mul_assoc, hJ]
   refine ⟨fun {f} hf hf_supp ↦ ?_, fun f hf ↦ ?_⟩ <;>
     simp only [h_emb.measurableEmbedding.lintegral_map, h_form]
   · exact hl.continuous_and_lt_top (by fun_prop) (hf_supp.comp_isClosedEmbedding h_emb)

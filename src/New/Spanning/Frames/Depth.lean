@@ -185,7 +185,7 @@ private lemma dotProduct_mem_stableProducts {v : Matrix (Fin 𝔰.ϱ) F.FreeInde
     rw [← form_mulVec_mulVec σ, h_frame]
     simp [-mulVec_mulVec]
   refine ⟨_, h_short.isStable h_orth, h_form.trans ?_⟩
-  simp only [star_mulVec_dotProduct, conjTranspose_conjTranspose,
+  simp only [Matrix.star_mulVec_dotProduct, conjTranspose_conjTranspose,
     IsHermitianUnit.conjTranspose_eq]
 
 /-- Let X' be the span of the columns of `F.orthonormalPart`, and let W be the set of common vectors
@@ -625,7 +625,7 @@ lemma star_smul_orthonormalPart_dotProduct (c : A) (ω : 𝔰.BesselIndex → A)
     star (c • F.orthonormalPartᴴ *ᵥ T.splitGram *ᵥ F.levelUnit⁻¹.val • ω) ⬝ᵥ u =
       F.levelUnit⁻¹.val * (star c * star ω ⬝ᵥ T.splitGram *ᵥ F.orthonormalPart *ᵥ u) := by
   -- `mulVec_mulVec` and `fromRows_mulVec` would merge or unfold the products on the right.
-  simp [star_mulVec_dotProduct, mulVec_smul, ← inverse_star_unit, star_levelUnit,
+  simp [Matrix.star_mulVec_dotProduct, mulVec_smul, ← inverse_star_unit, star_levelUnit,
     IsHermitianUnit.conjTranspose_eq, -mulVec_mulVec, -fromRows_mulVec, mul_left_comm]
 
 /-- Let φ be a common bound of the gauge for the vectors common to g and g⁻¹ y (`F.IsCommonBound`),

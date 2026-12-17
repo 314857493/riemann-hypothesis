@@ -168,7 +168,7 @@ def adelicHeisenberg : Heisenberg (n → 𝔸 E) where
     -- by `stdAddChar_inv_two_mul_add_star`, `stdAddChar` sees only `a + star a` of its argument
     -- `a`, and this vanishes here since `star j = -j` and the form is Hermitian
     rw [← stdAddChar_inv_two_mul_add_star]
-    simp [neg_div, ← star_dotProduct, star_mulVec_dotProduct]
+    simp [neg_div, ← star_dotProduct, Matrix.star_mulVec_dotProduct]
   norm_eq_one := by simp [Circle.norm_coe]
   cont := Continuous.subtypeVal (by fun_prop)
 
