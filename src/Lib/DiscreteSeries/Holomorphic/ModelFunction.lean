@@ -4,6 +4,7 @@ public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 import Mathlib.Algebra.Order.Star.Int
 import Mathlib.Topology.Separation.CompletelyRegular
 import TauCeti.LinearAlgebra.Matrix.Triangular
+import TauCeti.RepresentationTheory.DiscreteSeries.HolomorphicWeight
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
 public import Lib.DiscreteSeries.FlenstedJensen.Defs
@@ -141,17 +142,9 @@ theorem IsPosFirstOrder.isKDominant_shift (ho : IsPosFirstOrder ε o)
     (hu : ∀ τ : Φ, IsKDominant ε o (u τ)) (τ : Φ) :
     (IsKDominant 1 o fun i : n ↦ u τ i + if ε i = 1 then 2 * ∑ j : n, |u τ j| else 0) ∧
       IsKDominant 1 o fun i : n ↦ if ε i = 1 then 2 * ∑ j : n, |u τ j| else 0 := by
-  -- Sign `1` comes first, so two indices in order lie in one block or go from `1` to `-1`.
-  have h_signs {i j : n} (hij : o i < o j) : ε i = ε j ∨ ε i = 1 ∧ ε j = -1 := by
-    grind [IsPosFirstOrder, units_eq_one_or (ε i), units_eq_one_or (ε j)]
-  -- The shift is at least the difference of any two entries of `u τ`.
-  have h_diff (i j : n) : u τ j ≤ u τ i + 2 * ∑ k : n, |u τ k| := by
-    linarith [(neg_sum_abs_le_and_le_sum_abs (u τ) i).1, (neg_sum_abs_le_and_le_sum_abs (u τ) j).2]
-  refine ⟨fun i j _ hij ↦ ?_, fun i j _ hij ↦ ?_⟩ <;> obtain h_same | ⟨hi, hj⟩ := h_signs hij
-  · simpa [h_same] using hu τ i j h_same hij
-  · simpa [hi, hj] using h_diff i j
-  · simp [h_same]
-  · simp [hi, hj, sum_nonneg]
+  have ⟨h_shifted, h_shift⟩ := TauCeti.DiscreteSeries.IsPosFirstOrder.isKDominant_shift
+    (TauCeti.DiscreteSeries.isPosFirstOrder_iff.2 ho) (TauCeti.isKDominant_iff.2 (hu τ))
+  exact ⟨TauCeti.isKDominant_iff.1 h_shifted, TauCeti.isKDominant_iff.1 h_shift⟩
 
 /-- The product of the denominators of `holMinors` is nonzero. -/
 private theorem shiftMinors_ne_zero (u : Φ → n → ℤ) (h : Φ → USign ε) :
