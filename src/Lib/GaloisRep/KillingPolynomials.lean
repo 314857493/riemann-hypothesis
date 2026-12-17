@@ -344,12 +344,11 @@ private lemma powMinor_eq_zero_of_aeval_eq_zero (φ : Matrix N N K →ₐ[K] Mat
   have h_sum : ∑ i : Fin m, p.coeff i • φ M ^ (i : ℕ) = 0 := by
     rw [Fin.sum_univ_eq_sum_range (fun i ↦ p.coeff i • φ M ^ i), ← aeval_eq_sum_range' h_deg,
       aeval_algHom_apply, h_root, map_zero]
-  have h_dep : ¬LinearIndependent K fun i : Fin m ↦ uncurry (φ M ^ (i : ℕ)) := by
-    refine not_linearIndependent_iff.mpr
-      ⟨fun i ↦ p.coeff i, funext fun ⟨a, b⟩ ↦ ?_, ⟨p.natDegree, h_deg⟩, by simpa using hp⟩
-    simpa [uncurry, Matrix.sum_apply] using congrFun₂ h_sum a b
+  have h_dep : ¬LinearIndependent K fun i : Fin m ↦ φ M ^ (i : ℕ) :=
+    not_linearIndependent_iff.mpr ⟨fun i ↦ p.coeff i, h_sum, ⟨_, h_deg⟩, by simpa using hp⟩
   exact funext (TauCeti.det_eval_eq_zero_iff_not_linearIndependent.mpr fun h_ind ↦
-    h_dep (h_ind.restrict_scalars' K))
+    h_dep ((h_ind.restrict_scalars' K).of_comp
+      (LinearEquiv.curry (R := K) (M := k) (V := N) (V₂ := N)).symm.toLinearMap))
 
 /-- Let `N` have `n ≥ 1` elements and let a monic polynomial `P` of degree `n` kill the matrix `M`
 over `K`. If some minor `powMinor (φ M) n a` is nonzero, for a `K`-algebra map `φ` into the
