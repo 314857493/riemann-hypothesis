@@ -1,5 +1,6 @@
 module
 
+import TauCeti.LinearAlgebra.TensorProduct.Quotient
 import Mathlib.RingTheory.Etale.Weakly
 import Mathlib.RingTheory.Regular.IsSMulRegular
 import Mathlib.RingTheory.TotallySplit
@@ -582,12 +583,10 @@ lemma IsReductionMod.lTensor (h_red : IsReductionMod m f) : IsReductionMod m (f.
 /-- If `f : M → M'` is reduction modulo `m` (`New.Variety.IsReductionMod`) and `m` kills `L`, then
 `f ⊗ L` is bijective. -/
 lemma IsReductionMod.bijective_rTensor (h_red : IsReductionMod m f) (h_kills : ∀ y : L, m • y = 0) :
-    Bijective (f.rTensor L) := by
-  -- The kernel is the image of `(m • –) ⊗ L`, which vanishes as `m` kills `L`.
-  have h_exact : Exact ((m : End S M).rTensor L) (f.rTensor L) :=
-    rTensor_exact L h_red.exact h_red.surjective
-  have h_zero : (m : End S M).rTensor L = 0 := ext' fun x y ↦ by simp [smul_tmul, h_kills]
-  exact ⟨(injective_iff_eq_zero_of_exact h_exact).mpr h_zero, rTensor_surjective L h_red.surjective⟩
+    Bijective (f.rTensor L) :=
+  f.rTensor_bijective_of_exact_smul (r := (m : S))
+    (by simpa only [Nat.cast_smul_eq_nsmul] using h_red.exact) h_red.surjective
+    (by simpa only [Nat.cast_smul_eq_nsmul] using h_kills)
 
 /-- Two additive maps out of `M ⊗[S] L`, bundled in any type `F` of additive maps, are equal if
 they agree on pure tensors. -/
