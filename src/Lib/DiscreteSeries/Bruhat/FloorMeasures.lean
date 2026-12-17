@@ -7,6 +7,7 @@ import Mathlib.MeasureTheory.Function.FactorsThrough
 import Mathlib.MeasureTheory.Group.IntegralConvolution
 import Mathlib.Topology.Separation.CompletelyRegular
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup
+import TauCeti.MeasureTheory.Group.Convolution.LIntegral
 import TauCeti.MeasureTheory.Integral.Pi
 import TauCeti.Topology.Algebra.Group.Units
 public import Lib.DiscreteSeries.Bruhat.FloorGroups
@@ -883,12 +884,7 @@ lemma ae_mem_mconv (hμ : ∀ᵐ x : T.G ∂μ, x ∈ S) (hν : ∀ᵐ x : T.G �
 /-- If `dirac s` commutes with `ν` for `μ`-almost every `s`, then `μ` commutes with `ν` under
 convolution. -/
 lemma mconv_comm_of_ae (h : ∀ᵐ s : T.G ∂μ, dirac s ∗ₘ ν = ν ∗ₘ dirac s) : μ ∗ₘ ν = ν ∗ₘ μ := by
-  refine ext_of_lintegral _ fun f hf ↦ ?_
-  calc lintegral (μ ∗ₘ ν) f = ∫⁻ s, ∫⁻ y, f (s * y) ∂ν ∂μ := lintegral_mconv hf
-    _ = ∫⁻ s, ∫⁻ y, f (y * s) ∂ν ∂μ :=
-      lintegral_congr_of_ae_imp h fun s hs ↦ by
-        rw [← lintegral_dirac_mconv, hs, lintegral_mconv_dirac]
-    _ = lintegral (ν ∗ₘ μ) f := (lintegral_mconv_symm hf).symm
+  exact Measure.mconv_comm_of_ae_dirac_comm h
 
 /-- A descending convolution of `i + j` terms splits after the first `i` indices. -/
 lemma descConv_add (i j a : ℕ) :
