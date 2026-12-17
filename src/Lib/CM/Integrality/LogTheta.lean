@@ -461,9 +461,7 @@ lemma rescale_subst_linearSeries_eq_mul (a c : X → R) (g : PowerSeries R) :
     simp only [linearSeries, ← rescaleAlgHom_apply, map_sum, map_smul, rescaleAlgHom_X,
       ← smul_eq_C_mul, smul_smul, Pi.mul_apply]
     exact Finset.sum_congr rfl fun x _ ↦ by rw [mul_comm (c x) (a x)]
-  rw [PowerSeries.subst_def, MvPowerSeries.rescale_subst a (hasSubst_linearSeries c).const,
-    PowerSeries.subst_def]
-  simp [h_linear]
+  rw [MvPowerSeries.rescale_powerSeriesSubst g a (hasSubst_linearSeries c), h_linear]
 
 end LinearForms
 
