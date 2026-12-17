@@ -103,19 +103,6 @@ lemma exists_irreducible_charpoly_residue (N : ℕ) [NeZero N] :
   rw [hb, charpoly_leftMulMatrix basis]
   exact minpoly.irreducible basis.isIntegral_gen
 
-/-- A matrix with irreducible characteristic polynomial is not block triangular: if `p` holds for
-some indices but not for all, some entry in a row with `p` and a column without `p` is nonzero. -/
-lemma exists_ne_zero_of_irreducible_charpoly {F : Type*} [Field F] {A : Matrix n n F}
-    (hA : Irreducible A.charpoly) {p : n → Prop} (h₁ : ∃ j : n, p j) (h₂ : ∃ i : n, ¬p i) :
-    ∃ j i : n, p j ∧ ¬p i ∧ A j i ≠ 0 := by
-  classical
-  by_contra! h_zero
-  -- The characteristic polynomial factors along the two nonempty blocks, neither a unit.
-  have h_factor := A.twoBlockTriangular_charpoly (¬p ·) fun j hj i hi ↦
-    h_zero j i (not_not.mp hj) hi
-  rcases hA.isUnit_or_isUnit h_factor with h_unit | h_unit <;>
-    simp_all [charpoly_degree_eq_dim, card_subtype, isUnit_iff_degree_eq_zero]
-
 /-- Given an integral `N × N` matrix `b`, an integral unit `k` with image `K`, an invertible matrix
 `q`, a diagonal vector `d` with `d j = 0`, `i ≠ j`, and `t` with `v (d i * t) = exp (-1)`, the
 conjugated transvection `K (1 + single i j (d i * t)) K⁻¹` lies in `1 + ϖ M_N(O_w)`, has the form
@@ -181,9 +168,10 @@ lemma exists_eq_one_add_mul_mul_and_map_trace_ne_zero (N : ℕ) {a : LocField w}
   have h_some : ∃ j : Fin N, d j = 0 := by
     by_contra! h_ne
     simp_all [Pi.isUnit_iff, IsIdempotentElem.iff_eq_one_of_isUnit]
-  obtain ⟨j, i, hj, hi, h_entry_ne⟩ := exists_ne_zero_of_irreducible_charpoly hb h_some <| by
-    by_contra! h_eq
-    simp_all [funext h_eq]
+  obtain ⟨j, i, hj, hi, h_entry_ne⟩ :=
+    Matrix.exists_ne_zero_of_irreducible_charpoly hb h_some <| by
+      by_contra! h_eq
+      simp_all [funext h_eq]
   have h_unit_val : v ((k⁻¹ * b * k) j i : LocField w) = 1 := by
     simpa [adicCompletionIntegers.isUnit_iff_valued_eq_one] using h_entry_ne
   -- Write `a = (k⁻¹ b k) j i * d i * t` in the field `LocField w`; then `d i * t` has the
