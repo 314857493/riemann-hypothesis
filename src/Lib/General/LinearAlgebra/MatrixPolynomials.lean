@@ -12,6 +12,7 @@ import TauCeti.Algebra.Polynomial.Star
 public import TauCeti.LinearAlgebra.Charpoly.CoprimeFactor
 import TauCeti.LinearAlgebra.Matrix.Polynomial
 import Lib.General.Groups.CongruenceSubgroups
+import TauCeti.Algebra.Group.Units.Basic
 
 /-!
 # Minors and polynomials of matrices
@@ -147,7 +148,8 @@ lemma exists_gl_map_eq_of_fixed (hψ_inj : Function.Injective ψ)
   have h_lift {u : GL n S} (hu : u.map σ = u) : ∃ N : Matrix n n R, N.map ψ = u := by
     choose N hN using fun i j : n ↦ h_fixed (u i j) ((GeneralLinearGroup.ext_iff _ _).1 hu i j)
     exact ⟨of N, Matrix.ext hN⟩
-  apply exists_units_map_eq (ψ.mapMatrix (m := n)).toMonoidHom (Matrix.map_injective hψ_inj)
+  apply TauCeti.exists_units_map_eq_of_mem_range (f := ψ.mapMatrix (m := n))
+    (Matrix.map_injective hψ_inj)
   · exact h_lift hg
   · exact h_lift (u := g⁻¹) (by rw [map_inv, hg])
 
