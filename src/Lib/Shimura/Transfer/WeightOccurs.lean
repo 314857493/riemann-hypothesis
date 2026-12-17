@@ -243,7 +243,6 @@ lemma New.Variety.trace_definiteForms_rep_eq_zero_of_isNullHecke {E : Type} [Fie
     (h_null : IsNullHecke (∑ σ : E →+* ℂ, (q σ).totalDegree + 1)
       (m * (a - 1 + a * (Core.numInfPlaces E - 1)) + l j) f) :
     (definiteForms.rep 𝔑 ξ f).trace ℂ (definiteForms 𝔑 ξ) = 0 := by
-  classical
   -- The definite trace formula writes the trace as an orbit sum weighted by the `X ^ d`
   -- coefficients of the local terms, divided by `mult`. By `finsum_countTerm_marked_eq_definite`
   -- this equals the marked orbit sum, which `h_null` kills.
@@ -653,9 +652,9 @@ private lemma trace_twistedWeylRep_inv (κ : Weight E) (p : InfinitePlace E → 
       (∏ σ : E →+* ℂ, σ y.val.det) ^ m *
         (weylRep κ.1 κ.2 fun v : InfinitePlace E ↦
           if p v then y⁻¹.map (Φ v) else transposeGL (y.map (star (Φ v)))).trace := by
-  change (Matrix.toLin' ((∏ σ : E →+* ℂ, σ y.val.det) ^ m • weylRep κ.1 κ.2 fun v ↦
+  change (Matrix.mulVecLin ((∏ σ : E →+* ℂ, σ y.val.det) ^ m • weylRep κ.1 κ.2 fun v ↦
     if p v then y⁻¹.map (Φ v) else transposeGL (y.map (star (Φ v))))).trace ℂ _ = _
-  rw [trace_toLin'_eq, trace_smul, smul_eq_mul]
+  rw [trace_mulVecLin_eq, trace_smul, smul_eq_mul]
 
 /-- The exponents in Weyl's character formula for weight `κ` at infinite place `v` and index
 `j : Fin a`. -/
