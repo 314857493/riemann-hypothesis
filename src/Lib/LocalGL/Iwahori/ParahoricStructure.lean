@@ -1,8 +1,10 @@
 module
 
+import TauCeti.RingTheory.Valuation.Integers
 import TauCeti.RingTheory.Valuation.ValuationSubring
 
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.DominantTorus.Localization
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.IwasawaBruhat
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.TwistedConjugacy
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Iwahori
@@ -593,20 +595,16 @@ lemma map_mem_proIwahori_iff_of_isEquiv {ι : F →+* F'} (h_equiv : (v.comap ι
 lemma eventually_v_mul_pow_le_one (ht : StrictMono fun i : Fin N ↦ v (t i : F))
     (a : Fin N → Fin N → F) :
     ∀ᶠ k : ℕ in atTop, ∀ i j : Fin N, i < j → v (t i ^ k / t j ^ k * a i j) ≤ 1 := by
-  simp_rw [eventually_all, ← div_pow]
-  intro i j hij
-  -- The powers of `t i / t j` tend to `0`, and `𝒪[F]` is a neighbourhood of `0`.
-  have h_lt : v (t i / t j : F) < 1 := by simp [ht hij, div_lt_one₀, pos_iff_ne_zero]
-  exact (tendsto_zero_pow_of_v_lt_one h_lt).mul_const (a i j)
-    ((isOpen_integer F).mem_nhds (by simp))
+  filter_upwards [v.eventually_map_mul_pow_le_one ht a] with k hk i j hij
+  simpa [div_eq_mul_inv, inv_pow, mul_right_comm] using hk hij
 
 /-- If the valuations of `t` increase strictly, then for every diagonal `s` the product `t ^ k * s`
 is dominant (`New.dominantTorus`) for all large `k`. -/
 lemma eventually_pow_mul_mem_dominantTorus (ht : StrictMono fun i : Fin N ↦ v (t i : F))
     (s : Fin N → Fˣ) :
     ∀ᶠ k : ℕ in atTop, t ^ k * s ∈ dominantTorus := by
-  filter_upwards [eventually_v_mul_pow_le_one ht fun i j ↦ s i / s j] with k hk
-  simpa [dominantTorus, monotone_iff_forall_lt, field, pos_iff_ne_zero] using hk
+  filter_upwards [v.eventually_pow_mul_mem_dominantTorus ht s] with k hk
+  exact (TauCeti.mem_dominantTorus_iff (Fin N) v).mp hk
 
 set_option doc.verso true in
 set_option doc.verso.suggestions false in
