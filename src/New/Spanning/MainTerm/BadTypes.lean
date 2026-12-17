@@ -102,7 +102,6 @@ lemma New.re_coeff_one_sub_sum_tupleIdem_le {q M r f : ℕ} [NeZero M]
     (hr_pos : 0 < r) (hε_le : ε ≤ 1) (hε_ge : (1 + M + 2 * r) / q ≤ ε)
     (hL : 2 * r * (2 * (r * Real.log q) + 1) * L ≤ f) :
     ((1 - ∑ c ∈ goodTuples M r, tupleIdem (k := k) n c).coeff 1).re ≤ f * ε + exp (-L) := by
-  classical
   subst f
   set good : Finset (∀ w : ι, (k w)[X]) := goodTuples M r
   let m : ℝ := (1 - r / q) / q ^ r
