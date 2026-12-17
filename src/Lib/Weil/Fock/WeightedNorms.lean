@@ -217,13 +217,8 @@ norm, the Gaussian absorbs the factor: s^N · ‖realVac u‖ ≤ exp(N²) · t^
 ‖realVac u‖ = exp(−Σ |u_i|² / 2). -/
 lemma pow_mul_realVac_le {s t : ℝ} {u : ι → ℂ} (h_le_mul : s ≤ (‖u‖ + 1) * t) (hs_nonneg : 0 ≤ s) :
     s ^ N * ‖realVac u‖ ≤ Real.exp (N ^ 2) * t ^ N := by
-  have ht_nonneg : 0 ≤ t :=
-    nonneg_of_mul_nonneg_right (hs_nonneg.trans h_le_mul) (by positivity)
-  -- Use `‖u‖ + 1 ≤ exp ‖u‖`; the exponents compare because `‖u‖ ^ 2 ≤ (star u ⬝ᵥ u).re`.
-  have h_exp : -(Star.star u ⬝ᵥ u).re / 2 + N * ‖u‖ ≤ N ^ 2 := by
-    nlinarith only [norm_sq_le_re_star_dotProduct_self u]
-  grw [h_le_mul, add_one_le_exp, mul_comm, mul_pow, ← h_exp]
-  simp [realVac, norm_exp, ← Real.exp_nsmul, ← mul_assoc, ← Real.exp_add]
+  rw [← gaussian_eq_realVac]
+  exact TauCeti.Fock.pow_mul_norm_gaussian_le N h_le_mul hs_nonneg
 
 /-- Gaussian domination of the Fock kernel: for `y, w` in ℂ^ι with sup norms,
 `(1 + ‖w‖)^N · |e(w)| · |e(y)| · exp |Σᵢ conj(ζ(y)ᵢ) ζ(w)ᵢ| ≤ exp(N²) · (1 + ‖y‖)^N`. Here
