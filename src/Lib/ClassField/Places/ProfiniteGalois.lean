@@ -3,6 +3,7 @@ module
 public import Mathlib.RingTheory.Henselian
 public import Mathlib.RingTheory.RegularLocalRing.Defs
 public import Mathlib.RingTheory.SimpleRing.Principal
+import TauCeti.FieldTheory.Galois.IsProfiniteGaloisGroup
 import TauCeti.Topology.Algebra.Group.Subgroup
 import Mathlib.FieldTheory.Galois.Profinite
 import Mathlib.Topology.Connected.Separation
@@ -145,6 +146,11 @@ noncomputable def proGaloisEquiv : Γ ≃ₜ* Gal(Ω/K) := by
 lemma proGaloisEquiv_apply (g : Γ) (x : Ω) :
     proGaloisEquiv (K := K) Γ g x = g • x := rfl
 
+-- Tau Ceti's class also asks for `Γ` to be Hausdorff, which holds for every totally disconnected
+-- topological group.
+private lemma IsProGalois.toTauCeti : TauCeti.IsProfiniteGaloisGroup Γ K Ω :=
+  { G with toT2Space := inferInstance }
+
 /-- The units of `K` are exactly the `Γ`-invariant units of `Ω`. -/
 lemma DiscreteUnits.ofBase_bijective : Bijective (ofBase Γ Ω (K := K)) := by
   refine ⟨coind_injective _ (map_injective (algebraMap K Ω).injective), fun x ↦ ?_⟩
@@ -212,27 +218,17 @@ homomorphism `φ: Γ' →* Γ` with `φ g • x = g • x` for all `g` and `x` i
 `L` pointwise. -/
 lemma range_eq_fixingSubgroup_of_smul_eq_smul :
     φ.range = fixingSubgroup Γ (Set.range (algebraMap L Ω)) := by
-  refine le_antisymm ?_ fun g hg ↦ ?_
-  · -- The image of `φ` fixes `L`, since `Γ'` does.
-    simp [IsConcreteLE.le_iff, mem_fixingSubgroup_iff, hφ]
-  -- An element `g` fixing `L` acts on `Ω` as some `g' : Γ'`.
-  have h_agree_L (y : L) : algebraMap L Ω y = g • algebraMap L Ω y :=
-    ((mem_fixingSubgroup_iff Γ).mp hg _ ⟨y, rfl⟩).symm
-  obtain ⟨g', hg'⟩ : ∃ g' : Γ', ∀ x : Ω, g' • x = g • x :=
-    exists_apply_smul_eq_of_comp_algebraMap_eq Γ' (RingHom.id Ω) (toRingHom Γ Ω g)
-      (RingHom.ext h_agree_L)
-  exact ⟨g', G.faithful.eq_of_smul_eq_smul fun x ↦ (hφ g' x).trans (hg' x)⟩
+  let := IsProGalois.toTauCeti (Γ := Γ') (K := L) (Ω := Ω)
+  let := G.faithful
+  exact TauCeti.IsProfiniteGaloisGroup.range_eq_fixingSubgroup_of_smul_eq_smul φ hφ
 
 /-- For `K ⊆ L ⊆ Ω` with Galois groups `Γ` of `Ω / K` and `Γ'` of `Ω / L`, the range of a
 homomorphism `φ : Γ' →* Γ` with `φ g • x = g • x` for all `g` and `x` has index `[L : K]` in `Γ`
 (both sides are `0` if the degree is infinite). -/
 lemma index_range_eq_finrank_of_smul_eq_smul : φ.range.index = finrank K L := by
-  -- The index is that of the group fixing the image of `L`, pulled back along `Γ → Gal(Ω/K)`.
-  rw [range_eq_fixingSubgroup_of_smul_eq_smul φ hφ,
-    (toAlgHom K L Ω).equivFieldRange.toLinearEquiv.finrank_eq, finrank_eq_fixingSubgroup_index,
-    ← index_comap_of_surjective _ (toAlgAut_surjective Γ)]
-  -- The subgroup of `Γ` fixing `L` is, by definition, the preimage of the one in `Gal(Ω/K)`.
-  rfl
+  let := IsProGalois.toTauCeti (Γ := Γ) (K := K) (Ω := Ω)
+  let := IsProGalois.toTauCeti (Γ := Γ') (K := L) (Ω := Ω)
+  exact TauCeti.IsProfiniteGaloisGroup.index_range_eq_finrank_of_smul_eq_smul φ hφ
 
 end ActionCompatible
 
