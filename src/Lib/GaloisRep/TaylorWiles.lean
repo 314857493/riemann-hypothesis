@@ -791,18 +791,10 @@ private lemma card_comap_map_stabilizer_dvd {G H Δ : Type*} [Group G] [Group H]
     {Γ K : Subgroup G} (π : K →* H) {ψ : Δ →* H} (hψ : Function.Injective ψ) {m : ℕ}
     (h_aut : ∀ g : G, Nat.card (classAut Γ K g) ∣ m) (p : G ⧸ Γ) :
     Nat.card (((stabilizer K p).map π).comap ψ) ∣ m := by
-  -- The stabiliser of `g Γ` in `K` has the same order as `classAut Γ K g⁻¹` by conjugation.
-  have h_stab : Nat.card (stabilizer K p) ∣ m := by
-    obtain ⟨g, rfl⟩ : ∃ a : G, (a : G ⧸ Γ) = p := QuotientGroup.mk_surjective p
-    have h_card := TauCeti.natCard_mackeySubgroup_inv_subgroupOf Γ K g⁻¹
-    rw [inv_inv, ← classAut_eq_mackeySubgroup Γ K g⁻¹] at h_card
-    rw [TauCeti.stabilizer_eq_mackeySubgroup_subgroupOf, h_card]
-    exact h_aut g⁻¹
-  calc Nat.card (((stabilizer K p).map π).comap ψ)
-    _ ∣ Nat.card ((stabilizer K p).map π) :=
-      ((stabilizer K p).map π).card_comap_dvd_of_injective _ hψ
-    _ ∣ Nat.card (stabilizer K p) := (stabilizer K p).card_map_dvd π
-    _ ∣ m := h_stab
+  obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective p
+  have h_index := π.natCard_comap_map_stabilizer_dvd (Γ := Γ) (K := K) hψ g
+  rw [← classAut_eq_mackeySubgroup] at h_index
+  exact h_index.trans (h_aut g⁻¹)
 
 /-- Let `Γ`, `K` be subgroups of `G`, let `π` map `K` and let `ψ` embed a finite group `Δ` into
 `H`, and let `c` be a multiple of the orders of all the groups `classAut Γ K g` = Γ ∩ gKg⁻¹. Then
