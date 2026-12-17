@@ -42,6 +42,14 @@ variable {E X ι : Type _} [Field E] [CMType E] [Fintype ι] [DecidableEq ι] [F
   [DecidableEq X] {ε : ι → ℤˣ} {s : ℕ} {N : E} {V : Space E ι ε} (Y : Grading V N (X ⊕ Unit) s)
   {a π : (𝔸f E)ˣ}
 
+/-- The matrix `h - 1` on `X ⊕ Unit` when `s` is even, and with its last row (index `Sum.inr ()`)
+divided by `π` and its last column divided by `star π` when `s` is odd. -/
+noncomputable abbrev gluedDiff (s : ℕ) (π : (𝔸f E)ˣ) (h : Gf E (X ⊕ Unit)) :
+    Matrix (X ⊕ Unit) (X ⊕ Unit) (𝔸f E) :=
+  if Odd s then
+    scaleAt π⁻¹.val (Sum.inr ()) * ((h.val.val - 1) * scaleAt (star π⁻¹.val) (Sum.inr ()))
+  else h.val.val - 1
+
 namespace Grading
 
 variable {u : unitary (𝔸f E)} (hL : Y.SpansLattice a π u)
@@ -83,9 +91,7 @@ divided by `π` and its last column by `star π` (`scaleAt p o` is the diagonal 
 `o` and `1` elsewhere). -/
 lemma exists_inclXFin_sub_one_eq :
     ∃ R : Matrix (X ⊕ Unit) ι (𝔸f E), IsIntMatrix (Ô E) R ∧ ∀ h : Gf E (X ⊕ Unit),
-      (Y.inclXFin h).val.val - 1 = Rᴴ * ((if Odd s then
-        scaleAt π⁻¹.val (Sum.inr ()) * ((h.val.val - 1) * scaleAt (star π⁻¹.val) (Sum.inr ()))
-        else h.val.val - 1) * R) := by
+      (Y.inclXFin h).val.val - 1 = Rᴴ * (gluedDiff s π h * R) := by
   -- In rational coordinates the element acts as `h` on `X ⊕ Unit` and as `1` on the string, so its
   -- matrix is `1 + Aᴴ (h - 1) A`, with `A` the rows of `V.xFin = gradedLatticeBasis · k` indexed by
   -- `X ⊕ Unit`. These are the rows `R` of `k`, the last divided by `star π` when `s` is odd.
@@ -108,7 +114,8 @@ lemma exists_inclXFin_sub_one_eq :
       simp [xFin_eq, hD, hR, hs, Matrix.mul_apply, gradedLatticeBasis, diagonal,
         (reindex_equiv e).2]
   rw [h_conj, Units.inv_eq_of_mul_eq_one_left gram_xFin, Y.ratCoordMatrixFin_inclXFin,
-    Matrix.mul_assoc _ (V.J.map _), h_block, conjTranspose_mul_reindex_fromBlocks_mul, h_rows, hD]
+    Matrix.mul_assoc _ (V.J.map _), h_block, conjTranspose_mul_reindex_fromBlocks_mul, h_rows, hD,
+    gluedDiff]
   split <;> simp [conjTranspose_mul, Matrix.mul_assoc, Pi.star_def, apply_ite star]
 
 /-- Suppose that the frame `V.xFin` of `V` spans the glued lattice, the `Ô`-span of the explicit
@@ -124,14 +131,13 @@ lemma inclXFin_mem_stdLevel {P : Finset (FinPlace E)} {h : Gf E (X ⊕ Unit)}
     Y.inclXFin h ∈ stdLevel E ι := by
   obtain ⟨R, R_int, h_eq⟩ := Y.exists_inclXFin_sub_one_eq hL
   rw [mem_stdLevel, sub_eq_iff_eq_add.mp (h_eq h)]
-  suffices M_int : IsIntMatrix (Ô E) (if Odd s then
-      scaleAt π⁻¹.val (Sum.inr ()) * ((h.val.val - 1) * scaleAt (star π⁻¹.val) (Sum.inr ()))
-      else h.val.val - 1) from
+  suffices M_int : IsIntMatrix (Ô E) (gluedDiff s π h) from
     (R_int.conjTranspose.mul (M_int.mul R_int)).add .one
   -- At every place `π` or its conjugate is a unit.
   have h_unit (w : FinPlace E) : Valued.v (π.val w) = 1 ∨ Valued.v (π.val (star w)) = 1 := by
     by_cases hw : w ∈ P <;> simp [hπ.v_apply, hw, hπ.star_notMem w]
   -- For odd `s`, as `h` is unitary, the congruence on its last row absorbs both divisions.
+  unfold gluedDiff
   split
   · exact isIntMatrix_scaleAt_mul_sub_one_mul_scaleAt π (Sum.inr ()) h_unit h_cong
   · exact h_cong.1.isIntMatrix.sub .one
@@ -180,11 +186,8 @@ lemma Grading.inclXFin_mem_levelOf {P : Finset (FinPlace E)} {u : unitary (𝔸f
   refine mem_levelOf_bot.mpr ⟨Y.inclXFin_mem_stdLevel hL hπ h_cong, fun i b c ↦ ?_⟩
   obtain ⟨-, h_small⟩ := mem_levelOf_bot.mp h_level
   rw [h_eq h]
-  set M : Matrix (X ⊕ Unit) (X ⊕ Unit) (𝔸f E) := if Odd s then
-    scaleAt π⁻¹.val (Sum.inr ()) * ((h.val.val - 1) * scaleAt (star π⁻¹.val) (Sum.inr ()))
-    else h.val.val - 1 with hM
-  have M_small (x x' : X ⊕ Unit) : Valued.v (evalAt (w i) (M x x')) < 1 := by
-    rw [hM]
+  have M_small (x x' : X ⊕ Unit) : Valued.v (evalAt (w i) (gluedDiff s π h x x')) < 1 := by
+    unfold gluedDiff
     split
     · exact valuation_evalAt_scaleAt_mul_mul_scaleAt_lt_one hπ (hw i) (hw_star i) (h_small i x x')
     · exact h_small i x x'
