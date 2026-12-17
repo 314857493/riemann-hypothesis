@@ -136,7 +136,7 @@ Let `σ` fix the hyperbolic basis vectors of floor below `ϱ`, with h(z, σ
 z) = `realFrameGram σ 𝔰.top 𝔰.top` equal to `p ϱ`. Then the inner product of
 `normalizedCellIntegral F p` and `normalizedCellIntegral F q` equals that of
 `normalizedOrbitalIntegral σ F p` and `normalizedOrbitalIntegral σ F q`. -/
-lemma inner_normalizedCellIntegral_eq_of_last_entry [Nonempty I]
+lemma inner_normalizedCellIntegral_eq_of_last_entry
     {σ : (𝔰.middleGram (1 : ℂ)).G} (hσ : σ ∈ floorGroup 𝔰.ϱ)
     {p q : ℕ → ℂˣ} (hp : realFrameGram σ 𝔰.top 𝔰.top = p 𝔰.ϱ) (hq : q 𝔰.ϱ = p 𝔰.ϱ) :
     ⟪normalizedCellIntegral F p, normalizedCellIntegral F q⟫_ℂ =
@@ -220,7 +220,7 @@ times `φ (realFrameGram (cellChart 𝔰 𝔰.ϱ z) 𝔰.top 𝔰.top)` times th
 `hF.complexData.groupMeasure` with the convolved measure
 `(hF.complexData.measureH ∗ₘ hF.complexData.floorMeasure 𝔰.top) ∗ₘ`
 `hF.complexData.partialGroupMeasure 0 𝔰.top`. -/
-private lemma mul_inner_normalizedCellIntegral_eq [Nonempty I]
+private lemma mul_inner_normalizedCellIntegral_eq
     (p q : ℕ → ℂˣ) (φ : ℂ → ℂ) (z : ℂˣ) :
     φ z * ⟪normalizedCellIntegral F (update p 𝔰.ϱ z),
         normalizedCellIntegral F (update q 𝔰.ϱ z)⟫_ℂ =
