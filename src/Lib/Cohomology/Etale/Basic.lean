@@ -29,6 +29,7 @@ import Mathlib.RingTheory.SimpleRing.Principal
 import Mathlib.RingTheory.Valuation.LocalSubring
 import TauCeti.Algebra.Homology.ShortComplex.FunctorCategory
 import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Comparison
+import TauCeti.GroupTheory.FreeAbelianGroup.FiberCancels
 import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.TestRing
 import TauCeti.Topology.LocallyConstant.CompactSupport
@@ -306,18 +307,11 @@ free abelian group on `V`. -/
 def Cancels (m : I → ℤ) (v : I → V) : Prop := ∑ i : I, m i • FreeAddCommGroup.of (v i) = 0
 
 /-- If the integers `m i` cancel on the fibres of `v` and `v'` factors through `v` (equal values
-of `v` give equal values of `v'`), then they cancel on the fibres of `v'`. -/
+of `v` give equal values of `v'`), then they cancel on the fibres of `v'`. The induced map
+of free abelian groups sends each generator `of (v i)` to `of (v' i)`. -/
 lemma Cancels.mono {m : I → ℤ} {v : I → V} {v' : I → V'} (h : Cancels m v)
-    (hv : FactorsThrough v' v) : Cancels m v' := by
-  -- Apply to `∑ m i • of (v i) = 0` the additive map that sends `of (v i)` to `of (v' i)`;
-  -- it exists because `v'` factors through `v`.
-  let g : V → FreeAddCommGroup V' := extend v (of ∘ v') 0
-  have hg (i : I) : g (v i) = of (v' i) := (hv.comp_left of).extend_apply 0 i
-  unfold Cancels at h ⊢
-  calc ∑ i : I, m i • of (v' i)
-      = lift g (∑ i : I, m i • of (v i)) := by
-        simp [_root_.map_sum, _root_.map_zsmul, lift_apply_of, hg]
-    _ = 0 := by rw [h, map_zero]
+    (hv : FactorsThrough v' v) : Cancels m v' :=
+  TauCeti.fiberCancels_def.mp (TauCeti.FiberCancels.mono (TauCeti.fiberCancels_def.mpr h) hv)
 
 /-- For a family `F : ι → AbFunctor C` of abelian-group-valued functors on C (here `ι` is an index
 type), the functor sending A to the product of the groups F_i(A). -/
