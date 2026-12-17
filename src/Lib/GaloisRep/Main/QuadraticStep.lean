@@ -249,6 +249,9 @@ private lemma mem_ker_sqrtChar_iff (hb : b ^ 2 = algebraMap E Ω x) (hb_ne : b �
   change signToQZ (sqrtSign hb hb_ne g) = 1 ↔ _
   rw [signToQZ_eq_one_iff]; simp [sqrtSign]
 
+/-- `symmetrize` adds the values of the character at `g` and at `conjGal g`. Both are images
+of Kummer signs `±1` under the injective map `signToQZ` into `ℚ/ℤ`, so their sum is `0`
+exactly when the two signs multiply to `1`. -/
 private lemma symmetrise_sqrtChar_eq_zero_iff [IsCMField E] (hb : b ^ 2 = algebraMap E Ω x)
     (hb_ne : b ≠ 0) (g : Gal(Ω/E)) :
     (symmetrize (sqrtChar hb hb_ne)).val g = 0 ↔
