@@ -31,10 +31,9 @@ generators `γ i` of inertia satisfy linear relations.
 * `New.DiscreteModule.trivializedCocycles.hasFewCocycles_of_isShortExact`: the bound `(#V) ^ k` for
   the number of such pairs (`New.DiscreteModule.HasFewCocycles`) passes from the ends of a short
   exact sequence to the middle term.
-* `New.IsLargeLevel.SplitPlaces.exists_powerResidueSymbols` (as one conjunction,
-  `power_residue_reciprocity`): the `m`-th power residue symbols of the `N`-units of the field of
-  `U` give linear relations among these values when `V` is trivial on `U`. If the field of `U` is
-  totally complex, solutions of the relations give such cocycles.
+* `New.IsLargeLevel.SplitPlaces.exists_powerResidueSymbols`: the `m`-th power residue symbols of the
+  `N`-units of the field of `U` give linear relations among these values when `V` is trivial on `U`.
+  If the field of `U` is totally complex, solutions of the relations give such cocycles.
 
 Notions from other files:
 * `New.DiscreteModule R G`: an `R`-module `V` with the discrete topology and a continuous `R`-linear
@@ -546,8 +545,9 @@ private lemma snd_eq_zero_of_mem_decompGroup
     (congrArg Sum.inl (Subtype.ext hq))
 
 include hγ h_triv hP in
-/-- Part (b) of `New.IsLargeLevel.SplitPlaces.power_residue_reciprocity`: a trivialised cocycle
-`(f, z)` for the places above `N` and infinity, with `z` zero at all `γ i`, vanishes on `U`. -/
+/-- The field `snd_eq_zero_of_forall_snd_eq_zero` of
+`New.IsLargeLevel.SplitPlaces.PowerResidueSymbols`: a trivialised cocycle `(f, z)` for the places
+above `N` and infinity, with `z` zero at all `γ i`, vanishes on `U`. -/
 private lemma IsLargeLevel.SplitPlaces.snd_eq_zero_of_snd_generators_eq_zero
     (h_zero : ∀ i : ι, P.snd (γ i) = 0) (g : G) (hg : g ∈ U) :
     P.snd g = 0 := by
@@ -621,9 +621,9 @@ private lemma IsLargeLevel.SplitPlaces.sum_ord_smul_kummer_frob_eq_zero [Fintype
       h_I q ((S.mem_inertia_iff q).2 ⟨u, hN, hu, _, h_place u, hq⟩)⟩, χ_ine (h_place u) hN⟩
 
 include hγ h_triv hb hP in
-/-- Part (c) of `New.IsLargeLevel.SplitPlaces.power_residue_reciprocity`: for a trivialised
-cocycle `(f, z)` for the places above `N` and infinity, each `N`-unit `y` gives the relation
-`∑ b (g y) i • g⁻¹ z (γ i) = 0`, summed over `i` and `g ∈ G / U`. It is Artin's law for the
+/-- The field `sum_smul_eq_zero` of `New.IsLargeLevel.SplitPlaces.PowerResidueSymbols`: for a
+trivialised cocycle `(f, z)` for the places above `N` and infinity, each `N`-unit `y` gives the
+relation `∑ b (g y) i • g⁻¹ z (γ i) = 0`, summed over `i` and `g ∈ G / U`. It is Artin's law for the
 character `κ y` and the idele of an `x` in the field of `U` whose Kummer character is `l ∘ z`. -/
 private lemma IsLargeLevel.SplitPlaces.sum_symbol_smul_snd_generators_eq_zero [Fintype ι]
     (hκ : IsKummerCharMap κ) (y : ↥(fixedSUnits N U)) :
@@ -732,11 +732,12 @@ private lemma IsLargeLevel.SplitPlaces.exists_trivialisation_kummer_smul (hκ : 
   exact ⟨trivialisation, h_trivialisation⟩
 
 include hγ in
-/-- The cocycle of part (d) of `New.IsLargeLevel.SplitPlaces.power_residue_reciprocity`. Let `x` in
-the field of `U` be a local `m`-th power above `N`, a unit at the other primes outside the lifted
-family `liftToFixedField s`, and of order `cyclotomicCharMod Ω m g * f (i, g)` at its prime of index
-`(i, g)`. Then `z = κ x • a` is trivialised at the places above `N` and infinity, and its
-corestriction to `G` has the values `z (γ i) = ∑ g, g (f (i, g) • a)`. -/
+/-- The cocycle of the field `exists_mem_trivializedCocycles` of
+`New.IsLargeLevel.SplitPlaces.PowerResidueSymbols`. Let `x` in the field of `U` be a local `m`-th
+power above `N`, a unit at the other primes outside the lifted family `liftToFixedField s`, and of
+order `cyclotomicCharMod Ω m g * f (i, g)` at its prime of index `(i, g)`. Then `z = κ x • a` is
+trivialised at the places above `N` and infinity, and its corestriction to `G` has the values
+`z (γ i) = ∑ g, g (f (i, g) • a)`. -/
 private lemma IsLargeLevel.SplitPlaces.exists_mem_trivializedCocycles_of_valuation
     (hκ : IsKummerCharMap κ) (f : ι × G ⧸ U.toOpenSubgroup.toSubgroup → ZMod m) (a : V.V)
     (x : (fixedFieldOf U.toOpenSubgroup.toSubgroup)ˣ)
@@ -772,12 +773,13 @@ private lemma IsLargeLevel.SplitPlaces.exists_mem_trivializedCocycles_of_valuati
   simp [← h_value, γ', conjugateTameGenerator, h_coset, Q]
 
 include hγ hb in
-/-- Part (d) of `New.IsLargeLevel.SplitPlaces.power_residue_reciprocity`: let the field of `U` be
-totally complex. A family `f` that satisfies the relations of the symbols `b` gives, for each
-`a : V`, a trivialised cocycle with `z (γ i) = ∑ g, g (f (i, g) • a)`. The hypothesis `h_idele` is
-the converse half of Kummer theory for `κ` (`New.exists_kummer_chars`) at the primes above `N`: an
-idele whose Artin symbol is killed by `κ u` for all `N`-units `u` is principal times an `m`-th power
-above `N` that is a unit off `N`. -/
+/-- The field `exists_mem_trivializedCocycles` of
+`New.IsLargeLevel.SplitPlaces.PowerResidueSymbols`: let the field of `U` be totally complex. A
+family `f` that satisfies the relations of the symbols `b` gives, for each `a : V`, a trivialised
+cocycle with `z (γ i) = ∑ g, g (f (i, g) • a)`. The hypothesis `h_idele` is the converse half of
+Kummer theory for `κ` (`New.exists_kummer_chars`) at the primes above `N`: an idele whose Artin
+symbol is killed by `κ u` for all `N`-units `u` is principal times an `m`-th power above `N` that is
+a unit off `N`. -/
 private lemma IsLargeLevel.SplitPlaces.exists_mem_trivializedCocycles_of_sum_symbol_mul_eq_zero
     [Fintype ι] (hκ : IsKummerCharMap κ)
     (h_idele : ∀ α : (𝔸f (fixedFieldOf U.toOpenSubgroup.toSubgroup))ˣ,
@@ -838,10 +840,14 @@ variable [NeZero N]
 
 /-- Power residue symbols `b` of the `N`-units of the field of `U` at the split primes of `s`, with
 what they say about the values `z (γ i)` at tame generators `γ i` of the cocycles `z = P.snd` of
-the pairs `P` trivialised above `N` and infinity. -/
+the pairs `P` trivialised above `N` and infinity. Such a pair `P` is a map `f` on the places of `Ω`
+above `N` and infinity together with a continuous `z` vanishing on `I`, with
+`g f(x) = f(g x) + z g`. The element `s.φ i` of `U` is a Frobenius element at a place over the
+`i`-th split prime. -/
 structure IsLargeLevel.SplitPlaces.PowerResidueSymbols [Fintype ι] (γ : ι → G)
     (b : IsLargeLevel.fixedSUnits N U →+ ι → ZMod m) : Prop where
-  /-- `ζ ^ b y i = s.φ i r / r` whenever `r ^ m = y`. -/
+  /-- `b y i` is the `m`-th power residue symbol of the `N`-unit `y` at the `i`-th prime:
+  `ζ ^ b y i = s.φ i r / r` whenever `r ^ m = y`. -/
   rootPowHom_apply (y : ↥(fixedSUnits N U)) (r : DiscreteUnits Ω) (hr : m • r = ↑y) (i : ι) :
     (rootPowHom Ω m).val (b y i) = unitsRep (s.φ i) r - r
   /-- A trivialised cocycle that vanishes at every `γ i` vanishes on `U`. -/
@@ -871,7 +877,9 @@ through their representatives `out`. The proof is by Kummer theory (`New.exists_
 Artin's law.
 
 The Greenberg–Wiles bounds on cocycle counts in this development use this statement in place of
-Poitou–Tate duality. -/
+Poitou–Tate duality. For modules fixed by `U` and auxiliary split primes, the relations
+(`sum_smul_eq_zero`) and their converse (`exists_mem_trivializedCocycles`) are an explicit
+substitute for it: power residue symbols pair trivialised cocycles with `N`-units. -/
 theorem IsLargeLevel.SplitPlaces.exists_powerResidueSymbols (γ : ι → G)
     (hγ : ∀ i : ι, IsTameGeneratorFor m (s.valuationSubring i) (γ i))
     [Fintype ι] (h_triv : V.TrivialOn U.toOpenSubgroup.toSubgroup) :
@@ -904,39 +912,5 @@ theorem IsLargeLevel.SplitPlaces.exists_powerResidueSymbols (γ : ι → G)
   exact exists_mem_trivializedCocycles_of_sum_symbol_mul_eq_zero s hγ h_triv hb hκ
     fun α hα ↦ h_idele (finite_natCast_mem _) (s.principal_sup_idelesUnitOff F le_rfl)
       (fun u ↦ u.asIdeal.mem_of_dvd s.dvd_level.natCast) α hα
-
-/-- `New.IsLargeLevel.SplitPlaces.exists_powerResidueSymbols` as one conjunction: its clauses
-(a)–(d) are the four fields of `New.IsLargeLevel.SplitPlaces.PowerResidueSymbols`, in order. Here
-`s.φ i` is a Frobenius element in `U` at a place over the `i`-th split prime. A pair `P` is a map
-`f` on the places of `Ω` above `N` and infinity together with a continuous `z = P.snd` vanishing on
-`I`, with `g f(x) = f(g x) + z g`.
-
-Clauses (c) and (d) are an explicit substitute for the Poitou–Tate duality behind the
-Greenberg–Wiles formula, for modules fixed by `U` at auxiliary split primes, pairing trivialised
-cocycles with `N`-units by power residue symbols. -/
-lemma IsLargeLevel.SplitPlaces.power_residue_reciprocity (γ : ι → G)
-    (hγ : ∀ i : ι, IsTameGeneratorFor m (s.valuationSubring i) (γ i))
-    [Fintype ι] (h_triv : V.TrivialOn U.toOpenSubgroup.toSubgroup) :
-    ∃ b : IsLargeLevel.fixedSUnits N U →+ ι → ZMod m,
-      -- (a) `b y i` is the `m`-th power residue symbol of the `N`-unit `y` at the `i`-th prime
-      (∀ (y : ↥(fixedSUnits N U)) (r : DiscreteUnits Ω), m • r = ↑y → ∀ i : ι,
-        (rootPowHom Ω m).val (b y i) = unitsRep (s.φ i) r - r) ∧
-      (∀ P ∈ V.trivializedCocycles (PlaceAboveLevel N) I,
-        -- (b) on `U`, a trivialised cocycle that vanishes at all `γ i` is zero
-        ((∀ i : ι, P.snd (γ i) = 0) → ∀ g ∈ U, P.snd g = 0) ∧
-        -- (c) each `N`-unit `y` gives a relation between the values at the `γ i`
-        ∀ y : ↥(fixedSUnits N U), ∑ θ : ι × G ⧸ U.toOpenSubgroup.toSubgroup,
-          b (fixedSUnitsRep N U θ.snd y) θ.fst • V.ρ θ.snd.out⁻¹ (P.snd (γ θ.fst)) = 0) ∧
-      -- (d) over a totally complex field, a family `f` with these relations comes from a cocycle
-      (IsTotallyComplex (fixedFieldOf U.toOpenSubgroup.toSubgroup) →
-        ∀ f : ι × G ⧸ U.toOpenSubgroup.toSubgroup → ZMod m,
-          (∀ y : ↥(fixedSUnits N U), ∑ θ : ι × G ⧸ U.toOpenSubgroup.toSubgroup,
-            b (fixedSUnitsRep N U θ.snd y) θ.fst * f θ = 0) →
-          ∀ a : V.V, ∃ P ∈ V.trivializedCocycles (PlaceAboveLevel N) I, ∀ i : ι,
-            P.snd (γ i) = ∑ δ : G ⧸ (U.toOpenSubgroup : Subgroup G), V.ρ δ.out (f (i, δ) • a)) := by
-  obtain ⟨b, h_symbols⟩ := s.exists_powerResidueSymbols γ hγ h_triv
-  exact ⟨b, h_symbols.rootPowHom_apply,
-    fun P hP ↦ ⟨h_symbols.snd_eq_zero_of_forall_snd_eq_zero P hP, h_symbols.sum_smul_eq_zero P hP⟩,
-    fun h_complex f hf a ↦ h_symbols.exists_mem_trivializedCocycles h_complex f hf a⟩
 
 end New
