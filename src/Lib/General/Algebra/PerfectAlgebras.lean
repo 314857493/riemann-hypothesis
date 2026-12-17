@@ -2,6 +2,8 @@ module
 
 import TauCeti.AlgebraicGeometry.Frobenius.Perfect
 import TauCeti.RingTheory.Perfect.Colimit
+import TauCeti.RingTheory.Perfect.MonoidAlgebra
+import TauCeti.RingTheory.Perfect.TensorProduct
 import Mathlib.CategoryTheory.Limits.Shapes.Connected
 import Mathlib.RingTheory.PiTensorProduct
 public import Lib.PadicComparison.Descent.TestCategory
@@ -121,18 +123,8 @@ open AddMonoidAlgebra in
 monoid algebra O♭[G] is perfect: x ↦ x^p is bijective on it. Here p is the fixed prime and
 O♭ = `OFlat` is the tilt of the ring of integers of ℂ_p, a perfect ring of characteristic p. -/
 lemma perfectRing_monoidAlgebra (G : Type) [AddCommMonoid G] [Module ℚ≥0 G] :
-    PerfectRing OFlat[G] p := by
-  -- Frobenius is the composite of two ring isomorphisms: multiplication by `p` on the exponents
-  -- and Frobenius on the coefficients.
-  let e : OFlat[G] ≃+* OFlat[G] :=
-    mapDomainRingEquiv _ (DistribMulAction.toAddEquiv₀ G (p : ℚ≥0) (NeZero.ne _)) *
-      mapRingEquiv G (frobeniusEquiv OFlat p)
-  have he : e.toRingHom = frobPow natCast_eq_zero_of_algebra_oFlat 1 := by
-    ext
-    · simp [e, frobenius_def]
-    · simp [e, ← Nat.cast_smul_eq_nsmul ℚ≥0, DistribMulAction.toAddEquiv₀]
-  refine perfectRing_of_bijective_frobPow natCast_eq_zero_of_algebra_oFlat ?_
-  simpa [← he] using e.bijective
+    PerfectRing OFlat[G] p :=
+  TauCeti.AddMonoidAlgebra.perfectRing_of_isUnit_natCast ℚ≥0 p (NeZero.ne (p : ℚ≥0)).isUnit
 
 /-- A perfect ring `S` is reduced, since `x ↦ x ^ p` is injective on it. -/
 lemma isReduced_of_perfectRing (h_perf : PerfectRing S p) : IsReduced S := by
@@ -262,15 +254,17 @@ lemma perfectRing_of_pow_surjective [IsReduced S]
 perfect. -/
 lemma perfectRing_tensor [PerfectRing S p] (B D : PerfectAlg p S) :
     PerfectRing (B.obj ⊗[S] D.obj) p := by
-  -- The tensor product is the pushout of `B` and `D` over `S`, and all three rings are perfect.
-  have h_pushout :=
-    IsPushout.of_is_coproduct (B.obj.binaryCofanIsColimit D.obj) CommAlgCat.isInitialSelf
-  refine (PerfectAlg.isClosedUnderColimitsOfShape_widePushoutShape hp
-    WalkingPair).colimitsOfShape_le _
-    ⟨{ diag := _, ι := _, isColimit := h_pushout.isColimit, prop_diag_obj := ?_ }⟩
-  -- The vertices of the span are `S`, `B` and `D`.
-  rintro (_ | _ | _)
-  exacts [inferInstanceAs (PerfectRing S p), B.property, D.property]
+  rcases subsingleton_or_nontrivial (B.obj ⊗[S] D.obj) with _ | _
+  · exact ⟨⟨fun _ _ _ ↦ Subsingleton.elim _ _, fun x ↦ ⟨x, Subsingleton.elim _ _⟩⟩⟩
+  have : Nontrivial S := (algebraMap S (B.obj ⊗[S] D.obj)).domain_nontrivial
+  have : Nontrivial B.obj :=
+    (includeLeft : B.obj →ₐ[S] B.obj ⊗[S] D.obj).toRingHom.domain_nontrivial
+  have : Nontrivial D.obj :=
+    (includeRight : D.obj →ₐ[S] B.obj ⊗[S] D.obj).toRingHom.domain_nontrivial
+  have : CharP S p := (charP_iff_prime_eq_zero Fact.out).2 hp
+  have : CharP B.obj p := (charP_iff_prime_eq_zero Fact.out).2 (natCast_eq_zero_of_algebra hp _)
+  have : CharP D.obj p := (charP_iff_prime_eq_zero Fact.out).2 (natCast_eq_zero_of_algebra hp _)
+  exact Algebra.TensorProduct.perfectRing p
 
 omit [ThePrime p] hp in
 /-- If `η ∘ φ ∘ includeLeft = ψ ∘ i` for `S`-algebra homomorphisms `i : B →ₐ[S] A`,
