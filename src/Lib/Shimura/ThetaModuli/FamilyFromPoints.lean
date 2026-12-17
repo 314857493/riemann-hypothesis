@@ -4,7 +4,8 @@ import Mathlib.Algebra.Category.Grp.EquivalenceGroupAddGroup
 import Mathlib.AlgebraicGeometry.Modules.Sheaf
 import Mathlib.AlgebraicGeometry.Morphisms.LocalFlatDescent
 import Mathlib.CategoryTheory.EffectiveEpi.Comp
-import TauCeti.AlgebraicGeometry.Group.Smooth
+import Mathlib.AlgebraicGeometry.Group.Smooth
+import TauCeti.AlgebraicGeometry.Geometrically.Reduced
 public import Lib.Shimura.ThetaNormality.RiemannRelation
 public import Lib.Shimura.Uniformisation.TorusModel
 public import Lib.Adelic.Hecke.ClassSums
@@ -267,7 +268,7 @@ lemma smooth_of_allSpecializeTo_isReduced [IsLocallyNoetherian S] {A : Over S} [
     -- Write the group law multiplicatively on the same functor of points.
     let : GrpObj G := GrpObj.ofRepresentableBy G (yonedaAddGrpObj G ⋙ AddGrpCat.toGrp)
       (yonedaAddGrpObjRepresentableBy G)
-    exact TauCeti.AlgebraicGeometry.smooth_of_grpObj_of_isAlgClosed_of_isReduced _
+    exact smooth_of_grpObj _
   exact mem_smoothLocus_of_smooth_pullback π hx h_geom
 
 /-- Given morphisms `m : A ⊗ A ⟶ A`, `o : 𝟙_ (Over S) ⟶ A`, and `neg : A ⟶ A` extending the

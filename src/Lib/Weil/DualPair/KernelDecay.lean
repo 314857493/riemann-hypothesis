@@ -205,7 +205,7 @@ lemma isotropic_span_rankOneMaps (h_iso : dᴴ * T.J * d = 0 ∨ cᴴ * S.J * c 
     ∀ η ∈ Submodule.span E (Set.range (S.rankOneMaps d c).col),
       star γ ⬝ᵥ (S.hom T).J *ᵥ η = 0 := by
   simp only [← range_mulVecLin, LinearMap.mem_range, forall_exists_index,
-    forall_apply_eq_imp_iff, mulVecLin_apply, star_mulVec_dotProduct, mulVec_mulVec,
+    forall_apply_eq_imp_iff, mulVecLin_apply, Matrix.star_mulVec_dotProduct, mulVec_mulVec,
     ← Matrix.mul_assoc, hom_J, conjTranspose_kronecker, ← mul_kronecker_mul, ← transpose_mul,
     ← conjTranspose_mul, conjTranspose_transpose_eq_transpose_conjTranspose,
     mul_nonsing_inv_cancel_right _ _ ((isUnit_iff_isUnit_det _).1 S.isUnit_J)]

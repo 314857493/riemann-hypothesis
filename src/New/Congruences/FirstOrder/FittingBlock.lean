@@ -413,7 +413,7 @@ lemma X_mem_colon_nonDivisorIdeal [Fintype J] {t : ℕ} {ty : J → Fin t} {i : 
   rw [mem_colon_nonDivisorIdeal]
   intro d hd
   have hi : d i = 0 := by simpa [Finsupp.single_apply, not_le_of_gt h_lt] using hd i
-  have hne : Finsupp.single i 1 ≠ d := fun h ↦ by simp [← h] at hi
+  have hne : d ≠ Finsupp.single i 1 := fun h ↦ by simp [h] at hi
   simp [MvPolynomial.coeff_X, hne]
 
 /-- If each `ζ e` is multiplied into `nonDivisorIdeal O J` by `∏ j with ty j < e, X j` and

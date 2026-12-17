@@ -133,7 +133,7 @@ private lemma New.trace_mul_comp_proj_comp_eq_finsum_cosetFn {A G Γ W M : Type*
       ← mul_assoc r⁻¹]
   have h_coset (q : G ⧸ K) :
       cosetFn K a q = ∑ g ∈ a.coeff.support, if (g : G ⧸ K) = q then a.coeff g else 0 := by
-    simp [cosetFn, asAlgebraHom_eq_sum_support, Finsupp.single_apply]
+    simp [cosetFn, asAlgebraHom_eq_sum_support, Finsupp.single_apply, eq_comm]
   calc
     trace A M ((T ∘ₗ J) ∘ₗ proj r ∘ₗ ι) = trace A W ((proj r ∘ₗ ι) ∘ₗ T ∘ₗ J) :=
       trace_comp_comm' _ _

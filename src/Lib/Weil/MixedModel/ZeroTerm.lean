@@ -400,7 +400,7 @@ omit [WeilData E] in
 lemma star_dot_finFrameVector (a' : p → 𝔸f E) (w' : n₀ → 𝔸f E) (b' : p → 𝔸f E) :
     star (D.finFrameVector g t a w b) ⬝ᵥ D.finFrameVector g t a' w' b' =
       star a ⬝ᵥ b' + star b ⬝ᵥ a' + star w ⬝ᵥ w' := by
-  rw [finFrameVector, star_mulVec_dotProduct, adjoint_mulVec_finFrameVector]
+  rw [finFrameVector, Matrix.star_mulVec_dotProduct, adjoint_mulVec_finFrameVector]
   simp [dotProduct]
 
 omit [WeilData E] in
