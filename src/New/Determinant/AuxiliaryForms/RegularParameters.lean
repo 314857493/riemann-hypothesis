@@ -31,8 +31,6 @@ noncomputable section
 
 section WeightsOfParameters
 
-open Finset Fintype
-
 namespace New.Exchange
 
 variable {Φ n : Type} [Fintype Φ] [Fintype n] {l : Φ → n → ℤ}
