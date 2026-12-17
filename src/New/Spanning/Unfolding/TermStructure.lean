@@ -157,6 +157,16 @@ lemma orthogonal_frame_iff :
     S.frameImage_one_conjTranspose_mulVec_ratGram]
   simp [funext_iff, Fin.forall_fin_succ', S.N_prime.ne_zero]
 
+/-- A vector `y` is orthogonal to the frame `(γ e₁, …, γ e_ϱ, γ z)` if and only if the coordinates
+of `γ⁻¹ y` at the dual basis vectors `e*_a` and at `z` vanish. -/
+lemma frameImage_conjTranspose_mulVec_eq_zero_iff (γ : S.G E) (y : 𝔰.BesselIndex → E) :
+    ((frameImage (γ : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E))ᴴ * S.ratGram) *ᵥ y = 0 ↔
+      (∀ a : Fin 𝔰.ϱ,
+        ((↑(γ⁻¹ : S.G E) : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E) *ᵥ y) (eStar a) = 0) ∧
+      ((↑(γ⁻¹ : S.G E) : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E) *ᵥ y) 𝔰.z = 0 := by
+  rw [conjTranspose_mul_ratGram_mulVec_eq_zero_iff, ← orthogonal_frame_iff (S := S)]
+  simp only [form_frameImage_coe]
+
 /-- Let `A⁺_γ = A⁺ + γ A⁺`, where `A⁺ = ⟨e_1, …, e_ϱ, z_N⟩`, and take orthogonal complements for the
 hermitian form `S.ratGram`. A vector `y` lies in `(A⁺_γ)^⊥` if and only if it is orthogonal to
 `A = ⟨e_1, …, e_ϱ⟩` and to `γ A` and both `λ' = 0` and `λ = 0`. -/
