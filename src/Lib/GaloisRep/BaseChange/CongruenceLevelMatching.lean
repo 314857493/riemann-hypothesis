@@ -8,6 +8,7 @@ import Lib.GaloisRep.Hilbert90.TameActions
 import Lib.GaloisRep.Hilbert90.UnitaryGroups
 import Lib.General.LinearAlgebra.Eigenvalues
 import Lib.General.LinearAlgebra.MatrixPolynomials
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Congruence
 import TauCeti.LinearAlgebra.Charpoly.Aeval.Comp
 
 /-!
@@ -66,16 +67,8 @@ lemma New.charpoly_map_eq_self_of_smul_sub_one {O R n : Type} [CommRing O] [Comm
     [DecidableEq n] {ι : O →+* R} (h_inj : (⇑ι).Injective) {τ : O →+* O} {σ : R →+* R}
     (hιτ : ∀ x : O, ι (τ x) = σ (ι x)) {v : R} (hσv : σ v = v) {Y : Matrix n n O} {g : Matrix n n R}
     (hY : Y.map ι = v • (g - 1)) (hg : g.charpoly.map σ = g.charpoly) :
-    Y.charpoly.map τ = Y.charpoly := by
-  -- Compare coefficients after applying the injective `ι`: `ι` carries `charpoly Y` to the
-  -- characteristic polynomial of `v • (g - 1)`, whose coefficients are powers of `v` times those
-  -- of `charpoly (g - 1) = (charpoly g).comp (X + 1)`, and `σ` fixes all of these.
-  have h_shift : (g - 1).charpoly = g.charpoly.comp (X + 1) := by
-    simpa using g.charpoly_sub_scalar 1
-  refine AddMonoidAlgebra.ext <| Finsupp.ext fun i ↦ h_inj ?_
-  rw [coeff_map, hιτ]
-  simp [← coeff_map, ← charpoly_map, hY, hσv, hg, h_shift, charpoly_smul_coeff,
-    Polynomial.map_add, map_comp]
+    Y.charpoly.map τ = Y.charpoly :=
+  Matrix.charpoly_map_eq_self_of_map_eq_smul_sub_one h_inj hιτ hσv hY hg
 
 /-- Let `O` be integrally closed in `R`, and let `-C` be a matrix over `R` killed by a monic
 polynomial over `O`. If `M ∣ m` in `O`, then `det (1 + m • C)` is the image of an element of `O`
