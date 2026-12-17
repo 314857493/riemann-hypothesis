@@ -156,19 +156,8 @@ open scoped Classical in
 `hyperbolicSigns p` (1 on the first copy, -1 on the second) joined with some `s₀` on `Fin m`. -/
 lemma New.exists_equiv_hyperbolicSigns {n p : Type*} [Fintype n] [Fintype p] {s : n → ℤˣ}
     (h_card : ∀ ε : ℤˣ, card p ≤ card (s ⁻¹' {ε})) :
-    ∃ (m : ℕ) (s₀ : Fin m → ℤˣ) (e : (p ⊕ p) ⊕ Fin m ≃ n), s ∘ e = hyperbolicSigns p ⊕ᵥ s₀ := by
-  let f (ε : ℤˣ) : p ↪ s ⁻¹' {ε} := (Function.Embedding.nonempty_of_card_le (h_card ε)).some
-  have hf (ε : ℤˣ) (i : p) : s (f ε i) = ε := (f ε i).prop
-  let φ : p ⊕ p → n := Sum.elim (fun i ↦ f 1 i) (fun i ↦ f (-1) i)
-  have inj (ε : ℤˣ) : Function.Injective fun i : p ↦ (f ε i : n) :=
-    Subtype.val_injective.comp (f ε).injective
-  have hφ : φ.Injective :=
-    (inj 1).sumElim (inj (-1)) fun i j h_eq ↦ by simpa [hf] using congrArg s h_eq
-  let e : (p ⊕ p) ⊕ Fin (card {a : n // a ∉ Set.range φ}) ≃ n :=
-    ((Equiv.ofInjective φ hφ).sumCongr (equivFin {a : n // a ∉ Set.range φ}).symm).trans
-      (Equiv.sumCompl (· ∈ Set.range φ))
-  refine ⟨_, fun i ↦ s (e (.inr i)), e, funext fun x ↦ ?_⟩
-  rcases x with (i | i) | i <;> simp [e, φ, hf]
+    ∃ (m : ℕ) (s₀ : Fin m → ℤˣ) (e : (p ⊕ p) ⊕ Fin m ≃ n), s ∘ e = hyperbolicSigns p ⊕ᵥ s₀ :=
+  TauCeti.exists_equiv_comp_eq_sumElim_one_neg_one h_card
 
 open scoped Classical in
 /-- If the columns of a left invertible matrix `k` span an isotropic subspace of `V`, then each
