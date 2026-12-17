@@ -40,7 +40,8 @@ Notions from other files:
   their orbits, have a cell rank, and lie over one block `(c, s, c')` whose `s` agrees
   (`S.Agrees s`).
 * `S.pairDiscriminant c c' γ γ'`: the discriminant of the common lattice `L₁₂` of two terms, a
-  lattice in `commonLink γ γ'`; its corank is `k - finrank E (commonLink γ γ')`.
+  lattice in `commonLink γ γ'`.
+* `S.commonCorank γ γ'`: the corank of this lattice, the codimension of `commonLink γ γ'` in `X₀`.
 * `S.termSize c c' γ`: the bound `τ² (D_j / (n_p G ^ k)) ^ (1 / 2)` for the orbit of `γ`, with the
   second moment `D_j = S.cellRankSecondMoment j`, the gauge `G = S.levelGauge j c c' γ` and
   `n_p = S.pairCountScale`.
@@ -58,7 +59,7 @@ spectral equidistribution for Siegel modular forms, 2012; Blomer, Density theore
 
 @[expose] public section
 
-open ENNReal Fin Finset Module
+open ENNReal Fin Finset
 
 namespace New.Filling
 
@@ -114,7 +115,7 @@ and discriminant at most `S.discriminantBound = b ^ (n³ f)`. -/
 lemma IsNearPairOverAgreeingBlock.corank_le_and_pairDiscriminant_le {E : Type} [Field E] [CMType E]
     {𝔰 : Shape} {S : Filling E 𝔰} [HasEnoughRootsOfUnity E 5040] [S.IsAdmissible]
     {c c' : S.Classes} {γ γ' : S.G E} (hq : S.IsNearPairOverAgreeingBlock c c' (γ, γ')) :
-    𝔰.k - finrank E (commonLink γ γ') ≤ 𝔰.n ^ 3 ∧
+    S.commonCorank γ γ' ≤ 𝔰.n ^ 3 ∧
     S.pairDiscriminant c c' γ γ' ≤ S.discriminantBound := by
   -- With `i` the corank of the links and `d` the discriminant, the gain and the bound for the
   -- gauges give `(M / 2) ^ (i f) * d ≤ b ^ (n³ f)`, where `d ≥ 1` and `M / 2 ≥ b ^ 18`.
@@ -124,8 +125,7 @@ lemma IsNearPairOverAgreeingBlock.corank_le_and_pairDiscriminant_le {E : Type} [
   have h_one_le_d : 1 ≤ d := hq.one_le_pairDiscriminant
   have h_gain := hq.scaled_pairDiscriminant_sq_le
   obtain ⟨⟨⟨h_near, -⟩, h_cell⟩, ⟨⟨h_near', -⟩, h_cell'⟩, s, -, h_over, h_over'⟩ := hq
-  have h_corank : 𝔰.k ≤ finrank E (commonLink γ γ') + i + (j - 𝔰.ϱ) :=
-    le_finrank_commonLink_add h_cell γ'
+  have h_corank : S.commonCorank γ γ' ≤ i + (j - 𝔰.ϱ) := commonCorank_le h_cell γ'
   have h_bound := (levelGauge_pos h_over' h_cell').le.trans (h_near'.levelGauge_le h_over' h_cell')
   have hb₂ : 2 ≤ S.b := two_le_b
   have h_ratio : S.b ^ 18 ≤ (S.M : ℝ) / 2 := by
@@ -154,10 +154,8 @@ lemma IsNearPairOverAgreeingBlock.corank_le_and_pairDiscriminant_le {E : Type} [
 lemma IsNearPairOverAgreeingBlock.mem_boundedDiscNearPairs {E : Type} [Field E] [CMType E]
     {𝔰 : Shape} {S : Filling E 𝔰} [HasEnoughRootsOfUnity E 5040] [S.IsAdmissible] {c c' : S.Classes}
     {γ γ' : S.G E} (hq : S.IsNearPairOverAgreeingBlock c c' (γ, γ')) :
-    (γ, γ') ∈ S.boundedDiscNearPairs (𝔰.k - finrank E (commonLink γ γ')) c c' :=
-  have h_rank : finrank E (commonLink γ γ') ≤ 𝔰.k :=
-    (Submodule.finrank_le _).trans (by simp)
-  ⟨hq, Nat.add_sub_cancel' h_rank, hq.corank_le_and_pairDiscriminant_le.right⟩
+    (γ, γ') ∈ S.boundedDiscNearPairs (S.commonCorank γ γ') c c' :=
+  ⟨hq, rfl, hq.corank_le_and_pairDiscriminant_le.right⟩
 
 /-- Let `S` be data of the filling theorem and let `c`, `c'` be classes and `γ` a rational point of
 cell rank `j = S.cellRank γ` whose gauge `G = S.levelGauge j c c' γ` is positive. If the constant
@@ -212,7 +210,7 @@ lemma IsNearPairOverAgreeingBlock.termSize_mul_le {E : Type} [Field E] [CMType E
 
 /-- Let `S` be data of the filling theorem.
 Let `(γ, γ')` be a near pair over the classes `c`, `c'`, whose common lattice `S.pairLattice` has
-corank `l = k - finrank E (commonLink γ γ')` and discriminant `d = S.pairDiscriminant c c' γ γ'`.
+corank `l = S.commonCorank γ γ'` and discriminant `d = S.pairDiscriminant c c' γ γ'`.
 Let `η > 0`. Suppose that `(d η)²` is at most the product of the two gauges, `D` bounds the
 constants `S.cellRankSecondMoment` of both cell ranks, and `τ ^ (l + 6) D η ^ (-k) ≤ B`. Then the
 product of the sizes `S.termSize` is at most `B d ^ (-k) / (τ ^ (l + 2) n_p)`. -/
@@ -223,11 +221,11 @@ lemma IsNearPairOverAgreeingBlock.ofReal_termSize_mul_le {E : Type} [Field E] [C
       S.levelGauge (S.cellRank γ) c c' γ * S.levelGauge (S.cellRank γ') c c' γ')
     (hD : S.cellRankSecondMoment (S.cellRank γ) ≤ D)
     (hD' : S.cellRankSecondMoment (S.cellRank γ') ≤ D)
-    (h_budget : S.tailScale ^ (𝔰.k - finrank E (commonLink γ γ') + 6) * D / η ^ 𝔰.k ≤ B) :
+    (h_budget : S.tailScale ^ (S.commonCorank γ γ' + 6) * D / η ^ 𝔰.k ≤ B) :
     ENNReal.ofReal (S.termSize c c' γ * S.termSize c c' γ') ≤
-      .ofReal (B / (S.tailScale ^ (𝔰.k - finrank E (commonLink γ γ') + 2) * S.pairCountScale)) *
+      .ofReal (B / (S.tailScale ^ (S.commonCorank γ γ' + 2) * S.pairCountScale)) *
         .ofReal (S.pairDiscriminant c c' γ γ' ^ 𝔰.k)⁻¹ := by
-  set l : ℕ := 𝔰.k - finrank E (commonLink γ γ')
+  set l : ℕ := S.commonCorank γ γ'
   have hτ : 0 < S.tailScale := zero_lt_one.trans_le one_le_tailScale
   have h_pairCountScale_pos : 0 < S.pairCountScale := pairCountScale_pos
   have h_one_le_disc : 1 ≤ S.pairDiscriminant c c' γ γ' := hq.one_le_pairDiscriminant
@@ -268,11 +266,11 @@ private lemma ofReal_termSize_mul_le_sum_corankPairWeight {E : Type} [Field E] [
       S.levelGauge (S.cellRank q.1) c c' q.1 * S.levelGauge (S.cellRank q.2) c c' q.2)
     (hD : S.cellRankSecondMoment (S.cellRank q.1) ≤ D)
     (hD' : S.cellRankSecondMoment (S.cellRank q.2) ≤ D)
-    (h_budget : S.tailScale ^ (𝔰.k - finrank E (commonLink q.1 q.2) + 6) * D / η ^ 𝔰.k ≤ B) :
+    (h_budget : S.tailScale ^ (S.commonCorank q.1 q.2 + 6) * D / η ^ 𝔰.k ≤ B) :
     ENNReal.ofReal (S.termSize c c' q.1 * S.termSize c c' q.2) ≤
       ∑ l ∈ range (𝔰.n ^ 3 + 1),
         (S.boundedDiscNearPairs l c c').indicator (corankPairWeight S B l c c') q := by
-  set l : ℕ := 𝔰.k - finrank E (commonLink q.1 q.2)
+  set l : ℕ := S.commonCorank q.1 q.2
   have hl : l ≤ 𝔰.n ^ 3 := hq_near.corank_le_and_pairDiscriminant_le.left
   calc
     _ ≤ corankPairWeight S B l c c' q := hq_near.ofReal_termSize_mul_le hη h_sq hD hD' h_budget
@@ -315,7 +313,7 @@ lemma sum_termSize_mul_le {E : Type} [Field E] [CMType E] {𝔰 : Shape} {S : Fi
         S.levelGauge (S.cellRank γ) c c' γ * S.levelGauge (S.cellRank γ') c c' γ' ∧
       S.cellRankSecondMoment (S.cellRank γ) ≤ D ∧
       S.cellRankSecondMoment (S.cellRank γ') ≤ D ∧
-      S.tailScale ^ (𝔰.k - finrank E (commonLink γ γ') + 6) * D / η ^ 𝔰.k ≤ B) :
+      S.tailScale ^ (S.commonCorank γ γ' + 6) * D / η ^ 𝔰.k ≤ B) :
     ∑ c : S.Classes, ∑ c' : S.Classes, ∑' q : P c c', ENNReal.ofReal
         (S.termSize c c' (q : S.G E × S.G E).1 * S.termSize c c' (q : S.G E × S.G E).2) ≤
       .ofReal (S.tailScale * B) := by
@@ -424,12 +422,12 @@ lemma pow_mul_mainSecondMoment_div_le {E : Type} [Field E] [CMType E] {𝔰 : Sh
 `S : Filling E 𝔰`. Let `c`, `c' : S.Classes` and `γ`, `γ' : S.G E`
 have cell ranks `j`, `j' : Fin (𝔰.ϱ + 2)` (`S.HasCellRank j γ` and `S.HasCellRank j' γ'`), not lie
 in the same link class (`¬S.InSameLinkClass γ γ'`), and have link corank `S.linkCorank γ γ' = 0`.
-Suppose `𝔰.k ≤ finrank E (commonLink γ γ') + S.linkCorank γ γ' + (j - 𝔰.ϱ)`, and
+Suppose `S.commonCorank γ γ' ≤ S.linkCorank γ γ' + (j - 𝔰.ϱ)`, and
 `(S.pairDiscriminant c c' γ γ' * (S.M / 2) ^ (S.linkCorank γ γ' * numInfPlaces E)) ^ 2 ≤
 S.levelGauge j c c' γ * S.levelGauge j' c c' γ'`. Then there exist `η`, `D : ℝ` with `0 < η`,
 `(S.pairDiscriminant c c' γ γ' * η) ^ 2 ≤ S.levelGauge j c c' γ * S.levelGauge j' c c' γ'`,
 `S.cellRankSecondMoment j ≤ D`, `S.cellRankSecondMoment j' ≤ D`, and
-`S.tailScale ^ (𝔰.k - finrank E (commonLink γ γ') + 6) * D / η ^ 𝔰.k ≤
+`S.tailScale ^ (S.commonCorank γ γ' + 6) * D / η ^ 𝔰.k ≤
 S.identitySecondMoment / S.tailScale ^ 10`. -/
 private lemma exists_gain_and_secondMoment_of_linkCorank_eq_zero {E : Type} [Field E] [CMType E]
     {𝔰 : Shape} {S : Filling E 𝔰}
@@ -439,12 +437,12 @@ private lemma exists_gain_and_secondMoment_of_linkCorank_eq_zero {E : Type} [Fie
     (h_gain : (S.pairDiscriminant c c' γ γ' *
         (S.M / 2) ^ (S.linkCorank γ γ' * numInfPlaces E)) ^ 2 ≤
       S.levelGauge j c c' γ * S.levelGauge j' c c' γ')
-    (h_corank : 𝔰.k ≤ finrank E (commonLink γ γ') + S.linkCorank γ γ' + (j - 𝔰.ϱ))
+    (h_corank : S.commonCorank γ γ' ≤ S.linkCorank γ γ' + (j - 𝔰.ϱ))
     (hi : S.linkCorank γ γ' = 0) :
     ∃ (η D : ℝ), 0 < η ∧
       (S.pairDiscriminant c c' γ γ' * η) ^ 2 ≤ S.levelGauge j c c' γ * S.levelGauge j' c c' γ' ∧
       S.cellRankSecondMoment j ≤ D ∧ S.cellRankSecondMoment j' ≤ D ∧
-      S.tailScale ^ (𝔰.k - finrank E (commonLink γ γ') + 6) * D / η ^ 𝔰.k ≤
+      S.tailScale ^ (S.commonCorank γ γ' + 6) * D / η ^ 𝔰.k ≤
         S.identitySecondMoment / S.tailScale ^ 10 := by
   -- Equal links: `𝗀` vanishes for both terms, so both lie below the top cell rank, corank `0`.
   have h_link : link γ = link γ' := linkCorank_eq_zero_iff.1 hi
@@ -455,7 +453,7 @@ private lemma exists_gain_and_secondMoment_of_linkCorank_eq_zero {E : Type} [Fie
   have h_low : ¬𝔰.ϱ < j := fun h_top ↦ h_cell.lt_iff_termDisc_ne_zero.1 h_top h_disc
   have h_low' : ¬𝔰.ϱ < j' := fun h_top ↦
     h_cell'.lt_iff_termDisc_ne_zero.1 h_top (h_both.1 h_disc)
-  have h_full : 𝔰.k - finrank E (commonLink γ γ') = 0 := by lia
+  have h_full : S.commonCorank γ γ' = 0 := by lia
   have h_one : (S.pairDiscriminant c c' γ γ' * 1) ^ 2 ≤
       S.levelGauge j c c' γ * S.levelGauge j' c c' γ' := by
     simpa [hi] using h_gain
@@ -502,13 +500,12 @@ theorem sum_termSize_mul_not_inSameLinkClass_le {E : Type} [Field E] [CMType E]
   set i : ℕ := S.linkCorank γ γ'
   have h_gain := hq.scaled_pairDiscriminant_sq_le
   obtain ⟨⟨-, h_cell : S.HasCellRank j γ⟩, ⟨-, h_cell' : S.HasCellRank j' γ'⟩, -⟩ := hq
-  have h_corank : 𝔰.k ≤ finrank E (commonLink γ γ') + i + (j - 𝔰.ϱ) :=
-    le_finrank_commonLink_add h_cell γ'
+  have h_corank : S.commonCorank γ γ' ≤ i + (j - 𝔰.ϱ) := commonCorank_le h_cell γ'
   rcases eq_or_ne i 0 with hi | hi
   · exact exists_gain_and_secondMoment_of_linkCorank_eq_zero h_class h_cell h_cell' h_gain
       h_corank hi
   · -- Different links: the gain is `(M / 2) ^ (i f)`, and the corank is at most `i + 1`.
-    have h_corank_le : 𝔰.k - finrank E (commonLink γ γ') ≤ i + 1 := by lia
+    have h_corank_le : S.commonCorank γ γ' ≤ i + 1 := by lia
     exact ⟨(S.M / 2) ^ (i * numInfPlaces E), S.mainSecondMoment, by positivity, h_gain,
       cellRankSecondMoment_le_mainSecondMoment j, cellRankSecondMoment_le_mainSecondMoment j',
       pow_mul_mainSecondMoment_div_le hi h_corank_le⟩
@@ -548,11 +545,11 @@ theorem sum_termSize_mul_inSameLinkClass_le {E : Type} [Field E] [CMType E]
       S.levelGauge (S.cellRank γ) c c' γ * S.levelGauge (S.cellRank γ') c c' γ' := by
     simpa [h_zero, h_top] using
       pairDiscriminant_sq_le h_agrees h_meet h_over h_over' h_cell h_cell'
-  have h_corank : 𝔰.k - finrank E (commonLink γ γ') ≤ 1 := by
-    have h_rank : 𝔰.k ≤ finrank E (commonLink γ γ') + S.linkCorank γ γ' +
-        (S.cellRank γ - 𝔰.ϱ) := le_finrank_commonLink_add h_cell γ'
+  have h_corank : S.commonCorank γ γ' ≤ 1 := by
+    have h_le : S.commonCorank γ γ' ≤ S.linkCorank γ γ' + (S.cellRank γ - 𝔰.ϱ) :=
+      commonCorank_le h_cell γ'
     lia
-  have h_pow : S.tailScale ^ (𝔰.k - finrank E (commonLink γ γ') + 6) * S.mainSecondMoment /
+  have h_pow : S.tailScale ^ (S.commonCorank γ γ' + 6) * S.mainSecondMoment /
       (z : ℝ) ^ 𝔰.k ≤ S.tailScale ^ 7 * S.mainSecondMoment / (z : ℝ) ^ 𝔰.k := by
     gcongr
     lia
