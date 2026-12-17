@@ -290,6 +290,19 @@ lemma map_ofPairs :
   refine (lift_ofPairs (fun j : ℕ ↦ mkChain j ∘ₗ t j) τ p (1 : ℂ)).trans ?_
   simp only [h_pair, comp_apply, ofPairs, mkChain]
 
+/-- Acting on the regrouped tensor `ofPairs τ p` by `t l` at the odd index `2 * i + 1` and by the
+identity at every other index leaves `ofPairs τ p` unchanged whenever `id ⊗ t (2 * i + 1)` fixes
+`τ i`. -/
+lemma map_ite_ofPairs_eq_self {i : ℕ}
+    (h_fix : TensorProduct.map LinearMap.id (t (2 * i + 1)) (τ i) = τ i) :
+    map (fun l ↦ if l = 2 * i + 1 then t l else 1) (2 * p) (ofPairs τ p) = ofPairs τ p := by
+  rw [map_ofPairs]
+  congr! with l
+  rw [ite_eq_right (by omega)]
+  obtain rfl | _ := eq_or_ne l i
+  · rwa [ite_eq_left rfl]
+  · rw [ite_eq_right (by omega), TensorProduct.map_one, one_apply_eq_self]
+
 end New.TensorChain
 
 end TensorChain
