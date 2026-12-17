@@ -40,8 +40,7 @@ See `New.Spanning.MainTerm.EnergyEstimate` for related work.
 
 noncomputable section
 namespace New.Floors
-open Matrix MeasureTheory Measure ENNReal NNReal Sum Fintype FloorGroups Place SemilocalField
-  Function Filter Topology
+open Matrix MeasureTheory Measure ENNReal Sum Fintype FloorGroups Place Function Topology
 
 section Place
 variable {A ι κ : Type} [CommRing A] [StarRing A] [TopologicalSpace A] [MeasureSpace A]
