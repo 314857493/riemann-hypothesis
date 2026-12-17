@@ -9,6 +9,7 @@ import Mathlib.RingTheory.TensorProduct.IsBaseChangeFree
 import Mathlib.RingTheory.TotallySplit
 public import Lib.Cohomology.Etale.BijectiveComparisons
 import Lib.Cohomology.Etale.DenseSubfunctors
+import TauCeti.RingTheory.Etale.Lifting
 
 /-!
 # Functors of points on algebras: open subfunctors, étale charts, atlases, charted schemes
@@ -507,17 +508,6 @@ lemma EtaleChart.isOpenSubfunctor_of_le_locus {V : Subfunctor X} (h_le : V ≤ a
 
 /-! ### The lifting criterion for étale coordinates -/
 
-/-- A map out of a formally étale algebra lifts uniquely along a surjective algebra map with
-nilpotent kernel. -/
-lemma existsUnique_algHom_lift {S T B C : Type*} [CommRing S] [CommRing T] [CommRing B] [CommRing C]
-    [Algebra S T] [Algebra S B] [Algebra S C] [FormallyEtale S T]
-    (f : T →ₐ[S] C) (g : B →ₐ[S] C) (hg : Function.Surjective g)
-    (hker : IsNilpotent (RingHom.ker (g : B →+* C))) :
-    ∃! f' : T →ₐ[S] B, g.comp f' = f := by
-  have h_lift := FormallySmooth.comp_liftOfSurjective f g hg hker
-  exact ⟨_, h_lift, fun f' hf' ↦ FormallyUnramified.lift_unique' g hker _ _
-    (hf'.trans h_lift.symm)⟩
-
 /-- The ring homomorphism k[X_i] → R sending X_i to x_i. -/
 abbrev polyEval : MvPolynomial (Fin d) k →+* R := (aeval (R := k) x).toRingHom
 
@@ -561,7 +551,8 @@ lemma existsUnique_lift_of_etale_polyEval (h_et : (polyEval x).Etale) {π : B �
   let π' : B →ₐ[MvPolynomial (Fin d) k] A :=
     { toRingHom := π.hom, commutes' := map_aeval_of_forall_eq π hb }
   have : FormallyEtale (MvPolynomial (Fin d) k) R := h_et.formallyEtale
-  obtain ⟨s, hs, h_unique⟩ := existsUnique_algHom_lift ζ' π' h_surj ⟨2, h_sq⟩
+  obtain ⟨s, hs, h_unique⟩ :=
+    FormallyEtale.existsUnique_lift_of_surjective π' h_surj ⟨2, h_sq⟩ ζ'
   refine ⟨ofHom (s.restrictScalars k), ⟨hom_ext (ext fun r ↦ AlgHom.congr_fun hs r), fun i ↦ ?_⟩,
     fun t ⟨ht, htb⟩ ↦ ?_⟩
   · simpa [RingHom.algebraMap_toAlgebra] using! s.commutes (X i)
