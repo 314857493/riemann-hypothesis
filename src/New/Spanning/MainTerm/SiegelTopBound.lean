@@ -341,7 +341,8 @@ lemma siegel_constant_eq (hT_N : (S.N : E)⁻¹ ∈ ratIntegralOff T)
   -- The product formula for `N = u ū` gives `P.modulus u` as a power of `N⁻¹`.
   have h_formula : P.modulus (evalPlaces T ((S.N : E) : 𝔸f E)) ^ (2⁻¹ : ℝ) =
       (∏ v : InfinitePlace E, ‖Φ v (S.N : E)‖ₑ)⁻¹ :=
-    P.modulus_evalPlaces_rpow_half (x := .mk0 _ (by simp [Nat.Prime.ne_zero])) ⟨by simp, hT_N⟩
+    P.modulus_evalPlaces_rpow_half (x := .mk0 _ (by simp [Nat.Prime.ne_zero]))
+      (mem_unit_iff_ratIntegralOff.2 ⟨by simp, hT_N⟩)
   have h_md : P.modulus u.val = (‖(S.N : ℂ)‖ₑ ^ card (InfinitePlace E))⁻¹ := by
     simpa [← hu, ← sq, ← ENNReal.rpow_natCast_mul] using h_formula
   -- both sides are finite, so they are compared as real numbers
@@ -591,8 +592,7 @@ lemma IsFillingData.sum_sq_norm_sum_cosetAmplitude_le_headSumNormSq [S.IsAdmissi
     (h_weight : ∀ p : J,
       ρ p * (F.headDensity 𝔰.ϱ (Units.map (ratToPlaces T) ∘ a p) 1).toReal = w)
     (h_off : S.IsIntegralOff T (S.translateByClassReps c c' γ))
-    (h_head : ∀ p : J, ∀ l < 𝔰.ϱ,
-      (a p l : E) ∈ ratIntegralOff T ∧ ((a p l)⁻¹ : Eˣ).val ∈ ratIntegralOff T) :
+    (h_head : ∀ p : J, ∀ l < 𝔰.ϱ, a p l ∈ (T : Set (FinPlace E)).unit E) :
     let R : Matrix J J ℂ := .gram ℂ fun p : J ↦ ρ p • besselOrbitalIntegral volume
       (fun g : InfinitePlace E → 𝔰.G₁ ↦ .toLp 2 (S.besselFn side g))
       (S.ratToInf (weylElem 𝔰.ϱ (a p) * γ))
@@ -622,7 +622,8 @@ lemma IsFillingData.sum_sq_norm_sum_cosetAmplitude_le_headSumNormSq [S.IsAdmissi
         w • F.groupMeasure.real F.congruenceSubgroup • ∑ p, S.cosetAmplitude side c
           (S.reduction (n i)) c' (weylElem 𝔰.ϱ (a p) * γ) := by
       simp only [v, smul_comm (M := ℂ) (N := ℝ),
-        hF.scaledOrbitalIntegral_smul_eq_cosetAmplitude hγ (fun l ↦ (h_head _ l l.isLt).2)
+        hF.scaledOrbitalIntegral_smul_eq_cosetAmplitude hγ
+          (fun l ↦ (mem_unit_iff_ratIntegralOff.1 (h_head _ l l.isLt)).2)
           (isIntegralOff_weylElem_mul (h_head _) h_off) (hA i b),
         smul_smul (ρ _), h_weight, ← smul_sum]
     simp only [R, star_dotProduct_gram_mulVec, h_tensor]
@@ -680,8 +681,7 @@ lemma IsFillingData.mul_sum_norm_sum_cosetAmplitude_sq_le_fiberPairing [S.IsAdmi
       (fun g : InfinitePlace E → 𝔰.G₁ ↦ .toLp 2 (S.besselFn side g))
       (S.ratToInf (weylElem 𝔰.ϱ (a p) * γ i)))
     (h_weight : ∀ p : J, ρ p * (F.headDensity 𝔰.ϱ (Units.map (ratToPlaces T) ∘ a p) 1).toReal = w)
-    (h_head : ∀ p : J, ∀ l < 𝔰.ϱ,
-      (a p l : E) ∈ ratIntegralOff T ∧ ((a p l)⁻¹ : Eˣ).val ∈ ratIntegralOff T) :
+    (h_head : ∀ p : J, ∀ l < 𝔰.ϱ, a p l ∈ (T : Set (FinPlace E)).unit E) :
     let ω (p : J) : ℕ → (LocProd T)ˣ := Units.map (ratToPlaces T) ∘ a p
     F.measureH F.congruenceSubgroup * (F.groupMeasure F.congruenceSubgroup ^ 2 * card Z.Cosets) *
         ∑ i : ι, .ofReal (w ^ 2 * ‖∑ p : J, S.cosetAmplitude side (c i) (S.reduction (n i)) (c' i)
@@ -918,8 +918,7 @@ lemma IsFillingData.mul_sum_norm_sum_cosetAmplitude_sq_le_step [S.IsAdmissible]
     (hn : ∀ i : j, S.toPlaces T (n i) ∈ Z.val)
     (h_off : ∀ i : j, S.IsIntegralOff T (S.translateByClassReps (c i) (c' i) (γ i)))
     {a : J → ℕ → Eˣ}
-    (h_head : ∀ p : J, ∀ l < 𝔰.ϱ,
-      (a p l : E) ∈ ratIntegralOff T ∧ ((a p l)⁻¹ : Eˣ).val ∈ ratIntegralOff T)
+    (h_head : ∀ p : J, ∀ l < 𝔰.ϱ, a p l ∈ (T : Set (FinPlace E)).unit E)
     {R : Matrix J J ℂ} (R_psd : R.PosSemidef) {ρ : J → ℝ} {r G : ℝ}
     (hR : ∀ i : j, R = .gram ℂ fun p : J ↦ ρ p • besselOrbitalIntegral volume
       (fun g : InfinitePlace E → 𝔰.G₁ ↦ .toLp 2 (S.besselFn side g))
@@ -1097,8 +1096,7 @@ theorem IsFillingData.sum_mul_norm_sum_cosetAmplitude_sq_le_lastEntryDensity [S.
     (hn : ∀ i : j, S.toPlaces T (n i) ∈ Z.val)
     (h_off : ∀ i : j, S.IsIntegralOff T (S.translateByClassReps (c i) (c' i) (γ i))) (i₀ : j)
     {a : J → ℕ → Eˣ} (h_last : ∀ p : J, a p 𝔰.ϱ = t)
-    (h_head : ∀ p : J, ∀ l < 𝔰.ϱ,
-      (a p l : E) ∈ ratIntegralOff T ∧ ((a p l)⁻¹ : Eˣ).val ∈ ratIntegralOff T)
+    (h_head : ∀ p : J, ∀ l < 𝔰.ϱ, a p l ∈ (T : Set (FinPlace E)).unit E)
     {R : Matrix J J ℂ} {ρ : J → ℝ} {r : ℝ}
     (hR : ∀ i : j, R = .gram ℂ fun p : J ↦ ρ p • besselOrbitalIntegral volume
       (fun g : InfinitePlace E → 𝔰.G₁ ↦ .toLp 2 (S.besselFn side g))

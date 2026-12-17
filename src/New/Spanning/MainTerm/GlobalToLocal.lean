@@ -247,17 +247,17 @@ lemma isIntegralOff_of_mem_termsOver {c c' : S.Classes} {s : S.ResidueGL} {u u' 
     (translateByClassReps_mem_floorGroup hσ c c') hp h_int
   exact ⟨h_left, h_mid, h_right⟩
 
-/-- Suppose the entries `p a`, `a < ϱ`, and their inverses are integral off `T`, and `h_c⁻¹ σ h_c'`
+/-- Suppose the entries `p a`, `a < ϱ`, are units off `T` (`T`-units), and `h_c⁻¹ σ h_c'`
 (`translateByClassReps c c' σ`) is integral off `T`. Then so is `h_c⁻¹ (w_p σ) h_c'`, where
 `w_p = weylElem 𝔰.ϱ p`. -/
 lemma isIntegralOff_weylElem_mul {c c' : S.Classes} {σ : S.G E} {p : ℕ → Eˣ}
-    (hp : ∀ a < 𝔰.ϱ, (p a).val ∈ ratIntegralOff T ∧ (p a)⁻¹.val ∈ ratIntegralOff T)
+    (hp : ∀ a < 𝔰.ϱ, p a ∈ (T : Set (FinPlace E)).unit E)
     (h_off : S.IsIntegralOff T (S.translateByClassReps c c' σ)) :
     S.IsIntegralOff T (S.translateByClassReps c c' (weylElem 𝔰.ϱ p * σ)) := by
   rw [translateByClassReps_weylElem_mul]
   refine mul_mem (weylOn_mem_intGL fun a ha ↦ ?_) h_off
   rw [Ring.inverse_unit]
-  exact hp a ha
+  exact mem_unit_iff_ratIntegralOff.1 (hp a ha)
 
 variable (S T) in
 /-- The properties of the element `σ` that names the link `Λ` over `(c, s, c')`: it fixes the
@@ -433,7 +433,7 @@ the `ϱ`-tuples `p` in 𝒯 followed by `t` (`padTuple`), of the sums `cosetAmpl
 of the terms `u w_p σ u'⁻¹` with `u`, `u'` in 𝖴. -/
 lemma exists_amplitudeSum_eq_sum_cosetAmplitude [HasEnoughRootsOfUnity E 5040] [S.IsAdmissible]
     {c c' : S.Classes} {s : S.ResidueGL} {Λ : Submodule E (𝔰.MiddleIndex ⊕ 𝔰.MiddleIndex → E)}
-    (h_entry_units : ∀ t ∈ S.entrySet, t.val ∈ ratIntegralOff T ∧ t⁻¹.val ∈ ratIntegralOff T)
+    (h_entry_units : ∀ t ∈ S.entrySet, t ∈ (T : Set (FinPlace E)).unit E)
     (h_sum_ne : S.amplitudeSum .cut (S.termsOfLink Λ) c s c' ≠ 0)
     (h_minors : ∀ γ ∈ S.termsOver c s c', ∀ l : Fin 𝔰.n,
       leadingMinor (S.frameProducts γ) l.castSucc ≠ 0) :
@@ -469,7 +469,8 @@ lemma exists_amplitudeSum_eq_sum_cosetAmplitude [HasEnoughRootsOfUnity E 5040] [
     hasSum_amplitude_bigCell hσ rfl h_link h_minors
   obtain ⟨h_head₀, ht⟩ := head_and_last_mem_entrySet (t := t) hσ rfl hu₀ hu₀' hγ₀ h_amp₀
   have h_off : S.IsIntegralOff T (S.translateByClassReps c c' σ) :=
-    (isIntegralOff_of_mem_termsOver hu₀ hu₀' hσ (fun a ↦ (h_entry_units _ (h_head₀ a)).2) hγ₀).2.1
+    (isIntegralOff_of_mem_termsOver hu₀ hu₀' hσ (fun a ↦
+      (mem_unit_iff_ratIntegralOff.1 (h_entry_units _ (h_head₀ a))).2) hγ₀).2.1
   obtain ⟨k, hk, -⟩ := hγ₀
   refine ⟨t, σ, k,
     { mem_floorGroup := hσ, frameProducts_top_top := rfl,
@@ -513,14 +514,14 @@ variable [P : IntegralPlace (LocProd T)]
   {F : PlaceData (Fin (𝔰.k - (6 * 𝔰.ϱ + 13))) (S.latticeMiddle (LocProd T)) (𝔰.ϱ + 1 + 2 * 𝔰.ϱ + 5)}
 
 /-- Let `P` be a structure of a finite place on the product of the completions at `T`, with modulus
-`P.modulus`. Let `x` and `x⁻¹` lie in the ring `ratIntegralOff T` of `T`-integers of `E`. Then the
-square root of `P.modulus` at the component `evalPlaces T x` of `x` at `T` is the inverse of the
-product of the absolute values `‖Φ v x‖` over the infinite places `v`, with `Φ v` the chosen
+`P.modulus`. Let `x` be a `T`-unit of `E`, that is, a unit at every finite place outside `T`.
+Then the square root of `P.modulus` at the component `evalPlaces T x` of `x` at `T` is the inverse
+of the product of the absolute values `‖Φ v x‖` over the infinite places `v`, with `Φ v` the chosen
 embedding. -/
 theorem _root_.New.Floors.IntegralPlace.modulus_evalPlaces_rpow_half {x : Eˣ}
-    (hx : x.val ∈ ratIntegralOff T ∧ x⁻¹.val ∈ ratIntegralOff T) :
+    (hx : x ∈ (T : Set (FinPlace E)).unit E) :
     P.modulus (evalPlaces T x.val) ^ (2⁻¹ : ℝ) = (∏ v : InfinitePlace E, ‖Φ v x.val‖ₑ)⁻¹ := by
-  obtain ⟨hx_int, hx_inv⟩ := hx
+  obtain ⟨hx_int, hx_inv⟩ := mem_unit_iff_ratIntegralOff.1 hx
   let u : (LocProd T)ˣ := x.map (ratToPlaces T).toMonoidHom
   -- The product formula: the inequality `sqrt_genIndex_le_prod_norm` for `x` and for `x⁻¹` gives
   -- equality.
@@ -580,7 +581,8 @@ theorem IsFillingData.modulus_levelUnit [hF : S.IsFillingData T F]
   -- The product formula for `S.ideleM`, which is a unit off `T`, squared.
   have h_rat : P.modulus F.levelUnit ^ (2⁻¹ : ℝ) = (S.M ^ numInfPlaces E : ℝ≥0∞)⁻¹ := by
     simpa [hF.levelUnit_eq, ideleM_val, ← ofReal_norm] using
-      P.modulus_evalPlaces_rpow_half ⟨((mem_Ô_iff T).1 S.ideleM_mem).2, hM_inv.out⟩
+      P.modulus_evalPlaces_rpow_half
+        (mem_unit_iff_ratIntegralOff.2 ⟨((mem_Ô_iff T).1 S.ideleM_mem).2, hM_inv.out⟩)
   rw [← h_rat, ← rpow_natCast, Nat.cast_ofNat, rpow_inv_rpow two_ne_zero]
 
 /-- Let `F` be a filling datum at `T` (`hF`): a large lattice datum on the completions at `T` whose
