@@ -3,13 +3,13 @@ module
 import Mathlib.Algebra.Order.Star.Int
 import Mathlib.CategoryTheory.Shift.Basic
 import TauCeti.GroupTheory.Coset.Basic
+public import Lib.ClassField.Global.ExistenceTheorem
 public import Lib.ClassField.GreenbergWiles.SelmerLevels
 public import Lib.Adelic.Hecke.ClassSums
 public import Lib.General.Algebra.CartanMap
 import Lib.ClassField.Global.AlbertBrauerHasseNoether
 import Lib.ClassField.Global.ArtinMap
 import Lib.ClassField.Global.ArtinReciprocity
-import Lib.ClassField.Global.ExistenceTheorem
 import Lib.ClassField.Places.TameInertia
 
 /-!
@@ -45,6 +45,8 @@ Notions from other files:
   unity, and `m` divides `N`.
 * `New.IsLargeLevel.fixedSUnits`: The N-units of the fixed field of U; `fixedSUnitsRep` is the
   action of G / U on them.
+* `New.IsKummerCharMap`: additive maps κ from the invariants of Ωˣ to characters modulo m with
+  ζ ^ κ x g = g r / r whenever r ^ m = x.
 * `New.IsTameGeneratorFor`: γ lies in the inertia group of A, and γy/y is the root of unity
   `New.rootPowHom Ω m 1` for some m-th root y of some uniformiser π of K for A.
 
@@ -407,9 +409,8 @@ the fixed field of `U` is the order of `x` at the prime `u ∤ m` under `g • A
 lemma IsTameGeneratorFor.kummer_apply_conj {γ : G} (hγ : IsTameGeneratorFor m A γ)
     {κ : (unitsModule U.toOpenSubgroup.toSubgroup).H0 →+
       Z1 (Representation.trivial ℤ U.toOpenSubgroup.toSubgroup (ZMod m))}
-    (hκ : ∀ (x : ↥(unitsModule U.toOpenSubgroup.toSubgroup).H0) (r : DiscreteUnits Ω), m • r = ↑x →
-      ∀ q : ↥U.toOpenSubgroup.toSubgroup, (rootPowHom Ω m).val ((κ x).val q) = unitsRep q r - r)
-    (h : IsPlaceOver A v) (g : G) {u : FinPlace (fixedFieldOf U.toOpenSubgroup.toSubgroup)}
+    (hκ : IsKummerCharMap κ) (h : IsPlaceOver A v) (g : G)
+    {u : FinPlace (fixedFieldOf U.toOpenSubgroup.toSubgroup)}
     (hu : IsPlaceOver (g • A) u) (hm : ↑m ∉ u.asIdeal)
     (h_dec : decompGroup G (g • A) ≤ U.toOpenSubgroup.toSubgroup)
     (h_mem : g * γ * g⁻¹ ∈ U.toOpenSubgroup.toSubgroup)
@@ -460,13 +461,6 @@ lemma exists_kummer_root (h_cyc : ∀ g : G, cyclotomicCharMod Ω m g = 1) (χ :
   obtain ⟨x, hx⟩ := (ofBase_bijective G (K := K)).surjective ⟨m • r, hr_fix⟩
   exact ⟨r, x, (congrArg Subtype.val hx).symm, hr⟩
 
-/-- A Kummer map for `U`: an additive map `κ` from the `U`-invariants of `Ωˣ` to the characters
-`U → ℤ/m` with `ζ ^ κ x q = q r / r` whenever `r ^ m = x`. -/
-private def IsKummerMap (κ : (unitsModule U.toOpenSubgroup.toSubgroup).H0 →+
-      Z1 (Representation.trivial ℤ U.toOpenSubgroup.toSubgroup (ZMod m))) : Prop :=
-  ∀ (x : ↥(unitsModule U.toOpenSubgroup.toSubgroup).H0) (r : DiscreteUnits Ω), m • r = ↑x →
-    ∀ q : ↥U.toOpenSubgroup.toSubgroup, (rootPowHom Ω m).val ((κ x).val q) = unitsRep q r - r
-
 /-- The split family `s` over the field of `U`: the index `(i, g)` names the place
 `g⁻¹ • s.valuationSubring i`, the prime of the field of `U` below it, and the Frobenius
 `g⁻¹ (s.φ i) g`, where `g` is the chosen representative of the coset. -/
@@ -496,7 +490,7 @@ private noncomputable abbrev conjugateTameGenerator
 /-- For `θ = (i, g)`, the Kummer character of an element `x` of the field of `U` takes at
 `g⁻¹ (γ i) g` the value `cyclotomicCharMod Ω m g⁻¹` times the order of `x` at the prime
 `(liftToFixedField s).v θ`. -/
-private lemma kummer_conj_liftToFixedField (hκ : IsKummerMap κ)
+private lemma kummer_conj_liftToFixedField (hκ : IsKummerCharMap κ)
     (θ : ι × G ⧸ U.toOpenSubgroup.toSubgroup)
     (x : (fixedFieldOf U.toOpenSubgroup.toSubgroup)ˣ) :
     (κ (ofBase U.toOpenSubgroup.toSubgroup Ω (.ofMul x))).val (conjugateTameGenerator s hγ θ) =
@@ -513,7 +507,7 @@ include hb in
 /-- For `θ = (i, g)`, the Kummer character of an `N`-unit `x` takes at the Frobenius
 `(liftToFixedField s).φ θ` the value `cyclotomicCharMod Ω m g⁻¹` times the symbol `b` of `g x` at
 `i`. -/
-private lemma IsLargeLevel.SplitPlaces.kummer_frob_liftToFixedField (hκ : IsKummerMap κ)
+private lemma IsLargeLevel.SplitPlaces.kummer_frob_liftToFixedField (hκ : IsKummerCharMap κ)
     (x : ↥(unitsModule U.toOpenSubgroup.toSubgroup).H0) (hx : x.val ∈ sUnits N)
     (θ : ι × G ⧸ U.toOpenSubgroup.toSubgroup) :
     (κ x).val ((liftToFixedField s).φ θ) =
@@ -582,7 +576,7 @@ element `x` of `F` with an `m`-th root `r`. Let `r` be fixed by the complex conj
 the decomposition groups above `N`, and by the elements of `U` in `I`. Then
 `∑ θ, ord(x) • χ (S.φ θ) = 0`, where `S = liftToFixedField s` and the order is taken at `S.v θ`. -/
 private lemma IsLargeLevel.SplitPlaces.sum_ord_smul_kummer_frob_eq_zero [Fintype ι]
-    (hκ : IsKummerMap κ) (y : DiscreteUnits Ω) (y_unit : y ∈ sUnits N)
+    (hκ : IsKummerCharMap κ) (y : DiscreteUnits Ω) (y_unit : y ∈ sUnits N)
     (y_fix : y ∈ (unitsModule U.toOpenSubgroup.toSubgroup).H0) (r : DiscreteUnits Ω)
     (x : Additive (fixedFieldOf U.toOpenSubgroup.toSubgroup)ˣ)
     (hx : m • r = ofBase U.toOpenSubgroup.toSubgroup Ω x)
@@ -632,7 +626,7 @@ cocycle `(f, z)` for the places above `N` and infinity, each `N`-unit `y` gives 
 `∑ b (g y) i • g⁻¹ z (γ i) = 0`, summed over `i` and `g ∈ G / U`. It is Artin's law for the
 character `κ y` and the idele of an `x` in the field of `U` whose Kummer character is `l ∘ z`. -/
 private lemma IsLargeLevel.SplitPlaces.sum_symbol_smul_snd_generators_eq_zero [Fintype ι]
-    (hκ : IsKummerMap κ) (y : ↥(fixedSUnits N U)) :
+    (hκ : IsKummerCharMap κ) (y : ↥(fixedSUnits N U)) :
     ∑ θ : ι × G ⧸ U.toOpenSubgroup.toSubgroup,
       b (fixedSUnitsRep N U θ.snd y) θ.fst • V.ρ θ.snd.out⁻¹ (P.snd (γ θ.fst)) = 0 := by
   let Q : Subgroup G := U.toOpenSubgroup.toSubgroup
@@ -685,7 +679,7 @@ for `U` (`hκ`), let `a ∈ V`, and let `x ∈ Fˣ` be a local `m`-th power at e
 a unit outside `N` and the lifted family `liftToFixedField s`. Then the cocycle `q ↦ (κ x) q • a`
 of `U` vanishes on `I ∩ U` and on the stabilisers of the places above `N` and infinity, so it
 extends to a trivialised cocycle of `V.restrictTo U`. -/
-private lemma IsLargeLevel.SplitPlaces.exists_trivialisation_kummer_smul (hκ : IsKummerMap κ)
+private lemma IsLargeLevel.SplitPlaces.exists_trivialisation_kummer_smul (hκ : IsKummerCharMap κ)
     (a : V.V) (x : (fixedFieldOf U.toOpenSubgroup.toSubgroup)ˣ)
     (hx_pow : ∀ u ∈ {u : FinPlace (fixedFieldOf U.toOpenSubgroup.toSubgroup) | ↑N ∈ u.asIdeal},
       ideleAt u (principalIdele x) ∈ (powMonoidHom m).range)
@@ -744,7 +738,7 @@ family `liftToFixedField s`, and of order `cyclotomicCharMod Ω m g * f (i, g)` 
 `(i, g)`. Then `z = κ x • a` is trivialised at the places above `N` and infinity, and its
 corestriction to `G` has the values `z (γ i) = ∑ g, g (f (i, g) • a)`. -/
 private lemma IsLargeLevel.SplitPlaces.exists_mem_trivializedCocycles_of_valuation
-    (hκ : IsKummerMap κ) (f : ι × G ⧸ U.toOpenSubgroup.toSubgroup → ZMod m) (a : V.V)
+    (hκ : IsKummerCharMap κ) (f : ι × G ⧸ U.toOpenSubgroup.toSubgroup → ZMod m) (a : V.V)
     (x : (fixedFieldOf U.toOpenSubgroup.toSubgroup)ˣ)
     (hx_pow : ∀ u ∈ {u : FinPlace (fixedFieldOf U.toOpenSubgroup.toSubgroup) | ↑N ∈ u.asIdeal},
       ideleAt u (principalIdele x) ∈ (powMonoidHom m).range)
@@ -785,7 +779,7 @@ the converse half of Kummer theory for `κ` (`New.exists_kummer_chars`) at the p
 idele whose Artin symbol is killed by `κ u` for all `N`-units `u` is principal times an `m`-th power
 above `N` that is a unit off `N`. -/
 private lemma IsLargeLevel.SplitPlaces.exists_mem_trivializedCocycles_of_sum_symbol_mul_eq_zero
-    [Fintype ι] (hκ : IsKummerMap κ)
+    [Fintype ι] (hκ : IsKummerCharMap κ)
     (h_idele : ∀ α : (𝔸f (fixedFieldOf U.toOpenSubgroup.toSubgroup))ˣ,
       (∀ u : Set.unit {u : FinPlace (fixedFieldOf U.toOpenSubgroup.toSubgroup) | ↑N ∈ u.asIdeal}
           (fixedFieldOf U.toOpenSubgroup.toSubgroup),
