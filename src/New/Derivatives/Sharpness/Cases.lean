@@ -468,7 +468,7 @@ lemma powerDegree_add_partnerDegree_le_of_k_lt (D : Data P) {p : ℕ}
   obtain ⟨τ, rfl⟩ := σ.surjective t
   have h_end : partnerDegree (P.partner D.towerExp p) univ 1 j (σ τ, ()) = j τ :=
     partnerDegree_apply_of_injOn σ.injective.injOn (mem_univ τ)
-  rw [Finsupp.add_apply, powerDegree_apply_of_mem (mem_univ _), h_end,
+  rw [add_apply, powerDegree_apply_of_mem (mem_univ _), h_end,
     Pi.one_apply, pow_one, hj, hj]
   simpa only [σ.symm_apply_apply] using!
     TauCeti.OneSidedBound.mul_min_div_add_min_div_le_of_perm (σ := σ) (fun v ↦ l (v, ()))
