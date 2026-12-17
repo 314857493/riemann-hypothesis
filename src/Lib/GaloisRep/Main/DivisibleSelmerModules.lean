@@ -42,7 +42,7 @@ namespace New.Selmer
 
 section SelmerLevels
 
-open Module Submodule Ideal LinearMap
+open Module Submodule
 
 variable {O : Type} [CommRing O]
   {E n : Type} [Field E] [EmbeddedNumberField E] [Fintype n] [DecidableEq n]
