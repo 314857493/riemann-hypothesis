@@ -257,17 +257,6 @@ open Finset Exchange
 
 variable {P : Parameters} {D : Data P}
 
-/-- The pair with the same character as `p` and the point `max 1 (min z p.z)`; for `1 ≤ z ≤ p.z`
-this is `z`. Clamping makes the definition total. -/
-def CriticalPair.lowerPoint (p : D.CriticalPair) (z : ℕ) : CriticalPair D :=
-  { p with
-    z := 1 ⊔ z ⊓ p.z
-    z_mem :=
-      ⟨le_sup_left,
-        sup_le (p.z_mem.left.trans p.z_mem.right) (inf_le_right.trans p.z_mem.right)⟩
-    le_negWeight := fun v ↦ sup_le (p.z_mem.left.trans (p.le_negWeight v))
-      (inf_le_right.trans (p.le_negWeight v)) }
-
 /-- No place of the modulus `Q` of a tame character `ϑ` is a chosen place. -/
 lemma TameChar.disjoint_isChosen_Q (ϑ : D.TameChar) :
     Disjoint {w : FinPlace D.E | D.IsChosen w} (ϑ.Q : Set (FinPlace D.E)) := by
@@ -277,16 +266,6 @@ lemma TameChar.disjoint_isChosen_Q (ϑ : D.TameChar) :
 namespace CriticalPair
 
 variable (p : D.CriticalPair) (s : ℤˣ) (ϑ : D.TameChar)
-
-/-- For `1 ≤ z ≤ p.z`, the ratio of the pair `p.lowerPoint z = (ν, z)` at a tame character `ϑ` and
-a sign `s` is the quotient of the absolute values of the `L`-values at `z` of `(ν ϑ ^ s)⁻¹` and of
-`ν⁻¹`. -/
-lemma ratio_lowerPoint {z : ℕ} (hz : z ∈ Icc 1 p.z) :
-    (p.lowerPoint z).ratio ϑ s =
-      ‖(p.character * ϑ.toAutChar ^ (s : ℤ))⁻¹.L ({w : FinPlace D.E | D.IsChosen w} ∪ ϑ.Q) z‖ /
-        ‖p.character⁻¹.L {w : FinPlace D.E | D.IsChosen w} z‖ := by
-  simp only [ratio, lowerPoint, inf_of_le_left (mem_Icc.1 hz).right,
-    sup_of_le_right (mem_Icc.1 hz).left]
 
 /-- For `1 ≤ z ≤ p.z`, the squared absolute value of the twisted `L`-value at `z` equals the
 squared absolute value of the untwisted `L`-value times the square of
