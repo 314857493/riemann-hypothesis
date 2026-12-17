@@ -5,6 +5,7 @@ import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup
+import TauCeti.Analysis.Polynomial.Monic.Ultrametric
 import TauCeti.Topology.Algebra.Group.Basic
 public import Lib.PadicHodge.Characters
 public import Lib.Weil.DualPair.FiniteAction
@@ -210,13 +211,7 @@ variable {ℓ : ℕ} [ThePrime ℓ] {E n H : Type} [Field E] [EmbeddedNumberFiel
 `D * R` have absolute value at most `η`, then so do all coefficients of `D`. -/
 lemma norm_coeff_le_of_mul_monic {K : Type*} [NormedField K] [IsUltrametricDist K] {D R : K[X]}
     {η : ℝ} (hR : R.Monic) (h_le : ∀ i : ℕ, ‖(D * R).coeff i‖ ≤ η) (i : ℕ) : ‖D.coeff i‖ ≤ η :=
-  -- Gauss's lemma: the sup norm of the coefficients is multiplicative; `R` has a coefficient `1`
-  calc ‖D.coeff i‖ = ‖D.coeff i‖ * ‖R.coeff R.natDegree‖ := by simp [hR]
-    _ ≤ D.supNorm * R.supNorm :=
-      mul_le_mul (D.le_supNorm i) (R.le_supNorm _) (norm_nonneg _) D.supNorm_nonneg
-    _ = (D * R).supNorm := (D.gaussNorm_mul (v := NormedField.toAbsoluteValue K)
-      isNonarchimedean_norm one_pos R).symm
-    _ ≤ η := (supNorm_eq_iSup _).trans_le (ciSup_le h_le)
+  hR.norm_coeff_le_of_mul h_le i
 
 /-- Here `E` is a number field embedded in `Ω` (`EmbeddedNumberField`). Let `ρ` be attached through
 an open map `j` to the system of polynomials `P` (`GaloisRep.Attached`). As the Frobenius element at
