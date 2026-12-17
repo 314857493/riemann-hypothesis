@@ -722,8 +722,7 @@ private lemma sum_floorDiff_eq_two_mul_sum_div (h_odd : ∀ y : ZMod N, -((-1) ^
   simp only [twistedCharSum, floorDiff, ↓← map_neg, ofZMod_apply, QZ.fracRep_mk, mul_div,
     mod_eq_of_lt, val_lt, Int.fract_div_natCast_eq_div_natCast_mod]
   norm_cast
-  simp only [Int.cast_subNatNat, sub_mul, sum_sub_distrib, map_sub, map_sum, map_mul, map_natCast,
-    two_mul]
+  simp only [Int.cast_subNatNat, sub_mul, sum_sub_distrib, two_mul]
   have h_neg (x : ZMod (N * l ^ n)) : Ideal.Quotient.mk (Ideal.span {(l : O) ^ n}) ((-x).cast : O) =
       -Ideal.Quotient.mk (Ideal.span {(l : O) ^ n}) (x.cast : O) := by
     simp only [ZMod.cast_eq_val, map_natCast]
