@@ -161,7 +161,7 @@ scalar `z ∈ U(1)(𝔸_f)` commutes with the operator
 place `w` of norm `q` such that `w` and its conjugate are off the level. -/
 lemma centralRep_heckePolyOnForms {w : FinPlace D.E}
     (hw : star w ≠ w) (hS : w ∉ Y.descentPair.places.conjClosure) (X : ℂ)
-      (y : Y.descentPair.FormV) :
+    (y : Y.descentPair.FormV) :
     Y.centralRep z (Y.descentPair.heckePolyOnForms hw hS X y) =
       Y.descentPair.heckePolyOnForms hw hS X (Y.centralRep z y) := by
   -- `Y.centralRep z` is translation by a scalar matrix, which commutes with every translation.
@@ -169,8 +169,8 @@ lemma centralRep_heckePolyOnForms {w : FinPlace D.E}
       heckePolyOp (algFormRep Y.descentPair.columnCount Y.descentPair.detExp) hw X x.val := rfl
   refine Subtype.ext ?_
   rw [coe_centralRep_apply, h_coe, h_coe, coe_centralRep_apply]
-  refine map_heckePolyOp (σ := RingHom.id ℂ) _ X fun g _ ↦ ?_
-  exact Y.algFormRep_scalarFin_apply_comm _ g y.val
+  exact map_heckePolyOp (σ := RingHom.id ℂ) _ X fun g _ ↦
+    Y.algFormRep_scalarFin_apply_comm _ g y.val
 
 variable {z} in
 /-- Let `Y` be data for a theta lift from `U(1)` to the definite `U(n)` over the CM field `D.E`,
