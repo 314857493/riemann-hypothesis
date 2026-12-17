@@ -1,6 +1,6 @@
 module
 
-import TauCeti.NumberTheory.Padics.AlgebraicClosure.CoeffRing
+public import TauCeti.NumberTheory.Padics.AlgebraicClosure.CoeffRing
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.RingTheory.Length
 public import Lib.General.Algebra.AdicCompletion
@@ -170,6 +170,13 @@ instance : CompactSpace O := TauCeti.PadicAlgCl.CoeffRing.instCompactSpace (coef
 instance : IsDirectedOrder (CoeffRing ℓ) :=
   ⟨fun O₁ O₂ ↦ let ⟨O, h₁, h₂⟩ := directed_of (· ≤ ·) (coeffRingOrderIso O₁) (coeffRingOrderIso O₂)
     ⟨coeffRingOrderIso.symm O, h₁, h₂⟩⟩
+
+/-- Transfer a statement about sufficiently large coefficient rings from Tau Ceti. Both
+presentations have the same underlying subalgebras, ordered by inclusion. -/
+lemma CoeffRing.eventually_of_tauCeti {P : Subalgebra ℤ_[ℓ] (PadicAlgCl ℓ) → Prop}
+    (h : ∀ᶠ O : TauCeti.PadicAlgCl.CoeffRing ℓ in Filter.atTop, P O.val) :
+    ∀ᶠ O : CoeffRing ℓ in Filter.atTop, P O.val :=
+  coeffRingOrderIso.tendsto_atTop.eventually h
 
 /-- An element of ℚ̄_ℓ of norm at most 1 lies in all sufficiently large coefficient rings: the
 rings of integers of finite Galois extensions of ℚ_ℓ inside ℚ̄_ℓ, ordered by inclusion. -/

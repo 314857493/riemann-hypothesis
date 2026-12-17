@@ -11,13 +11,13 @@ import Mathlib.RingTheory.Etale.Weakly
 import Mathlib.RingTheory.SimpleModule.IsAlgClosed
 import Mathlib.RingTheory.TotallySplit
 import Mathlib.Topology.Algebra.Group.Matrix
-import Mathlib.Topology.Baire.LocallyCompactRegular
 import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
 import TauCeti.LinearAlgebra.Trace.Idempotent
 import TauCeti.RepresentationTheory.Character.OfGL
 public import TauCeti.RepresentationTheory.Character.Twist
 import TauCeti.RepresentationTheory.Continuous.FromCharacter
+import TauCeti.RepresentationTheory.Continuous.StableLattice.CoeffRing
 public import TauCeti.RepresentationTheory.OfGL
 import TauCeti.RepresentationTheory.Semisimple.CharacterCancellation
 import TauCeti.RepresentationTheory.Semisimple.Restriction
@@ -474,7 +474,7 @@ Baire's theorem and compactness put them in one finite extension.
 
 namespace New
 
-open Matrix Filter Set Prod IntermediateField InfiniteGalois Units CoeffRing
+open Matrix Filter
 
 variable {ℓ : ℕ} [ThePrime ℓ]
   {n : Type} [Fintype n] [DecidableEq n] {G : Type} [Group G] {O : CoeffRing ℓ}
@@ -498,96 +498,6 @@ lemma Selmer.IsLatticeIn.charpoly_eq_map (h_lattice : IsLatticeIn r u) (g : G) :
   -- Conjugation by `P` does not change the characteristic polynomial.
   rw [Units.val_mul, Units.val_mul, coe_units_inv, charpoly_units_conj']
 
-/-- Conjugate a continuous representation `r : G →* GL n (PadicAlgCl ℓ)` on a compact
-group `G` via Auerbach's lemma to an equivalent continuous representation `s` whose matrix
-entries all have norm at most `1`. -/
-private lemma exists_conj_continuous_norm_le_one {ℓ : ℕ} [Fact ℓ.Prime] {G n : Type*}
-    [Group G] [TopologicalSpace G] [CompactSpace G]
-    [Fintype n] [DecidableEq n] (r : G →* GL n (PadicAlgCl ℓ)) (hr : Continuous r) :
-    ∃ (s : G →* GL n (PadicAlgCl ℓ)) (P : GL n (PadicAlgCl ℓ)),
-      (∀ g : G, (P⁻¹).val * (r g).val * P.val = (s g).val) ∧
-      (∀ (g : G) (p : n × n), ‖s g p.fst p.snd‖ ≤ 1) ∧
-      (∀ p : n × n, Continuous fun g : G ↦ s g p.fst p.snd) := by
-  -- The family of linear forms `v ↦ (r g v) i`, for `⟨i, g⟩` in the compact space `Σ _ : n, G`.
-  let forms (x : Σ _ : n, G) : Module.Dual (PadicAlgCl ℓ) (n → PadicAlgCl ℓ) :=
-    .proj x.fst ∘ₗ (r x.snd).val.toLin'
-  have h_sep (v : n → PadicAlgCl ℓ) (hv : ∀ x : Σ _ : n, G, forms x v = 0) : v = 0 :=
-    funext fun i ↦ by simpa [forms] using hv ⟨i, 1⟩
-  have h_forms_cont (v : n → PadicAlgCl ℓ) :
-      Continuous fun x : Σ _ : n, G ↦ RingHom.id (PadicAlgCl ℓ) (forms x v) := by
-    refine continuous_sigma fun i ↦ ?_
-    change Continuous fun g : G ↦ ∑ j : n, (r g).val i j * v j
-    fun_prop
-  obtain ⟨c, z, hz, h_norm⟩ : ∃ (c : n → Σ _ : n, G)
-      (z : Module.Basis n (PadicAlgCl ℓ) (n → PadicAlgCl ℓ)),
-      (∀ k : n, z.coord k = forms (c k)) ∧
-      ∀ (x : Σ _ : n, G) (k : n), ‖RingHom.id (PadicAlgCl ℓ) (forms x (z k))‖ ≤ 1 :=
-    exists_auerbach (Pi.basisFun (PadicAlgCl ℓ) n) forms h_sep (.id _) h_forms_cont
-  -- The rows of `P` are the forms chosen by `c`, the columns of `P⁻¹` are the vectors `z k`. An
-  -- entry of `s g = P * r g * P⁻¹` is the value of a form of the family at some `z k`.
-  have h_mul_eq_one : (of fun k ↦ (r (c k).snd).val (c k).fst) * (of z)ᵀ = 1 :=
-    -- the entry `(k, j)` is the form `forms (c k)` at `z j`, the `k`-th coordinate of `z j`
-    (ext fun k j ↦ (LinearMap.congr_fun (hz k) (z j)).symm).trans z.toMatrix_self
-  let P : GL n (PadicAlgCl ℓ) := mkOfMulEqOne _ _ h_mul_eq_one
-  let s : G →* GL n (PadicAlgCl ℓ) := (MulAut.conj P).toMonoidHom.comp r
-  have hs_norm (g : G) (p : n × n) : ‖s g p.fst p.snd‖ ≤ 1 := by
-    -- the entry is the value of the form `forms ⟨(c p.fst).fst, (c p.fst).snd * g⟩` at `z p.snd`
-    simpa [forms] using! h_norm ⟨(c p.fst).fst, (c p.fst).snd * g⟩ p.snd
-  have hs : Continuous s := by
-    change Continuous fun g ↦ P * r g * P⁻¹
-    fun_prop
-  refine ⟨s, P⁻¹, fun g ↦ by simp [s, MulAut.conj_apply, mul_assoc], hs_norm, fun p ↦ by fun_prop⟩
-
-/-- Every element of `PadicAlgCl ℓ` lying in the closure of a set `D` belongs to the subfield
-generated over `ℚ_[ℓ]` by a finite subset of `D`. -/
-private lemma exists_finset_mem_adjoin_of_mem_closure {D : Set (PadicAlgCl ℓ)}
-    {y : PadicAlgCl ℓ} (hy : y ∈ closure D) :
-    ∃ S : Finset (PadicAlgCl ℓ), ↑S ⊆ D ∧ y ∈ adjoin ℚ_[ℓ] (S : Set (PadicAlgCl ℓ)) := by
-  -- Any automorphism fixing `D` fixes its closure, hence fixes `y`; finitely many generators
-  -- then suffice.
-  refine exists_finset_of_mem_adjoin
-    ((InfiniteGalois.fixedField_fixingSubgroup _).le fun σ ↦ ?_)
-  exact EqOn.closure (fun z hz ↦ σ.prop ⟨z, subset_adjoin ℚ_[ℓ] _ hz⟩) (by fun_prop) continuous_id
-    hy
-
-/-- For a finite family of continuous functions `f : ι → X → PadicAlgCl ℓ` on a nonempty compact
-Baire space `X` whose values have norm at most `1`, there is a coefficient ring `O₀ : CoeffRing ℓ`
-such that `{x : X | ∀ p, f p x ∈ O₀.val}` has nonempty interior. -/
-private lemma exists_nonempty_interior_mem_coeffRing {X ι : Type*} [TopologicalSpace X]
-    [Nonempty X] [CompactSpace X] [BaireSpace X] [Fintype ι] (f : ι → X → PadicAlgCl ℓ)
-    (hf_norm : ∀ (x : X) (p : ι), ‖f p x‖ ≤ 1) (hf_cont : ∀ p : ι, Continuous (f p)) :
-    ∃ O₀ : CoeffRing ℓ, (interior {x : X | ∀ p : ι, f p x ∈ O₀.val}).Nonempty := by
-  -- The union of the compact images has a countable dense subset. Finitely many elements
-  -- of this subset suffice to generate a subfield containing any given value.
-  have h_ranges : IsCompact (⋃ p : ι, Set.range (f p)) :=
-    isCompact_iUnion fun p ↦ isCompact_range (hf_cont p)
-  obtain ⟨D, hD_count, hD_dense⟩ := h_ranges.isSeparable
-  have h_gen (x : X) (p : ι) : ∃ S : Finset (PadicAlgCl ℓ),
-      ↑S ⊆ D ∧ f p x ∈ adjoin ℚ_[ℓ] (S : Set (PadicAlgCl ℓ)) :=
-    exists_finset_mem_adjoin_of_mem_closure (hD_dense (mem_iUnion_of_mem p ⟨x, rfl⟩))
-  have h_coeff (S : Finset (PadicAlgCl ℓ)) : ∃ R : CoeffRing ℓ,
-      ∀ y ∈ adjoin ℚ_[ℓ] (S : Set (PadicAlgCl ℓ)), ‖y‖ ≤ 1 → y ∈ R.val :=
-    CoeffRing.exists_mem_of_mem_adjoin S
-  choose R hR using h_coeff
-  -- For Baire, taking the union of the generators at each `x` gives a countable closed cover.
-  let I : Set (Finset (PadicAlgCl ℓ)) := {S | ↑S ⊆ D}
-  have : Countable I := by
-    simpa using (countable_ofPred_finite_subset hD_count).preimage Finset.coe_injective
-  let Z (m : I) : Set X := ⋂ p : ι, {x | f p x ∈ (R m).val}
-  have hZ_closed (m : I) : IsClosed (Z m) := isClosed_iInter fun p ↦
-    -- Intersect preimages of the compact, hence closed, ring `R m`.
-    .preimage (hf_cont p) <| by
-      simpa using (isCompact_range (X := R m) continuous_subtypeVal).isClosed
-  have hZ_cover : ⋃ m, Z m = univ := eq_univ_of_forall fun x ↦ by
-    classical
-    choose m hm hx using h_gen x
-    let S : I := ⟨Finset.univ.biUnion m, by simpa [I, iUnion_subset_iff] using hm⟩
-    refine mem_iUnion.mpr ⟨S, mem_iInter.mpr fun p ↦ hR S _ ?_ (hf_norm x p)⟩
-    have hsub : m p ⊆ S.val := Finset.subset_biUnion_of_mem m (Finset.mem_univ p)
-    exact adjoin.mono _ _ _ (Finset.coe_subset.mpr hsub) (hx p)
-  obtain ⟨m, hm⟩ := nonempty_interior_of_iUnion_of_closed hZ_closed hZ_cover
-  exact ⟨R m, by simpa only [ofPred_forall] using hm⟩
-
 /-- A continuous representation `r : G →* GL n ℚ̄_ℓ` of a compact group `G` has a lattice over
 every large enough coefficient ring: for all `O` in `CoeffRing ℓ` that contain some fixed one,
 there is a representation `u` with entries in `O` that is a lattice in `r`
@@ -597,33 +507,19 @@ This generalizes [Conrad, *Compact subgroups of GL_n(ℚ̄_p)* (Theorem 1)][conr
 lemma eventually_exists_isLatticeIn [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G]
     (hr : Continuous r) :
     ∀ᶠ O : CoeffRing ℓ in atTop, ∃ u : G →* Matrix n n O, Selmer.IsLatticeIn r u := by
-  -- Auerbach's lemma conjugates `r` to `s` with entries of norm at most 1. By Baire's theorem the
-  -- entries lie in a fixed ring `O₀` on a nonempty open set; finitely many translates cover `G`.
-  obtain ⟨s, P, h_conj_s, hs_norm, hs_cont⟩ := exists_conj_continuous_norm_le_one r hr
-  -- Apply the Baire step to the matrix entries `(p, g) ↦ s g p.fst p.snd` on `G`.
-  obtain ⟨O₀, hO₀⟩ :=
-    exists_nonempty_interior_mem_coeffRing (fun (p : n × n) (g : G) ↦ s g p.fst p.snd)
-      hs_norm hs_cont
-  let U : Set G := {g | ∀ p : n × n, s g p.fst p.snd ∈ O₀.val}
-  have hU : (interior U).Nonempty := hO₀
-  obtain ⟨t, ht⟩ : ∃ t : Finset G, ∀ x, ∃ g ∈ t, g * x ∈ U := by
-    simpa [subset_def] using compact_covered_by_mul_left_translates isCompact_univ hU
-  -- Take `O'` above `O₀` and containing the entries of `s g⁻¹`, `g ∈ t`;
-  -- then `s x = s g⁻¹ * s (g * x)` has its entries in `O'`.
-  filter_upwards [mem_atTop O₀,
-    t.eventually_all.mpr fun g _ ↦
-      eventually_all.mpr fun p ↦ CoeffRing.eventually_mem (hs_norm g⁻¹ p)] with O' h_le h_inv
-  have h_mem (x : G) (i j : n) : s x i j ∈ O'.val := by
-    obtain ⟨g, hg, hgx⟩ := ht x
-    simpa using O'.val.matrix.mul_mem (fun i j ↦ h_inv g hg (i, j))
-      (fun i j ↦ h_le (hgx (i, j))) i j
-  -- The entries of `s` as a representation with values in matrices over `O'`.
-  let u : G →* Matrix n n O' :=
-    { toFun := fun x ↦ of fun i j ↦ ⟨s x i j, h_mem x i j⟩
-      map_one' := by simp [← ext_iff, Subtype.ext_iff, Matrix.one_apply, apply_ite]
-      map_mul' x y := by simp [← ext_iff, Subtype.ext_iff, Matrix.mul_apply] }
-  -- `P⁻¹ * r g * P = s g` (`h_conj_s`), whose entries are those of `u g`
-  exact ⟨u, P, fun g ↦ by ext i j; simp [u, ← h_conj_s g]⟩
+  let ρ := (Units.coeHom (Matrix n n (PadicAlgCl ℓ))).comp r
+  have hρ : Continuous ρ := by
+    change Continuous fun g ↦ (r g).val
+    fun_prop
+  let hasLattice (R : Subalgebra ℤ_[ℓ] (PadicAlgCl ℓ)) : Prop :=
+    ∃ u : G →* Matrix n n R, u.IsLatticeIn ρ
+  have h_lattices : ∀ᶠ O : CoeffRing ℓ in atTop, hasLattice O.val :=
+    CoeffRing.eventually_of_tauCeti (P := hasLattice)
+      (TauCeti.PadicAlgCl.CoeffRing.eventually_exists_isLatticeIn hρ)
+  filter_upwards [h_lattices] with O hO
+  obtain ⟨u, hu⟩ := hO
+  obtain ⟨P, hP⟩ := MonoidHom.isLatticeIn_iff.mp hu
+  exact ⟨u, P, hP⟩
 
 end New
 
