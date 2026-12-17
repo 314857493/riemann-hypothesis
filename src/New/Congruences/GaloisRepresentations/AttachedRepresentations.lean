@@ -1,13 +1,7 @@
 module
 
-import Mathlib.Algebra.Azumaya.Basic
 import Mathlib.Data.Set.Card.Arithmetic
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Card
-import Mathlib.RingTheory.Etale.Weakly
-import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
-import Mathlib.RingTheory.PicardGroup
-import Mathlib.Topology.Connected.Separation
-import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
 public import New.Congruences.GaloisRepresentations.SelmerHypotheses
 public import Lib.ClassField.Global.CMSplittingCharacters
 public import New.Determinant.Twist.FitTwists
