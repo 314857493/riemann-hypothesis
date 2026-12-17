@@ -153,6 +153,9 @@ private def matrixReindexHomeomorph {m n : Type} (R : Type) [TopologicalSpace R]
   continuous_toFun := continuous_id.matrix_reindex e e
   continuous_invFun := continuous_id.matrix_reindex e.symm e.symm
 
+/-- Reindexing both rows and columns of an `m × m` matrix by `e : m ≃ n` preserves product measure:
+it factors through row and column permutations (`volume_measurePreserving_piCongrLeft`) and the
+measurable equivalence between matrices and nested pi-types. -/
 private theorem measurePreserving_matrixReindex {m n R : Type} [Fintype m] [Fintype n]
     [TopologicalSpace R] [MeasureSpace R] [SigmaFinite (volume : Measure R)] (e : m ≃ n) :
     MeasurePreserving (matrixReindexHomeomorph R e) volume volume := by
