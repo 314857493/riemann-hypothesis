@@ -6,6 +6,7 @@ public import Mathlib.RingTheory.IsGaloisGroup.Defs
 import Mathlib.Algebra.Pointwise.Stabilizer
 import Mathlib.RingTheory.SimpleRing.Principal
 import TauCeti.RingTheory.Valuation.ValuationSubring
+import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Basic
 public import Lib.Speed
 
 /-!
@@ -220,36 +221,24 @@ lemma IsFrob.exponent_eq [Infinite (ResidueField A)] (h : IsFrob A q σ) (h' : I
     simpa only [eval_pow, eval_X] using (power h x).symm.trans (power h' x)
   simpa only [natDegree_X_pow] using congrArg natDegree eq
 
+/-- The valuation inequalities in `New.IsFrob` express membership in the valuation ring
+and its maximal ideal in Tau Ceti's Frobenius predicate. -/
+private lemma isFrob_iff_valuationSubring :
+    IsFrob A q σ ↔ A.IsFrob Γ q σ := by
+  simp only [IsFrob, ValuationSubring.isFrob_iff, ValuationSubring.mem_decompositionGroup_iff,
+    MulAction.mem_stabilizer_iff,
+    valuation_le_one_iff, ValuationSubring.mem_nonunits_iff]
+
 /-- If `σ` is a Frobenius element for `q` at `A`, then `g * σ * g⁻¹` is one at `g • A`. -/
-lemma IsFrob.conj (h : IsFrob A q σ) (g : Γ) : IsFrob (g • A) q (g * σ * g⁻¹) := by
-  refine ⟨conj_mem_decompGroup_smul h.mem_decompGroup, fun x hx ↦ ?_⟩
-  -- Put `y = g⁻¹ • x`: it lies in `A`, and `(g σ g⁻¹) • x - x ^ q = g • (σ • y - y ^ q)`.
-  have hy : A.valuation (g⁻¹ • x) ≤ 1 := by
-    rwa [valuation_le_one_iff, mem_pointwise_smul_iff_inv_smul_mem, ← valuation_le_one_iff] at hx
-  have h_eq : (g * σ * g⁻¹) • x - x ^ q = g • (σ • (g⁻¹ • x) - (g⁻¹ • x) ^ q) := by
-    simp [smul_sub, smul_pow', mul_smul]
-  rw [h_eq]
-  exact (smul_apply_smul_lt_one_iff g).mpr (h.valuation_sub_pow_lt_one hy)
+lemma IsFrob.conj (h : IsFrob A q σ) (g : Γ) : IsFrob (g • A) q (g * σ * g⁻¹) :=
+  isFrob_iff_valuationSubring.mpr
+    (ValuationSubring.IsFrob.conj Γ A (isFrob_iff_valuationSubring.mp h) g)
 
 /-- Let `σ` be a Frobenius element for `q` at `A`. Then `σ τ` is a Frobenius element for `q * q'`
 if and only if `τ` is one for `q'`. -/
 lemma IsFrob.mul_iff (h : IsFrob A q σ) : IsFrob A (q * q') (σ * τ) ↔ IsFrob A q' τ := by
-  refine (mul_mem_cancel_left h.mem_decompGroup).and (forall₂_congr fun x hx ↦ ?_)
-  -- `σ τ x - x ^ (q * q') = σ (τ x - x ^ q') + (σ y - y ^ q)` with `y = x ^ q'`; the last term is
-  -- small as `σ` is a Frobenius, and `σ` preserves smallness as it stabilises `A`
-  have h_small : σ • x ^ q' - (x ^ q') ^ q ∈ A.nonunits :=
-    h.valuation_sub_pow_lt_one (by simpa using pow_le_one' hx q')
-  have h_split :
-      (σ * τ) • x - x ^ (q * q') = σ • (τ • x - x ^ q') + (σ • x ^ q' - (x ^ q') ^ q) := by
-    rw [mul_smul, smul_sub, pow_mul']
-    abel
-  have hσ_stab : σ • A = A := h.mem_decompGroup
-  calc
-    _ ↔ A.valuation (σ • (τ • x - x ^ q')) < 1 := by
-      rw [h_split, ← ValuationSubring.mem_nonunits_iff, add_mem_cancel_right h_small,
-        ValuationSubring.mem_nonunits_iff]
-    _ ↔ (σ • A).valuation (σ • (τ • x - x ^ q')) < 1 := by rw [hσ_stab]
-    _ ↔ A.valuation (τ • x - x ^ q') < 1 := smul_apply_smul_lt_one_iff σ
+  rw [isFrob_iff_valuationSubring, isFrob_iff_valuationSubring]
+  exact ValuationSubring.IsFrob.mul_iff Γ A (isFrob_iff_valuationSubring.mp h)
 
 /-- The identity element `1 : Γ` is a Frobenius element for `q = 1` at `A`. -/
 lemma isFrob_one_one : IsFrob A 1 (1 : Γ) :=
