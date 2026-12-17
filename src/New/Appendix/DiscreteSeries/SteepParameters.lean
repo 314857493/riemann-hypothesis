@@ -39,7 +39,7 @@ noncomputable section
 
 section Localization
 
-open Finset Matrix Complex ComplexConjugate Set ComplexOrder Int New.HCParam
+open Matrix Complex ComplexConjugate ComplexOrder
 
 namespace New.DiscreteSeries
 
@@ -52,8 +52,6 @@ lemma exists_unitary_mul_posSemidef {X : Type} [Fintype X] [DecidableEq X] {a : 
   obtain ⟨u, rfl⟩ := ha
   exact ⟨u.polarUnitary, u.polarUnitary.property, CFC.abs (u : Matrix X X ℂ),
     (CFC.abs_nonneg _).posSemidef, u.polarUnitary_mul_sqrt_star_mul.symm⟩
-
-open Norms.Frobenius
 
 variable {n m X S : Type} [Fintype n] [DecidableEq n] [Fintype m] [DecidableEq m] [Fintype X]
   [DecidableEq X] [Monoid S] {ε : n → ℤˣ} (l : HCParam ε) {η : m → ℤˣ} (k : HCParam η)
