@@ -12,6 +12,7 @@ import Lib.GaloisRep.Pseudocharacter.SemisimpleRepresentations
 import Lib.PadicHodge.Characters
 import Lib.PadicHodge.Crystalline.HodgeTateJumps
 import Lib.PadicHodge.Crystalline.Regularity
+import TauCeti.RingTheory.Norm.Embeddings
 
 /-!
 # Base change of U(1) and Hecke characters, their L-functions and parallel twists
@@ -253,14 +254,12 @@ lemma prod_norm_zpow {L : Type*} [Field L] [CharZero L] [IsAlgClosed L] [Algebra
   -- Group the `σ` by their restriction `s`; the norm is the product over the `σ` that extend `s`.
   rw [← prod_fiberwise fun σ : E →+* L ↦ σ.comp (algebraMap K₀ E)]
   refine Finset.prod_congr rfl fun s _ ↦ ?_
-  let s_algebra : Algebra K₀ L := s.toAlgebra
-  let extensions : {σ : E →+* L // σ.comp (algebraMap K₀ E) = s} ≃ (E →ₐ[K₀] L) :=
-    { toFun σ := { toRingHom := σ.val, commutes' := RingHom.congr_fun σ.prop }
-      invFun τ := ⟨τ, τ.comp_algebraMap⟩ }
-  rw [show s (Algebra.norm K₀ x) = ∏ τ : E →ₐ[K₀] L, τ x from Algebra.norm_eq_prod_embeddings ..,
-    ← Finset.prod_zpow]
-  exact (prod_equiv extensions _ (fun τ ↦ τ x ^ n s)
-    fun σ ↦ congrArg (fun t ↦ σ.val x ^ n t) σ.prop).symm
+  have h_norm : s (Algebra.norm K₀ x) =
+      ∏ σ : {σ : E →+* L // σ.comp (algebraMap K₀ E) = s}, σ.val x := by
+    rw [s.apply_norm_eq_finprod_comp_algebraMap_eq x, ← finprod_subtype_eq_finprod_cond,
+      finprod_eq_prod_of_fintype]
+  rw [h_norm, ← Finset.prod_zpow]
+  exact Finset.prod_congr rfl fun σ _ ↦ by rw [σ.prop]
 
 /-- Base change `ω ∘ N` to `E` of an algebraic Hecke character `ω` of `K₀`; its exponent at an
 embedding `σ` of `E` is that of `ω` at `σ|K₀`. -/
