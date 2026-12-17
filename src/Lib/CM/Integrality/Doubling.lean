@@ -2,9 +2,9 @@ module
 
 public import Mathlib.NumberTheory.Padics.Complex
 public import Lib.CM.Sigma.Basic
+public import TauCeti.AlgebraicGeometry.EllipticCurve.OrderTwoForm.Doubling
+import TauCeti.AlgebraicGeometry.EllipticCurve.OrderTwoForm.GoodReduction
 import Lib.CM.Sigma.ThetaSections
-import Lib.General.Algebra.AdicCompletion
-import Lib.CM.GoodReduction
 
 /-!
 # Doubling formulas for θ and σ and the quartic forms of doubling
@@ -30,7 +30,7 @@ Notions from other files:
 * `New.CMLattice.sigma_two_mul_eq`: `σ(2 z) = x' θ ^ 4` off `t + Λ`.
 * `New.CMLattice.theta_two_mul`, `New.CMLattice.sigma_two_mul_sq`: `θ(2 z)` and `σ(2 z) ^ 2` as
   polynomials in `θ` and `σ`.
-* `New.norm_doublingForms`: if `c` is integral and `c ^ 4 - 64` is a unit, the forms raise the
+* `New.norm_doublingForms`: if `c ^ 4 - 64` is a unit, the forms raise the
   maximum norm of a pair to the fourth power.
 
 ## Relation to the literature
@@ -179,9 +179,7 @@ end Doubling
 /-!
 ## The quartic forms of doubling over ℂ_p
 
-If `c` is integral and `c ^ 4 - 64` is a unit, the two forms are not both of norm less than `1` at
-a pair of norm `1`: combinations of `w₀² - w₁²` and the second form with integral coefficients are
-`(c ^ 4 - 64) w₀ ^ 5` and `(c ^ 4 - 64) w₁ ^ 5`.
+When `c ^ 4 - 64` is a unit, doubling raises the maximum norm of a pair to the fourth power.
 -/
 
 section DoublingForms
@@ -194,71 +192,17 @@ variable {R : Type*} [CommRing R]
 /-- The pair of quartic forms `B₀ = (w₀² - w₁²)²` and `B₁ = w₀ w₁ (4 w₀² + c² w₀ w₁ + 4 w₁²)` at
 `w = (w₀, w₁)`. -/
 def doublingForms (c : R) (w : R × R) : R × R :=
-  ((w.1 ^ 2 - w.2 ^ 2) ^ 2, w.1 * w.2 * (4 * w.1 ^ 2 + c ^ 2 * w.1 * w.2 + 4 * w.2 ^ 2))
-
-/-- The forms `doublingForms c` are homogeneous of degree `4`. -/
-lemma doublingForms_smul (c a : R) (w : R × R) :
-    doublingForms c (a • w) = a ^ 4 • doublingForms c w := by
-  ext <;> simp only [doublingForms, Prod.smul_fst, Prod.smul_snd, smul_eq_mul] <;> ring
+  WeierstrassCurve.orderTwoFormDoubling c w
 
 end Forms
 
-variable {p : ℕ} [Fact p.Prime] {c : ℂ_[p]} (hc : ‖c‖ ≤ 1) (h_disc : ‖c ^ 4 - 64‖ = 1)
+variable {p : ℕ} [Fact p.Prime] {c : ℂ_[p]}
 
-include hc h_disc
-
-/-- If `c`, `u`, `v ∈ ℂ_p` are integral, `c ^ 4 - 64` is a unit, and `u² - v²` and the second form
-of `doublingForms c` at `(u, v)` have norm less than `1`, so has `u`: a combination of the two with
-integral coefficients is `(c ^ 4 - 64) u ^ 5`. -/
-lemma norm_lt_one_of_doublingForms_lt_one {u v : ℂ_[p]} (hu : ‖u‖ ≤ 1) (hv : ‖v‖ ≤ 1)
-    (h₀ : ‖u ^ 2 - v ^ 2‖ < 1) (h₁ : ‖u * v * (4 * u ^ 2 + c ^ 2 * u * v + 4 * v ^ 2)‖ < 1) :
-    ‖u‖ < 1 := by
-  let c' : valRingCp p := ⟨c, hc⟩
-  let u' : valRingCp p := ⟨u, hu⟩
-  let v' : valRingCp p := ⟨v, hv⟩
-  let x := c' ^ 2 * u' - 8 * v'
-  let y := (x * (c' ^ 2 * u' + 4 * v') - 64 * u' ^ 2) * u'
-  have h_eq : (c' ^ 4 - 64) * u' ^ 5 =
-      x * (u' * v' * (4 * u' ^ 2 + c' ^ 2 * u' * v' + 4 * v' ^ 2)) + y * (u' ^ 2 - v' ^ 2) := by
-    dsimp only [x, y]
-    ring
-  have h_lt : ‖(c ^ 4 - 64) * u ^ 5‖ < 1 :=
-    norm_lt_one_of_eq_mul_add_mul x.property y.property (congrArg Subtype.val h_eq) h₁ h₀
-  rw [norm_mul, h_disc, one_mul, norm_pow] at h_lt
-  exact (pow_lt_one_iff_of_nonneg (norm_nonneg u) (by norm_num)).1 h_lt
-
-/-- If `c ∈ ℂ_p` is integral and `c ^ 4 - 64` is a unit, the quartic forms `doublingForms c` take
-pairs of maximum norm `1` to pairs of maximum norm `1`. -/
-lemma norm_doublingForms_eq_one {w : ℂ_[p] × ℂ_[p]} (hw : ‖w‖ = 1) : ‖doublingForms c w‖ = 1 := by
-  obtain ⟨u, v⟩ := w
-  have hu : u ∈ valRingCp p := (norm_fst_le (u, v)).trans hw.le
-  have hv : v ∈ valRingCp p := (norm_snd_le (u, v)).trans hw.le
-  refine le_antisymm ?_ (not_lt.1 fun h_lt ↦ ?_)
-  · let w' := doublingForms (⟨c, hc⟩ : valRingCp p) (⟨u, hu⟩, ⟨v, hv⟩)
-    exact max_le w'.1.property w'.2.property
-  -- Otherwise both coordinates of the pair have norm less than `1`.
-  · obtain ⟨h₀, h₁⟩ : ‖(u ^ 2 - v ^ 2) ^ 2‖ < 1 ∧
-        ‖u * v * (4 * u ^ 2 + c ^ 2 * u * v + 4 * v ^ 2)‖ < 1 := max_lt_iff.1 h_lt
-    rw [norm_pow, pow_lt_one_iff_of_nonneg (norm_nonneg _) two_ne_zero] at h₀
-    have hu_lt : ‖u‖ < 1 := norm_lt_one_of_doublingForms_lt_one hc h_disc hu hv h₀ h₁
-    have hv_lt : ‖v‖ < 1 := by
-      rw [← pow_lt_one_iff_of_nonneg (norm_nonneg v) two_ne_zero, ← norm_pow]
-      exact norm_lt_one_of_eq_mul_add_mul (x := u) (y := -1) hu (by simp) (by ring) hu_lt h₀
-    exact (max_lt hu_lt hv_lt).ne hw
-
-/-- If `c ∈ ℂ_p` is integral and `c ^ 4 - 64` is a unit, the quartic forms `doublingForms c` raise
-the maximum norm of a pair to the fourth power. -/
-lemma norm_doublingForms (w : ℂ_[p] × ℂ_[p]) : ‖doublingForms c w‖ = ‖w‖ ^ 4 := by
-  -- By homogeneity, divide by the coordinate of larger norm.
-  obtain ⟨a, ha⟩ : ∃ a : ℂ_[p], ‖w‖ = ‖a‖ :=
-    (max_choice ‖w.1‖ ‖w.2‖).elim (fun h ↦ ⟨w.1, h⟩) (fun h ↦ ⟨w.2, h⟩)
-  obtain rfl | ha_ne := eq_or_ne a 0
-  · obtain rfl : w = 0 := by simpa using ha
-    simp [doublingForms]
-  · have h_unit : ‖a⁻¹ • w‖ = 1 := by simp [norm_smul, ha, ha_ne]
-    calc ‖doublingForms c w‖ = ‖doublingForms c (a • a⁻¹ • w)‖ := by rw [smul_inv_smul₀ ha_ne]
-      _ = ‖a‖ ^ 4 * ‖doublingForms c (a⁻¹ • w)‖ := by rw [doublingForms_smul, norm_smul, norm_pow]
-      _ = ‖w‖ ^ 4 := by rw [norm_doublingForms_eq_one hc h_disc h_unit, mul_one, ha]
+/-- If `c ^ 4 - 64` is a unit, the quartic forms `doublingForms c` raise the maximum norm of a pair
+to the fourth power. -/
+lemma norm_doublingForms (h_disc : ‖c ^ 4 - 64‖ = 1) (w : ℂ_[p] × ℂ_[p]) :
+    ‖doublingForms c w‖ = ‖w‖ ^ 4 :=
+  WeierstrassCurve.norm_orderTwoFormDoubling h_disc w
 
 end New
 
