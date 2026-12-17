@@ -1,7 +1,5 @@
 module
 
-import TauCeti.Topology.Algebra.Group.Units
-import TauCeti.Topology.Instances.Matrix
 public import TauCeti.GroupTheory.SemidirectProduct.Graph
 import TauCeti.Topology.Algebra.Group.SemidirectGraph
 import TauCeti.MeasureTheory.Measure.Haar.SemidirectGraph
@@ -9,8 +7,6 @@ public import Lib.Weil.Periods.Grading
 public import Lib.DiscreteSeries.Bessel.Basic
 import Lib.DiscreteSeries.Bessel.UnipotentHaarMeasure
 import Lib.DiscreteSeries.Bruhat.FloorMeasures
-import Lib.DiscreteSeries.FlenstedJensen.PsiKTypes
-import Lib.DiscreteSeries.Haar.GramPolar
 
 /-!
 # The group of the Bessel period at a real place
