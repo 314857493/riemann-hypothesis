@@ -520,6 +520,10 @@ abbrev realShellBound (𝔰 : Shape) (ρ L : ℝ) (s : ℕ) (t : ℝ) : ℝ :=
   𝔰.scaledVolumeRatio * L ^ (10 ^ 9 * 𝔰.n ^ 4) * ρ ^ (24 * 𝔰.k) *
     t ^ (10 ^ 8 * 𝔰.n ^ 4) / t ^ s
 
+/-- The shape constant `𝔰.scaledVolumeRatio` is positive. -/
+private lemma scaledVolumeRatio_pos (𝔰 : Shape) : 0 < 𝔰.scaledVolumeRatio :=
+  mul_pos (div_pos (volU_pos 𝔰.k) (volU_pos 𝔰.r)) (pow_pos pi_pos _)
+
 /-- For a cut Bessel function `F` (`hF`) with box radius `ρ` and exponent `s`, gauge `hF.gauge hL`
 of size `L ≥ ρ`, `1 ≤ t`, and `r` with `s = 10 ^ 8 * 𝔰.n ^ 4 + r`, multiplying the dyadic-shell
 bound `.ofReal M * .ofReal t⁻¹ ^ r * (hF.gauge hL).loss ^ (4 * 10 ^ 8 * 𝔰.n ^ 4) *
@@ -683,9 +687,7 @@ lemma shell_bound_le_dampedPower {r H : ℝ} (r_pos : 0 < r)
       𝔰.scaledVolumeRatio * b ^ (2000 * 𝔰.n ^ 9) * dampedPower (𝔰.k - 𝔰.n ^ 7) r⁻¹ * H := by
   have one_le_ρ : 1 ≤ ρ := hF.one_le_rho
   have one_le_b : 1 ≤ b := one_le_two.trans hF.two_le_b
-  have const_pos : 0 < 𝔰.scaledVolumeRatio := by
-    unfold scaledVolumeRatio volU
-    positivity
+  have const_pos : 0 < 𝔰.scaledVolumeRatio := scaledVolumeRatio_pos 𝔰
   obtain ⟨N, hN⟩ : ∃ N : ℕ, 𝔰.ϱ = 10 ^ 8 + N := exists_add_of_le hF.ten_pow_le_varrho
   -- The exponent bounds use `10 ^ 8 ≤ 𝔰.ϱ` and `𝔰.n ^ 7 ≤ 𝔰.k = s + 3 * 𝔰.n + 6`.
   have exp_L : 10 ^ 9 * 𝔰.n ^ 4 ≤ 𝔰.n ^ 6 := by
@@ -770,7 +772,7 @@ private lemma norm_floorForm_le_of_isHead [Nonempty I]
   have one_le_t : 1 ≤ t := le_max_left ..
   have bound_nonneg : 0 ≤ realShellBound 𝔰 ρ L s t := by
     have one_le_L : 1 ≤ L := one_le_ρ.trans hL
-    unfold realShellBound scaledVolumeRatio volU
+    have := scaledVolumeRatio_pos 𝔰
     positivity
   have h_major (x : 𝔰.G₁) :
       hF.complexData.formIntegrandL1Norm j p q F x ω ≤ hF.complexData.formMajorant j p q F x :=
@@ -839,7 +841,8 @@ lemma norm_floorForm_le [Nonempty I] (hj : j ≤ 𝔰.ϱ) (y : ℂˣ)
   · have bound_nonneg : 0 ≤ 𝔰.scaledVolumeRatio * b ^ (2000 * 𝔰.n ^ 9) *
         dampedPower (𝔰.k - 𝔰.n ^ 7) ‖(y : ℂ)‖⁻¹ * H := by
       have : 0 ≤ b := by linarith [hF.two_le_b]
-      unfold scaledVolumeRatio volU dampedPower
+      have := scaledVolumeRatio_pos 𝔰
+      unfold dampedPower
       positivity
     rwa [hF.floorForm_eq_zero_of_lt_headRadius hj hω h_minors, mul_zero, norm_zero, mul_zero]
   obtain ⟨L, hL, hp, hq, h_pay⟩ : ∃ L : ℝ, ∃ hL : ρ ≤ L, (hF.gauge hL).IsHead j p ∧
