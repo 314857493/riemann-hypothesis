@@ -1,5 +1,6 @@
 module
 
+import TauCeti.LinearAlgebra.Matrix.SmithNormalForm.Relative
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 public import Lib.General.LinearAlgebra.IntegralLattices
 import TauCeti.LinearAlgebra.Matrix.HermiteNormalForm.Valuation.Pair
@@ -193,33 +194,8 @@ lemma New.exists_elementary_divisors_mod_summand {O E : Type*} [CommRing O] [IsD
     ∃ (U : GL K O) (t : K → O),
       (∀ j : K, t j ≠ 0 → R *ᵥ U.val.col j = 0) ∧
       Q.mulVecLin.range ⊔ A.mulVecLin.range =
-        Q.mulVecLin.range ⊔ span O (Set.range fun j : K ↦ t j • U.val.col j) := by
-  -- `A - Q * R * A` is the part of `A` in the complement `ker R`. It has the same image as the
-  -- square matrix `(A - Q * R * A) * R`, of which we take a Smith form.
-  obtain ⟨U, -, P, -, t, h_smith : (A - Q * R * A) * R = U.val * diagonal t * P.val⟩ :=
-    isValuationPair_top.smith_normal_form ((A - Q * R * A) * R)
-  have h_left : U.val * diagonal t = (A - Q * R * A) * R * P⁻¹.val :=
-    (P.mul_inv_eq_iff_eq_mul.2 h_smith).symm
-  have h_right : A = Q * (R * A) + U.val * diagonal t * (P.val * Q) := by
-    rw [← Matrix.mul_assoc _ P.val, ← h_smith, Matrix.mul_assoc _ R Q, hR, Matrix.mul_one,
-      ← Matrix.mul_assoc, add_sub_cancel]
-  have h_col : (fun j ↦ t j • U.val.col j) = (U.val * diagonal t).col := by
-    simp [funext_iff, mul_comm]
-  refine ⟨U, t, fun j hj ↦ ?_, ?_⟩
-  · have h_zero : R * (U.val * diagonal t) = 0 := by
-      simp [h_left, ← Matrix.mul_assoc, Matrix.mul_sub, hR]
-    rw [← smul_eq_zero_iff_right hj, ← mulVec_smul, congrFun h_col j]
-    exact congrFun (congrArg col h_zero) j
-  -- Compare the two images directly using the factorizations above.
-  rw [h_col, ← range_mulVecLin]
-  refine le_antisymm (sup_le le_sup_left ?_) (sup_le le_sup_left ?_)
-  · rintro _ ⟨η, rfl⟩
-    rw [mulVecLin_apply, h_right, add_mulVec,
-      ← mulVec_mulVec η (U.val * diagonal t), ← mulVec_mulVec]
-    exact add_mem_sup ⟨_, rfl⟩ ⟨_, rfl⟩
-  · rintro _ ⟨η, rfl⟩
-    simp only [mulVecLin_apply, h_left, ← mulVec_mulVec, sub_mulVec]
-    exact sub_mem (mem_sup_right ⟨_, rfl⟩) (mem_sup_left ⟨_, rfl⟩)
+        Q.mulVecLin.range ⊔ span O (Set.range fun j : K ↦ t j • U.val.col j) :=
+  Matrix.exists_range_sup_range_eq_range_sup_span_smul_col Q (B := A) hR
 
 end ElementaryDivisors
 
