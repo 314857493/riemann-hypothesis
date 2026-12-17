@@ -1,5 +1,7 @@
 module
 
+import TauCeti.RingTheory.Valuation.ValuationSubring
+
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.IwasawaBruhat
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.TwistedConjugacy
@@ -25,6 +27,7 @@ public import Lib.General.Topology
 import Lib.Adelic.Unitary.Defs
 import Lib.General.LinearAlgebra.HermiteForm
 import TauCeti.RepresentationTheory.Subrepresentation
+import TauCeti.RingTheory.Valuation.Basic
 
 /-!
 # Parahoric and pro-p Iwahori subgroups of GL_n over a local field and U_t operators
@@ -107,9 +110,9 @@ lemma diagGL_mul_permGL (t : n → Rˣ) (σ : Perm n) :
     diagGL t * permGL σ = permGL σ * diagGL (t ∘ σ) := by
   aesop
 
-/-- The diagonal matrices in the RH and Tau Ceti conventions agree. -/
-lemma diagGL_eq_tauCeti (t : n → Rˣ) : diagGL t = TauCeti.diagGL t :=
-  Units.ext (by rw [coe_diagGL, TauCeti.diagGL_coe])
+/-- The diagonal matrices in the RH and Mathlib conventions agree. Tau Ceti uses Mathlib's. -/
+lemma diagGL_eq_tauCeti (t : n → Rˣ) : diagGL t = Matrix.GeneralLinearGroup.diagonal t :=
+  Units.ext (by rw [coe_diagGL, Matrix.GeneralLinearGroup.coe_diagonal_apply])
 
 /-- The permutation matrices in the RH and Tau Ceti conventions agree. -/
 lemma permGL_eq_tauCeti : permGL (R := R) σ = TauCeti.permutationGL σ :=
@@ -127,13 +130,13 @@ lemma permGL_mul_transvectionGL (hij : i ≠ j) (a : R) :
 /-- In `𝒪[F]`, `residue 𝒪[F] a = 0` if and only if `v a.val < 1`. -/
 @[simp high]
 lemma residue_eq_zero_iff_valuation_lt_one {a : 𝒪[F]} : residue 𝒪[F] a = 0 ↔ v a.val < 1 :=
-  residue_eq_iff_valuation_sub_lt_one.trans (by simp)
+  (Valuation.residue_eq_residue_iff_sub_lt_one _).trans (by simp)
 
 /-- In `𝒪[F]`, `residue 𝒪[F] a = 1` if and only if `v (a.val - 1) < 1`. -/
 @[local simp]
 lemma residue_eq_one_iff_valuation_sub_one_lt_one {a : 𝒪[F]} :
     residue 𝒪[F] a = 1 ↔ v (a.val - 1) < 1 :=
-  residue_eq_iff_valuation_sub_lt_one
+  Valuation.residue_eq_residue_iff_sub_lt_one _
 
 variable {g : GL n F} [CompactSpace 𝒪[F]] (P : GL n F → Prop) [LinearOrder n]
 
@@ -372,7 +375,12 @@ lemma proIwahori_eq_map_iwahoriOne {m : Type*} [Fintype m] [LinearOrder m] :
 linearly ordered index type and `F` a field with a `ℤᵐ⁰`-valued valuation. For `g` in `GL n F` there
 is an upper unitriangular `u` over `F` such that (a) `g = u t σ k` with `t` diagonal, `σ` a
 permutation matrix and `k` in the pro-`p` Iwahori subgroup `I₁`, stated as `(t σ)⁻¹ u⁻¹ g ∈ I₁`; and
-(b) if `g` is in `I₁`, then so is `u`, and `u⁻¹ g` is lower triangular. -/
+(b) if `g` is in `I₁`, then so is `u`, and `u⁻¹ g` is lower triangular.
+
+Reference: [Casselman, *Introduction to admissible representations of p-adic groups: The
+structure of GL(n)* (§13, Proposition 13.3)][casselman-gln]. This is a special case of
+[Casselman, *Introduction to admissible representations of p-adic groups: The structure of GL(n)*
+(§13, Proposition 13.1)][casselman-gln]. -/
 lemma exists_iwasawa_bruhat (g : GL n F) :
     ∃ u ∈ unitriangular id F,
       -- (a)
@@ -405,10 +413,7 @@ lemma diagGL_conj_mem_proIwahori (hg : g ∈ proIwahori)
     rw [h_entry]
     rcases lt_or_ge (v (t j : F)) (v (t i : F)) with h_lt | h_ge
     · simp [hg_tri h_lt]
-    · have h_ratio : v (t i : F) * (v (t j : F))⁻¹ ≤ 1 := mul_inv_le_one_of_le₀ h_ge zero_le
-      calc v ((t i : F) * g i j * (t j : F)⁻¹) = v (g i j) * (v (t i : F) * (v (t j : F))⁻¹) := by
-            rw [map_mul, map_mul, map_inv₀, mul_comm (v (t i : F)), mul_assoc]
-        _ ≤ v (g i j) := mul_le_of_le_one_right' h_ratio
+    · exact v.map_mul_mul_inv_le h_ge
   obtain ⟨hg_int, hg_below, hg_diag⟩ :
       (∀ i j : n, v (g i j) ≤ 1) ∧ (∀ i : n, ∀ j < i, v (g i j) < 1) ∧ ∀ i : n, v (g i i - 1) < 1 :=
     mem_proIwahori.mp hg
@@ -526,23 +531,12 @@ lemma compactMean_mem_cyclicSpan [IsSmoothRep ρ] [CompactSpace K] (g : G) {x : 
 
 variable (ρ)
 
-/-- The smooth vectors of `ρ`: the `x` fixed by all `g` in some neighbourhood of `1`. -/
-def smoothVectors : Submodule ℂ V where
-  carrier := {x : V | ∀ᶠ g : G in nhds 1, ρ g x = x}
-  add_mem' hx hy := (hx.and hy).mono fun g ⟨hgx, hgy⟩ ↦ by rw [map_add, hgx, hgy]
-  zero_mem' := by simp
-  smul_mem' c x hx := hx.mono fun g hgx ↦ by rw [map_smul, hgx]
+/-- The subrepresentation of `ρ` on its vectors with open stabilizer. -/
+abbrev smoothVectorRep := ρ.smoothVectors.toRepresentation
 
-/-- The subrepresentation of `ρ` on its smooth vectors `New.smoothVectors ρ`. -/
-def smoothVectorRep : Representation ℂ G (smoothVectors ρ) :=
-  ρ.subrepresentation (smoothVectors ρ) fun a x _ ↦ by
-    -- `g` fixes `ρ a x` when `a⁻¹ * g * a` fixes `x`, and this conjugate is near `1` with `g`.
-    have h_conj : ∀ᶠ g : G in nhds 1, ρ (a⁻¹ * g * a) x = x :=
-      ((continuous_const_mul a⁻¹).mul_const a).tendsto 1 (by simpa)
-    exact h_conj.mono (by simp [Representation.inv_apply_eq_iff])
-
-/-- The smooth vectors of `ρ` form a smooth representation. -/
-instance : IsSmoothRep (smoothVectorRep ρ) := ⟨fun x ↦ x.prop.mono fun _ hg ↦ Subtype.ext hg⟩
+/-- The subrepresentation on smooth vectors is smooth. -/
+instance : IsSmoothRep (smoothVectorRep ρ) :=
+  (isSmoothRep_iff_isSmooth _).2 inferInstance
 
 end New
 
@@ -619,10 +613,7 @@ set_option doc.verso.suggestions false in
 /-- Let `σ` be an endomorphism of the local field `F` that keeps the valuation and whose
 entrywise action on `GL_n(F)` is surjective, and let `t` be diagonal with `v (t i)` strictly
 increasing in `i`. Let `K = proIwahori` be the pro-`p` Iwahori subgroup. Every `g` in `K t K`
-satisfies `k⁻¹ g σ(k) = t d` for some `k ∈ K` and some `d` diagonal in `K`.
-
-Reference: {cite "goertz-haines-kottwitz-reuman2010"}[Görtz, Haines, Kottwitz and Reuman,
-_Affine Deligne–Lusztig varieties in affine flag varieties_ (Theorem 1.1.5)]. -/
+satisfies `k⁻¹ g σ(k) = t d` for some `k ∈ K` and some `d` diagonal in `K`. -/
 lemma exists_inv_mul_mul_map_eq_diagGL_mul [CompactSpace 𝒪[F]]
     (ht : StrictMono fun i : Fin N ↦ v (t i : F)) (σ : F →+* F)
     (hσ : ∀ x : F, v (σ x) = v x)

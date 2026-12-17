@@ -6,6 +6,7 @@ public import Mathlib.NumberTheory.LSeries.DirichletContinuation
 public import Mathlib.Algebra.AffineMonoid.Basic
 public import Mathlib.Analysis.CStarAlgebra.Classes
 public import Mathlib.RingTheory.DedekindDomain.Different
+public import Mathlib.NumberTheory.NumberField.QuadraticField.Basic
 import Mathlib.Algebra.Order.Star.Int
 import Mathlib.Algebra.Order.Star.Rat
 import Mathlib.Algebra.Order.Star.Real
@@ -86,6 +87,7 @@ def chiK : DirichletCharacter ℤ d := quadraticChar (ZMod d)
 express `chiK` via quadratic reciprocity. -/
 lemma chiK_eq_legendreSym (n : ℕ) : chiK d n = legendreSym d n := by simp [chiK, legendreSym]
 
+open scoped Classical in
 /-- The entire function equal to L(s, χ) if χ is not principal, and to the continuation of
 (s − 1)L(s, χ) if χ is principal. -/
 def entireL : ℂ → ℂ := if χ = 1 then DirichletCharacter.LFunctionTrivChar₁ N else χ.LFunction
@@ -175,7 +177,9 @@ open TauCeti.Multiquadratic in
 modulo `d` on natural numbers. -/
 lemma fundamentalDiscriminantChar_eq_chiK [Fact d.Prime] (n : ℕ) :
     fundamentalDiscriminantChar (NumberField.discr (QuadField d))
-      (isFundamentalDiscr_discr (finrank_eq_two d)) n = chiK d n := by
+      (@NumberField.QuadraticField.isFundamentalDiscr_discr (QuadField d) _ _ ⟨finrank_eq_two d⟩)
+        n =
+        chiK d n := by
   have hd : Odd d := (Fact.out : d.Prime).odd_of_ne_two (by grind [Fact])
   suffices ∀ (D : ℤ) (hD : Int.IsFundamentalDiscr D), D = oddPrimeDiscriminant d →
       fundamentalDiscriminantChar D hD n = chiK d n from
@@ -363,12 +367,12 @@ variable (hw : (p : 𝓞 F) ∈ w.asIdeal)
 include hw
 
 /-- If the finite place `w` contains the prime `p`, its residue field `𝓞 F ⧸ w.asIdeal` has
-characteristic `p`; used for `natCast_mem_iff_dvd` and the Frobenius computations below. -/
+characteristic `p`. -/
 lemma charP_quotient : CharP (𝓞 F ⧸ w.asIdeal) p :=
   (CharP.charP_iff_prime_eq_zero hp.out).2 (eq_zero_iff_mem.2 hw)
 
 /-- A finite place `w` containing the prime `p` contains a natural number `n` if and only if
-`p ∣ n`; used to identify primes lying in a given place above `p`. -/
+`p ∣ n`. -/
 protected lemma natCast_mem_iff_dvd {n : ℕ} :
     (n : 𝓞 F) ∈ w.asIdeal ↔ p ∣ n := by
   rw [← (w.charP_quotient hw).cast_eq_zero_iff, ← map_natCast (Ideal.Quotient.mk _),

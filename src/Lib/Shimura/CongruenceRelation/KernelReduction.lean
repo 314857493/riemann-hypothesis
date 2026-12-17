@@ -89,8 +89,8 @@ lemma point_snd_eq_zero_of_section {K R : Type*} [Field K] [CharZero K] [CommRin
   -- Over an Artinian algebra the kernel of a field point is a minimal prime.
   have : IsArtinianRing R := IsArtinianRing.of_finite K R
   have : Nontrivial K := GroupWithZero.toNontrivial
-  have : (RingHom.ker c).IsPrime := RingHom.ker_isPrime c
-  have hm : RingHom.ker c ∈ (⊥ : Ideal R).minimalPrimes :=
+  have : (RingHom.ker (c : R →+* K)).IsPrime := RingHom.ker_isPrime _
+  have hm : RingHom.ker (c : R →+* K) ∈ (⊥ : Ideal R).minimalPrimes :=
     IsArtinianRing.mem_minimalPrimes bot_le
   -- The derivation preserves this prime, so the derivative of f vanishes at c.
   have h := D.apply_mem_of_mem_minimalPrimes (I := ⊥) (by simp) hm
@@ -146,6 +146,7 @@ private lemma tangent_snd_eq_zero_of_isCoset {K : Type} [Field.{0} K] [CharZero 
 `0`, let `S` be a finite flat `V`-algebra and `ι : Spec S ⟶ A` a monomorphism to a commutative
 group scheme whose points are stable under `(x, y, z) ↦ x - y + z` (a subgroup or a coset).
 Then every nonzero `s : S` is nonzero at some `V`-algebra map `S → K`. -/
+@[stacks 047N "a special case"]
 lemma cartier (K : Type) [Field.{0} K] [IsAlgClosed K] [CharZero K] [Algebra V K] [FaithfulSMul V K]
     {S : Type} [CommRing S] [Algebra V S] [Module.Finite V S] [Flat V S] {ι : specOver V S ⟶ A}
     (hι_mono : Mono ι)
@@ -160,10 +161,11 @@ lemma cartier (K : Type) [Field.{0} K] [IsAlgClosed K] [CharZero K] [Algebra V K
   have h_ann : Ideal.torsionOf (K ⊗[V] S) (K ⊗[V] S) (includeRight s) ≠ ⊤ := by
     simpa using (includeRight_injective (FaithfulSMul.algebraMap_injective V K)).ne hs
   obtain ⟨c, hc⟩ : ∃ c : K ⊗[V] S →ₐ[K] K,
-      Ideal.torsionOf (K ⊗[V] S) (K ⊗[V] S) (includeRight s) ≤ RingHom.ker c :=
+      Ideal.torsionOf (K ⊗[V] S) (K ⊗[V] S) (includeRight s) ≤ RingHom.ker (c : K ⊗[V] S →+* K) :=
     nullstellensatz_exists_le_ker h_ann
   refine ⟨(AlgHom.liftEquiv ..).symm c, fun hcs ↦ ?_⟩
-  obtain ⟨b, hb, hcb⟩ : ∃ b ∈ (⊥ : Ideal (K ⊗[V] S)).colon (RingHom.ker c), c b ≠ 0 :=
+  obtain ⟨b, hb, hcb⟩ :
+      ∃ b ∈ (⊥ : Ideal (K ⊗[V] S)).colon (RingHom.ker (c : K ⊗[V] S →+* K)), c b ≠ 0 :=
     exists_mem_colon_of_tangent (x := c) rfl bot_le fun v hv _ ↦
       tangent_snd_eq_zero_of_isCoset hι_mono h_coset c v hv
   -- If `1 ⊗ s ∈ ker c`, then `b` kills it, so `b` lies in its annihilator and `c b = 0`.
@@ -191,16 +193,15 @@ lemma ker_factors_of_points [ValuativeArc V] [IsSeparated B.hom] (ψ : A ⟶ B) 
   have h_coset {T : Over (Spec (CommRingCat.of V))} (x y w : T ⟶ specOver V S) :
       ∃ u : T ⟶ specOver V S, u ≫ ι = x ≫ ι - y ≫ ι + w ≫ ι :=
     h_ker _ (by simp [hι, add_comp, AddGrpObj.sub_comp])
-  have h_pts (o : S →ₐ[V] ℂ) : I ≤ RingHom.ker o := by
+  have h_pts (o : S →ₐ[V] ℂ) : I ≤ RingHom.ker (o : S →+* ℂ) := by
     -- The multiples of the point `o` are among the finitely many `ℂ`-points of the kernel.
     have h_fin : IsOfFinAddOrder (specOver.map o ≫ ι) := by
-      refine finite_multiples.mp
-        ((Set.finite_range fun o' : S →ₐ[V] ℂ ↦ specOver.map o' ≫ ι).subset ?_)
+      -- Every `ℂ`-point of `Spec S` comes from a `V`-algebra map `S → ℂ`.
+      have : Finite (specOver V ℂ ⟶ specOver V S) :=
+        Finite.of_surjective _ map_bijective.surjective
+      refine finite_multiples.mp ((Set.finite_range (· ≫ ι)).subset ?_)
       rintro _ ⟨m, rfl⟩
-      obtain ⟨u, hu⟩ := h_ker (m • (specOver.map o ≫ ι)) (by simp [hι, nsmul_comp])
-      -- every `ℂ`-point of `Spec S` comes from a `V`-algebra map `S → ℂ`
-      obtain ⟨o', rfl⟩ := map_bijective.surjective u
-      exact ⟨o', hu⟩
+      exact h_ker (m • (specOver.map o ≫ ι)) (by simp [hι, nsmul_comp])
     exact (hI o.toRingHom).mpr (hr _ h_fin (by simp [hι]))
   have hI_zero : I ≤ RingHom.ker (RingHom.id S) := fun s hs ↦ by
     by_contra hs_ne
@@ -564,9 +565,9 @@ lemma pow_card_dvd_of_sections {O S B J : Type*} [CommRing O] [IsDomain O] [Comm
     -- By Nakayama, `ϖ` generates `ker (θ j)` near `o`: some `ρ` with `o ρ ≠ 0` multiplies
     -- `ker (θ j)` into `(ϖ)`.
     set ϖ : S := algebraMap O S (θ j T) - T with hϖ
-    obtain ⟨ρ, hρ, hρo⟩ : ∃ ρ ∈ (Ideal.span {ϖ}).colon (ker (θ j)), o ρ ≠ 0 := by
+    obtain ⟨ρ, hρ, hρo⟩ : ∃ ρ ∈ (Ideal.span {ϖ}).colon (ker (θ j : S →+* O)), o ρ ≠ 0 := by
       refine exists_mem_colon_of_tangent (AlgHom.ext (hθo j)) ?_ fun v hv h_ker ↦ hT v hv ?_
-      · show Ideal.span {ϖ} ≤ ker (θ j)
+      · show Ideal.span {ϖ} ≤ ker (θ j : S →+* O)
         simp [hϖ]
       · show TrivSqZeroExt.snd (v T) = 0
         have hv_zero : v ϖ = 0 := h_ker (Ideal.mem_span_singleton_self ϖ)
@@ -754,7 +755,8 @@ lemma exists_isLocalEquation_pow_sectionCount (ho : x.IsPullbackAlong (specMap �
     simpa [Spec.map_surjective.exists, OverMorphism.ext_iff, ← Spec.map_comp, Spec.map_inj,
       CommRingCat.hom_ext_iff, RingHom.ext_iff] using homMk_surjective z'
   -- Now `z` is given by a ring map `γ : S → B`, and `o = π ∘ γ`.
-  let o : S →ₐ[V] k := ⟨.comp π γ.hom, by simp [hγ, algebraMap_toAlgebra]⟩
+  let o : S →ₐ[V] k :=
+    { toRingHom := .comp π γ.hom, commutes' := by simp [hγ, algebraMap_toAlgebra] }
   obtain ⟨T, hT⟩ :=
     exists_detecting_tangent_vectors y ho.baseHom_eq_comp hb h_coprime ι_ker ι_lift o
   let t : B := algebraMap k B (o T) - γ T

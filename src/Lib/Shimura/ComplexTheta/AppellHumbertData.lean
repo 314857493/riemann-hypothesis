@@ -10,6 +10,7 @@ import Lib.General.Topology
 public import TauCeti.Analysis.Complex.AppellHumbert.Basic
 public import TauCeti.Analysis.Complex.AppellHumbert.Translation
 import TauCeti.Analysis.Complex.AppellHumbert.Nonvanishing
+import TauCeti.Algebra.Module.ZLattice.BilinFormDual
 import TauCeti.Analysis.SpecialFunctions.Complex.Circle.Basic
 public import TauCeti.Algebra.Module.ZLattice.Quotient
 
@@ -416,6 +417,9 @@ lemma thetaShift_of_mem (hf : f ∈ B.thetaSpace χ) (hl : l ∈ L) : B.thetaShi
   simp [field]
 
 omit hB in
+/-- Unwinding `B.thetaShift l f = χ l • f` recovers the theta automorphy equation at `z + l`, so a
+differentiable `f` with `B.thetaShift l f = χ l • f` for every `l ∈ L` lies in `B.thetaSpace χ`.
+This is the converse of `thetaShift_of_mem`. -/
 private lemma mem_thetaSpace_of_thetaShift (hf : Differentiable ℂ f)
     (h_shift : ∀ l ∈ L, B.thetaShift l f = χ l • f) : f ∈ B.thetaSpace χ := by
   refine ⟨hf, fun l hl z ↦ ?_⟩
@@ -555,10 +559,8 @@ lemma IsPosRiemann.isDualFamily :
   norm_eq_one a x := by simp [norm_exp]
   mem_of_forall_eq_one x hx := by
     have h_double_dual :
-        B.riemannForm.flip.dualSubmodule (B.riemannForm.dualSubmodule L) = L := by
-      have h_basis := dualSubmodule_flip_dualSubmodule_of_basis (R := ℤ) B.riemannForm
-        hp.nondegenerate ((finBasis ℤ L).ofZLatticeBasis ℝ L)
-      rwa [(finBasis ℤ L).ofZLatticeBasis_span ℝ] at h_basis
+        B.riemannForm.flip.dualSubmodule (B.riemannForm.dualSubmodule L) = L :=
+      B.riemannForm.dualSubmodule_flip_dualSubmodule_of_isZLattice hp.nondegenerate L
     rw [← h_double_dual, Submodule.mem_toAddSubgroup, mem_dualSubmodule]
     intro a ha
     have ha_dual : a ∈ B.dualLattice := by rwa [RealComplexForm.dualLattice, copy_eq]

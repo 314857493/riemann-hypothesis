@@ -301,7 +301,7 @@ theorem exists_deformed_norm_family (hQ : ∀ j : J, D.IsOffLevel (ℓ := ℓ) !
     comm _ (fun _ _ h ↦ localOperators.commute_heckeAction h s) S
   obtain ⟨Ψ, hΨ⟩ := exists_higman_operator hQ (.id _) Function.injective_id
   choose Y factor Y_empty using fun S : Finset J ↦ exists_map_pow_mul_family_eq_mul_norm hΨ
-    (commute_heckeAction_residueRep Q hQ δ') (hecke_comm δ') h_empty h_last der_mul_sub_one S
+    (hecke_comm δ') h_empty h_last der_mul_sub_one S
     S.card_le_univ
   refine ⟨𝒩, Y, hecke_comm, h_empty, fun G hG ↦ ?_, factor, Y_empty ∅ rfl⟩
   -- Prove the claim for all multiples `G' G`; induction over the span reduces it to the multiples

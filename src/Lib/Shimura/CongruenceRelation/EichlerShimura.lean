@@ -77,6 +77,7 @@ def frobEnd : U ⟶ U where
 U has a point (`hU_char`). Then the endomorphism `New.Variety.ellAdicCohom.frobEnd` of U, which
 moves a point x ∈ U(B) along the ring map b ↦ b^(p^j) of B, pulls back to the identity of
 ℚ_ℓ ⊗ Hⁿ(U, ℤ_ℓ). -/
+@[stacks 03SN "a special case"]
 lemma ellAdicPull_frobEnd (hU_char : ∀ B : CommRingCat, U B → (p : B) = 0) (j : ℕ) :
     ellAdicPull n (freeAb.map (mapOnTests (frobEnd hU_char j))) = 1 := by
   ext x

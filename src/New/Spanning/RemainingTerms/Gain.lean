@@ -271,15 +271,13 @@ lemma det_conjTranspose_mul_linkForm_mul_ne_zero {ρ : Type} [Fintype ρ] {i : �
     exists_mulVec_eq_zero_iff.2 h_zero
   have h_mem' : y' *ᵥ t ∈ link γ' := hy' ⟨t, rfl⟩
   suffices h_mem : y' *ᵥ t ∈ link γ from ht_ne (hy'_indep t ⟨h_mem', h_mem⟩)
-  have h_orth_m : mᴴ *ᵥ S.linkForm *ᵥ y' *ᵥ t = 0 := by
-    rw [mulVec_mulVec, mulVec_mulVec, gram_linkForm_eq_zero_of_le_link hm hy', zero_mulVec]
-  have h_orth_y : yᴴ *ᵥ S.linkForm *ᵥ y' *ᵥ t = 0 := by
-    rw [mulVec_mulVec, mulVec_mulVec, ht]
+  have h_orth : ((fromCols m y)ᴴ * S.linkForm * y') *ᵥ t = 0 := by
+    simp [conjTranspose_fromCols_eq_fromRows_conjTranspose, fromRows_mul, fromRows_mulVec,
+      gram_linkForm_eq_zero_of_le_link hm hy', ht]
   rw [mem_link_iff_orthogonal, ← hmy]
   rintro _ ⟨w, rfl⟩
-  rw [mulVecLin_apply, star_mulVec_dotProduct, conjTranspose_fromCols_eq_fromRows_conjTranspose,
-    fromRows_mulVec, h_orth_m, h_orth_y]
-  simp
+  rw [mulVecLin_apply, Matrix.star_mulVec_dotProduct, mulVec_mulVec, mulVec_mulVec, h_orth,
+    dotProduct_zero]
 
 /-- Let `a w` and `b w'` be adelic combinations of the rational columns `a` and `b`. Their matrix
 of products for the form `r B` is `wᴴ (r aᴴ B b) w'`, with `finAdeleMatrix` the diagonal embedding
@@ -434,12 +432,11 @@ lemma frameImage_conjTranspose_mulVec {R : Type} [CommRing R] [StarRing R] {T : 
       (isotropicRows (T.frameGram k))ᴴ *ᵥ a + ((frameMiddle k)ᴴ * T) *ᵥ m := by
   have h_form : T.splitGram *ᵥ (a ⊕ᵥ (m ⊕ᵥ 0)) = (0 : Fin 𝔰.ϱ → R) ⊕ᵥ (T *ᵥ m ⊕ᵥ a) :=
     splitGram_mulVec _
-  rw [← mulVec_mulVec, ← mulVec_mulVec m, h_form]
+  rw [← mulVec_mulVec, ← mulVec_mulVec m, h_form, add_comm (_ *ᵥ a)]
   generalize T *ᵥ m = m'
   ext b
-  simp [mulVec, dotProduct, frameGram, splitGram, Matrix.mul_apply,
-    fromBlocks_conjTranspose, conjTranspose_fromCols_eq_fromRows_conjTranspose, Matrix.one_apply]
-  ring
+  simp [mulVec, dotProduct, frameGram, -conjTranspose_submatrix,
+    Floors.FloorGroups.splitGram_mul_apply_inl]
 
 /-- Let `t` be a vector of `A ⊕ X₀` whose part `v` in `X₀` lies in `commonLink γ γ'`, the vectors of
 `X₀` that are the first entry of a pair, orthogonal to `z`, lying in the links of both `γ` and `γ'`.
@@ -540,27 +537,15 @@ lemma exists_sub_one_mul_eq_isotropicFramePair_mul_add {r : ℕ} {p : Matrix �
   obtain ⟨e, b, h_one : y * e + b * Q = 1⟩ := exists_mul_add_mul_eq_one (x := Q) (y := y) hy.ge
   have h_col (i : Fin (finrank E Q.mulVecLin.ker)) :
       ((m - 1) * P * y).col i ∈ colSpan (isotropicFramePair γ') := by
-    have h_mem_ker : y.col i ∈ Q.mulVecLin.ker := hy.le ⟨_, y.mulVec_single_one i⟩
+    have h_mem_ker : y.col i ∈ Q.mulVecLin.ker := col_mem_of_colSpan_le hy.le i
     have h_ker : Q *ᵥ y.col i = 0 := LinearMap.mem_ker.1 h_mem_ker
-    have h_eq : ((m - 1) * P * y).col i = (m - 1) *ᵥ P *ᵥ y.col i := by
-      rw [mulVec_mulVec]
-      rfl
-    rw [h_eq]
+    rw [col_mul_eq_mulVec_col, ← mulVec_mulVec]
     exact sub_one_mul_mulVec_mem_colSpan_isotropicFramePair hp hP h_ker
   obtain ⟨w, hw : isotropicFramePair γ' * w = (m - 1) * P * y⟩ :=
     exists_mul_eq_of_range_le h_col
   refine ⟨w * e, (m - 1) * P * b, ?_⟩
   rw [← Matrix.mul_assoc, hw, Matrix.mul_assoc _ y, Matrix.mul_assoc _ b, ← Matrix.mul_add, h_one,
     Matrix.mul_one]
-
-/-- The matrix `S.classCoord c`, which passes to the coordinates of the lattice of `c`, intertwines
-the rational matrix `δ` with `S.translateByClassReps c c δ`. -/
-lemma translateByClassReps_mul_classCoord (δ : S.G E) :
-    (S.translateByClassReps c c δ : Matrix 𝔰.BesselIndex 𝔰.BesselIndex (𝔸f E)) * S.classCoord c =
-      S.classCoord c * finAdeleMatrix (δ : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E) := by
-  rw [coe_translateByClassReps, classCoord, Units.val_mul, Units.val_mul, Matrix.mul_assoc,
-    Units.mul_inv, Matrix.mul_one]
-  rfl
 
 /-- Let `y` be orthogonal to the frame of `γ` for the split Gram matrix. Then `m y`, with
 `m = S.translateByClassReps c c (γ' * γ⁻¹)`, is orthogonal to the frame of `γ'`, since `m` is an
@@ -650,17 +635,17 @@ lemma sub_one_mulVec_mem_colSpan_isotropicFramePair {a : Fin 𝔰.ϱ → 𝔸f E
   rw [h_image, classCoord_mul_isotropicFramePair]
   exact LinearMap.mem_range_self (isotropicFramePair (S.translateByClassReps c c' γ')).mulVecLin _
 
-omit [HasEnoughRootsOfUnity E 5040] in
-/-- For an idele unit `M`, a matrix `m` with `M⁻¹ • (m - 1)` integral, a matrix `A`, a submodule
-`W`, and an integral vector `y` with `(m - 1) *ᵥ y ∈ W` and `A *ᵥ (m *ᵥ y) = 0`, the vector
-`w = -(M⁻¹ • (m - 1)) *ᵥ y` lies in `intVectors ⊓ W` and satisfies `M • (A *ᵥ w) = A *ᵥ y`. -/
-private lemma exists_mem_intVectors_inf_mulVec_eq {ι κ : Type} [Fintype ι] [DecidableEq ι]
-    {M : (𝔸f E)ˣ} {m : Matrix ι ι (𝔸f E)} {A : Matrix κ ι (𝔸f E)}
-    {W : Submodule (𝔸f E) (ι → 𝔸f E)} {y : ι → 𝔸f E}
-    (h_cong : IsIntMatrix (Ô E) (M⁻¹ • (m - 1))) (hy_int : y ∈ intVectors (Ô E) ι)
+/-- Suppose `(m - 1) *ᵥ y` lies in `W`, its quotient by the unit `M` has entries in `O`, and
+`A *ᵥ (m *ᵥ y) = 0`. The negative of that quotient is an integral vector `w` in `W` satisfying
+`M • (A *ᵥ w) = A *ᵥ y`. -/
+private lemma exists_mem_intVectors_inf_mulVec_eq {R : Type*} [CommRing R] {O : Subring R}
+    {ι κ : Type} [Fintype ι] [DecidableEq ι]
+    {M : Rˣ} {m : Matrix ι ι R} {A : Matrix κ ι R}
+    {W : Submodule R (ι → R)} {y : ι → R}
+    (h_int : (M⁻¹ • (m - 1)) *ᵥ y ∈ intVectors O ι)
     (h_span : (m - 1) *ᵥ y ∈ W) (hmy_orth : A *ᵥ (m *ᵥ y) = 0) :
-    ∃ w ∈ intVectors (Ô E) ι ⊓ W.restrictScalars (Ô E), M • (A *ᵥ w) = A *ᵥ y := by
-  refine ⟨-((M⁻¹ • (m - 1)) *ᵥ y), ⟨neg_mem (h_cong.mulVec hy_int), ?_⟩, ?_⟩
+    ∃ w ∈ intVectors O ι ⊓ W.restrictScalars O, M • (A *ᵥ w) = A *ᵥ y := by
+  refine ⟨-((M⁻¹ • (m - 1)) *ᵥ y), ⟨neg_mem h_int, ?_⟩, ?_⟩
   · rw [smul_mulVec]
     exact neg_mem (W.smul_mem M⁻¹.val h_span)
   · rw [smul_mulVec, mulVec_neg, mulVec_smul, smul_neg, smul_inv_smul, sub_mulVec, one_mulVec,
@@ -740,7 +725,7 @@ lemma map_commonPart_le (h_over : γ ∈ S.termsOver c s c') (h_over' : γ' ∈ 
   have hmy_orth : ((frameImage g')ᴴ * J) *ᵥ m *ᵥ y = 0 :=
     frameImage_mulVec_translateByClassReps_eq_zero hy_orth
   obtain ⟨w, hw_mem, hw_products⟩ :=
-    exists_mem_intVectors_inf_mulVec_eq h_cong hy_int h_span hmy_orth
+    exists_mem_intVectors_inf_mulVec_eq (h_cong.mulVec hy_int) h_span hmy_orth
   have h_value : ((frameImage g')ᴴ * J) *ᵥ y =
       -(S.ideleM • (isotropicRows ((S.latticeMiddle (𝔸f E)).frameGram g'))ᴴ *ᵥ a) +
         ((frameMiddle g')ᴴ * S.latticeMiddle (𝔸f E) * S.classCoordX₀ c) *ᵥ v := by
@@ -772,35 +757,19 @@ lemma submoduleIndex_pairLattice_dvd_torsionIndex (h_over : γ ∈ S.termsOver c
   rw [pairLattice_eq_commonPart_inf, submoduleIndex_inf_of_le le_rfl, termLattice, classLatticeX₀,
     submoduleIndex_inf_comap _ h_le]
   refine submoduleIndex_dvd_of_le _ (colLattice_le ?_) (map_commonPart_le h_over h_over')
-  let k : Matrix 𝔰.BesselIndex 𝔰.BesselIndex (𝔸f E) := S.translateByClassReps c c' γ'
-  rintro (a | a)
-  · -- The products of `e_a` with the frame are a column of the matrix that spans the lattice.
-    have h_col : (isotropicRows ((S.latticeMiddle (𝔸f E)).frameGram k))ᴴ.col a =
-        ((frameImage k)ᴴ * (S.latticeMiddle (𝔸f E)).splitGram) *ᵥ
-          (isotropicFramePair (S.translateByClassReps c c' γ')).col (.inl a) := by
-      funext b
-      simp [k, frameGram, splitGram, mulVec_eq_sum, Finset.sum_apply, ite_apply, Matrix.mul_apply,
-        fromBlocks_conjTranspose, conjTranspose_fromCols_eq_fromRows_conjTranspose,
-        Matrix.one_apply]
-    rw [Submodule.mem_comap, LinearMap.smul_apply, LinearMap.restrictScalars_apply, mulVecLin_apply,
-      ← h_col]
-    exact Submodule.smul_mem_pointwise_smul _ _ _ (col_mem_colLattice a)
-  · -- The products of `k e_a` with the frame of `k` vanish, as `k` is an isometry.
-    have h_isometry : kᴴ * (S.latticeMiddle (𝔸f E)).splitGram * k =
-        (S.latticeMiddle (𝔸f E)).splitGram := mem_unitaryGroupOf_iff.1
-            (S.translateByClassReps c c' γ').property
-    have h_zero : ((frameImage k)ᴴ * (S.latticeMiddle (𝔸f E)).splitGram) *ᵥ
-          (isotropicFramePair (S.translateByClassReps c c' γ')).col (.inr a) = 0 := by
-      funext b
-      calc
-        _ = (kᴴ * (S.latticeMiddle (𝔸f E)).splitGram * k) (𝔰.besselFrame b)
-            (𝔰.besselFrame a.castSucc) := rfl
-        _ = (S.latticeMiddle (𝔸f E)).splitGram (𝔰.besselFrame b) (𝔰.besselFrame a.castSucc) := by
-          rw [h_isometry]
-        _ = 0 := by cases b using Fin.lastCases <;> simp
-    rw [Submodule.mem_comap, LinearMap.smul_apply,
-      LinearMap.restrictScalars_apply, mulVecLin_apply, h_zero, smul_zero]
-    exact zero_mem _
+  let k := S.translateByClassReps c c' γ'
+  -- The products with the frame of `k` form two blocks. The first generates the target lattice,
+  -- and the second vanishes because `k` is an isometry.
+  have h_products : (frameImage k)ᴴ * (S.latticeMiddle (𝔸f E)).splitGram * isotropicFramePair k =
+      fromCols (isotropicRows ((S.latticeMiddle (𝔸f E)).frameGram k))ᴴ 0 :=
+    toRows₂_gram_framePair_isotropicFramePair k
+  intro i
+  rw [Submodule.mem_comap, LinearMap.smul_apply, LinearMap.restrictScalars_apply, mulVecLin_apply,
+    ← col_mul_eq_mulVec_col, h_products]
+  refine Submodule.smul_mem_pointwise_smul _ _ _ ?_
+  rcases i with a | a
+  · exact col_mem_colLattice a
+  · exact zero_mem _
 
 section PairLattice
 

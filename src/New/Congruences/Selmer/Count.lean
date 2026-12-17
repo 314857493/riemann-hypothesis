@@ -383,7 +383,10 @@ primes, `len Z(∅) + (#S' + f) len (T / a) ≤ len Sel^* + len (T / a) + ∑_{v
 the local conditions `T.localRelations` and the ties on `J`, and `Z(∅)` is the module of cocycles
 with values in `T / a`, unramified outside `S'`, whose restriction at `A v` lies in `L_v` for all
 `v ∈ S'`. Further, `f` is the number of infinite places of `E` and `Sel^*` is the dual Selmer module
-`T.dualSelmer` of relations off `R \ {P₀, P̄₀}`. -/
+`T.dualSelmer` of relations off `R \ {P₀, P̄₀}`.
+
+This is a special case of [Darmon, Diamond and Taylor, *Fermat's Last Theorem*
+(Theorem 2.19)][darmon-diamond-taylor1995]. -/
 lemma exists_length_cocycles_le (hp : IsTiedPrimes ℓ S₀ V W N P₀ J x)
     (hV : ∀ g : Gal(Ω/E), V i g ↔ reduceModPow ℓ M T.ρ g = 1) (hN : M < N) (ha : a ∣ ℓ ^ M)
     (A : ∀ v : FinPlace E, {A : ClosurePlace // IsPlaceOver A v}) :
@@ -410,7 +413,7 @@ lemma exists_length_cocycles_le (hp : IsTiedPrimes ℓ S₀ V W N P₀ J x)
       Nat.card (D.cocycles ∅) * Nat.card (n → QuotSpan a) ^ d ≤
         Nat.card (D.relations R) * Nat.card (n → QuotSpan a) *
           ∏ v ∈ D.localPrimes, Nat.card (D.localCocycles v)⟩ :=
-    D.exists_card_cocycles_le hN.ne_bot T.cyclotomicChar_γ h_comm h_fix
+    D.exists_card_cocycles_le T.cyclotomicChar_γ h_comm h_fix
       (T.tiedSetting_avoids hp hV hN ha A)
   have hP₀ : P₀ ∈ placesDividing E P₀.q := P₀.asIdeal.absNorm_mem
   have hR : R \ {P₀, star P₀} = R := by

@@ -393,8 +393,7 @@ form an element of `H`. -/
 lemma maxCompactAt_le_levelOf {ι : Type*} {u : ι → FinPlace E} {w : FinPlace E}
     {H : Subgroup ((i : ι) → GL n (ResField (u i)))} (hw : w ∉ (Set.range u).conjClosure) :
     maxCompactAt n w ≤ levelOf u H :=
-  (inf_le_inf_left _ ((Gf.supportedOn_mono (Set.singleton_subset_iff.2 hw)).trans_eq
-    Gf.supportedOn_compl)).trans inf_trivialOn_le_levelOf
+  (inf_le_inf_left _ (Gf.supportedOn_singleton_le_trivialOn hw)).trans inf_trivialOn_le_levelOf
 
 /-- The algebra map sending the variable (τ, i, h) to the sum of the variables (τ, i, a) over
 the indices a with sign s(a) = c and ord(a) = h. -/
@@ -439,9 +438,8 @@ lemma norm_map_stdClassSum_gramForm_le {κ : InfinitePlace E → ℕ → ℕ} (K
   -- Cauchy–Schwarz for the Gram matrix at each class, then for the sum over the classes.
   have h_class (N : ℕ) (u v : WeylIndex n κ → ℂ) : ‖σ ((N : ℚ)⁻¹ • gramForm u v)‖ ≤
       √((N : ℚ)⁻¹ • weylNormSq (σ' ∘ u)) * √((N : ℚ)⁻¹ • weylNormSq (σ ∘ v)) := by
-    have h_cs : ‖gramForm (σ' ∘ u) (σ ∘ v)‖ ^ 2 ≤ weylNormSq (σ ∘ v) * weylNormSq (σ' ∘ u) := by
-      simpa [weylNormSq, gramForm_apply] using
-        posDef_cauchy_schwarz weylGramOver_posDef (σ' ∘ u) (σ ∘ v)
+    have h_cs : ‖gramForm (σ' ∘ u) (σ ∘ v)‖ ^ 2 ≤ weylNormSq (σ ∘ v) * weylNormSq (σ' ∘ u) :=
+      norm_star_dotProduct_weylGramOver_mulVec_sq_le (σ' ∘ u) (σ ∘ v)
     rw [← sqrt_mul (h_nonneg N _)]
     refine le_sqrt_of_sq_le ?_
     calc ‖σ ((N : ℚ)⁻¹ • gramForm u v)‖ ^ 2
@@ -773,16 +771,14 @@ lemma _root_.New.gramForm_mem_embValRing {g : Gf E n} {u v : WeylIndex n κ → 
     simpa only [weylGauge, map_inv_weightEmbedding_comp_conj, x, a] using hu
   have hy : ‖y‖ ≤ 1 := by simpa [weylGauge, a, y, Pi.inv_def] using hv
   -- The two matrices cancel in the pairing, because they are adjoint for `G`.
-  have h_pairing : x ⬝ᵥ G *ᵥ y = j.ιₚ (gramForm u v) :=
-    calc x ⬝ᵥ G *ᵥ y
-      _ = (j.ιₚ.comp conj ∘ u) ⬝ᵥ
-          ((weylRep κ e fun τ ↦ transposeGL (a τ))ᵀ * G * weylRep κ e a⁻¹) *ᵥ (j.ιₚ ∘ v) := by
-        simp [x, y, ← vecMul_transpose, ← dotProduct_mulVec, Matrix.mul_assoc]
-      _ = (j.ιₚ.comp conj ∘ u) ⬝ᵥ G *ᵥ (j.ιₚ ∘ v) := by
-        rw [← weylGramOver_mul_weylRep, Matrix.mul_assoc, ← map_mul, mul_inv_cancel, map_one,
-          mul_one]
-      -- `j` passes through the pairing, since `G` has integer entries.
-      _ = j.ιₚ (gramForm u v) := by simp [G, gramForm_apply, dotProduct, mulVec]
+  have h_cancel : (weylRep κ e fun τ ↦ transposeGL (a τ))ᵀ * G * weylRep κ e a⁻¹ = G := by
+    rw [← weylGramOver_mul_weylRep, Matrix.mul_assoc, ← map_mul, mul_inv_cancel, map_one,
+      mul_one]
+  have h_pairing : x ⬝ᵥ G *ᵥ y = j.ιₚ (gramForm u v) := by
+    unfold x y
+    rw [← vecMul_transpose, ← dotProduct_mulVec, mulVec_mulVec, mulVec_mulVec, h_cancel]
+    -- `j` passes through the pairing, since `G` has integer entries.
+    simp [G, gramForm_apply, dotProduct, mulVec]
   -- The vectors `x`, `y` and the Gram matrix have integral entries.
   change j.ιₚ (gramForm u v) ∈ NormedField.valuation.integer
   rw [← h_pairing]

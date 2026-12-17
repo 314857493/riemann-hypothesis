@@ -140,13 +140,10 @@ lemma isIntMatrix_mul_iff :
 primitive if and only if `x` is. -/
 lemma mul_iff [DecidableEq a] :
     IsPrimitiveMatrix O (y * x) ↔ IsPrimitiveMatrix O x := by
-  have h_int := hy.isIntMatrix_mul_iff (x := x)
+  refine ⟨fun h ↦ h.of_mul hy.1 (hy.isIntMatrix_mul_iff.mp h.1), fun ⟨hx, M, hM_int, hM⟩ ↦ ?_⟩
   obtain ⟨hy_int, L, hL_int, hL⟩ := hy
-  refine ⟨fun ⟨hyx, M, hM_int, hM⟩ ↦ ?_, fun ⟨hx, M, hM_int, hM⟩ ↦ ?_⟩
-  · -- Multiplication by `y` reflects integrality, and `M * y` is a left inverse of `x`.
-    exact ⟨h_int.1 hyx, M * y, hM_int.mul hy_int, by rwa [M.mul_assoc]⟩
-  · -- `M * L` is a left inverse of `y * x`.
-    exact ⟨h_int.2 hx, M * L, hM_int.mul hL_int, by simp [← L.mul_assoc, hL, hM, Matrix.mul_assoc]⟩
+  -- M * L is a left inverse of y * x.
+  exact ⟨hy_int.mul hx, M * L, hM_int.mul hL_int, by simp [← L.mul_assoc, hL, hM, Matrix.mul_assoc]⟩
 
 end IsPrimitiveMatrix
 
@@ -353,11 +350,8 @@ lemma transpose {S : Type*} [CommMonoidWithZero S] {O : Subring R} {e : b ⊕ a 
   · exact (exists_invLastRows_iff_transpose e).1 (h.supp_left yᵀ hy)
   · change Ψ (firstCols e (invTransposeGL k)) = χ k.val.det * Φ (invLastRows e (invTransposeGL k))
     -- Inverse transpose interchanges the blocks and inverts the determinant.
-    have h_det : k.val.det * (invTransposeGL k).val.det = 1 := by
-      change k.val.det * k⁻¹.valᵀ.det = 1
-      rw [det_transpose, ← det_mul]
-      simp
-    rw [h.apply_eq _ ((invTransposeGL_mem_intGL _).2 hk), ← mul_assoc, ← map_mul, h_det,
+    rw [h.apply_eq _ ((invTransposeGL_mem_intGL _).2 hk), ← mul_assoc, ← map_mul,
+      det_invTransposeGL, show k.val.det * k.det⁻¹.val = 1 from k.det.val_inv,
       map_one, one_mul]
 
 /-- Let `π : O → R` be a surjective local homomorphism from a subring `O` of `F`, and let `χ'` agree

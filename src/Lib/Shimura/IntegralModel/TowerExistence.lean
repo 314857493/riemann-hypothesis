@@ -486,13 +486,9 @@ private lemma UniversalFamily.GraphClosure.eq_of_point_comp_deck_eq
   simp only [act, mul_one, Subgroup.coe_mul, Subgroup.coe_inv, mul_inv_rev, inv_inv, mul_assoc,
     inv_mul_cancel_left] at h_level_𝔑 h_level_M
   have h_aut : x.frame⁻¹ * toFinGL z * x.frame ∈ levelGU D.Index D.level := by
-    have h1 : q.val * (κ.val⁻¹ * (κ'.val * (x.frame⁻¹ * (toFinGL z * x.frame)))) ∈
-        levelGU D.Index D.level := by
-      simpa only [mul_assoc, inv_mul_cancel, mul_one] using mul_mem h_level_𝔑 q.property
-    have h2 := (mul_mem_cancel_left q.property).mp h1
-    have h3 := (mul_mem_cancel_left (inv_mem κ.property)).mp h2
-    have h4 := (mul_mem_cancel_left κ'.property).mp h3
-    rwa [mul_assoc]
+    rw [mul_mem_cancel_left q.property, mul_mem_cancel_left (inv_mem κ.property),
+      mul_mem_cancel_left κ'.property] at h_level_𝔑
+    simpa only [← mul_assoc, mul_mem_cancel_right (inv_mem q.property)] using h_level_𝔑
   obtain rfl : z = 1 := hN.eq_one_of_mem_levelGU x.isSignedFrame h_aut hz.reflection_eq
   simp only [map_one, one_mul, inv_mul_cancel_left] at h_level_M
   rw [Subgroup.mem_subgroupOf]

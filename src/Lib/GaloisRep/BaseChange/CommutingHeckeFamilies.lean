@@ -186,11 +186,15 @@ lemma star_mem_placesAbove : star u ∈ placesAbove E' S ↔ u ∈ placesAbove E
   simp only [placesAbove, Set.mem_preimage, below_star, Set.conjClosure, Set.mem_union, star_star]
   exact or_comm
 
-omit [Algebra E E'] in
+/-- Conjugation preserves the support of the idempotent above `S`. -/
+lemma star_idem_placesAbove : star (idem (placesAbove E' S)) = idem (placesAbove E' S) := by
+  simp [star_idem, Set.preimage]
+
 /-- An invertible matrix over the completion at `w` is integral with integral inverse exactly when
 its image at a place `u` above `w` is, under `locMap f h` with `h : u.comap f = w` (`v.integer`: the
 valuation ring of `Valued.v`). -/
-lemma map_locMap_mem_intGL_iff {f : E →+* E'} (h : u.comap f = w)
+lemma map_locMap_mem_intGL_iff {E E' : Type _} [Field E] [NumberField E] [Field E']
+    [NumberField E'] {w : FinPlace E} {u : FinPlace E'} {f : E →+* E'} (h : u.comap f = w)
     {g : GL n (IsDedekindDomain.HeightOneSpectrum.adicCompletion E w)} :
     .map (locMap f h) g ∈ intGL n v.integer ↔ g ∈ intGL n v.integer := by
   simp [mem_intGL, ← map_inv, v.mem_integer_iff]
@@ -226,7 +230,8 @@ lemma Gf.supportedOn_le_trivialOn {T : Set (FinPlace E)} (H : ∀ w ∈ T, w ∉
   biInf_mono H
 
 /-- The adelic map along `σ` fixes `idem (placesAbove E' S)`. -/
-lemma adeleMap_idem_placesAbove :
+lemma adeleMap_idem_placesAbove {E E' : Type _} [Field E] [CMType E] [Field E'] [NumberField E']
+    [Algebra E E'] {σ : Gal(E'/E)} {S : Set (FinPlace E)} :
     adeleMap σ (idem (placesAbove E' S)) = idem (placesAbove E' S) := by
   -- A place `u` and its pullback under `σ` lie above the same place of `E`.
   ext1 u
@@ -253,7 +258,8 @@ end IsStep
 
 /-- Raising `adeleMap (σ : E' →+* E')` to the power `finrank E E'` gives
 `1` when `E'` is Galois over `E`. -/
-lemma adeleMap_pow_finrank_eq_one [IsGalois E E'] :
+lemma adeleMap_pow_finrank_eq_one {E E' : Type _} [Field E] [NumberField E] [Field E']
+    [NumberField E'] [Algebra E E'] {σ : Gal(E'/E)} [IsGalois E E'] :
     adeleMap (σ : E' →+* E') ^ finrank E E' = 1 := by
   change galAdeleHom σ ^ finrank E E' = 1
   rw [← map_pow, ← card_aut_eq_finrank, Nat.card_eq_fintype_card, pow_card_eq_one, map_one]
@@ -292,6 +298,7 @@ def IsOperatorOf (f : G → ℂ) : Prop :=
 
 variable {π K T}
 
+/-- For `k ∈ K`, left translation by `k` preserves `indicator K 1`. -/
 lemma indicator_subgroup_mul_left {k g : G} :
     k ∈ K → indicator K 1 (k * g) = (indicator K 1 g : ℂ) := by
   aesop (add simp [indicator, mul_mem_cancel_left])
@@ -522,8 +529,7 @@ lemma isCommutingHeckeFamily_of_isLocalRetraction {N : Subgroup (Gf E n)}
   · ext ⟨v, hv⟩
     exact h_mixed j x m v
   · ext ⟨v, hv⟩
-    exact heckeSplit_comm (hu x) (hu y) m m'
-      (levelSpace_anti (h_max x) hv) (levelSpace_anti (h_max y) hv)
+    exact heckeSplit_comm (hu x) (hu y) m m' (levelSpace_anti (h_max x) hv)
 
 /-- For a retraction `(a, r)` with `L = L₀.comap r ⊓ (B ⊓ C)` and `a g ∈ B ⊓ C`, the local Hecke
 operator of an `L₀`-bi-invariant function `f` restricted to `levelSpace π L` is the operator of
@@ -605,8 +611,7 @@ lemma exists_isHeckeFunctionRelation (h_retract : IsLocalRetraction a r S)
       isHeckeFunction_basicDoubleCoset m
     refine (hs i).heckeFun_mul h_finite (map_heckeSplit (hu x) m
       (mulLeft ℂ (F i ∘ r) * mulRight ℂ (indicator C 1)) fun g hg ↦ ?_)
-    have h_subset : {u x} ⊆ S.conjClosureᶜ := singleton_subset_iff.2 (h_off x)
-    have h_trivial : r g = 1 := h_ker.ge (supportedOn_compl.le (supportedOn_mono h_subset hg))
+    have h_trivial : r g = 1 := h_ker.ge (supportedOn_singleton_le_trivialOn (h_off x) hg)
     simp [indicator_subgroup_mul_left, hx hg, h_trivial, leftTranslation, funext_iff]
 
 end Family
@@ -624,18 +629,21 @@ lemma isLocalRetraction_ofSplitPlace (n : Type*) [Fintype n] [DecidableEq n] {w 
     localLevel n (placesAbove E' {w}) = (intGL n Valued.v.integer).comap (atPlace u) := by
   -- As `u` is the only place above `w`, the set `placesAbove E' {w}` is `{u, star u}`, and the
   -- component of a unitary element at `star u` is determined by that at `u`.
+  have h_above : placesAbove E' {w} = {u, star u} := by
+    ext v
+    simp [placesAbove, ← below_star, h_unique, star_eq_iff_star_eq]
+    rw [eq_comm (a := star u)]
+  rw [h_above]
   refine ⟨?_, ?_, ?_⟩
   · -- (a) `atPlace w` is a retraction of the embedding at `w`
-    simp_all [IsLocalRetraction, SetLike.ext_iff]
+    simp [IsLocalRetraction, SetLike.ext_iff]
   · -- (b) the places above `w` and `w̄` are `u` and `ū`
-    simp_all [IsLocalRetraction, ← below_star, star_eq_iff_star_eq, atPlace_star_eq_one_iff,
-      atPlace_ofSplitPlace_of_ne, SetLike.ext_iff, placesAbove]
+    refine ⟨fun g ↦ Gf.supportedOn_mono (by simp) (ofSplitPlace_mem_supportedOn hu g),
+      atPlace_ofSplitPlace hu, ?_⟩
+    simp [SetLike.ext_iff, atPlace_star_eq_one_iff]
   · -- (c) the component at `ū` is integral exactly when that at `u` is
-    suffices h : ∀ x : Gf E' n,
-        atPlace u x ∈ localIntGL n u ↔ atPlace u x ∈ intGL n Valued.v.integer by
-      simp_all [← below_star, star_eq_iff_star_eq, SetLike.ext_iff, placesAbove, localLevel]
-    -- what is left: `localIntGL n u` is `GL_n` of the valuation integers at `u`
-    exact fun x ↦ Iff.rfl
+    change localLevel n {u, star u} = (localIntGL n u).comap (atPlace u)
+    simp [SetLike.ext_iff, localLevel]
 
 /-- The set of places of `E` lying outside `S`, `T`, and their conjugates. -/
 private noncomputable def remainingPlaces (S T : Set (FinPlace E)) : Set (FinPlace E) :=

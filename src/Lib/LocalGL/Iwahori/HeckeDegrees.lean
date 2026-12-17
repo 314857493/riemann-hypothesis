@@ -129,9 +129,10 @@ private lemma existsUnique_inv_mul_mem_proIwahori {t : Fin N → (LocField w)ˣ}
     {r : UnitriangularClasses t ht → GL (Fin N) (LocField w)}
     (hr_mem : ∀ c : UnitriangularClasses t ht, r c ∈ proIwahori)
     (hr : ∀ c : UnitriangularClasses t ht, (r c).val = unitriangularOfClasses c)
-    (hr_tri : ∀ c : UnitriangularClasses t ht, r c ∈ unitriangular id (LocField w))
     {k : GL (Fin N) (LocField w)} (hk : k ∈ proIwahori) :
     ∃! c : UnitriangularClasses t ht, (k * diagGL t)⁻¹ * (r c * diagGL t) ∈ proIwahori := by
+  have hr_tri (c : UnitriangularClasses t ht) : r c ∈ unitriangular id (LocField w) := by
+    simp +contextual [hr, unitriangularOfClasses, not_lt_of_ge, apply_ite, Matrix.one_apply]
   -- Replace `k` by an upper unitriangular `u` with `k t K = u t K`, and let `Ψ c` be the classes
   -- of the entries of `u⁻¹ * r c` above the diagonal.
   obtain ⟨u, ⟨hu_tri, hu_mem⟩, huk⟩ : ∃ u ∈ unitriangular id (LocField w) ⊓ proIwahori,
@@ -228,14 +229,13 @@ over `i < j`, the number of cosets in `K t K / K`. -/
       (fun i j ↦ (if h : i < j then (c ⟨(i, j), h⟩).out else diagonal 1 i j : 𝒪[LocField w]).2)
       (hM_tri c)
   choose r hr_mem hr using h_lift
-  have hr_tri (c : C) : r c ∈ unitriangular id (LocField w) := by
-    simp +contextual [hr, unitriangularOfClasses, not_lt_of_ge, apply_ite, Matrix.one_apply]
   have h_unique (k : GL (Fin N) (LocField w)) (hk : k ∈ proIwahori) :
       ∃! c : C, (k * diagGL t)⁻¹ * (r c * diagGL t) ∈ proIwahori :=
-    existsUnique_inv_mul_mem_proIwahori ht hr_mem hr hr_tri hk
+    existsUnique_inv_mul_mem_proIwahori ht hr_mem hr hk
   rw [heckeFun_iwahoriDoubleCoset_eq_card_smul hr_mem h_unique hx, h_card,
     Fintype.card_eq_nat_card, Complex.ofReal_natCast]
 
+/-- The value of the norm character at `x` is the norm of `x`. -/
 lemma coe_normAbsChar_locField (x : (LocField w)ˣ) : (normAbsChar x).val = ‖x.val‖ := by
   simp [normAbsChar, norm_locField_eq_q_zpow, ← card_ResField,
     show Nat.card 𝓀[LocField w] = Nat.card (ResField w) from rfl]
@@ -808,15 +808,11 @@ private lemma dual_partialCosets_det_iff (hϖ : v ϖ.val = exp (-1)) {i : ℕ}
     -- The first m diagonal factors are 1; each of the remaining i + j has valuation exp (-1).
     have tail (a : Fin (i + j)) : ¬ m + a.val < m := by omega
     simp [Fin.prod_univ_add, tail, hϖ, ← WithZero.exp_nsmul]
-  have h_det_inv : g⁻¹.val.det = (g.val.det)⁻¹ := by
-    simpa only [Matrix.GeneralLinearGroup.val_det_apply, Units.val_inv_eq_inv_val] using
-      congrArg Units.val (map_inv Matrix.GeneralLinearGroup.det g)
   have h_det :
       v (c⁻¹ * invTransposeGL g).val.det = exp (-((i + j : ℕ) : ℤ)) * (v g.val.det)⁻¹ := by
     rw [Units.val_mul, Matrix.det_mul, map_mul, hc, ← map_inv, coe_diagGL, Matrix.det_diagonal,
-      map_prod, invTransposeGL_apply]
-    dsimp only [transposeGL]
-    rw [Matrix.det_transpose, h_det_inv, map_inv₀]
+      map_prod, det_invTransposeGL, Units.val_inv_eq_inv_val,
+      Matrix.GeneralLinearGroup.val_det_apply, map_inv₀]
     simp only [Pi.inv_apply, h_prod_c]
   have h_ne : v g.val.det ≠ 0 := by simp [-det_unique, GeneralLinearGroup.det_ne_zero]
   rw [h_det, Nat.cast_add, neg_add, exp_add, mul_assoc, mul_eq_left₀ exp_pos.ne',

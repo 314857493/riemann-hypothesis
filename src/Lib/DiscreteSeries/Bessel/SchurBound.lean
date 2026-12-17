@@ -270,8 +270,9 @@ theorem IsBoundedMeasurable.integral_inner_translate_eq_inv_mul (a b : G) :
     ∫ y : G, ⟪F (y * a), F (y * b)⟫_ℂ ∂ν = ∫ y : G, ⟪F y, F (y * (a⁻¹ * b))⟫_ℂ ∂ν := by
   have h_inv (u : S) (y : G) :
       ⟪F (u • y), F (u • y * (a⁻¹ * b))⟫_ℂ = ⟪F y, F (y * (a⁻¹ * b))⟫_ℂ := by
-    simp [Subgroup.smul_def, mul_assoc, hF_left _ u.property,
-      mul_left_comm (c (u : G)), Complex.mul_conj', hc]
+    rw [Subgroup.smul_def, smul_eq_mul, mul_assoc (u : G) y, hF_left _ u.property,
+      hF_left _ u.property, inner_smul_left, inner_smul_right, ← mul_assoc, Complex.conj_mul', hc]
+    simp
   have h_meas : StronglyMeasurable fun y : G ↦ ⟪F y, F (y * (a⁻¹ * b))⟫_ℂ := by fun_prop
   simpa [hν, mul_assoc] using (identDistrib_orbitMeasure_mul_right (ν := ρ) (μ := volume)
     a h_inv h_meas.measurable).integral_eq
@@ -350,25 +351,43 @@ omit [MeasureSpace G] [(volume : Measure G).IsMulRightInvariant] [LocallyCompact
 continuous function `k` is continuous. -/
 theorem continuous_of_inner_eq {w : G → E} {k : G → ℂ} (hk : Continuous k)
     (hw : ∀ a b : G, ⟪w a, w b⟫_ℂ = k (a⁻¹ * b)) : Continuous w := by
-  refine continuous_iff_continuousAt.2 fun a ↦ tendsto_iff_norm_sub_tendsto_zero.2 ?_
-  have h_norm (b : G) : ‖w b - w a‖ = √(2 * (k 1).re - 2 * (k (b⁻¹ * a)).re) := by
-    rw [← Real.sqrt_sq (norm_nonneg (w b - w a)), norm_sub_sq (𝕜 := ℂ)]
+  have h_dist (a b : G) : dist (w a) (w b) = √(2 * (k 1).re - 2 * (k (a⁻¹ * b)).re) := by
+    rw [dist_eq_norm, ← Real.sqrt_sq (norm_nonneg (w a - w b)), norm_sub_sq (𝕜 := ℂ)]
     simp only [← inner_self_eq_norm_sq (𝕜 := ℂ), hw, inv_mul_cancel, RCLike.re_to_complex]
     ring_nf
-  have h_cont : Continuous fun b : G ↦ √(2 * (k 1).re - 2 * (k (b⁻¹ * a)).re) := by fun_prop
-  simpa [h_norm] using h_cont.tendsto a
+  rw [continuous_iff_continuous_dist]
+  simp_rw [h_dist]
+  fun_prop
 
-/-- Schur's orthogonality relation on `G`: if `ψ` is a bounded idempotent kernel with `ψ 1 = d` and
+omit [(volume : Measure G).IsMulRightInvariant] [LocallyCompactSpace G] [PolishSpace G] in
+/-- An idempotent kernel is bounded by the square of its `L²` norm. -/
+private lemma IsIdempotentKernel.isBoundedMeasurable (hψ : IsIdempotentKernel ψ) :
+    IsBoundedMeasurable ψ := by
+  let f (z : G) : ℝ := ‖ψ z‖ ^ 2
+  have hf : Integrable f := hψ.toTauCeti.memLp_two.norm.integrable_sq
+  refine ⟨hψ.continuous.stronglyMeasurable, ∫ z, f z, fun y ↦ ?_⟩
+  have h_bound : ‖∫ z, ψ z * ψ (z⁻¹ * y)‖ ≤ ∫ z, (f z + f (y⁻¹ * z)) / 2 := by
+    refine norm_integral_le_of_norm_le ((hf.add (hf.comp_mul_left y⁻¹)).div_const 2)
+      (.of_forall fun z ↦ ?_)
+    have h_inv : (z⁻¹ * y)⁻¹ = y⁻¹ * z := by simp
+    simp only [f, norm_mul, ← h_inv, hψ.apply_inv, Complex.norm_conj]
+    rw [le_div_iff₀' (by norm_num), ← mul_assoc]
+    exact two_mul_le_add_sq ..
+  rw [hψ.convolution_self, integral_div, integral_add hf (hf.comp_mul_left y⁻¹),
+    integral_mul_left_eq_self f y⁻¹, add_div, add_halves] at h_bound
+  exact h_bound
+
+/-- Schur's orthogonality relation on `G`: if `ψ` is an idempotent kernel with `ψ 1 = d` and
 `x` is integrable with `ψ * x = x`, then `∫ x (a⁻¹ g) * conj (x (b⁻¹ g)) dg` is
 `ψ (a⁻¹ * b) / d` times the squared `L²` norm of `x`. -/
 theorem IsIdempotentKernel.integral_mul_conj_translate (hx : Integrable x)
-    (hψ : IsIdempotentKernel ψ) (hψ_one : ψ 1 = d) (hψ_bdd : IsBoundedMeasurable ψ)
+    (hψ : IsIdempotentKernel ψ) (hψ_one : ψ 1 = d)
     (hx_conv : convolve ψ x = x) (a b : G) :
     ∫ g : G, x (a⁻¹ * g) * starRingEnd ℂ (x (b⁻¹ * g)) =
       ψ (a⁻¹ * b) / d * (∫ g : G, ‖x g‖ ^ 2 : ℝ) := by
   -- This is `integral_inner_translate` on `G` itself, for `y ↦ conj (x y⁻¹)`.
   obtain ⟨x_meas, C, hC⟩ : IsBoundedMeasurable x := by
-    simpa only [hx_conv] using hψ_bdd.convolve_right hx
+    simpa only [hx_conv] using hψ.isBoundedMeasurable.convolve_right hx
   have h_bdd : IsBoundedMeasurable fun y : G ↦ ⟪x y⁻¹, 1⟫_ℂ := ⟨by fun_prop, C, by simp [hC]⟩
   -- Take the trivial subgroup and the character `1`; the quotient measure is then `volume`.
   have h : ∫ y : G, ⟪⟪x (y * a)⁻¹, 1⟫_ℂ, ⟪x (y * b)⁻¹, 1⟫_ℂ⟫_ℂ =
@@ -457,7 +476,7 @@ end IsIdempotentKernel
 `a b : G`, `∫ ⟪w a, convolve w x g⟫ * ⟪convolve w x g, w b⟫ dg = (‖convolve w x 1‖ ^ 2 / d) *
 ⟪w a, w b⟫`. -/
 private lemma IsIdempotentKernel.integral_inner_convolve_mul_mem (hx : Integrable x)
-    (hψ : IsIdempotentKernel ψ) (hψ_one : ψ 1 = d) (hψ_bdd : IsBoundedMeasurable ψ)
+    (hψ : IsIdempotentKernel ψ) (hψ_one : ψ 1 = d)
     (hx_conv : convolve ψ x = x) {w : G → E} {q : ℝ}
     (hw : ∀ a b : G, ⟪w a, w b⟫_ℂ = ψ (a⁻¹ * b) / d * q) (a b : G) :
     ∫ g : G, ⟪w a, convolve w x g⟫_ℂ * ⟪convolve w x g, w b⟫_ℂ =
@@ -466,16 +485,16 @@ private lemma IsIdempotentKernel.integral_inner_convolve_mul_mem (hx : Integrabl
       (q / d) ^ 2 * (x (a⁻¹ * g) * starRingEnd ℂ (x (b⁻¹ * g))) := by
     simp [← inner_conj_symm _ (w b), hψ.inner_convolve_eq hx hψ_one hx_conv hw]
     ring
-  simp [h_point, integral_const_mul, hψ.integral_mul_conj_translate hx hψ_one hψ_bdd hx_conv, hw,
+  simp [h_point, integral_const_mul, hψ.integral_mul_conj_translate hx hψ_one hx_conv, hw,
     hψ.norm_convolve_sq hx hψ_one hx_conv hw]
   ring
 
 /-- Schur's orthogonality relation for the translates of `v = convolve w x 1` and finite
 combinations `u`, `u'` of the vectors `w a`: `∫ ⟪u, convolve w x g⟫ * ⟪convolve w x g, u'⟫ dg` is
-`‖v‖ ^ 2 / d * ⟪u, u'⟫`. Here `ψ` is a bounded idempotent kernel with `ψ 1 = d`, `x` is integrable
+`‖v‖ ^ 2 / d * ⟪u, u'⟫`. Here `ψ` is an idempotent kernel with `ψ 1 = d`, `x` is integrable
 with `ψ * x = x`, and `⟪w a, w b⟫ = ψ (a⁻¹ * b) / d * q`. -/
 theorem IsIdempotentKernel.integral_inner_convolve_mul (hx : Integrable x)
-    (hψ : IsIdempotentKernel ψ) (hψ_one : ψ 1 = d) (hψ_bdd : IsBoundedMeasurable ψ)
+    (hψ : IsIdempotentKernel ψ) (hψ_one : ψ 1 = d)
     (hx_conv : convolve ψ x = x) {w : G → E} {q : ℝ}
     (hw : ∀ a b : G, ⟪w a, w b⟫_ℂ = ψ (a⁻¹ * b) / d * q) {u u' : E}
     (hu : u ∈ Submodule.span ℂ (Set.range w)) (hu' : u' ∈ Submodule.span ℂ (Set.range w)) :
@@ -491,7 +510,7 @@ theorem IsIdempotentKernel.integral_inner_convolve_mul (hx : Integrable x)
   | mem_mem u u' hu hu' =>
     obtain ⟨a, rfl⟩ := hu
     obtain ⟨b, rfl⟩ := hu'
-    exact hψ.integral_inner_convolve_mul_mem hx hψ_one hψ_bdd hx_conv hw a b
+    exact hψ.integral_inner_convolve_mul_mem hx hψ_one hx_conv hw a b
   | zero_left | zero_right => simp
   | add_left u₁ u₂ u' h₁ h₂ _ ih₁ ih₂ =>
     simp only [inner_add_left, add_mul, mul_add, integral_add (prod_int h₁ _) (prod_int h₂ _),
@@ -506,10 +525,10 @@ theorem IsIdempotentKernel.integral_inner_convolve_mul (hx : Integrable x)
 
 /-- Diagonal `L²` norm identity from Schur's orthogonality relation: for `u` in the span of the
 vectors `w a`, the lower integral `∫⁻ g, ‖⟪u, convolve w x g⟫‖ₑ ^ 2` equals
-`ENNReal.ofReal (‖convolve w x 1‖ ^ 2 / d) * ‖u‖ₑ ^ 2`. Here `ψ` is a bounded idempotent kernel
+`ENNReal.ofReal (‖convolve w x 1‖ ^ 2 / d) * ‖u‖ₑ ^ 2`. Here `ψ` is an idempotent kernel
 with `ψ 1 = d`, `x` is integrable with `ψ * x = x`, and `⟪w a, w b⟫ = ψ (a⁻¹ * b) / d * q`. -/
 private lemma IsIdempotentKernel.lintegral_enorm_inner_convolve_sq (hx : Integrable x)
-    (hψ : IsIdempotentKernel ψ) (hψ_one : ψ 1 = d) (hψ_bdd : IsBoundedMeasurable ψ)
+    (hψ : IsIdempotentKernel ψ) (hψ_one : ψ 1 = d)
     (hx_conv : convolve ψ x = x) {w : G → E} {q : ℝ}
     (hw : ∀ a b : G, ⟪w a, w b⟫_ℂ = ψ (a⁻¹ * b) / d * q)
     (h_conv : MemLp (convolve w x) ∞ volume) {u : E}
@@ -523,7 +542,7 @@ private lemma IsIdempotentKernel.lintegral_enorm_inner_convolve_sq (hx : Integra
       rw [← inner_conj_symm v u, Complex.mul_conj']
     apply Complex.ofReal_injective
     simpa [h_point, inner_self_eq_norm_sq_to_K, ← integral_complex_ofReal] using
-      hψ.integral_inner_convolve_mul hx hψ_one hψ_bdd hx_conv hw hu hu
+      hψ.integral_inner_convolve_mul hx hψ_one hx_conv hw hu hu
   rw [lintegral_enorm_sq coef_int (h_conv.const_inner u), orth, ofReal_mul' (by positivity),
     ofReal_pow (norm_nonneg u), ofReal_norm]
 
@@ -549,7 +568,7 @@ theorem enorm_sq_le_of_forall_mem_inner_sq_le {H : Submodule ℂ E} {V : E} {B :
 extended norm of `⟪u, ∫ g, z g • convolve w x g⟫` is at most
 `‖convolve w x 1‖ ^ 2 / d * (∫⁻ y, ‖z y‖ₑ ^ 2) * ‖u‖ₑ ^ 2`. -/
 private lemma IsIdempotentKernel.enorm_inner_integral_convolve_sq_le (hx : Integrable x)
-    (hψ : IsIdempotentKernel ψ) (hψ_one : ψ 1 = d) (hψ_bdd : IsBoundedMeasurable ψ)
+    (hψ : IsIdempotentKernel ψ) (hψ_one : ψ 1 = d)
     (hx_conv : convolve ψ x = x) {w : G → E} {q : ℝ}
     (hw : ∀ a b : G, ⟪w a, w b⟫_ℂ = ψ (a⁻¹ * b) / d * q)
     (hv_bdd : IsBoundedMeasurable (convolve w x))
@@ -565,15 +584,15 @@ private lemma IsIdempotentKernel.enorm_inner_integral_convolve_sq_le (hx : Integ
     _ ≤ (∫⁻ g, ‖z g‖ₑ ^ 2) * ∫⁻ g, ‖⟪u, convolve w x g⟫_ℂ‖ₑ ^ 2 :=
       sq_lintegral_le (hz.1.eNorm.pow_const 2) (coef_int.1.eNorm.pow_const 2) (by simp [mul_pow])
     _ = ENNReal.ofReal (‖convolve w x 1‖ ^ 2 / d) * (∫⁻ y : G, ‖z y‖ₑ ^ 2) * ‖u‖ₑ ^ 2 := by
-      rw [hψ.lintegral_enorm_inner_convolve_sq hx hψ_one hψ_bdd hx_conv hw hv_bdd.memLp_top hu]
+      rw [hψ.lintegral_enorm_inner_convolve_sq hx hψ_one hx_conv hw hv_bdd.memLp_top hu]
       ring
 
-/-- **Schur's bound.** Let `ψ` be a bounded idempotent kernel with `ψ 1 = d`, `x` integrable with
+/-- **Schur's bound.** Let `ψ` be an idempotent kernel with `ψ 1 = d`, `x` integrable with
 `ψ * x = x`, and `⟪w a, w b⟫ = ψ (a⁻¹ * b) / d * q`. The average of the translates of
 `v = convolve w x 1` against an integrable function `z` has squared norm at most
 `‖v‖ ^ 2 ‖z‖₂ ^ 2 / d`. -/
 theorem IsIdempotentKernel.enorm_integral_convolve_sq_le (hx : Integrable x)
-    (hψ : IsIdempotentKernel ψ) (hψ_one : ψ 1 = d) (hψ_bdd : IsBoundedMeasurable ψ)
+    (hψ : IsIdempotentKernel ψ) (hψ_one : ψ 1 = d)
     (hx_conv : convolve ψ x = x) {w : G → E} {q : ℝ}
     (hw : ∀ a b : G, ⟪w a, w b⟫_ℂ = ψ (a⁻¹ * b) / d * q) (hz : Integrable z) :
     ‖∫ g : G, z g • convolve w x g‖ₑ ^ 2 ≤
@@ -588,7 +607,7 @@ theorem IsIdempotentKernel.enorm_integral_convolve_sq_le (hx : Integrable x)
   have inner_V (u : E) : ⟪u, V⟫_ℂ = ∫ g : G, z g * ⟪u, convolve w x g⟫_ℂ := by
     simpa [inner_smul_right] using (integral_inner (𝕜 := ℂ) (v_bdd.integrable_smul hz 1) u).symm
   have bound (u : E) (hu : u ∈ H) : ‖⟪u, V⟫_ℂ‖ₑ ^ 2 ≤ B * ‖u‖ₑ ^ 2 :=
-    hψ.enorm_inner_integral_convolve_sq_le hx hψ_one hψ_bdd hx_conv hw v_bdd hz hu (inner_V u)
+    hψ.enorm_inner_integral_convolve_sq_le hx hψ_one hx_conv hw v_bdd hz hu (inner_V u)
   have V_mem : V ∈ closure (H : Set E) := by
     rw [← Submodule.topologicalClosure_coe, ← Submodule.orthogonal_orthogonal_eq_closure]
     intro u hu
@@ -599,15 +618,6 @@ theorem IsIdempotentKernel.enorm_integral_convolve_sq_le (hx : Integrable x)
 end Orbit
 
 /-! ### Schur's bound in `L²(S ∖ G)` -/
-
-omit [SFinite ν] [CompleteSpace E] [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
-  [(volume : Measure G).IsMulRightInvariant] [LocallyCompactSpace G] [PolishSpace G] [BorelSpace G]
-  [(volume : Measure G).IsHaarMeasure] [InnerProductSpace ℂ E] in
-/-- A bounded measurable function that is integrable for `ν` is square integrable for `ν`. -/
-theorem IsBoundedMeasurable.memLp_two {f : G → E} (hf : IsBoundedMeasurable f)
-    (h_int : Integrable f ν) : MemLp f 2 ν :=
-  (memLp_two_iff_integrable_sq_norm h_int.1).2
-    ((h_int.norm.mul_of_top_left hf.memLp_top.norm).congr (.of_forall fun _ ↦ (sq _).symm))
 
 omit [IsTopologicalGroup G] [(volume : Measure G).IsMulRightInvariant] [LocallyCompactSpace G]
   [PolishSpace G] [BorelSpace G] [(volume : Measure G).IsHaarMeasure] in
@@ -656,12 +666,12 @@ inversion-invariant measure `ρ` on the subgroup `S` admitting a cutoff. The bou
 is integrable for `ν` and transforms under `S` by factors `c s` of modulus one; `ψ` is a bounded
 idempotent kernel with `ψ 1 = d` and `F * ψ = F`; the integrable `x` has `ψ * x = x`; and `z` is any
 integrable function on `G`. The squared `ν`-norm of `(F * x) * (a ↦ z a⁻¹)` is then at most
-`‖x‖₂ ^ 2 ‖F‖₂ ^ 2 ‖z‖₂ ^ 2 / d ^ 2`. -/
+`‖x‖₂ ^ 2 ‖F‖₂ ^ 2 ‖z‖₂ ^ 2 / d ^ 2`. The bound on `ψ` follows from idempotence. -/
 theorem IsBoundedMeasurable.lintegral_sq_convolve_convolve_le
     (hν : orbitMeasure ρ volume = ν) (hc : ∀ s : G, ‖c s‖ = 1)
     (hF : IsBoundedMeasurable F) (hF_left : ∀ s ∈ S, ∀ y : G, F (s * y) = c s • F y)
     (hF_int : Integrable F ν) (hx : Integrable x) (hψ : IsIdempotentKernel ψ)
-    (hψ_one : ψ 1 = d) (hF_conv : convolve F ψ = F) (hψ_bdd : IsBoundedMeasurable ψ)
+    (hψ_one : ψ 1 = d) (hF_conv : convolve F ψ = F)
     (hx_conv : convolve ψ x = x) (hz : Integrable z) :
     ∫⁻ y : G, ‖convolve (convolve F x) (fun a : G ↦ z a⁻¹) y‖ₑ ^ 2 ∂ν ≤
       ENNReal.ofReal ((∫ y : G, ‖x y‖ ^ 2) / d) *
@@ -684,7 +694,7 @@ theorem IsBoundedMeasurable.lintegral_sq_convolve_convolve_le
       hF.lintegral_enorm_sq_convolve_le hν hc hF_left hF_int w_bdd
         (fun a ↦ (translate_memLp a).coeFn_toLp) (integrable_convolve hx hz.comp_inv)
     _ ≤ _ := by
-      have schur := hψ.enorm_integral_convolve_sq_le hx hψ_one hψ_bdd hx_conv hw hz
+      have schur := hψ.enorm_integral_convolve_sq_le hx hψ_one hx_conv hw hz
       rwa [w_bdd.integral_smul_convolve hx hz, hψ.norm_convolve_sq hx hψ_one hx_conv hw,
         mul_div_assoc, div_eq_inv_mul (∫ y, ‖F y‖ ^ 2 ∂ν), ofReal_mul (by positivity),
         ofReal_mul (by positivity), ← lintegral_enorm_sq hF_int hF.memLp_top] at schur

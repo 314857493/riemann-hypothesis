@@ -221,6 +221,10 @@ gives way to this project's, so it adds one entry to `lake-manifest.json` and le
 they are. Moving its pin changes `lake-manifest.json`, so that pull request finds no cache baseline
 and CI builds every module.
 
+The repository keeps no copy of `citations.jsonl`: a copy names the commit it was exported from
+on every Lean end and misses each citation added since. The docstrings, `docs/references.bib`
+and the places are the source, and the command exports them at the commit that is checked out.
+
 ## Keys
 
 The keys in the bucket behind https://rh-cache.taucetiproject.org are shared with the `grh/`

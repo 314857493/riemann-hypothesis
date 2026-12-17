@@ -156,17 +156,17 @@ lemma exists_rescale_theta_eq_pow_mul_aeval (hp : chiK d p ≠ 1) :
         taylorVia ιₚ C.θ ^ primeNorm d p * R.aeval (taylorVia ιₚ C.translatedX) := by
   -- `θ(π z)` is an even section of degree `q`, bounded by the `q`-th power of the naive height.
   have h_isog : C.IsIsogeny C.periodPair (piPrime d p) (primeNorm d p) :=
-    ⟨C.mul_mem_of_quadInt (piPrime_mem_quadInt d), by rw [piPrime_mul_conj d hp]⟩
+    C.isIsogeny_of_mem_quadInt (piPrime_mem_quadInt d) (piPrime_mul_conj d hp)
   let f : ℂ → ℂ := fun z ↦ C.θ (piPrime d p * z)
   obtain ⟨R, hR⟩ : ∃ R : Polynomial ℂ, C.IsIntegralEvenExpansion (primeNorm d p) f R := by
     simpa only [f, one_mul] using
-      C.exists_polynomial_of_even_comp_mul h_isog C.theta_mem
-        (fun w ↦ by simpa only [pow_one] using C.norm_theta_le_naiveHeight (p := p) w) C.theta_neg
+      C.exists_polynomial_of_even_comp_mul h_isog C.theta_mem C.isHeightBounded_theta C.theta_neg
   refine ⟨R.map ιₚ, ?_, ?_⟩
   · obtain ⟨k, _⟩ : Odd (primeNorm d p) := odd_primeNorm hp
     have h_deg : 2 * R.natDegree ≤ primeNorm d p := hR.two_mul_natDegree_le
     grind [Polynomial.natDegree_map]
-  · rw [← hR.taylorVia_eq, taylorVia, taylorVia, taylorAtZero_comp_mul, rescale_map]
+  · rw [← hR.taylorVia_eq]
+    exact (taylorVia_comp_mul_rescale (p := p) C.θ (piPrime d p)).symm
 
 /-- Let `d ≡ 7` modulo `8` be a prime and `p` any prime. Then
 `|π_p| |g_n| ≤ 1` for the `n`-th coefficient `g_n` of `g` and `n < q_p`. -/

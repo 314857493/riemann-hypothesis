@@ -1,5 +1,7 @@
 module
 
+import TauCeti.RingTheory.Valuation.ValuationSubring
+
 import Mathlib.Algebra.AffineMonoid.UniqueSums
 import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
 import Mathlib.Tactic.Linter.Style
@@ -128,7 +130,8 @@ lemma IsTameExponent.pow_apply_charName [IsFaithfulMulChar K T]
   have h_res : ρ t ^ k = algebraMap (ResField w) K (residue (LocInt w) ⟨u, hu.le⟩) := by
     have h_sym : A.valuation (s (z ^ k) / z ^ k - algebraMap E Ω x) < 1 :=
       (h_exp.isPlaceOver.valuation_sub_lt_one_iff_of_localArtin_eq hw.isUniformiser hu h_artin
-        (by rw [← pow_mul', ← hk, hw.pow_eq])).1 (residue_eq_iff_valuation_sub_lt_one.1 hx.symm)
+        (by rw [← pow_mul', ← hk, hw.pow_eq])).1
+        ((Valuation.residue_eq_residue_iff_sub_lt_one _).1 hx.symm)
     rw [map_pow, ← div_pow, ← hw.coe_eq] at h_sym
     have h_cong : t ^ k - algebraMap (𝓞 E) (𝓞 Ω) x ∈ centerPrime Ω A := mem_centerPrime.2 h_sym
     simpa [← hx, hw.commutes, sub_eq_zero] using hw.centrePrime_le_ker h_cong
@@ -466,7 +469,8 @@ private lemma New.GaloisRep.Attached.isLabelledAt_of_root_pow_eq_one {g : ℕ}
     refine ⟨h_fin, h_jump, fun σ a h_tame ↦ ?_⟩
     have hσ := h_tame.mem_inertiaGroup
     obtain ⟨_, _, h_tame'⟩ := h_tame.of_unramified T
-      (σ := { σ with commutes' := fun x ↦ x.property ⟨σ, h_unram hσ⟩ }) h_below hAu h_ram hq h_res
+      (σ := .ofCommutes σ.toRingEquiv fun x ↦ x.property ⟨σ, h_unram hσ⟩) h_below hAu h_ram hq
+      h_res
     obtain ⟨-, r', h_down, h_lab⟩ := descend
     exact h_down.polyKillsAt ⟨σ, h_unram hσ,
       (hA.artinAt_trivial_iff_decompGroup_le μ).1 h_step.abelianLift_artinAt hσ.1⟩ _ <| by
@@ -485,7 +489,10 @@ a split place and to depth-zero types.
 
 Clause (c) is a weak form of what this compatibility (Barnet-Lamb–Gee–Geraghty–Taylor, Caraiani)
 gives together with the description of the inertial parameters of depth-zero representations of
-`GL_n` (see Emerton–Gee–Herzig). -/
+`GL_n` (see Emerton–Gee–Herzig).
+
+This is a special case of [Barnet-Lamb, Gee, Geraghty and Taylor, *Local-global compatibility for
+l=p, II* (Theorem 1.1, p. 170)][barnet-lamb-gee-geraghty-taylor2014]. -/
 lemma New.GaloisRep.Attached.isLabelledAt (hf : f ∈ (stdSpace E n).forms κ) (he : IsEigenform f P)
     (hr : Attached P r) (h_prod_label : HasProductLabel f hw T d c χ t) (hA : IsPlaceOver A w) :
     IsFiniteTypeAt r A ∧

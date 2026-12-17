@@ -567,7 +567,7 @@ lemma schur_map (h_fits : FitsRanks n n' κ) (z : ∀ τ : Φ, Matrix (n' τ) (n
     schur κ (fun τ : Φ ↦ (z τ).map φ) = (schur κ z).map φ := by
   -- Apply `φ` to the coefficients in the expansion `sum_schur_smul_nablaBasis`.
   refine schur_eq_of_expansion fun i ↦ ?_
-  simpa [rowSubst, map_aeval_eq_aeval_map_map, -map_aeval, minor, ← C_mul', RingHom.map_det] using
+  simpa [rowSubst, map_aeval_eq_aeval_map_map, minor, ← C_mul', RingHom.map_det] using
     congrArg (MvPolynomial.map (φ : R →+* S)) (sum_schur_smul_nablaBasis h_fits z i)
 
 omit [(τ : Φ) → DecidableEq (n' τ)] in
@@ -915,6 +915,20 @@ lemma map_nablaBasis_eq_map_weylKernel_mul_weylEval
   have h_mem : (i τ).val k j s ∈ A := (sum_tableauWeight_le i τ A).2 h_ge k j s (by simp [A])
   exact h_le.not_gt (by simpa [A] using h_mem)
 
+/-- The weight of a one-row diagram at one place: only the `a` columns of height one count, so the
+weight is `a` at the first row `((), 0)` and zero elsewhere. -/
+private lemma diagramWeight_one_row {a : ℕ} {m : Type} [Fintype m] {k : ℕ → ℕ}
+    (h_card : 1 < Fintype.card m)
+    (h_k_eq : ∀ i : ℕ, i > 0 → i < Fintype.card m → k i = if i = 1 then a else 0) :
+    diagramWeight (rankAt fun _ : Unit ↦ m) (fun () ↦ k) = Finsupp.single ((), 0) a := by
+  simp only [diagramWeight, Fintype.sum_unique, PUnit.default_eq_unit]
+  rw [sum_eq_ite 1]
+  · simp [h_card, h_k_eq 1 one_pos h_card]
+  · intro h h_mem_range h_ne_one
+    rcases Nat.eq_zero_or_pos h with h_zero | h_pos
+    · simp [h_zero]
+    · simp [h_k_eq h h_pos (mem_range.mp h_mem_range), h_ne_one]
+
 /-- For one place with row type `m` (`1 < |m|`), a bijection `q : σ ≃ m`, and one-row column
 multiplicities `k` (`k 1 = a` and `k h = 0` for `1 < h < |m|`), any map `φ` sending each basis
 index `i` to a degree-`a` monomial in `σ` whose evaluation at the first-column variables
@@ -933,14 +947,8 @@ private lemma surjective_of_nablaBasis_eq_monomial_one_row {a : ℕ} {m σ : Typ
       nablaFamily ℂ (fun _ ↦ m) fun () ↦ k := by
     -- Only columns of height `1` count, `k 1 = a` of them: the weight is `a` at `((), 0)`.
     have h_wt : diagramWeight (rankAt fun _ : Unit ↦ m) (fun () ↦ k) =
-        Finsupp.single ((), 0) a := by
-      simp only [diagramWeight, Fintype.sum_unique, PUnit.default_eq_unit]
-      rw [sum_eq_ite 1]
-      · simp [h_card, h_k_eq 1 one_pos h_card]
-      · intro h h_mem_range h_ne_one
-        rcases Nat.eq_zero_or_pos h with h_zero | h_pos
-        · simp [h_zero]
-        · simp [h_k_eq h h_pos (mem_range.mp h_mem_range), h_ne_one]
+        Finsupp.single ((), 0) a :=
+      diagramWeight_one_row h_card h_k_eq
     simp_all [mem_nabla, monomial_eq, borelMul, mul_pow, prod_pow_eq_pow_sum,
       prod_mul_distrib, mul_comm]
   -- so it is a combination `Σ_i c_i b_i` of the basis vectors, which are the monomials `φ i`.
@@ -949,20 +957,25 @@ private lemma surjective_of_nablaBasis_eq_monomial_one_row {a : ℕ} {m σ : Typ
   have h_coeff := congrArg
     (fun g ↦ (rename (fun x : ((_ : Unit) × m) × ℕ ↦ q.symm x.1.snd) g).coeff d)
     (sum_coords_nablaBasis h_mem)
-  have h_ne : ∀ i, (φ i : σ →₀ ℕ) ≠ d := fun i h_eq ↦ h_miss ⟨i, Subtype.ext h_eq⟩
+  have h_ne : ∀ i, d ≠ (φ i : σ →₀ ℕ) := fun i h_eq ↦ h_miss ⟨i, Subtype.ext h_eq.symm⟩
   -- With the coefficients computed, `h_coeff` reads `0 = 1`.
   simp [hφ, rename_aeval, aeval_X_left_apply, h_ne] at h_coeff
 
+/-- The box count of a one-row diagram is its number of columns of height one. -/
+private lemma one_row_size {a r : ℕ} {k : ℕ → ℕ} (h_card : 1 < r)
+    (h_k_eq : ∀ i : ℕ, i > 0 → i < r → k i = if i = 1 then a else 0) :
+    ∑ h ∈ range r, h * k h = a := by
+  grind [sum_eq_ite 1]
+
 /-- Let `a` be a natural number, let `m` and `σ` be finite types with `1 < |m|` and a bijection
 `q : σ ≃ m`, and let `k` be column multiplicities with `k 1 = a` and `k h = 0` for `1 < h < |m|`
-whose diagram has `a` boxes. Then there is a bijection `φ` from the one-place basis indices
+so the diagram has `a` boxes. Then there is a bijection `φ` from the one-place basis indices
 (`WeylIndexFamily`) for row type `m` and multiplicities `k` to the degree-`a` monomials in `σ`
 (`Monomials`) such that for each index `i`, the basis vector `nablaBasis` at `i` is the monomial
 `φ i` evaluated at the first-column variables `X (⟨(), q b⟩, 0)` for `b : σ`. -/
 private lemma exists_equiv_nablaBasis_one_row {a : ℕ} {m σ : Type} [Fintype m]
     [Fintype σ] [DecidableEq σ] {k : ℕ → ℕ} (q : σ ≃ m) (h_card : 1 < Fintype.card m)
-    (h_k_eq : ∀ i : ℕ, i > 0 → i < Fintype.card m → k i = if i = 1 then a else 0)
-    (h_size : ∑ h ∈ range (card m), h * k h = a) :
+    (h_k_eq : ∀ i : ℕ, i > 0 → i < Fintype.card m → k i = if i = 1 then a else 0) :
     ∃ φ : WeylIndexFamily (fun _ : Unit ↦ m) (fun () ↦ k) ≃ Monomials σ a,
       ∀ i : WeylIndexFamily (fun _ : Unit ↦ m) (fun () ↦ k),
         nablaBasis ℂ (fun _ ↦ m) (fun () ↦ k) i =
@@ -971,6 +984,7 @@ private lemma exists_equiv_nablaBasis_one_row {a : ℕ} {m σ : Type} [Fintype m
   -- Only columns of height `1` count, so each basis vector is a monomial of degree `a` in the
   -- first column of variables, and all such monomials occur.
   -- The exponent at `b` counts entries equal to `q b`. The total degree is the number of boxes.
+  have h_size := one_row_size h_card h_k_eq
   let φ (i : WeylIndexFamily (fun _ : Unit ↦ m) fun () ↦ k) : Monomials σ a :=
     ⟨∑ h, ∑ j, ∑ s, Finsupp.single (q.symm ((i ()).val h j s)) 1, by
       simp [sum_comm (γ := σ), ← h_size, sum_range, mul_comm]⟩
@@ -1013,13 +1027,13 @@ lemma exists_equiv_schur_one_row_eq_symPowMatrix {a : ℕ} {m σ : Type} [Fintyp
           symPowMatrix a (c • zᵀ.submatrix q q) (φ j) (φ i) := by
   classical
   -- In this basis `schur` is the matrix of a linear substitution on forms of degree `a`.
-  have h_size : ∑ h ∈ range (card m), h * k h = a := by grind [sum_eq_ite 1]
+  have h_size := one_row_size h_card h_k_eq
   obtain ⟨φ, hφ⟩ :
       ∃ φ : WeylIndexFamily (fun _ : Unit ↦ m) (fun () ↦ k) ≃ Monomials σ a,
         ∀ i : WeylIndexFamily (fun _ : Unit ↦ m) (fun () ↦ k),
           nablaBasis ℂ (fun _ ↦ m) (fun () ↦ k) i =
             aeval (R := ℂ) (fun b ↦ X (⟨(), q b⟩, 0)) (monomial (φ i) 1) :=
-    exists_equiv_nablaBasis_one_row q h_card h_k_eq h_size
+    exists_equiv_nablaBasis_one_row q h_card h_k_eq
   refine ⟨φ, ?_⟩
   intro c z i j
   -- The scalar `c` comes out of the Schur matrix as `c ^ a` (`schur_smul`).

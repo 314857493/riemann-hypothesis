@@ -37,6 +37,11 @@ oscillator pair, a case of the correspondence of infinitesimal characters. Sourc
 First occurrence for the dual pairs (U(p,q), U(r,s)), Canad. J. Math. 51 (1999), Theorem 2.11.
 
 See also `Lib.DiscreteSeries.Theta.LocalCorrespondence`.
+
+## References
+
+* [Paul, *First Occurrence for the Dual Pairs (U(p,q), U(r,s))*
+  (Theorem 2.11 (Przebinda), p. 642)][paul1999]
 -/
 
 @[expose] public section
@@ -300,7 +305,8 @@ private theorem rename_oscillator_operators (x : R × C) :
   · change rename T.varEquiv
       (TauCeti.oscLower ℂ (TauCeti.IsEvenPair T.rowParity (columnParity ε')) x
         ((renameEquiv ℂ T.varEquiv).symm P)) = _
-    rw [TauCeti.rename_oscLower (q := fun i ↦ T.indexSign i = 1) T.varEquiv.injective h_even,
+    rw [TauCeti.rename_oscLower (q := fun i ↦ T.indexSign i = 1) x (h_even x)
+        fun _ _ h ↦ T.varEquiv.injective h,
       ← renameEquiv_apply, AlgEquiv.apply_symm_apply]
     by_cases hx : T.varSign x = 1 <;> simp [lowerOp, hx]
 
@@ -323,16 +329,17 @@ private theorem centered_row_action_eq (a b : R) :
     module
   · simp [hab]
 
-omit [Fintype R] [Fintype C] in
+omit [Fintype R] [Fintype C] [DecidableEq R] in
 /-- Commutation relation for the oscillator lowering and raising operators at variables indexed by
 the same row `r : R`. -/
 private theorem lowerOp_mul_raiseOp_varEquiv (r : R) (a b : C) :
     lowerOp T.indexSign (T.varEquiv (r, a)) * raiseOp T.indexSign (T.varEquiv (r, b)) =
       raiseOp T.indexSign (T.varEquiv (r, b)) * lowerOp T.indexSign (T.varEquiv (r, a)) +
         if a = b then 1 else 0 := by
-  simpa [apply_ite T.renameEnd, T.rename_oscillator_operators] using congrArg T.renameEnd
-    (TauCeti.oscLower_mul_oscRaise (K := ℂ)
-      (p := TauCeti.IsEvenPair T.rowParity (columnParity ε')) (r, a) (r, b))
+  classical
+  apply LinearMap.ext fun P ↦ ?_
+  simpa [DFunLike.ite_apply] using
+    lowerOp_raiseOp T.indexSign (T.varEquiv (r, a)) (T.varEquiv (r, b)) P
 
 /-- On a matrix unit, the centred column action is the renamed negative transpose of the Tau Ceti
 action multiplied by the column sign factor. -/

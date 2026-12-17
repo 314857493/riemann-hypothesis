@@ -1,7 +1,7 @@
 module
 
 import TauCeti.Algebra.Order.GroupWithZero.WithZeroInt
-import TauCeti.NumberTheory.NumberField.FinitePlace.PadicEmbedding
+import TauCeti.NumberTheory.NumberField.FinitePlace.Padic.Embedding
 import TauCeti.NumberTheory.NumberField.Ideal.DegreeOne
 import TauCeti.RingTheory.Valuation.InfiniteGalois
 import TauCeti.RingTheory.Valuation.ValuationSubring
@@ -362,8 +362,7 @@ lemma finite_ramified {U : Subgroup Γ} (hU : U.IsOpen) :
   have h_small : A.valuation (σ • (x : Ω) - (x : Ω) ^ 1) < 1 :=
     h_ine x (A.valuation_le_one ⟨_, algebraMap_ringOfIntegers_mem A x⟩)
   have h_mem : g • x - (1 : Γ) • x ∈ centerPrime Ω A := by
-    simpa [mem_centerPrime, hσ, valuationVia, ← RingOfIntegers.coe_eq_algebraMap,
-      New.smul_algebraMap_eq_algebraMap_smul] using h_small
+    simpa [mem_centerPrime, hσ, valuationVia, -New.smul_algebraMap_eq_algebraMap_smul] using h_small
   -- So `v`, the prime of `𝓞 K` under the centre of `A`, contains `I`.
   have hI_le : I ≤ v.asIdeal := by
     rw [hA.centerPrime_liesOver.over]
@@ -618,7 +617,10 @@ variable [IsGalois K L] (w : FinPlace L)
 
 /-- For a Galois extension `L / K` of number fields and a finite place `w` of `L`: the number of
 places of `L` over the place of `K` below `w`, times the ramification index and the inertia
-degree of `w`, is `[L : K]`. -/
+degree of `w`, is `[L : K]`.
+
+This is a special case of [Milne, *Algebraic Number Theory*
+(Theorem 3.34, (11), p. 59)][milne-ant2020]. -/
 lemma New.FinPlace.ncard_mul_ramificationIdx_mul_inertiaDeg :
     {u : FinPlace L | u.below K = w.below K}.ncard *
         (w.asIdeal.ramificationIdx (𝓞 K) * w.asIdeal.inertiaDeg (𝓞 K)) =

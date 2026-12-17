@@ -14,6 +14,7 @@ import Lib.Adelic.Reduction.DefiniteClassSums
 import Lib.Cohomology.Etale.Basic
 import Lib.GLn.SchurModule.SchurNorm
 import Lib.Weil.Unramified.HeckeGL
+public import Mathlib.LinearAlgebra.Matrix.Dual
 
 /-!
 # ℓ-adic models of algebraic forms and congruences that change the weight
@@ -433,9 +434,7 @@ lemma inducesPlacePair_mk (σ : E →+* ℂ) (h : inducedPrime σ = w) :
   · -- `ιℓ ∘ Φ ∘ conj` is `ιℓ ∘ star Φ`, and `star Φ = σ` induces `w`
     right
     show placeOfEmb (weightEmbedding ιℓ.toRingHom (InfinitePlace.mk σ)) = w
-    -- `isConj_complexConj` is stated with `complexConj E`, which is `starRingEnd E` by unfolding
-    rw [weightEmbedding, comp_assoc, show starRingEnd E = (complexConj E : E →+* E) from rfl,
-      ← isConj_complexConj]
+    rw [← comp_star_Φ_eq_weightEmbedding]
     exact (congrArg inducedPrime hσ).trans h
 
 /-- An element supported at `w` and its conjugate has component `1` over `τ`, unless `w` lies above
@@ -554,32 +553,33 @@ attribute [local fun_prop] Continuous.if_const
 /-- A linear map that is bounded for the uniform norms and sends `S` into the span of `D` sends
 uniform limits from the span of `S` to uniform limits from the span of `D`. -/
 lemma map_mem_uniformClosure_of_bound {X Y k : Type} [NormedField k] {S : Set (X → k)}
-    {D : Set (Y → k)} (L : (X → k) →ₗ[k] Y → k) {C : ℝ} (hC : 0 < C)
+    {D : Set (Y → k)} (L : (X → k) →ₗ[k] Y → k) {C : ℝ}
     (h_bound : ∀ (φ : X → k) (δ : ℝ), 0 < δ → (∀ x : X, ‖φ x‖ ≤ δ) → ∀ y : Y, ‖L φ y‖ ≤ C * δ)
     (hS : ∀ φ ∈ S, L φ ∈ span k D) {φ : X → k} (hφ : φ ∈ uniformClosure S) :
     L φ ∈ uniformClosure D := by
   refine mem_uniformClosure.mpr fun ε hε ↦ ?_
-  obtain ⟨ψ, hψ, h_near⟩ : ∃ g ∈ span k S, ∀ x : X, ‖φ x - g x‖ ≤ ε / C :=
-    mem_uniformClosure.mp hφ (ε / C) (div_pos hε hC)
+  obtain ⟨δ, hδ, h_small⟩ := exists_pos_mul_lt hε C
+  obtain ⟨ψ, hψ, h_near⟩ : ∃ g ∈ span k S, ∀ x : X, ‖φ x - g x‖ ≤ δ :=
+    mem_uniformClosure.mp hφ δ hδ
   refine ⟨L ψ, (map_span_le ..).mpr hS ⟨ψ, hψ, rfl⟩, fun y ↦ ?_⟩
   calc ‖L φ y - L ψ y‖ = ‖L (φ - ψ) y‖ := by simp
-    _ ≤ C * (ε / C) := h_bound _ _ (div_pos hε hC) h_near y
-    _ = ε := by field
+    _ ≤ C * δ := h_bound _ _ hδ h_near y
+    _ ≤ ε := h_small.le
 
 open scoped Classical in
-omit [PadicIso l] in
-/-- Splitting the places into `T` and its complement writes `weylRep` as a Kronecker product, up to
-a reindexing `σ` of rows and columns; `p` is the pair of the restrictions of the weight `μ` to `T`
-and to its complement, and the exponents `η` are split in the same way. -/
-lemma exists_weylRep_eq_submatrix_kronecker (T : Set (InfinitePlace E))
-    (μ : InfinitePlace E → ℕ → ℕ) {p : ({ x // x ∈ T } → ℕ → ℕ) × ({ x // x ∉ T } → ℕ → ℕ)}
-    (hp : Equiv.piEquivPiSubtypeProd (fun τ : InfinitePlace E ↦ τ ∈ T) _ μ = p) :
+/-- Splitting a finite index type into `T` and its complement writes `weylRep` as a Kronecker
+product up to a reindexing `σ` of rows and columns. The pair `p` consists of the restrictions of
+`μ` to the two parts, and the exponents `η` are split in the same way. -/
+lemma exists_weylRep_eq_submatrix_kronecker {Φ R : Type} [Fintype Φ] [DecidableEq Φ]
+    [CommRing R] (T : Set Φ)
+    (μ : Φ → ℕ → ℕ) {p : ({ x // x ∈ T } → ℕ → ℕ) × ({ x // x ∉ T } → ℕ → ℕ)}
+    (hp : Equiv.piEquivPiSubtypeProd (fun τ : Φ ↦ τ ∈ T) _ μ = p) :
     ∃ σ : WeylIndex (Fin N) μ ≃ WeylIndex (Fin N) p.1 × WeylIndex (Fin N) p.2,
-      ∀ (η : InfinitePlace E → ℤ) (x : InfinitePlace E → GL (Fin N) (PadicAlgCl l)),
+      ∀ (η : Φ → ℤ) (x : Φ → GL (Fin N) R),
       weylRep μ η x =
-        (weylRep p.1 (Equiv.piEquivPiSubtypeProd (fun τ : InfinitePlace E ↦ τ ∈ T) _ η).1
+        (weylRep p.1 (Equiv.piEquivPiSubtypeProd (fun τ : Φ ↦ τ ∈ T) _ η).1
           (fun τ : { x // x ∈ T } ↦ x τ) ⊗ₖ
-          weylRep p.2 (Equiv.piEquivPiSubtypeProd (fun τ : InfinitePlace E ↦ τ ∈ T) _ η).2
+          weylRep p.2 (Equiv.piEquivPiSubtypeProd (fun τ : Φ ↦ τ ∈ T) _ η).2
             (fun τ : { x // x ∉ T } ↦ x τ)).submatrix
             σ σ := by
   subst hp
@@ -683,9 +683,9 @@ private lemma exists_padicModel_eq_transporterLinearMap_weylRep_coeff
         β ⬝ᵥ weylRep a b (fun τ : T ↦ padicComponents (c * k.val)⁻¹ τ) *ᵥ ξ := by
   let e {α} := Equiv.piEquivPiSubtypeProd (· ∈ T) α
   let ν : Weight E := (e.symm (a, (e κ.1).2), e.symm (b, (e κ.2).2))
-  obtain ⟨ρ, _⟩ := exists_weylRep_eq_submatrix_kronecker (N := N) (l := l) T ν.1
+  obtain ⟨ρ, _⟩ := exists_weylRep_eq_submatrix_kronecker (N := N) (R := PadicAlgCl l) T ν.1
     (e.apply_symm_apply _)
-  obtain ⟨σ, _⟩ := exists_weylRep_eq_submatrix_kronecker (N := N) (l := l) T κ.1 rfl
+  obtain ⟨σ, _⟩ := exists_weylRep_eq_submatrix_kronecker (N := N) (R := PadicAlgCl l) T κ.1 rfl
   -- `M` contracts the `T`-factor with `β`; `φ` is the form on the class of `c` made from `ξ ⊗ e_y`.
   let M : Matrix (WeylIndex (Fin N) κ.1) (WeylIndexFamily (fun _ ↦ Fin N) ν.1) (PadicAlgCl l) :=
     (vecMulVec (col 1 (σ y).1) β ⊗ₖ 1).submatrix σ ρ
@@ -765,7 +765,7 @@ lemma padicModel_mem_uniformClosure {K : Subgroup (Gf E (Fin N))} (hK : IsLevel 
   -- free shifted weights. `offPlaceTwist` is bounded on the compact `K`, so `transporterLinearMap`
   -- is bounded by the ultrametric inequality.
   obtain ⟨B, hB, hR_le⟩ := (isCompact_range hR).isBounded.exists_pos_norm_le
-  refine map_mem_uniformClosure_of_bound (transporterLinearMap κ θ T c y) hB
+  refine map_mem_uniformClosure_of_bound (transporterLinearMap κ θ T c y) (C := B)
     (fun φ δ _ hφ x ↦ ?_) ?_
     (mem_uniformClosure_weylRep_coeff z _
       (fun k τ i j ↦ padicComponents_apply_mem_iSup_adjoin T (c * k.val)⁻¹ τ i j)

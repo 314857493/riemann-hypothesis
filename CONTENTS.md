@@ -103,7 +103,8 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 **The seesaw identity**
 
 - `New/UpperBound/Seesaw/IntegralAsCosetSum` (280): Integrals over a quotient as finite sums over cosets with controlled multiplicity
-- `New/UpperBound/Seesaw/AdmissibleCombinations` (529): Graded lattices, integrality away from q and admissible combinations of translates
+- `New/UpperBound/Seesaw/AdmissibleCombinations` (465): Graded lattices, unimodular bases and admissible coefficients
+- `New/UpperBound/Seesaw/AdmissibleCalculus` (359): Integrality away from q and admissible combinations of translates
 - `New/UpperBound/Seesaw/StandardLines` (370): The standard lattice of a graded space, line by line
 - `New/UpperBound/Seesaw/GluedLevel` (88): Congruence levels inside the stabilizer of a glued lattice
 - `New/UpperBound/Seesaw/Sandwich` (163): Bounds for the lattices of points on graded spaces
@@ -114,7 +115,8 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 - `New/UpperBound/Seesaw/NeighbourVacuum` (227): The vacuum of the neighbour lattice
 - `New/UpperBound/Seesaw/AdmissibleEvaluation` (479): Finite evaluation of edge pairs takes translates of the vacuum to admissible combinations
 - `New/UpperBound/Seesaw/GoodDatum` (373): Evaluated data as admissible combinations of glued translates of the vacuum
-- `New/UpperBound/Seesaw/UnfoldingStages` (781): Unfolding the chain of lifts: double lifts and the functions of the unfolding
+- `New/UpperBound/Seesaw/TwoUnfoldingSteps` (461): Two unfolding steps and the double lift of the finite evaluation
+- `New/UpperBound/Seesaw/UnfoldingStages` (434): Unfolding the chain of lifts: the functions of the unfolding (re-exporting `TwoUnfoldingSteps`)
 - `New/UpperBound/Seesaw/Cut` (226): The outer variables: finitely many classes, with weights
 - `New/UpperBound/Seesaw/SeesawIdentity` (413): The seesaw identity and the top of the chain
 
@@ -143,14 +145,15 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 **Elementary divisors of a Hecke operator**
 
 - `New/UpperBound/ElementaryDivisors/TwistingData` (238): Frobenius cycles, the twisted action of GL_k(W), depth and defect
-- `New/UpperBound/ElementaryDivisors/RootLemma` (655): Gauss filtrations, Stepanov's count and the root lemma
+- `New/UpperBound/ElementaryDivisors/RootLemma` (655): Gauss filtrations and the root lemma
 - `New/UpperBound/ElementaryDivisors/InvariantAverage` (614): An average on polynomials in the entries of a matrix
 - `New/UpperBound/ElementaryDivisors/Edges` (492): Edges, halfway lattices and duality
 - `New/UpperBound/ElementaryDivisors/Depth` (502): Few forms have only deep translates
 - `New/UpperBound/ElementaryDivisors/FrobeniusFactors` (516): The substitution by Frobenius powers of generic matrices; weight and defect
 - `New/UpperBound/ElementaryDivisors/AveragingMap` (356): Averaging: removing the terms of large defect in all Levi translates at once
 - `New/UpperBound/ElementaryDivisors/DefectCount` (635): The dimension of the forms of bounded defect
-- `New/UpperBound/ElementaryDivisors/ElementaryDivisorTheorem` (818): Elementary divisors of the edge Hecke operator
+- `New/UpperBound/ElementaryDivisors/NearInverse` (406): Near inverses, edge coordinates and size assumptions for the elementary divisor theorem
+- `New/UpperBound/ElementaryDivisors/ElementaryDivisorTheorem` (433): Elementary divisors of the edge Hecke operator
 
 ### Spanning: a second moment
 
@@ -190,7 +193,8 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 - `New/Spanning/Unfolding/Packing` (377): Class cutoffs and counting frames in boxes
 - `New/Spanning/Unfolding/CutoffIntegral` (480): The Bessel kernel and the integral of a class cutoff over the real unipotent group
 - `New/Spanning/Unfolding/AmplitudeSums` (631): Sums of amplitudes over blocks
-- `New/Spanning/Unfolding/Climbing` (789): Residue lifts, lattice charts and common flag vectors: which filling terms contribute
+- `New/Spanning/Unfolding/Climbing` (482): Residue lifts, lattice charts and common flag vectors: which filling terms contribute
+- `New/Spanning/Unfolding/FrameCommonVectors` (274): Common vectors of two frames modulo a place above `M`
 - `New/Spanning/Unfolding/ReducedGroups` (421): The finite groups `Ū`, `H̄` and `R̄`
 - `New/Spanning/Unfolding/TermStructure` (566): The structure of a term
 - `New/Spanning/Unfolding/SquareExpansion` (474): The expansion of the squares and the second moment near the Bessel subgroup
@@ -231,13 +235,14 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 
 - `New/Spanning/MainTerm/SieveSystem` (202): Sieve systems over places: products, positivity and lower semicontinuity
 - `New/Spanning/MainTerm/KloostermanSum` (148): The orbital integral at the finite places is a Kloosterman sum
-- `New/Spanning/MainTerm/GlobalSieve` (811): One-sided Poisson summation, sums over frequencies, and the sieve over all places
+- `New/Spanning/MainTerm/OneSidedPoisson` (336): One-sided Poisson summation and sums over frequencies
+- `New/Spanning/MainTerm/GlobalSieve` (481): The sieve over all places (re-exporting `OneSidedPoisson` for Poisson summation)
 - `New/Spanning/MainTerm/FillingLevel` (380): The place and level of a set of primes, orbit sums and the set of entries
 - `New/Spanning/MainTerm/GlobalToLocal` (599): Class sums as orbit sums, and unfolding at a set of primes
 - `New/Spanning/MainTerm/SiegelTopBound` (670): Siegel's formula as an upper bound, and domination of class sums by the density at the last entry
 - `New/Spanning/MainTerm/FiniteSieveSystem` (202): The sieve system at the finite places
 - `New/Spanning/MainTerm/EnergyEstimate` (475): Main-term bound for the second moment over open reductions fixing given vectors
-- `New/Spanning/MainTerm/BadTypes` (197): The share of non-allowed polynomials and the bad share
+- `New/Spanning/MainTerm/BadTypes` (197): The share of good polynomial tuples at the identity
 
 **Two frames at one place**
 
@@ -252,7 +257,8 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 - `New/Spanning/Frames/OneFrame` (552): One frame
 - `New/Spanning/Frames/Gains` (777): Two frames: separation and the gains at one position
 - `New/Spanning/Frames/Shells` (192): The sum over the shells
-- `New/Spanning/Frames/RealPlaceGauge` (989): Floor measures at the complex place: Haar measure, place datum and gauge
+- `New/Spanning/Frames/RealPlaceGauge` (417): Floor measures at the complex place: Haar measure and place datum
+- `New/Spanning/Frames/RealPlaceDepth` (522): Gauge estimates and depth at the complex place
 - `New/Spanning/Frames/RealShells` (523): Cut Bessel functions at ℂ: integration of the local estimates over shells
 - `New/Spanning/Frames/RealBandLimits` (540): The normalized cell integral Ξ and the local bounds at ℂ for cut Bessel functions
 - `New/Spanning/Frames/StandardLevel` (717): Place data and gauges at a finite place from the lattice of integral vectors
@@ -282,7 +288,8 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 - `New/Determinant/Exchange/MatchingPartners` (413): Matched functions, sections over GL cosets and same-section pairs of matrix functions
 - `New/Determinant/Exchange/EquivariantDifference` (223): The difference in the exchange identity as an equivariant lift
 - `New/Determinant/Exchange/StableSpacesStandardData` (563): Criteria for a function with a matched function to lie in a stable space; vanishing of lifts
-- `New/Determinant/Exchange/LargeTriple` (763): Parabolic theta terms, equal ranks, and the exchange identity for the large triple
+- `New/Determinant/Exchange/StandardDatumTerms` (196): Parabolic theta terms and the real-data product formula
+- `New/Determinant/Exchange/LargeTriple` (639): Equal ranks and the exchange identity for the large triple (re-exporting `StandardDatumTerms`)
 - `New/Determinant/Exchange/RealVectors` (539): Smooth local Witt theorem and the exchange identity for `V' ⊕ W₁` and `V'`
 - `New/Determinant/Exchange/RemovingPlanes` (434): Change of point and sign, and descent of the exchange identity by removing hyperbolic planes
 - `New/Determinant/Exchange/VanishingDescends` (105): Vanishing of theta integrals descends along hyperbolic planes
@@ -310,7 +317,8 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 - `New/Determinant/AuxiliaryForms/Turns` (643): Turning path data, and turns off the diagonal
 - `New/Determinant/AuxiliaryForms/DiagonalTurns` (459): Turns on the diagonal, and the transfer of periods from the first path to the last
 - `New/Determinant/AuxiliaryForms/FirstPath` (262): The maps `Θ^♭` and `res^♭`, and the first path
-- `New/Determinant/AuxiliaryForms/LastPath` (743): The branching pairing and the periods on the last path
+- `New/Determinant/AuxiliaryForms/InterlacingBranching` (194): Branching pairing of interlacing weights of GL(n+1) and GL(n)
+- `New/Determinant/AuxiliaryForms/LastPath` (594): The periods on the last path (re-exporting `InterlacingBranching`)
 - `New/Determinant/AuxiliaryForms/SpanningForms` (531): Denominators and sizes on the last path, and the auxiliary forms
 
 ### Lower bound: one lift
@@ -327,10 +335,12 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 - `New/OneLift/ComparisonOperator/GluedForms` (370): Gluing: the descent of product forms and the denominators
 - `New/OneLift/ComparisonOperator/ExchangeData` (388): Data of the three exchanges: the carrier, the choices and the functions 𝖥_i
 - `New/OneLift/ComparisonOperator/DeterminantProducts` (97): Products of determinants and first-column coordinates under substitution
-- `New/OneLift/ComparisonOperator/ThetaKernelEstimates` (681): Decay of Fock matrix coefficients, sparse theta sums and the isolation estimate
+- `New/OneLift/ComparisonOperator/HolomorphicIsolation` (352): Integrals of holomorphic discrete series coefficients and isolation
+- `New/OneLift/ComparisonOperator/ThetaKernelEstimates` (429): Decay of Fock matrix coefficients and sparse theta sums
 - `New/OneLift/ComparisonOperator/LineCoordinates` (469): The polynomial map ζ, the datum Ψ^add and the series Υ; norm, degree and denominator of ζ
 - `New/OneLift/ComparisonOperator/FirstFactors` (509): The first factors: P_V along W_j and W^add, integrality and size
-- `New/OneLift/ComparisonOperator/ThreeExchanges` (562): Three exchanges: the carrier, the third exchange and its left side as a theta series
+- `New/OneLift/ComparisonOperator/CarrierForm` (333): The carrier form and the first two exchanges
+- `New/OneLift/ComparisonOperator/ThreeExchanges` (394): The third exchange and its left side as a theta series (re-exporting `CarrierForm`)
 - `New/OneLift/ComparisonOperator/ProductsSpan` (595): Products span
 - `New/OneLift/ComparisonOperator/GluingMaps` (703): The first factors and the gluing maps
 
@@ -350,7 +360,8 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 - `New/OneLift/HeckeValues/AlgebraicPartIntegrality` (192): The lift of a character: denominators, and one group ring element for all twists
 - `New/OneLift/HeckeValues/AlgebraicPartSize` (357): Archimedean bounds and heights of squared norms of rank-one theta lifts
 - `New/OneLift/HeckeValues/CentralAction` (217): Central action on lifts from U(1) and a rank-one denominator bound
-- `New/OneLift/HeckeValues/TwistedValueHeights` (783): Heights of ratios of twisted to untwisted Hecke values via rank-one theta lifts
+- `New/OneLift/HeckeValues/TwistedSeesaw` (598): Twisted class sums and seesaw test forms for Hecke values
+- `New/OneLift/HeckeValues/TwistedValueHeights` (415): Heights of ratios of twisted to untwisted Hecke values via rank-one theta lifts (re-exporting `TwistedSeesaw`)
 - `New/OneLift/HeckeValues/PeriodAtOne` (172): The period of a determinant theta kernel (used in rank two for the L-value at z = 1)
 
 ### Lower bound: congruences
@@ -371,7 +382,7 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 **Congruences to first order**
 
 - `New/Congruences/FirstOrder/RibetMethod` (433): Amitsur's formula and Ribet's method for matrices over an algebra
-- `New/Congruences/FirstOrder/FittingBlock` (526): Modules of functions, Fitting ideals and trace ideals for Ribet's method
+- `New/Congruences/FirstOrder/FittingBlock` (473): Modules of functions, Fitting ideals and trace ideals for Ribet's method
 - `New/Congruences/FirstOrder/RibetMatrices` (691): Tied rows and the matrices of Ribet's method to first order
 - `New/Congruences/FirstOrder/RibetLemma` (476): Ribet's method to first order over a discrete valuation ring
 - `New/Congruences/FirstOrder/OnePrime` (551): Norms, logarithms and first-order deformations of the norm
@@ -384,7 +395,8 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 - `New/Congruences/FirstOrder/HeckeStrings` (309): Chains of roots for weak lifts, and Hecke-stable subspaces of forms
 - `New/Congruences/FirstOrder/TraceRelations` (688): Constants, trace relations, lattices and local defects for Ribet's method
 - `New/Congruences/FirstOrder/RibetElement` (263): Ribet's element for conjugate self-dual representations
-- `New/Congruences/FirstOrder/DenominatorBound` (945): The bound for denominators
+- `New/Congruences/FirstOrder/TaylorWilesRootChains` (252): Taylor-Wiles places with root chains and weak-lift definitions
+- `New/Congruences/FirstOrder/DenominatorBound` (662): The bound for denominators (re-exporting `TaylorWilesRootChains`)
 
 **Anticyclotomic twists with small Selmer groups**
 
@@ -399,7 +411,6 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 - `New/Congruences/Selmer/StickelbergerSystems` (162): Stickelberger systems
 - `New/Congruences/Selmer/StickelbergerLine` (383): Stickelberger systems on a line
 - `New/Congruences/Selmer/Line` (421): Restriction to a line
-- `New/Congruences/Selmer/TiedClassCounts` (90): The descent bounds for tied Selmer groups, stated for classes
 - `New/Congruences/Selmer/RootsOfUnity` (352): Roots of unity `ζ` with polynomials hardly more divisible at `ζ - 1` than at given points
 - `New/Congruences/Selmer/GeneralTheorem` (279): Twisting, general form
 - `New/Congruences/Selmer/MainSummands` (230): Main summands are Selmer data
@@ -419,7 +430,8 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 
 - `New/Congruences/Lifting/ExponentLattices` (725): Lattices with prescribed orders, depth steps and the depth lemma
 - `New/Congruences/Lifting/HodgeExpansion` (496): Exponents of lattice elements in a Hodge basis and the length of one step on a line
-- `New/Congruences/Lifting/CupProductBound` (830): Sides of a pairing, cokernel killers and the pairing lemma for cup products
+- `New/Congruences/Lifting/CupProductBound` (330): Sides of a pairing and the pairing lemma for cup products
+- `New/Congruences/Lifting/KisinCokernelBound` (534): Elements p^κ E^s killing the cokernel on Kisin modules
 - `New/Congruences/Lifting/SidePoints` (504): Jump windows, the gap condition and points of the sides of a Kummer chart
 - `New/Congruences/Lifting/TameCharts` (427): Tame Kummer charts and the power of p that kills cokernels of Kisin modules
 - `New/Congruences/Lifting/LongGap` (307): The long gap lemma for a side of a Kummer chart, by expansion in powers of E
@@ -479,7 +491,7 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 **Hecke**: Hecke operators and class sums
 
 - `Lib/Adelic/Hecke/Basic` (241): Level spaces, Hecke operators, stabilisers and class sums
-- `Lib/Adelic/Hecke/ClassSums` (482): Class sums as integrals over Γ\G, orbit unfolding and means over compact subgroups
+- `Lib/Adelic/Hecke/ClassSums` (417): Class sums as integrals over Γ\G, orbit unfolding and means over compact subgroups
 
 **QuotientMeasure**: Measures on quotients and unfolding
 
@@ -514,7 +526,7 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 - `Lib/Adelic/TraceFormula/KernelBound` (242): The sum of a majorant over the rational points
 - `Lib/Adelic/TraceFormula/Convergence` (322): Convergence of the geometric side
 - `Lib/Adelic/TraceFormula/ReduciblePolynomials` (160): The geometric side, polynomial by polynomial
-- `Lib/Adelic/TraceFormula/OrbitalUnfolding` (429): Kernels of levels as forms, and unfolding of orbital integrals
+- `Lib/Adelic/TraceFormula/OrbitalUnfolding` (429): Kernel expansions and unfolding of orbital integrals
 - `Lib/Adelic/TraceFormula/TraceComparison` (492): Comparison of traces of operators on forms for different spaces and signs
 - `Lib/Adelic/TraceFormula/CuspidalComparison` (67): Comparison of traces for a cuspidal test function
 
@@ -535,9 +547,9 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 ### Analytic: Analytic number theory
 
 - `Lib/Analytic/ZeroSymmetry` (16): Dirichlet characters and the primitive characters that induce them
-- `Lib/Analytic/PolyaVinogradov` (146): Gauss sums of primitive characters and the Pólya–Vinogradov bound
+- `Lib/Analytic/PolyaVinogradov` (146): The Pólya–Vinogradov bound for initial intervals
 - `Lib/Analytic/DirichletTheta` (373): Theta series of Dirichlet characters, Poisson summation, and `L(s, χ)` as a Mellin transform
-- `Lib/Analytic/EntireLFunction` (123): Quadratic twists, polar functions and logarithmic derivatives of Dirichlet L-functions
+- `Lib/Analytic/EntireLFunction` (123): Polar functions and logarithmic derivatives of Dirichlet L-functions
 - `Lib/Analytic/Landau` (179): Landau's lemma
 - `Lib/Analytic/QuadraticTwist` (620): A prime `d` in a class whose quadratic twists have no zero in a box
 - `Lib/Analytic/Primes` (333): Primes congruent to `1` modulo `M ^ k` with logarithm in a prescribed window
@@ -589,7 +601,7 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 
 - `Lib/ClassField/GaloisCohomology/ContinuousCocycles` (340): Continuous cohomology of discrete modules: cocycles, H², cyclic classes, local Artin map
 - `Lib/ClassField/GaloisCohomology/ClassCounts` (178): Counting cocycles through their cohomology classes
-- `Lib/ClassField/GaloisCohomology/Cohomology` (170): The cohomology of a discrete module as Mathlib's continuous cohomology, with its R-module structure and low-degree API
+- `Lib/ClassField/GaloisCohomology/Cohomology` (170): The cohomology of a discrete module
 - `Lib/ClassField/GaloisCohomology/ShapiroCorestriction` (230): Shapiro's lemma, corestriction and reduction of H² statements to steps of prime index
 - `Lib/ClassField/GaloisCohomology/TateIndexFormula` (311): Coker/ker indices and Tate's index formula for cyclic actions of prime order
 - `Lib/ClassField/GaloisCohomology/KummerCyclicClasses` (437): Cup products, Hilbert 90, Kummer cocycles and cyclic symbols in Galois cohomology
@@ -612,7 +624,7 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 - `Lib/ClassField/GreenbergWiles/CocycleCounts` (539): Counts of trivialised Galois cocycles for projective modules and central scalars
 - `Lib/ClassField/GreenbergWiles/SelmerRelations` (343): Relations at split primes and their number (Greenberg–Wiles)
 - `Lib/ClassField/GreenbergWiles/Relations` (414): Relations at split primes
-- `Lib/ClassField/GreenbergWiles/SelmerClasses` (190): Selmer groups of cohomology classes and the Greenberg–Wiles bound for them
+- `Lib/ClassField/GreenbergWiles/SelmerClasses` (190): Selmer groups of cohomology classes
 - `Lib/ClassField/GreenbergWiles/RelationClasses` (50): The Greenberg–Wiles bound for classes in a relation setting
 - `Lib/ClassField/GreenbergWiles/RelationsModL` (319): Relations modulo ℓ
 
@@ -747,7 +759,8 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 - `Lib/DiscreteSeries/FlenstedJensen/FlagDensities` (528): Integrals of densities over unitary groups and over the flag variety of `K_ℂ`
 - `Lib/DiscreteSeries/FlenstedJensen/CasimirEigenfunction` (513): Flensted-Jensen's integral, analyticity of c_λ and its Casimir eigenvalue
 - `Lib/DiscreteSeries/FlenstedJensen/PsiKTypes` (310): First properties of c_λ and its K-types
-- `Lib/DiscreteSeries/FlenstedJensen/SquareIntegrability` (560): Decay, tail bounds and the L² model of the discrete series coefficient c_λ
+- `Lib/DiscreteSeries/FlenstedJensen/CoefficientDecay` (159): Determinant bounds and decay of the discrete series coefficient c_λ
+- `Lib/DiscreteSeries/FlenstedJensen/SquareIntegrability` (480): The L² model and tail bounds for the discrete series coefficient c_λ
 
 **Haar**: Haar measure on unitary groups
 
@@ -851,8 +864,7 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 - `Lib/General/Algebra/SeriesCongruences` (264): Power series with prime power exponents, congruences and convergent sums
 - `Lib/General/Algebra/CartanMap` (423): Higman's criterion, dévissage and multiplicative functions on finite modules (Cartan map)
 - `Lib/General/Algebra/LongExactSequences` (328): Long exact sequences, four and five lemmas, and Ext with disjoint unions and products
-- `Lib/General/Algebra/MultivariatePolynomials` (282): Multivariate polynomials: cost of vanishing, homogenization, Nullstellensatz, Hensel
-- `Lib/General/Algebra/ResidueSums` (58): Sums of residues at simple real poles
+- `Lib/General/Algebra/MultivariatePolynomials` (282): Multivariate polynomials: homogenization, Nullstellensatz, Hensel
 - `Lib/General/Algebra/ComplexEmbeddings` (64): Extending embeddings of countable rings into ℂ
 - `Lib/General/Algebra/CohomologyBaseChange` (158): Flat base change in functor cohomology, and the base change adjunction for algebras
 - `Lib/General/Algebra/IntegralPowerSeries` (169): Integral power series over ℂ_p: jets, the chain rule and the exponential
@@ -861,8 +873,8 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 - `Lib/General/Algebra/BlockFittingBound` (115): A matrix of relations with small block determinant valuation
 - `Lib/General/Algebra/SeriesBounds` (271): Integrality of exponentials, logarithms and roots of power series
 - `Lib/General/Algebra/LevelModulus` (229): Level moduli, residue data as Schwartz–Bruhat functions, and descent in positive degree
-- `Lib/General/Algebra/ValuativeIntegrality` (18): The valuative criterion for integrality
-- `Lib/General/Algebra/IntegerPowerProducts` (20): Products of integer powers of a nonzero field element
+- `Lib/General/Algebra/ValuativeIntegrality` (18): The valuative criterion for integrality in a field
+- `Lib/General/Algebra/IntegerPowerProducts` (20): Products of integer powers
 
 **Analysis**: Real and complex analysis
 
@@ -899,9 +911,9 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 - `Lib/General/LinearAlgebra/HermitianMatrices` (212): Determinants of positive semidefinite matrices, principal minors and hermitian involutions
 - `Lib/General/LinearAlgebra/IntegralLattices` (455): Integral matrices over subrings: Smith normal form, Gelfand's condition and lattices
 - `Lib/General/LinearAlgebra/MatricesNearIdentity` (262): Matrices near the identity: Jacobi's formula and norm estimates
-- `Lib/General/LinearAlgebra/MinorProducts` (296): Products of principal minors, Fischer's inequality and the Cauchy–Binet formula
+- `Lib/General/LinearAlgebra/MinorProducts` (296): Products of principal minors and Fischer's inequality
 - `Lib/General/LinearAlgebra/GramDeterminant` (78): Gram determinants
-- `Lib/General/LinearAlgebra/MatrixPolynomials` (123): Minors, polynomials of matrices and twisted norms
+- `Lib/General/LinearAlgebra/MatrixPolynomials` (123): Minors and polynomials of matrices
 - `Lib/General/LinearAlgebra/IdempotentRadical` (123): The unipotent radical attached to an idempotent matrix
 - `Lib/General/LinearAlgebra/HermiteForm` (139): Hermite forms over valuation pairs and integral matrices over valued fields
 - `Lib/General/LinearAlgebra/MatrixNormBounds` (80): Auerbach's lemma, ultrametric matrix bounds and Gram norms
@@ -1117,7 +1129,7 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 ### SiegelWeil: Siegel–Weil and Rallis formulas
 
 - `Lib/SiegelWeil/Mass` (292): Masses of definite hermitian lattices and ideal zeta bounds for adelic Gauss sums
-- `Lib/SiegelWeil/UnramifiedSeries/VacuumCoefficients` (447): Vacuum coefficients, coset representatives and the weight of steps through neighbours
+- `Lib/SiegelWeil/UnramifiedSeries/VacuumCoefficients` (447): Vacuum coefficients and coset representatives
 - `Lib/SiegelWeil/UnramifiedSeries/RallisSeries` (429): The series of translates weighted by the coefficients of the vacuum
 - `Lib/SiegelWeil/RallisInner/Doubling` (435): Doubling: clean data, the doubling identity and the inner product formula
 - `Lib/SiegelWeil/RallisInner/DualDatum` (316): The dual datum of a vacuum
@@ -1150,7 +1162,7 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 - `Lib/SiegelWeil/Tower/LineGaussSums` (408): Standard partners, shear invariance, Gauss sums along lines and coefficients of lifts
 - `Lib/SiegelWeil/Tower/RealConeIntegral` (161): The real cone integral
 - `Lib/SiegelWeil/Tower/FiniteTateIntegral` (226): Products of `L`-values and Tate's integral at the finite places
-- `Lib/SiegelWeil/Tower/TestVector` (261): The test vector of the zeta integral
+- `Lib/SiegelWeil/Tower/TestVector` (261): Determinant vectors: the test vectors of the cone integral
 - `Lib/SiegelWeil/Tower/LargeSideConstantTerm` (609): Removing a plane: the constant term on the side of the large space
 
 ### Weil: The Weil representation and theta lifts

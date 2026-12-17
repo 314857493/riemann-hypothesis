@@ -84,12 +84,7 @@ lemma New.exists_isSelfAdjoint_principalIdele_mul {L : Type*} [Field L] [NumberF
   have h_mul : (principalIdele hz.star.unit : (𝔸f L)ˣ) * w =
       star (z : 𝔸f L) * w + (z : 𝔸f L) * star w := by
     -- with `star w = star x * w`, both sides are `(star z + star x * z) * w`
-    have h_ring : (algebraMap L (𝔸f L) (star z) +
-          algebraMap L (𝔸f L) (star x) * algebraMap L (𝔸f L) z) * w =
-        algebraMap L (𝔸f L) (star z) * w +
-          algebraMap L (𝔸f L) z * (algebraMap L (𝔸f L) (star x) * w) := by
-      ring
-    simpa [← h_star] using h_ring
+    simp [← h_star, add_mul, mul_assoc, mul_left_comm]
   refine ⟨hz.star.unit, ?_⟩
   rw [h_mul]
   simp [IsSelfAdjoint, add_comm, mul_comm]
@@ -170,7 +165,7 @@ private lemma New.IsStep.exists_eq_principalIdele_mul_adeleNorm {E E' L : Type} 
       (eq_fixingSubgroup_of_isProGalois (J := hψ)).1
     have hf_E' (t : E') : f (algebraMap E' Ω t) = algebraMap E' Ω t :=
       χ_ker.le hf_ker ⟨algebraMap E' Ω t, Set.mem_range_self t⟩
-    let f' : L →ₐ[E'] Ω := ⟨f.toRingHom.comp (algebraMap L Ω), hf_E'⟩
+    let f' : L →ₐ[E'] Ω := { toRingHom := f.toRingHom.comp (algebraMap L Ω), commutes' := hf_E' }
     have hf_L (t : L) : f (algebraMap L Ω t) = algebraMap L Ω t :=
       AlgHom.adjoin_le_equalizer f' (algHom E' L Ω) (Set.eqOn_singleton.mpr (f.commutes x))
         (hL.ge trivial)
@@ -226,17 +221,12 @@ lemma New.IsStep.exists_isSelfAdjoint_of_mem_kerCompNorm {E E' L : Type} [Field 
     have h_tower : (adeleNorm E K).comp (adeleNorm K L) = adeleNorm E L :=
       MonoidHom.ext adeleNorm_adeleNorm
     -- the norm of u to E is that of w * star w times principal ideles, which μ kills
-    have h_eq : u.map (adeleNorm K L) =
-        (principalIdele y)⁻¹ * (principalIdele a * (w * star w)) :=
-      eq_inv_mul_of_mul_eq hw
     have h_u : μ ((u.map (adeleNorm K L)).map (adeleNorm E K)) = 1 := by
       change μ (u.map (adeleNorm E L)) = 1 at hu
       rwa [← h_tower, Units.map_comp] at hu
-    rw [h_eq, map_mul, map_inv, map_mul, map_mul, map_mul, map_inv, map_mul,
-      map_adeleNorm_principalIdele, map_adeleNorm_principalIdele,
-      hμ.apply_principal, inv_one, one_mul, hμ.apply_principal, one_mul,
-      units_map_adeleNorm_star] at h_u
-    exact h_u
+    simpa only [map_mul, map_adeleNorm_principalIdele, hμ.apply_principal, h_u, one_mul,
+      units_map_adeleNorm_star] using
+      (congrArg (fun v ↦ μ (v.map (adeleNorm E K))) hw).symm
   -- so `w = b * N s` with `b` in `Kˣ` and `s` an idele of `L`, and `N (s * star s / u)` is in `Kˣ`
   obtain ⟨b, s, rfl⟩ := hμ.exists_eq_principalIdele_mul_adeleNorm K x hL w h_ww
   obtain ⟨k, hk⟩ : ∃ k : Kˣ, principalIdele k = (s * star s / u).map (adeleNorm K L) := by
@@ -246,13 +236,7 @@ lemma New.IsStep.exists_isSelfAdjoint_of_mem_kerCompNorm {E E' L : Type} [Field 
     have h_sb : star (principalIdele b) = principalIdele (star b) :=
       Units.ext (star_algebraMap_finAdele (b : K))
     rw [h_sb]
-    set S := (Units.map (adeleNorm K L)) s
-    rw [mul_comm (star S) (principalIdele (star b)),
-      ← mul_assoc (principalIdele b * S), mul_assoc (principalIdele b) S,
-      mul_comm S (principalIdele (star b)), ← mul_assoc (principalIdele b),
-      mul_assoc (principalIdele b * principalIdele (star b)),
-      ← mul_assoc (principalIdele a), ← mul_assoc (principalIdele a),
-      mul_comm (principalIdele a * principalIdele b * principalIdele (star b))]
+    ac_rfl
   obtain ⟨z, c, hc, h_cob⟩ : ∃ (z : Lˣ) (c : 𝔸f L), IsUnit c ∧
       ↑(principalIdele z / (s * star s / u)) * adeleMap (g : L →+* L) c = c :=
     exists_principalIdele_div_mul_adeleMap_eq (isTotallyPositive_of_isTotallyComplex _) hk
@@ -261,9 +245,8 @@ lemma New.IsStep.exists_isSelfAdjoint_of_mem_kerCompNorm {E E' L : Type} [Field 
     rw [div_div_eq_mul_div, mul_div_cancel]
   refine ⟨z, c, hc, ?_⟩
   rw [h_split, Units.val_mul, mul_assoc, h_cob]
-  -- `star c * (s * star s * c)` is its own adjoint, as `𝔸f L` is commutative
-  simp only [IsSelfAdjoint, star_mul, star_star, Units.val_mul, Units.coe_star]
-  ring
+  simpa only [mul_assoc, Units.val_mul, Units.coe_star] using
+    (IsSelfAdjoint.mul_star_self (s : 𝔸f L)).conjugate' c
 
 end IdeleHassePrinciple
 
@@ -491,16 +474,18 @@ lemma New.U.mul_star_eq_one_of_isRoot_charpoly {K n : Type} [Field K] [NumberFie
   exact Unitary.mul_star_self_of_mem (spectrum_subset_unitary_of_mem_unitary h_unitary h_eigen)
 
 open scoped Classical in
+/-- Distinct prime factors of a polynomial remain coprime after changing coefficients. -/
+private lemma coprime_map_primeFactors {K S : Type} [Field K] [CommRing S] {f : K →+* S}
+    {P : K[X]} : (primeFactors P : Set K[X]).Pairwise fun q q' ↦ IsCoprime (q.map f) (q'.map f) :=
+  pairwise_primeFactors_isRelPrime.imp fun _ _ h ↦ h.isCoprime.map (mapRingHom f)
+
+open scoped Classical in
 /-- The Chinese remainder theorem for the prime factors of `P`, after a change of coefficients. -/
 lemma New.exists_forall_map_dvd_sub {K S : Type} [Field K] [CommRing S] (f : K →+* S) (P : K[X])
     (x : primeFactors P → S[X]) : ∃ r : S[X], ∀ q : primeFactors P, q.val.map f ∣ r - x q := by
-  have h_coprime : Pairwise fun q q' : primeFactors P ↦
-      IsCoprime (span {q.val.map f}) (span {q'.val.map f}) := by
-    intro q q' h_ne
-    have h_rel : IsRelPrime q.val q'.val :=
-      pairwise_primeFactors_isRelPrime q.property q'.property (Subtype.coe_injective.ne h_ne)
-    rw [isCoprime_span_singleton_iff]
-    exact h_rel.isCoprime.map (mapRingHom f)
+  have h_coprime : Pairwise (IsCoprime on fun q : primeFactors P ↦ span {q.1.map f}) :=
+    fun i j h ↦ (isCoprime_span_singleton_iff _ _).2
+      (coprime_map_primeFactors i.2 j.2 (Subtype.val_injective.ne h))
   obtain ⟨r, hr⟩ : ∃ r : S[X], ∀ q : primeFactors P, r - x q ∈ span {q.val.map f} :=
     exists_forall_sub_mem_ideal h_coprime x
   exact ⟨r, fun q ↦ mem_span_singleton.mp (hr q)⟩
@@ -510,15 +495,12 @@ open scoped Classical in
 radical of `P`. -/
 lemma New.aeval_eq_of_forall_map_dvd_sub {K S A : Type} [Field K] [CommRing S] [Ring A]
     [Algebra S A] (f : K →+* S) {P : K[X]} {a : A}
-    (ha : aeval a ((UniqueFactorizationMonoid.radical P).map f) = 0) {g g' : S[X]}
+    (ha : aeval a ((radical P).map f) = 0) {g g' : S[X]}
     (hg : ∀ q ∈ primeFactors P, q.map f ∣ g - g') : aeval a g = aeval a g' := by
-  have h_coprime : (primeFactors P : Set K[X]).Pairwise fun q q' ↦ IsCoprime (q.map f) (q'.map f) :=
-    pairwise_primeFactors_isRelPrime.imp fun q q' h_rel ↦ h_rel.isCoprime.map (mapRingHom f)
-  have h_dvd : ∏ q ∈ primeFactors P, q.map f ∣ g - g' := Finset.prod_dvd_of_coprime h_coprime hg
+  have h_dvd : ∏ q ∈ primeFactors P, q.map f ∣ g - g' :=
+    Finset.prod_dvd_of_coprime coprime_map_primeFactors hg
   -- the radical of `P` is the product of its prime factors
-  have h_rad_dvd : (radical P).map f ∣ g - g' := by
-    rw [UniqueFactorizationMonoid.radical, Polynomial.map_prod]
-    exact h_dvd
+  have h_rad_dvd : (radical P).map f ∣ g - g' := by rwa [← Polynomial.map_prod] at h_dvd
   have h_zero : aeval a (g - g') = 0 := aeval_eq_zero_of_dvd_aeval_eq_zero h_rad_dvd ha
   rwa [map_sub, sub_eq_zero] at h_zero
 

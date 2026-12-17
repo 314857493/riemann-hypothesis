@@ -3,7 +3,7 @@ module
 import Mathlib.Algebra.Ring.IsFormallyReal
 public import Lib.Weil.CompactLift.ThetaKernelDefs
 public import Lib.Weil.DualPair.GaloisLaw
-public import New.UpperBound.Seesaw.AdmissibleCombinations
+public import New.UpperBound.Seesaw.AdmissibleCalculus
 public import Lib.GLn.SchurModule.GramMatrix
 public import New.Reduction.Data.AdmissibleData
 import Lib.Adelic.Unitary.RationalPoints
@@ -314,7 +314,7 @@ lemma New.Parameters.exists_intCast_eq_norm_archCoords_sq {P : Parameters} {s : 
       Finset.sum_mul]
     refine sum_mem fun i _ ↦ ?_
     rw [Pi.star_apply, mul_comm (star _)]
-    exact mul_star_mul_relDifferentGen_mem (hγ i) (hγ i)
+    exact mul_star_mul_relDifferentGen_mem (mul_mem (hγ i) (star_mem_Ô (hγ i)))
   obtain ⟨c, hc⟩ : ∃ c : NumberField.RingOfIntegers P.K,
       (c : P.K) = Algebra.trace P.K (P.E s) h := exists_coe_eq_trace_of_isIntegral h_int
   have h_trace : ((c : P.K) : ℂ) = (‖W.archCoords γ‖ ^ 2 : ℝ) := by
@@ -340,11 +340,8 @@ lemma New.Parameters.one_le_norm_archCoords_sub {P : Parameters} {s : ℕ} {n : 
   obtain ⟨m, hm⟩ : ∃ m : ℤ, (m : ℝ) = ‖W.archCoords (γ - δ)‖ ^ 2 :=
     exists_intCast_eq_norm_archCoords_sq W fun i ↦ by
       simpa [finCoord, mul_sub] using sub_mem (hγ i) (hδ i)
-  have h_pos : 0 < ‖W.archCoords (γ - δ)‖ := by
-    obtain ⟨w⟩ : Nonempty (P.Φ s) := inferInstance
-    exact norm_pos_iff.2 fun h_zero ↦ sub_ne_zero.2 h_ne <|
-      W.eq_zero_of_vecAtPoint_fst_eq_zero (w := w)
-      (funext fun i ↦ congrArg (fun z : EuclideanSpace ℂ _ ↦ z (w, i)) h_zero)
+  have h_pos : 0 < ‖W.archCoords (γ - δ)‖ :=
+    W.norm_archCoords_pos (sub_ne_zero.2 h_ne)
   rw [← map_sub, ← one_le_sq_iff₀ h_pos.le, ← hm]
   exact_mod_cast (pow_pos h_pos 2).trans_eq hm.symm
 
@@ -908,7 +905,7 @@ lemma Parameters.hasConjugateGrowth_schurCoeffPoly {κ : P.Φ s → ℕ → ℕ}
     exact funext ((σ : ℂ →+* ℂ).map_mulVec _ ξ)
   calc ‖σ (eval z (schurCoeffPoly y ξ))‖
     _ ≤ √(weylNormSq (schur κ (fun τ ↦ (Z τ).map σ) *ᵥ (σ ∘ ξ))) := by
-        grw [eval_schurCoeffPoly hκ, hy, h_map]
+        grw [eval_schurCoeffPoly h_fits, hy, h_map]
     _ ≤ √(weylNormSq (σ ∘ ξ)) * exp (schurGrowthExponent n n' κ L u + L * R) := by
         grw [h_op, sqrt_mul (by positivity),
           sqrt_prod_pow_le_exp _ ρ l (Nat.cast_pos.2 L.pos) h_sum, mul_comm, schurGrowthExponent]

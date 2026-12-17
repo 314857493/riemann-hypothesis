@@ -61,14 +61,6 @@ variable {𝔰 : Shape}
 
 /-! ### Linear conditions and quadrics -/
 
-/-- For the matrix `inclMatrix ℂ f` of the map that sends the basis vector at `a` to the one at
-`f a`, the image of a vector `(t, v)` under the matrix of `f ⊕ g` is the sum of the images of
-`t` and `v`. -/
-lemma inclMatrix_sumElim_mulVec {α β ι : Type} [Fintype α] [Fintype β] [DecidableEq ι]
-    (f : α → ι) (g : β → ι) (t : α → ℂ) (v : β → ℂ) :
-    inclMatrix ℂ (Sum.elim f g) *ᵥ Sum.elim t v = inclMatrix ℂ f *ᵥ t + inclMatrix ℂ g *ᵥ v :=
-  funext fun _ ↦ Fintype.sum_sum_type _
-
 /-- Let `f` and `g` together enumerate the index set `ι`. On the vectors whose coordinates along
 `f` are `c`, Lebesgue measure in the coordinates along `g` is at most the fibre measure of
 `y ↦ y ∘ f` over `c`. -/
@@ -77,20 +69,21 @@ lemma leFiberMeasure_coords {α β ι : Type} [Fintype α] [Fintype β] [Fintype
     (hg : g.Injective) (h_compl : Set.range g = (Set.range f)ᶜ) (c : α → ℂ) :
     LeFibreMeasure volume volume (fun y : ι → ℂ ↦ y ∘ f) c
       (volume.map fun v : β → ℂ ↦ inclMatrix ℂ f *ᵥ c + inclMatrix ℂ g *ᵥ v) := by
-  let : DecidableEq α := Classical.decEq α
   have h_ne (a : α) (b : β) : f a ≠ g b := fun h ↦ h_compl.subset ⟨b, rfl⟩ ⟨a, h⟩
   have h_bij : (Sum.elim f g).Bijective := by
     refine ⟨hf.sumElim hg h_ne, Set.range_eq_univ.1 ?_⟩
     rw [Set.Sum.elim_range, h_compl, Set.union_compl_self]
-  let φ (p : (α → ℂ) × (β → ℂ)) : ι → ℂ := inclMatrix ℂ f *ᵥ p.1 + inclMatrix ℂ g *ᵥ p.2
-  have h_vol : MeasurePreserving φ := by
-    simp only [φ, ← inclMatrix_sumElim_mulVec]
-    exact (measurePreserving_inclMatrix (.ofBijective _ h_bij)).comp measurePreserving_sumElim
+  let e := Equiv.ofBijective _ h_bij
+  let φ (p : (α → ℂ) × (β → ℂ)) := inclMatrix ℂ e *ᵥ Sum.elim p.1 p.2
+  have h_vol : MeasurePreserving φ :=
+    (measurePreserving_inclMatrix e).comp measurePreserving_sumElim
   have h_fibre (t : α → ℂ) (v : β → ℂ) : φ (t, v) ∘ f = t := by
-    ext a
-    simp [φ, inclMatrix, mulVec, dotProduct, Matrix.one_apply, hf.eq_iff, h_ne a]
+    funext a
+    change φ (t, v) (e (.inl a)) = t a
+    simp [φ, inclMatrix, submatrix_mulVec_equiv]
+  simp only [← inclMatrix_sumElim_mulVec]
   exact .of_measurePreserving h_vol (by fun_prop) h_fibre
-    fun _ ↦ Continuous.continuousAt (by fun_prop)
+    fun _ ↦ Continuous.continuousAt (by simp [φ, e, inclMatrix_sumElim_mulVec]; fun_prop)
 
 /-- The operation `oppositeIndex` exchanging `e_a` with `e*_a` is an involution. -/
 lemma involutive_oppositeIndex : (oppositeIndex (𝔰 := 𝔰)).Involutive :=
@@ -223,7 +216,7 @@ lemma leFiberMeasure_floorQuadric (b : Fin 𝔰.n) (t₀ : ℝ) :
       (star v ⬝ᵥ planeSumGram (hyperbolicGram (FloorPairs b 0) 1) *ᵥ v).re =
         (star ((complexBasis 𝔰).floorBasis b *ᵥ v) ⬝ᵥ
           𝔰.J₁ *ᵥ (complexBasis 𝔰).floorBasis b *ᵥ v).re := by
-    simp [← (complexBasis 𝔰).gram_floorBasis b, star_mulVec_dotProduct, ← Matrix.mul_assoc]
+    simp [← (complexBasis 𝔰).gram_floorBasis b, Matrix.star_mulVec_dotProduct, ← Matrix.mul_assoc]
   exact .map ((leFiberMeasure_quadricMeasure h_herm t₀).congr (.of_forall h_form))
     (by fun_prop) (by fun_prop) (by fun_prop)
 
@@ -409,22 +402,20 @@ private lemma lintegral_heisenbergCoordMap (a : Fin 𝔰.ϱ) {K : (𝔰.BesselIn
     ∫⁻ t : ℝ in Set.univ, ∫⁻ p, 2⁻¹ * K (heisenbergCoordMap a t p)
         ∂volume.prod complexPlace.skewMeasure =
       ∫⁻ y, K y ∂volume.map (dualPoint a) := by
-  have hψ : Continuous (heisenbergCoordMap a).uncurry := by fun_prop
-  calc ∫⁻ t : ℝ in Set.univ, ∫⁻ p, 2⁻¹ * K (heisenbergCoordMap a t p)
-          ∂volume.prod complexPlace.skewMeasure
-      = 2⁻¹ * ∫⁻ t : ℝ, ∫⁻ v : {i : 𝔰.BesselIndex // a + 1 ≤ floorOf i} → ℂ,
+  calc
+    _ = 2⁻¹ * ∫⁻ t : ℝ, ∫⁻ v : {i : 𝔰.BesselIndex // a + 1 ≤ floorOf i} → ℂ,
           ∫⁻ β, K (heisenbergCoordMap a t (v, β)) ∂complexPlace.skewMeasure := by
         simp (disch := first | fun_prop | finiteness) only [restrict_univ, lintegral_const_mul',
           lintegral_prod]
+    -- Fubini exchanges the level t and the vector v, leaving the skew coordinate β innermost.
     _ = 2⁻¹ * ∫⁻ v : {i : 𝔰.BesselIndex // a + 1 ≤ floorOf i} → ℂ, ∫⁻ t : ℝ,
-          ∫⁻ β, K (heisenbergCoordMap a t (v, β)) ∂complexPlace.skewMeasure := by
-        rw [lintegral_lintegral_swap (by fun_prop)]
+          ∫⁻ β, K (heisenbergCoordMap a t (v, β)) ∂complexPlace.skewMeasure :=
+        congrArg (2⁻¹ * ·) (lintegral_lintegral_swap (by fun_prop))
     _ = ∫⁻ v, ∫⁻ p : ℝ × skewAdjoint ℂ, K (heisenbergCoordMap a p.1 (v, p.2))
           ∂((2 : ENNReal)⁻¹ • volume).prod complexPlace.skewMeasure := by
         simp (disch := first | fun_prop | finiteness) only [prod_smul_left,
           lintegral_const_mul', lintegral_prod, lintegral_smul_measure, smul_eq_mul]
-    _ = ∫⁻ y, K y ∂volume.map (dualPoint a) :=
-        (lintegral_map_dualPoint a (q := heisenbergShift a) hK).symm
+    _ = _ := (lintegral_map_dualPoint a (q := heisenbergShift a) hK).symm
 
 /-- On the image under `dualPoint a (μ, v) = e*_a + v + μ e_a` of `dμ dv`, half the image of the
 measure of the Heisenberg group of floor `a` under `u ↦ u e*_a` is at most the fibre measure
@@ -472,12 +463,10 @@ lemma leFiberMeasure_dualVector (a : Fin 𝔰.ϱ) :
 convolution of their images in the opposite order. -/
 lemma inv_mconv {G : Type*} [Group G] [MeasurableSpace G] [MeasurableMul₂ G] [MeasurableInv G]
     (μ ν : Measure G) [SFinite μ] [SFinite ν] : (μ ∗ₘ ν).inv = ν.inv ∗ₘ μ.inv := by
-  refine ext_of_lintegral _ fun f hf ↦ ?_
-  rw [Measure.inv, lintegral_map hf measurable_inv, lintegral_mconv (by fun_prop),
-    lintegral_lintegral_swap (by fun_prop), lintegral_mconv hf]
-  -- Both sides are now double integrals; unfold the two inverted measures.
-  simp (disch := fun_prop) only [Measure.inv, lintegral_map, _root_.mul_inv_rev]
-  rw [lintegral_map (by fun_prop) measurable_inv]
+  simp only [Measure.mconv, Measure.inv_def, Measure.map_prod_map _ _ measurable_inv measurable_inv]
+  rw [← Measure.prod_swap (μ := μ) (ν := ν)]
+  simp (disch := fun_prop) only [Measure.map_map, Function.comp_def, _root_.mul_inv_rev]
+  rfl
 
 /-- The Haar measure of the unitary group of the span of the vectors `x_i`, carried into `G₁` by
 `embedH`, is invariant under inversion. -/
@@ -496,15 +485,12 @@ instance (l : ℕ) : (complexPlace.heisenbergMeasure l : Measure 𝔰.G₁).IsIn
   swap
   · simp [Place.heisenbergMeasure, hl, Measure.inv]
   · rw [Place.heisenbergMeasure, dite_eq_left hl]
-    -- Inversion sends the parameters `(v, β)` to `(-v, c - β)`, with `c` independent of `β`.
     refine ext_of_lintegral _ fun f hf ↦ ?_
     have h_meas : Measurable (TraceOne.heisenbergElem (T := 𝔰.middleGram (1 : ℂ)) ⟨l, hl⟩) :=
       continuous_heisenbergElem.measurable
     simp (disch := fun_prop) only [Measure.inv, lintegral_map]
     rw [lintegral_prod _ (Measurable.aemeasurable (by fun_prop)),
-      lintegral_prod _ (Measurable.aemeasurable (by fun_prop)), ← lintegral_neg_eq_self]
-    refine lintegral_congr fun v ↦ ?_
-    simp only [heisenbergElem_inv, neg_neg]
-    exact lintegral_sub_left_eq_self (fun β ↦ f (TraceOne.heisenbergElem ⟨l, hl⟩ (v, β))) _
+      lintegral_prod _ (Measurable.aemeasurable (by fun_prop))]
+    exact lintegral_heisenbergElem_inv ⟨l, hl⟩ f
 
 end New.Floors

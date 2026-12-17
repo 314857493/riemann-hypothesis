@@ -664,14 +664,13 @@ lemma periodicSeq.existsUnique_hom (f : R →+* D) (s : D → E) (ζ r u : Multi
       _ = ψ (algebraMap R (periodicSeq R) (y.val (a (N y)))) := by rw [h_val y k h_exp]
 
 omit [ThePrime p] [Algebra OFlat R] in
-/-- If `R` is perfect of characteristic `p`, so is the ring of periodic sequences over `R`:
-Frobenius acts termwise, and a sequence is periodic exactly when its termwise image is. -/
-lemma periodicSeq.perfectRing [ExpChar R p] [PerfectRing R p] : PerfectRing (periodicSeq R) p where
+/-- If the `p`-th power map on `R` is bijective, so is the power map on periodic sequences.
+A sequence is periodic exactly when its termwise image under this bijection is. -/
+lemma periodicSeq.perfectRing [PerfectRing R p] : PerfectRing (periodicSeq R) p where
   bijective_frobenius := by
-    let e : (ℕ → R) ≃ (ℕ → R) := (Equiv.refl ℕ).arrowCongr (frobeniusEquiv R p).toEquiv
+    let e : (ℕ → R) ≃ (ℕ → R) := (Equiv.refl ℕ).arrowCongr (powMulEquiv R p).toEquiv
     have h_mem (f : ℕ → R) : f ∈ periodicSeq R ↔ e f ∈ periodicSeq R := by
-      -- without `-RingEquiv.toEquiv_eq_coe` simp unfolds the equivalence to `frobenius`
-      simp [periodicSeq, e, -RingEquiv.toEquiv_eq_coe]
+      simp [periodicSeq, e, -MulEquiv.toEquiv_eq_coe]
     exact (e.subtypeEquiv h_mem).bijective
 
 /-- Every ring map `g` from `O_C` to a cell `T` (`New.Variety.IsCell`: a `p`-adically complete,
@@ -792,7 +791,8 @@ private lemma existsUnique_baseOfHom_eq_and_untilt_eq {c D : PadicTest}
   have hψ_commutes (a : OFlat) :
       ψ (algebraMap OFlat (periodicSeq c.TiltRing) a) = algebraMap OFlat D.TiltRing a :=
     (hψ_const (algebraMap OFlat c.TiltRing a)).trans ((tilt.map f).hom.commutes a)
-  refine ⟨⟨ψ, hψ_commutes⟩, ⟨baseOfHom_eq_of_forall_algebraMap hψ_const, fun n ↦ ?_⟩, ?_⟩
+  refine ⟨{ toRingHom := ψ, commutes' := hψ_commutes },
+    ⟨baseOfHom_eq_of_forall_algebraMap hψ_const, fun n ↦ ?_⟩, ?_⟩
   · funext j
     have h_cell_x : ((ϕ j) (x n)).untilt = u n j := (hϕ j).right n
     rwa [← hψ_cell, PreTilt.untilt_natural] at h_cell_x

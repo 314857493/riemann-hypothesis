@@ -181,12 +181,9 @@ lemma col_rankOneMaps_mem_latticeBall {i : p} {j : q} {x y : ℝ}
   · simpa [h_entry, stdForm] using mul_mem (hd_int k.1) (star_mem_Ô (hc_int k.2))
   -- At each infinite place the squared length of the map is the product of those of `u` and `w`,
   -- and that of `w` at one place is at most its total squared length.
-  have h_place (τ : NumberField.InfinitePlace E) :
-      ∑ k : n, ‖(w k).1 τ‖ ^ 2 ≤ ‖(S.move g).archCoords (c.col j)‖ ^ 2 := by
-    rw [EuclideanSpace.norm_sq_eq, Fintype.sum_prod_type]
-    exact Finset.single_le_sum
-      (f := fun τ' : NumberField.InfinitePlace E ↦ ∑ k : n, ‖(w k).1 τ'‖ ^ 2)
-      (fun _ _ ↦ by positivity) (Finset.mem_univ τ)
+  have h_place (τ : NumberField.InfinitePlace E) : ∑ k : n, ‖(w k).1 τ‖ ^ 2 ≤ y ^ 2 :=
+    (EuclideanSpace.norm_sq_eq ((S.move g).coordsAt τ (c.col j))).symm.trans_le
+      (pow_le_pow_left₀ (norm_nonneg _) (((S.move g).norm_coordsAt_le τ (c.col j)).trans hc_le) 2)
   refine le_of_sq_le_sq ?_ (mul_nonneg ((norm_nonneg _).trans hd_le) ((norm_nonneg _).trans hc_le))
   calc ‖((S.hom T).move (onHom (g, h))).archCoords ((S.rankOneMaps d c).col (i, j))‖ ^ 2
     _ = ∑ τ : NumberField.InfinitePlace E, ∑ k' : n',
@@ -194,12 +191,12 @@ lemma col_rankOneMaps_mem_latticeBall {i : p} {j : q} {x y : ℝ}
       simp [EuclideanSpace.norm_sq_eq, Fintype.sum_prod_type, archCoords, h_entry, stdForm,
         abs_unit_intCast, mul_pow, Finset.mul_sum]
     _ ≤ ∑ τ : NumberField.InfinitePlace E, ∑ k' : n',
-        ‖(u k').1 τ‖ ^ 2 * ‖(S.move g).archCoords (c.col j)‖ ^ 2 := by grw [h_place]
-    _ = ‖(T.move h).archCoords (d.col i)‖ ^ 2 * ‖(S.move g).archCoords (c.col j)‖ ^ 2 := by
+        ‖(u k').1 τ‖ ^ 2 * y ^ 2 := by grw [h_place]
+    _ = ‖(T.move h).archCoords (d.col i)‖ ^ 2 * y ^ 2 := by
       simp only [EuclideanSpace.norm_sq_eq ((T.move h).archCoords _), Fintype.sum_prod_type,
         Finset.sum_mul]
       rfl
-    _ ≤ (x * y) ^ 2 := by grw [hd_le, hc_le, mul_pow]
+    _ ≤ (x * y) ^ 2 := by grw [hd_le, mul_pow]
 
 /-- If the columns of `d`, or those of `c`, span an isotropic subspace, then the maps `dᵢ ⟨cⱼ, ·⟩`
 span an isotropic subspace of Hom(S, T). -/
@@ -208,7 +205,7 @@ lemma isotropic_span_rankOneMaps (h_iso : dᴴ * T.J * d = 0 ∨ cᴴ * S.J * c 
     ∀ η ∈ Submodule.span E (Set.range (S.rankOneMaps d c).col),
       star γ ⬝ᵥ (S.hom T).J *ᵥ η = 0 := by
   simp only [← range_mulVecLin, LinearMap.mem_range, forall_exists_index,
-    forall_apply_eq_imp_iff, mulVecLin_apply, star_mulVec_dotProduct, mulVec_mulVec,
+    forall_apply_eq_imp_iff, mulVecLin_apply, Matrix.star_mulVec_dotProduct, mulVec_mulVec,
     ← Matrix.mul_assoc, hom_J, conjTranspose_kronecker, ← mul_kronecker_mul, ← transpose_mul,
     ← conjTranspose_mul, conjTranspose_transpose_eq_transpose_conjTranspose,
     mul_nonsing_inv_cancel_right _ _ ((isUnit_iff_isUnit_det _).1 S.isUnit_J)]
@@ -413,6 +410,32 @@ lemma exists_norm_pairWeil_schrodingerVacuum_le {S : Space E n s} {T : Space E n
 private noncomputable def basisCoordMatrix (S : Space E n s) (g : G E s) (c : GL n E) :
     GL n (𝔸 E) := g⁻¹.toUnitary.val * (S.x⁻¹ * c.map toAdele)
 
+/-- Moderate growth and short pairs give rapid decay. If the theta kernel at `(g, k)` grows at most
+like `(ρ * H) ^ A` and, once `H > 2`, there are short pairs of length product `Z ρ (2 / H)`, then
+the kernel times `H ^ N` is at most a moment of `v` of order `N + A` times `ρ ^ (N + 2 A)`. -/
+private lemma pairTheta_decay_of_exists_isShortPair
+    (S : Space E n s) (T : Space E n' s') (a b : AutChar E)
+    {P : Set (FinPlace E)} (hP : Set.IsConjDisjoint P) {Ψ : (n' × n → 𝔸f E) → ℂ}
+    (hΨ : IsSchwartzBruhat P Ψ)
+    {ρ H : G E s → G E s' → ℝ} (hρ : ∀ g k, 1 ≤ ρ g k) (hH : ∀ g k, 0 < H g k)
+    (h_growth : ∃ (Y : ℝ) (A : ℕ), ∀ (g : G E s) (k : G E s') (f : 𝒮 (S.hom T)),
+      ‖θ (S.hom T) (pairWeil S T a b (g, k) f)‖ ≤ Y * ‖f‖ * (ρ g k * H g k) ^ A)
+    (h_short : ∃ Z : ℕ, ∀ (g : G E s) (k : G E s'), 2 < H g k →
+      ∃ (d : Matrix n' p E) (c : Matrix n q E) (x y : ℝ),
+        IsShortPair g k (θ (S.hom T)) Ψ d c x y (Z * ρ g k * (2 / H g k)))
+    (N : ℕ) :
+    ∃ (B M : ℕ) (C : ℝ), ∀ (v : fockSpace (realSigns E (homSigns s s'))) (g : G E s) (k : G E s'),
+      fockMoment M v ≠ ⊤ →
+      ‖pairTheta S T a b (integrated (S.hom T) v (schrodingerOp (S.hom T) P Ψ (vacElem (S.hom T))))
+          (g, k)‖ * H g k ^ N ≤
+        C * (fockMoment M v).toReal * ρ g k ^ B := by
+  obtain ⟨Y, A, h_growth⟩ := h_growth
+  obtain ⟨Z, h_pair⟩ := h_short
+  obtain ⟨C, h_decay⟩ := exists_norm_pairWeil_schrodingerOp_mul_pow_le (p := p) (q := q) (S := S)
+    (T := T) (Ψ := Ψ) a b hP vacElem_mem_finitePart N A Y Z
+  exact ⟨N + 2 * A, N + A, C, fun v g k hv ↦ h_decay v g k (θ (S.hom T)) (ρ g k) (H g k)
+    hv (hρ g k) (hH g k) (h_growth g k) (h_pair g k)⟩
+
 /-- Data on surjective maps decay rapidly on the target group. Let `Ψ` be Schwartz–Bruhat above a
 set `P` of finite places disjoint from its conjugate. Suppose that every map `y` with `Ψ y ≠ 0` has
 a right inverse after the ring map `φ` to a nonzero ring (for evaluation at a place `w`: `y` is
@@ -428,33 +451,26 @@ lemma pairTheta_decay_of_onto (S : Space E n s) (T : Space E n' s') (a b : AutCh
       ‖pairTheta S T a b (integrated (S.hom T) v (schrodingerOp (S.hom T) P Ψ (vacElem (S.hom T))))
           (g, k)‖ * T.height k ^ N ≤
         C * (fockMoment M v).toReal * S.height g ^ B := by
-  -- `exists_norm_pairWeil_schrodingerOp_mul_pow_le` for `ℓ = θ`, `ρ = height g`, `H = height k`,
-  -- with a short isotropic vector of `T` and a short basis of `S`.
-  obtain ⟨Y, A, h_growth⟩ : ∃ (Y : ℝ) (A : ℕ), ∀ (g : G E s) (k : G E s') (f : 𝒮 (S.hom T)),
-      ‖θ (S.hom T) (pairWeil S T a b (g, k) f)‖ ≤ Y * ‖f‖ * (S.height g * T.height k) ^ A :=
-    (pairThetaKer S T a b).moderate_growth
+  -- Apply `pairTheta_decay_of_exists_isShortPair` with a short isotropic vector of `T` and a short
+  -- basis of `S`.
+  refine pairTheta_decay_of_exists_isShortPair (p := Unit) (q := n) S T a b hP hΨ
+    (fun g _ ↦ one_le_height g) (fun _ k ↦ height_pos k) (pairThetaKer S T a b).moderate_growth
+    ?_ N
   obtain ⟨Z, h_basis⟩ : ∃ Z : ℕ, ∀ g : G E s, ∃ c : GL n E, ∀ j : n,
       c.val.col j ∈ (S.move g).latticeBall (Z * S.height g) := S.exists_short_basis_matrix
-  have h_pair (g : G E s) (k : G E s') (hk : 2 < T.height k) :
-      ∃ (d : Matrix n' Unit E) (c : Matrix n n E) (x y : ℝ),
-        IsShortPair g k (θ (S.hom T)) Ψ d c x y (Z * S.height g * (2 / T.height k)) := by
-    obtain ⟨d, hd_ne, hd_iso, hd_short⟩ : ∃ d : Matrix n' Unit E, d ≠ 0 ∧ dᴴ * T.J * d = 0 ∧
-        ∀ j : Unit, d.col j ∈ (T.move k).latticeBall (2 / T.height k) :=
-      T.exists_short_isotropic hk
-    obtain ⟨c, hc_short⟩ := h_basis g
-    exact ⟨d, c, 2 / T.height k, Z * S.height g,
-      { short_target := hd_short
-        short_source := hc_short
-        mul_le := (mul_comm _ _).le
-        isotropic := .inl hd_iso
-        invariant := by simp [← vecAtPoint_hom]
-        ne_zero_or_mean_eq_zero := .inl fun y hy ↦
-          T.coordMatrix_mul_ne_zero hd_ne (basisCoordMatrix S g c) (h_onto y hy) }⟩
-  obtain ⟨C, h_decay⟩ := exists_norm_pairWeil_schrodingerOp_mul_pow_le (p := Unit) (q := n) (S := S)
-    (T := T)
-    (Ψ := Ψ) a b hP vacElem_mem_finitePart N A Y Z
-  exact ⟨N + 2 * A, N + A, C, fun v g k hv ↦ h_decay v g k (θ (S.hom T)) (S.height g) (T.height k)
-    hv (one_le_height g) (height_pos k) (h_growth g k) (h_pair g k)⟩
+  refine ⟨Z, fun g k hk ↦ ?_⟩
+  obtain ⟨d, hd_ne, hd_iso, hd_short⟩ : ∃ d : Matrix n' Unit E, d ≠ 0 ∧ dᴴ * T.J * d = 0 ∧
+      ∀ j : Unit, d.col j ∈ (T.move k).latticeBall (2 / T.height k) :=
+    T.exists_short_isotropic hk
+  obtain ⟨c, hc_short⟩ := h_basis g
+  exact ⟨d, c, 2 / T.height k, Z * S.height g,
+    { short_target := hd_short
+      short_source := hc_short
+      mul_le := (mul_comm _ _).le
+      isotropic := .inl hd_iso
+      invariant := by simp [← vecAtPoint_hom]
+      ne_zero_or_mean_eq_zero := .inl fun y hy ↦
+        T.coordMatrix_mul_ne_zero hd_ne (basisCoordMatrix S g c) (h_onto y hy) }⟩
 
 /-- Data on injective maps decay rapidly on the source group. Let `Ψ` be Schwartz–Bruhat above a
 set `P` of finite places disjoint from its conjugate. Suppose that every map `y` with `Ψ y ≠ 0` has
@@ -471,33 +487,26 @@ lemma pairTheta_decay_of_injective (S : Space E n s) (T : Space E n' s') (a b : 
       ‖pairTheta S T a b (integrated (S.hom T) v (schrodingerOp (S.hom T) P Ψ (vacElem (S.hom T))))
           (g, k)‖ * S.height g ^ N ≤
         C * (fockMoment M v).toReal * T.height k ^ B := by
-  -- `exists_norm_pairWeil_schrodingerOp_mul_pow_le` for `ℓ = θ`, `ρ = height k`, `H = height g`,
-  -- with a short basis of `T` and a short isotropic vector of `S`.
-  obtain ⟨Y, A, h_growth⟩ : ∃ (Y : ℝ) (A : ℕ), ∀ (k : G E s') (g : G E s) (f : 𝒮 (S.hom T)),
-      ‖θ (S.hom T) (pairWeil S T a b (g, k) f)‖ ≤ Y * ‖f‖ * (T.height k * S.height g) ^ A :=
-    (pairThetaKer S T a b).swap.moderate_growth
+  -- Apply `pairTheta_decay_of_exists_isShortPair` with a short basis of `T` and a short isotropic
+  -- vector of `S`.
+  obtain ⟨Y, A, h_growth⟩ := (pairThetaKer S T a b).swap.moderate_growth
+  refine pairTheta_decay_of_exists_isShortPair (p := n') (q := Unit) S T a b hP hΨ
+    (fun _ k ↦ one_le_height k) (fun g _ ↦ height_pos g) ⟨Y, A, fun g k f ↦ h_growth k g f⟩ ?_ N
   obtain ⟨Z, h_basis⟩ : ∃ Z : ℕ, ∀ k : G E s', ∃ d : GL n' E, ∀ j : n',
       d.val.col j ∈ (T.move k).latticeBall (Z * T.height k) := T.exists_short_basis_matrix
-  have h_pair (g : G E s) (k : G E s') (hg : 2 < S.height g) :
-      ∃ (d : Matrix n' n' E) (c : Matrix n Unit E) (x y : ℝ),
-        IsShortPair g k (θ (S.hom T)) Ψ d c x y (Z * T.height k * (2 / S.height g)) := by
-    obtain ⟨d, hd_short⟩ := h_basis k
-    obtain ⟨c, hc_ne, hc_iso, hc_short⟩ : ∃ c : Matrix n Unit E, c ≠ 0 ∧ cᴴ * S.J * c = 0 ∧
-        ∀ j : Unit, c.col j ∈ (S.move g).latticeBall (2 / S.height g) :=
-      S.exists_short_isotropic hg
-    exact ⟨d, c, Z * T.height k, 2 / S.height g,
-      { short_target := hd_short
-        short_source := hc_short
-        mul_le := le_rfl
-        isotropic := .inr hc_iso
-        invariant := by simp [← vecAtPoint_hom]
-        ne_zero_or_mean_eq_zero := .inl fun y hy ↦
-          S.mul_coordMatrix_ne_zero hc_ne (basisCoordMatrix T k d) (h_inj y hy) }⟩
-  obtain ⟨C, h_decay⟩ := exists_norm_pairWeil_schrodingerOp_mul_pow_le (p := n') (q := Unit)
-    (S := S) (T := T)
-    (Ψ := Ψ) a b hP vacElem_mem_finitePart N A Y Z
-  exact ⟨N + 2 * A, N + A, C, fun v g k hv ↦ h_decay v g k (θ (S.hom T)) (T.height k) (S.height g)
-    hv (one_le_height k) (height_pos g) (h_growth k g) (h_pair g k)⟩
+  refine ⟨Z, fun g k hg ↦ ?_⟩
+  obtain ⟨d, hd_short⟩ := h_basis k
+  obtain ⟨c, hc_ne, hc_iso, hc_short⟩ : ∃ c : Matrix n Unit E, c ≠ 0 ∧ cᴴ * S.J * c = 0 ∧
+      ∀ j : Unit, c.col j ∈ (S.move g).latticeBall (2 / S.height g) :=
+    S.exists_short_isotropic hg
+  exact ⟨d, c, Z * T.height k, 2 / S.height g,
+    { short_target := hd_short
+      short_source := hc_short
+      mul_le := le_rfl
+      isotropic := .inr hc_iso
+      invariant := by simp [← vecAtPoint_hom]
+      ne_zero_or_mean_eq_zero := .inl fun y hy ↦
+        S.mul_coordMatrix_ne_zero hc_ne (basisCoordMatrix T k d) (h_inj y hy) }⟩
 
 end KernelDecay
 

@@ -2,8 +2,9 @@ module
 
 public import Lib.LocalGL.Iwahori.ParahoricStructure
 import Lib.General.LinearAlgebra.HermiteForm
+import TauCeti.Algebra.Order.GroupWithZero.WithZeroInt
 import TauCeti.RepresentationTheory.Smooth.Iwahori.QuadraticRelation
-import TauCeti.RepresentationTheory.Smooth.Iwahori.UOperatorInjective
+import TauCeti.RepresentationTheory.Smooth.Iwahori.UOperatorBijective
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Iwahori
 
 /-!
@@ -84,11 +85,9 @@ lemma swap_mul_transvectionGL (h : a ≠ b) (u : Fˣ) :
     permGL (Equiv.swap a b) * transvectionGL h u.val =
       transvectionGL h u.val⁻¹ * diagGL (Pi.mulSingle a (-u⁻¹) * Pi.mulSingle b u) *
         transvectionGL h.symm u.val⁻¹ := by
-  -- Compare entries: after unfolding, the entry `(i, j)` is a case split on `i, j ∈ {a, b}`.
-  ext i j
-  simp [PEquiv.toMatrix_mul_apply, transvection, mul_add, add_mul, single_apply, Matrix.one_apply,
-    diagonal_apply, apply_ite Units.val, Pi.mulSingle_apply]
-  grind
+  simpa only [permGL_eq_tauCeti, diagGL_eq_tauCeti, transvectionGL,
+    TauCeti.transvectionUnit_eq_transvection, Units.val_inv_eq_inv_val] using
+    TauCeti.permutationGL_swap_mul_transvectionUnit h u
 
 variable [Valued F ℤᵐ⁰]
 
@@ -202,6 +201,14 @@ lemma v_mulSingle_neg_inv_mul_mulSingle_eq_one {u : Fˣ} (hu : v u.val = 1) (i :
     v ((Pi.mulSingle a (-u⁻¹) * Pi.mulSingle b u : Fin N → Fˣ) i).val = 1 := by
   aesop (add simp Pi.mulSingle_apply)
 
+/-- Transport the pro-Iwahori mean to the averaging projector of an equal compact subgroup. -/
+private lemma compactMean_proIwahori_eq [CompactSpace 𝒪[F]] [IsSmoothRep ρ.ρ]
+    {H : Subgroup (GL (Fin N) F)} [CompactSpace H] (h : proIwahori = H) :
+    compactMean ρ.ρ proIwahori =
+      Representation.smoothAverage (ρ.ρ.comp H.subtype) (TauCeti.hasUnitProOrder_of_algebra ℂ) := by
+  subst H
+  exact compactMean_eq_smoothAverage _ _
+
 /-- The quadratic relation. Let `b = a + 1`, let `s` be the transposition of `a` and `b`, `q` the
 order of the residue field, and `φ` a linear map invariant under `New.proIwahori`. Let `x` be fixed
 by all `1 + r E_ba` with `r` integral. Let `φ (ρ(d) x) = c` for every diagonal `d` with `-u⁻¹` at
@@ -218,12 +225,7 @@ lemma quadratic_relation [CompactSpace 𝒪[F]] [IsSmoothRep ρ.ρ]
     (GeneralLinearGroup.map (algebraMap _ F))
   have hI₁ : proIwahori = I₁ := proIwahori_eq_map_iwahoriOne
   have : CompactSpace I₁ := hI₁ ▸ inferInstance
-  have h_avg : ∀ {H₁ H₂ : Subgroup (GL (Fin N) F)} [CompactSpace H₁] [CompactSpace H₂],
-      H₁ = H₂ → Representation.smoothAverage (σ := ρ.ρ.comp H₁.subtype)
-          (TauCeti.hasUnitProOrder_of_algebra ℂ) x =
-        Representation.smoothAverage (σ := ρ.ρ.comp H₂.subtype)
-          (TauCeti.hasUnitProOrder_of_algebra ℂ) x := by rintro H _ _ _ rfl; rfl
-  rw [compactMean_eq_smoothAverage, h_avg hI₁, permGL_eq_tauCeti]
+  rw [compactMean_proIwahori_eq (ρ := ρ) hI₁, permGL_eq_tauCeti]
   exact Representation.card_residueField_nsmul_apply_permutationGL_swap_smoothAverage
     ρ.ρ (TauCeti.hasUnitProOrder_of_algebra ℂ) hab φ c
     (fun g hg z ↦ hφ g (hI₁.symm ▸ hg) z)
@@ -231,9 +233,7 @@ lemma quadratic_relation [CompactSpace 𝒪[F]] [IsSmoothRep ρ.ρ]
       rw [TauCeti.transvectionUnit_eq_transvection]
       exact hx r.val r.prop)
     (fun u hu ↦ by
-      rw [show TauCeti.diagGL (Pi.mulSingle a (-u⁻¹) * Pi.mulSingle b u) =
-          diagGL (Pi.mulSingle a (-u⁻¹) * Pi.mulSingle b u) from
-        Units.ext (by rw [TauCeti.diagGL_coe, coe_diagGL])]
+      rw [← diagGL_eq_tauCeti]
       exact hc u hu)
 
 end New
@@ -285,29 +285,21 @@ lemma exists_iwahoriHeckeHom_injective [CompactSpace 𝒪[F]] (hϖ : v ϖ.val = 
       Function.Injective (iwahoriHeckeHom ρ ⟨t, h.monotone⟩) := by
   let I₁ := (TauCeti.iwahoriOne (Fin N) (Valued.v (R := F)).valuationSubring).map
     (Matrix.GeneralLinearGroup.map (algebraMap _ F))
-  have hI₁ : (proIwahori : Subgroup (GL (Fin N) F)) = I₁ := Subgroup.ext fun _ ↦
-    mem_proIwahori.trans TauCeti.mem_map_iwahoriOne_iff_valued.symm
+  have hI₁ : proIwahori = I₁ := proIwahori_eq_map_iwahoriOne
   have : CompactSpace I₁ := hI₁ ▸ inferInstance
   have heq := (Valued.v (R := F)).isEquiv_valuation_valuationSubring
-  obtain ⟨t, ht, h_inj⟩ := Representation.exists_strictMono_iwahoriUOperatorHom_injective ρ.ρ
+  obtain ⟨t, ht, h_bij⟩ := Representation.exists_strictMono_iwahoriUOperatorHom_bijective ρ.ρ
     (TauCeti.hasUnitProOrder_of_algebra ℂ)
-    (by simpa using (heq.lt_iff_lt (y := 1)).mp (by simp [hϖ])) fun x hx ↦ (heq x ϖ.val).mp <| by
-      rcases eq_or_ne (v x) 0 with h0 | h0
-      · simp [h0]
-      · have hx' : v x < 1 := by simpa using (heq.lt_iff_lt (y := 1)).mpr (by simpa using hx)
-        have : log (v x) < 0 := by simpa using (log_lt_log h0 (by simp)).mpr hx'
-        rw [hϖ, ← exp_log h0]; exact exp_le_exp.mpr (by omega)
+    (ϖ := ϖ) (heq.lt_one_iff_lt_one.mp (by simp [hϖ])) fun x hx ↦ (heq x ϖ.val).mp <| by
+      rw [hϖ]
+      exact TauCeti.lt_one_iff_le_exp_neg_one.mp (heq.lt_one_iff_lt_one.mpr hx)
   refine ⟨t, fun _ _ hij ↦ heq.lt_iff_lt.mpr (ht hij),
     (injective_iff_map_eq_zero _).mpr fun x hx ↦ ?_⟩
-  have h_avg {H : Subgroup _} [CompactSpace H] : proIwahori = H → Representation.smoothAverage
-      (σ := ρ.ρ.comp H.subtype) (TauCeti.hasUnitProOrder_of_algebra ℂ) =
-        compactMean ρ.ρ proIwahori := by rintro rfl; exact (compactMean_eq_smoothAverage _ _).symm
-  have hx' := (injective_iff_map_eq_zero _).mp h_inj
+  have hx' := (injective_iff_map_eq_zero _).mp h_bij.injective
     ⟨x.val, fun g ↦ by simpa using x.prop ⟨g.1, hI₁.symm ▸ g.2⟩⟩ <| Subtype.ext <| by
       simp only [Representation.coe_iwahoriUOperatorHom_apply, Representation.uOperator_apply,
-        ZeroMemClass.coe_zero, show TauCeti.diagGL t = diagGL t from Units.ext (by
-          rw [TauCeti.diagGL_coe, coe_diagGL])]
-      rw [h_avg hI₁]; exact congrArg Subtype.val hx
+        ZeroMemClass.coe_zero, ← diagGL_eq_tauCeti]
+      rw [← compactMean_proIwahori_eq (ρ := ρ) hI₁]; exact congrArg Subtype.val hx
   exact Subtype.ext (show x.val = 0 from congrArg Subtype.val hx')
 
 /-- Conjugating a lower triangular element of `New.proIwahori` by `diagGL s * permGL σ` lands in

@@ -318,7 +318,7 @@ lemma fourierChar_polarisationForm {a : 𝔸f E}
   -- Both sides are values of `ψf E`; compare their arguments in the finite adeles.
   rw [polarisationForm_toRealVectors, ← ψf_coe]
   congr 1
-  rw [xiForm, frameCoords_eq_mulVec, frameCoords_eq_mulVec, star_mulVec_dotProduct, mulVec_mulVec]
+  rw [xiForm, frameCoords_eq_mulVec, frameCoords_eq_mulVec, Matrix.star_mulVec_dotProduct, mulVec_mulVec]
   simp [dotProduct, RingHom.map_mulVec, ← gram_inv_of_gram_eq h_gram, smul_mulVec,
     Finset.mul_sum]
   exact Finset.sum_congr rfl fun _ _ ↦ by ring
@@ -488,18 +488,21 @@ lemma dualLattice_inf_latticeOver_top
   rw [← ha, h_dual]
   simp only [frameTorsionClass_apply, h_riem, ← h_dense, ← h_ann]
 
+/-- The period map intertwines the two actions of the integers of `E`. -/
+lemma intAction_periodPoint (c : 𝓞 E) (y : D.Index → E) :
+    x.intAction c (x.periodPoint y) = x.periodPoint (c • y) := by
+  simp [intAction, ← toRealVectors_smul]
+
 /-- Multiplication by an integer of `E` maps the period lattice into itself. -/
 lemma intAction_mem_periodLattice (c : 𝓞 E) :
     ∀ l ∈ x.periodLattice, x.intAction c l ∈ x.periodLattice := by
   intro l hl
   obtain ⟨y, hy, rfl⟩ := mem_classLattice.mp hl
   -- `x.intAction c` sends the image of `y` to the image of `c • y`, and `c • y` is again integral.
-  have h_image : x.intAction c (x.realEquiv (toRealVectors y)) = x.periodPoint (c • y) := by
-    simp [intAction, ← toRealVectors_smul]
   have h_class : frameTorsionClass g (c • y) ∈ (⊥ : AddSubgroup (AdelicTorsion E D.Index)) := by
     rw [AddSubgroup.mem_bot] at hy ⊢
     rw [map_smul, hy, smul_zero]
-  rw [h_image]
+  rw [x.intAction_periodPoint c y]
   exact x.mem_latticeOver.mpr h_class
 
 /-- For `m ≠ 0`, `m • u` lies in the lattice over `S` exactly when `u` lies in the lattice over the
@@ -615,6 +618,12 @@ lemma dualLattice_periodLattice : x.automorphyForm.dualLattice = x.latticeOver D
   rw [← inf_of_le_left x.dualLattice_le_latticeOver_top,
     x.dualLattice_inf_latticeOver_top D.mem_dualTorsion]
 
+/-- The Lagrangian subgroup is its own annihilator, so the lattice above it is self-dual. -/
+private lemma dualLattice_latticeOver_lagrangian :
+    x.automorphyForm.dualLattice (L := x.latticeOver D.lagrangian) = x.latticeOver D.lagrangian :=
+  (inf_of_le_left x.dualLattice_le_latticeOver_top).symm.trans
+    (x.dualLattice_inf_latticeOver_top D.mem_lagrangian)
+
 /-- The lattice over `D.lagrangian` is discrete. -/
 instance discreteTopology_latticeOver_lagrangian : DiscreteTopology (x.latticeOver D.lagrangian) :=
   -- `x.latticeOver D.lagrangian` lies in `x.latticeOver D.dualTorsion`, the dual lattice of
@@ -700,21 +709,16 @@ lemma mem_lagrangian_of_bicharacter_sq
   -- Since `D.lagrangian` is its own annihilator, it suffices that `riemannForm (x.torsionLift s) l`
   -- is integral on `x.latticeOver D.lagrangian`.
   suffices h_dual : x.torsionLift s ∈ x.automorphyForm.dualLattice (L := x.latticeOver D.lagrangian)
-    by
-    have h_top : x.torsionLift s ∈ x.latticeOver ⊤ := by simp [torsionLift]
-    have h_mem : x.torsionLift s ∈ x.latticeOver D.lagrangian :=
-      (x.dualLattice_inf_latticeOver_top D.mem_lagrangian).le ⟨h_dual, h_top⟩
-    simpa [torsionLift] using h_mem
+    by simpa [torsionLift] using x.dualLattice_latticeOver_lagrangian.le h_dual
   intro l ⟨y, hyL, hyl⟩
   have hyT : frameTorsionClass g y ∈ D.dualTorsion := D.lagrangian_le_dualTorsion hyL
-  -- With `#T = 2 τ + 1`, both `(2 τ + 1) * riemannForm l (x.torsionLift s)` and, by the hypothesis
-  -- and `riemannPhase_rescaledBeta_eq`, `2 τ * riemannForm l (x.torsionLift s)` are integers;
-  -- subtract.
+  -- The character value has consecutive powers equal to one, of degrees `2 τ` and `2 τ + 1`.
   obtain ⟨τ, hτ⟩ : ∃ τ : ℕ, Nat.card D.dualTorsion = 2 * τ + 1 := D.odd_card
-  obtain ⟨m, hm⟩ : ∃ m : ℤ, x.automorphyForm.riemannForm l
-    (Nat.card D.dualTorsion • x.torsionLift s) = m :=
-    x.dualLattice_periodLattice.ge ⟨y, hyT, hyl⟩ _
+  let c := Real.fourierChar (x.automorphyForm.riemannForm l (x.torsionLift s))
+  have h_card : c ^ Nat.card D.dualTorsion = 1 := by
+    have h := Real.fourierChar_eq_one_iff.mpr <| x.dualLattice_periodLattice.ge ⟨y, hyT, hyl⟩ _
       (x.card_nsmul_mem_periodLattice (x.torsionLift_mem_latticeOver s))
+    simpa only [map_nsmul, map_nsmul_eq_pow, c] using h
   -- The hypothesis at the class of `y`, moved to `l` by `riemannPhase_rescaledBeta_eq`.
   have h_phase : x.bicharacter (x.torsionLift_mem_latticeOver s) ⟨frameTorsionClass g y, hyT⟩ =
       x.automorphyForm.riemannPhase l (τ • x.torsionLift s) := by
@@ -722,22 +726,13 @@ lemma mem_lagrangian_of_bicharacter_sq
     exact x.riemannPhase_rescaledBeta_eq (x.torsionLift_mem_latticeOver s)
       (x.torsionLift_mem_latticeOver _)
       (frameTorsionClass_ratLift _).symm
-  have h_sq_phase : x.automorphyForm.riemannPhase l (τ • x.torsionLift s) ^ 2 = 1 := by
-    rw [← h_phase]
-    exact h_sq ⟨⟨frameTorsionClass g y, hyT⟩, hyL⟩
-  obtain ⟨n, hn⟩ : ∃ n : ℤ, 2 * τ * x.automorphyForm.riemannForm l (x.torsionLift s) = n := by
-    refine Real.fourierChar_eq_one_iff.mp (Circle.coe_eq_one.mp ?_)
-    calc (Real.fourierChar (2 * τ * x.automorphyForm.riemannForm l (x.torsionLift s)) : ℂ)
-        = x.automorphyForm.riemannPhase l (τ • x.torsionLift s) ^ 2 := by
-          simp [RealComplexForm.riemannPhase, ← Complex.exp_natCast_mul, mul_assoc, mul_left_comm]
-      _ = 1 := h_sq_phase
-  -- `(2 τ + 1) r = m` and `2 τ r = n` for `r = riemannForm l (x.torsionLift s)`; subtract.
-  have h_odd : (2 * τ + 1) * x.automorphyForm.riemannForm l (x.torsionLift s) = m := by
-    simpa [hτ] using hm
-  refine ⟨n - m, ?_⟩
-  rw [riemannForm_swap]
-  push_cast
-  linarith
+  have h_even : (c ^ τ) ^ 2 = 1 := by
+    apply Circle.coe_eq_one.mp
+    simpa only [Circle.coe_pow, c, h_phase, RealComplexForm.riemannPhase, map_nsmul,
+      map_nsmul_eq_pow] using h_sq ⟨⟨frameTorsionClass g y, hyT⟩, hyL⟩
+  rw [hτ, pow_succ, Nat.mul_comm 2 τ, pow_mul, h_even, one_mul] at h_card
+  apply Real.fourierChar_eq_one_iff.mp
+  simpa only [riemannForm_swap l (x.torsionLift s), map_neg_eq_inv, inv_eq_one] using h_card
 
 /-- The theta functions for the lattice over the Lagrangian subgroup form a line: there is a
 nonzero one of which all are complex multiples. -/
@@ -746,14 +741,11 @@ lemma exists_generator_thetaSpace :
       θ ≠ 0 ∧ ∀ f : x.automorphyForm.thetaSpace (L := x.latticeOver D.lagrangian) x.multiplier,
         ∃ c : ℂ, c • θ = f := by
   -- The lattice is its own dual, and the square of the dimension is its index in the dual.
-  have h_self_dual :
-      x.automorphyForm.dualLattice (L := x.latticeOver D.lagrangian) = x.latticeOver D.lagrangian :=
-    (inf_of_le_left x.dualLattice_le_latticeOver_top).symm.trans
-      (x.dualLattice_inf_latticeOver_top D.mem_lagrangian)
   have h_finrank :
       Module.finrank ℂ (x.automorphyForm.thetaSpace (L := x.latticeOver D.lagrangian) x.multiplier)
         = 1 := by
-    simpa [h_self_dual] using x.isAppellHumbert_latticeOver_lagrangian.finrank_thetaSpace_sq
+    simpa [x.dualLattice_latticeOver_lagrangian] using
+      x.isAppellHumbert_latticeOver_lagrangian.finrank_thetaSpace_sq
   exact finrank_eq_one_iff'.1 h_finrank
 
 /-- A chosen generator of the line of theta functions for the lattice over the Lagrangian
@@ -906,12 +898,7 @@ lemma exists_thetaCoord_sign_smul (m : ℤˣ) :
       refine ⟨h_diff.comp differentiable_fun_id.neg, fun l hl z ↦ ?_⟩
       -- The functional equation at `-l` and `-z`; the multiplier is even in `l`, and the exponent
       -- is unchanged when `l` and `z` are both negated.
-      have h_at : x.lagrangianTheta (-z + -l) =
-          x.multiplier (-l) * cexp (x.automorphyForm (-l) (-z) + x.automorphyForm (-l) (-l) / 2) *
-            x.lagrangianTheta (-z) :=
-        h_eq (-l) (neg_mem hl) (-z)
-      simp only [neg_add, h_at]
-      simp [canonicalMultiplier]
+      simpa [add_comm, canonicalMultiplier] using h_eq (-l) (neg_mem hl) (-z)
     obtain ⟨ε, hε⟩ := x.exists_smul_lagrangianTheta_eq h_neg
     refine ⟨ε, fun z t ↦ ?_⟩
     -- Compute `x.thetaCoord (-t)` with the representative `-ratLift g t` of `-t`.

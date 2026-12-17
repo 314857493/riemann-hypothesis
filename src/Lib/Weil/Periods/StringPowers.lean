@@ -12,9 +12,9 @@ vector with number `i`. That vector has grade `s - 1 - 2 * i`.
 * `New.Grading.stringMap_mulVec_stringPower`: the map `New.Grading.stringMap` between neighbouring
   spaces is the projection `E[𝔢] / (𝔢 ^ s) → E[𝔢] / (𝔢 ^ (s - 1))`.
 * `New.Grading.exists_stringSum_eq`, `New.Grading.stringMapFin_stringSum`: over the finite adeles
-  the `𝔢 ^ i` span the complement of `X` (the vectors fixed by the projection
-  `New.Grading.stringProj` to the span of the string vectors), and `New.Grading.stringMapFin`
-  keeps the coordinates in `𝔢 ^ i` for `i < s - 1`.
+  the `𝔢 ^ i` span the complement `New.Grading.stringSpace` of `X` (the span of the string
+  vectors, onto which `New.Grading.stringProj` projects), and `New.Grading.stringMapFin` keeps the
+  coordinates in `𝔢 ^ i` for `i < s - 1`.
 
 Notions from other files:
 * `New.Space E ι ε`: a hermitian matrix `V.J` over `E`, indexed by `ι`, with an adelic point;
@@ -50,6 +50,15 @@ the string vector `i`, and `0` for `s ≤ i`. -/
 def stringPower (i : ℕ) (k : ι) : E :=
   (Y.indexEquiv.symm k).elim 0 fun b : Fin s ↦ if b.val = i then Y.powerCoeff i else 0
 
+@[simp]
+lemma stringPower_apply_inl (i : ℕ) (a : X) : Y.stringPower i (Y.indexEquiv (.inl a)) = 0 := by
+  simp [stringPower]
+
+@[simp]
+lemma stringPower_apply_inr (i : ℕ) (b : Fin s) :
+    Y.stringPower i (Y.indexEquiv (.inr b)) = if b.val = i then Y.powerCoeff i else 0 := by
+  simp [stringPower]
+
 /-- For a grading `Y` whose string has length `s`, the vector `𝔢 ^ i` is `Y.powerCoeff i` times the
 `i`-th string vector. If that vector has nonnegative grade `s − 1 − 2i` (`2 * i < s`), this
 coefficient is `c ^ n` for `n = i - s / 2`, where `c` is the constant `Y.genericConst`. -/
@@ -73,14 +82,14 @@ lemma stringPower_eq_single (i : Fin s) :
     Y.stringPower i = Pi.single (Y.indexEquiv (.inr i)) (Y.powerCoeff i) := by
   funext k
   obtain ⟨a | b, rfl⟩ := Y.indexEquiv.surjective k <;>
-    simp [stringPower, Pi.single_apply, Fin.ext_iff]
+    simp [Pi.single_apply, Fin.ext_iff]
 
 /-- The `i`-th string power `Y.stringPower i` vanishes for all indices `i ≥ s`. -/
 lemma stringPower_eq_zero {i : ℕ} (hi : s ≤ i) : Y.stringPower i = 0 := by
   funext k
   obtain ⟨a | b, rfl⟩ := Y.indexEquiv.surjective k
-  · simp [stringPower]
-  · simp [stringPower, show b.val ≠ i by omega]
+  · simp
+  · simp [show b.val ≠ i by omega]
 
 section StringMap
 
@@ -129,10 +138,10 @@ lemma stringMap_mulVec_stringPower (i : Fin s) :
   funext k
   rw [stringMap, ← RingHom.map_mulVec, stringPower_eq_single, mulVec_single]
   obtain ⟨a | b, rfl⟩ := Y'.indexEquiv.surjective k
-  · simp [stringPower]
+  · simp
   · -- At the string index `b` both sides are `Y'.powerCoeff i` if `b = i`, else `0`.
     by_cases hb : b.val = i <;>
-      simp [stringPower, hb, ← Y.stringMap_factor_mul_powerCoeff Y' hc i]
+      simp [hb, ← Y.stringMap_factor_mul_powerCoeff Y' hc i]
 
 end StringMap
 
@@ -142,27 +151,27 @@ def stringSum (t : ℕ → 𝔸f E) : ι → 𝔸f E :=
 
 variable {Y}
 
-/-- The string projection `Y.stringProj` fixes the string sum `Y.stringSum t`. -/
-lemma stringProj_stringSum (t : ℕ → 𝔸f E) :
-    Y.stringProj (Y.stringSum t) = Y.stringSum t :=
-  stringProj_eq_self_iff.2 (by simp [stringSum, stringPower])
+/-- The string sum `Y.stringSum t` lies in the complement `X^⊥` of `X`. -/
+lemma stringSum_mem_stringSpace (t : ℕ → 𝔸f E) : Y.stringSum t ∈ Y.stringSpace :=
+  mem_stringSpace_iff_apply_inl_eq_zero.2 (by simp [stringSum])
 
 /-- At the string index `b` the sum `∑ t i • 𝔢 ^ i` has the entry `Y.powerCoeff b * t b`. -/
 lemma stringSum_apply_inr (t : ℕ → 𝔸f E) (b : Fin s) :
     Y.stringSum t (Y.indexEquiv (.inr b)) = algebraMap E (𝔸f E) (Y.powerCoeff b) * t b := by
-  simp [stringSum, stringPower, apply_ite (algebraMap E (𝔸f E)), mul_comm]
+  simp [stringSum, apply_ite (algebraMap E (𝔸f E)), mul_comm]
 
-/-- The vectors `𝔢 ^ i` span the complement of `X` over the finite adeles: a vector `y` fixed by
-the projection `Y.stringProj` to the span of the string is a sum `∑ t i • 𝔢 ^ i`. -/
-lemma exists_stringSum_eq {y : ι → 𝔸f E} (hy : Y.stringProj y = y) :
+/-- The vectors `𝔢 ^ i` span the complement `X^⊥` of `X` over the finite adeles: a vector `y` of
+`X^⊥` is a sum `∑ t i • 𝔢 ^ i`. -/
+lemma exists_stringSum_eq {y : ι → 𝔸f E} (hy : y ∈ Y.stringSpace) :
     ∃ t : ℕ → 𝔸f E, Y.stringSum t = y := by
   -- The coefficient of `𝔢 ^ i` is the entry of `y` at the string index `i` over `Y.powerCoeff i`.
   let t (i : ℕ) : 𝔸f E := if hi : i < s then
     algebraMap E (𝔸f E) (Y.powerCoeff i)⁻¹ * y (Y.indexEquiv (.inr ⟨i, hi⟩)) else 0
   refine ⟨t, funext fun k ↦ ?_⟩
   obtain ⟨a | b, rfl⟩ := Y.indexEquiv.surjective k
-  · -- Both vectors are fixed by the projection, so both vanish at the indices in `X`.
-    rw [stringProj_eq_self_iff.1 (stringProj_stringSum t) a, stringProj_eq_self_iff.1 hy a]
+  · -- Both vectors lie in `X^⊥`, so both vanish at the indices in `X`.
+    rw [mem_stringSpace_iff_apply_inl_eq_zero.1 (stringSum_mem_stringSpace t) a,
+      mem_stringSpace_iff_apply_inl_eq_zero.1 hy a]
   · simp [stringSum_apply_inr, t, ← mul_assoc, ← map_mul, Y.powerCoeff_ne_zero b]
 
 section StringMapFin

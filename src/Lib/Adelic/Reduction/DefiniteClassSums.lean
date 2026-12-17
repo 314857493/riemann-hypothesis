@@ -131,7 +131,10 @@ space: for each real `R` there is a compact subset `C` of the adelic unitary gro
 every `g` with `V.height g ≤ R` has `γ * g ∈ C` for some `γ` in the group `V.Γ` of rational points
 (the elements `x⁻¹γx`, with `x` the point of `V` and `γ` in the rational unitary group of `V.J`).
 Here `V.height g = 1/λ`, where `λ` is the first minimum of the moved space `V.move g` cut off at `1`
-(`firstMinimum`). -/
+(`firstMinimum`).
+
+This is a special case of [Godement, *Domaines fondamentaux des groupes arithmétiques*
+(Théorème 1 (2.2), p. 204)][godement1964]. -/
 lemma mahler_criterion (R : ℝ) :
     ∃ C : Set (G E s), IsCompact C ∧ ∀ g : G E s, V.height g ≤ R → ∃ γ ∈ V.Γ, γ * g ∈ C := by
   -- At a point `g` of height at most `R` the lattice holds a basis `Y` of length at most `c * R`.
@@ -161,7 +164,8 @@ compact modulo the group `V.Γ` of rational points: there is a compact `C` such 
 as for constant `s`.
 
 A special case of the compactness theorem for anisotropic groups (Borel–Harish-Chandra,
-Mostow–Tamagawa), part of the reduction theory. -/
+Mostow–Tamagawa), part of the reduction theory: [Borel, *Some finiteness properties of adele groups
+over number fields* (Theorem 5.6 (ii), p. 21)][borel1963]. -/
 lemma isCocompact_of_definite (h_definite : ∀ i j : n, s i = s j := by simp) :
     V.Γ.IsCocompact := by
   obtain ⟨C, hC, h_cover⟩ := V.mahler_criterion 1
@@ -188,8 +192,9 @@ lemma isCocompact_finitePart : V.Γf.IsCocompact := by
 `(Γf, K)` has finite type (`HasFiniteType`): there are finitely many double cosets `Γf \ Gf / K`,
 the stabilisers `Γf ∩ g K g⁻¹` are finite, and `K` is open and compact.
 
-A special case of Borel's finiteness of class numbers. Only forms with an adelic orthonormal frame
-are covered, at open subgroups of the standard level. -/
+This is a special case of Borel's finiteness of class numbers, [Borel, *Some finiteness properties
+of adele groups over number fields* (Theorem 5.1, p. 19)][borel1963]. Only forms with an adelic
+orthonormal frame are covered, at open subgroups of the standard level. -/
 instance hasFiniteType_of_isLevel {K : Subgroup (Gf E n)} [hK : IsLevel K] :
     HasFiniteType V.Γf K := by
   -- A compact set `C` with `Γf C = Gf` has inverses `C⁻¹` covering `Gf ⧸ Γf`, giving compactness.
@@ -203,8 +208,7 @@ instance hasFiniteType_of_isLevel {K : Subgroup (Gf E n)} [hK : IsLevel K] :
   -- Apply Tau Ceti's finiteness theorem and identify its Mackey subgroup with `classAut`.
   have h := V.Γf.hasFiniteType_of_compactSpace_quotient K hK.isOpen hK.isCompact
   exact ⟨h.finite_doubleCoset, fun g ↦
-    (show TauCeti.mackeySubgroup g K V.Γf = classAut V.Γf K g from Subgroup.ext (by simp)) ▸
-      h.finite_mackeySubgroup g, hK.isOpen, hK.isCompact⟩
+    (classAut_eq_mackeySubgroup V.Γf K g).symm ▸ h.finite_mackeySubgroup g, hK.isOpen, hK.isCompact⟩
 
 end New.Space
 
@@ -250,6 +254,7 @@ lemma measureReal_eq_inv_stdLevelIndex (K : Subgroup (Gf E n)) [hK : IsLevel K] 
     measure_inter_eq_inv_relIndex isCompact_stdLevel hK.isOpen volume volume_stdLevel,
     ENNReal.toReal_inv, ENNReal.toReal_natCast]
 
+/-- Every level subgroup `K` has positive finite volume `0 < volume.real (K : Set (Gf E n))`. -/
 lemma measureReal_pos_of_isLevel (K : Subgroup (Gf E n)) [hK : IsLevel K] :
     0 < volume.real (K : Set (Gf E n)) :=
   ENNReal.toReal_pos (hK.isOpen.measure_ne_zero _ ⟨1, K.one_mem⟩) hK.isCompact.measure_ne_top
@@ -322,7 +327,7 @@ private lemma eq_sum_orbit_indicator_coset {V : Space E n 1} {F : G E (1 : n →
     forall_mem_range.2 fun γ ↦ ⟨⟨V.ratEmbed γ, γ, rfl⟩, rfl⟩
   -- `T g h : Finset V.Γ` is the set of `γ` with `g⁻¹ * finPart γ * h ∈ K`; it has
   -- `#(classAut V.Γf K g)` elements if `g` and `h` lie in one class, and none otherwise.
-  choose T hT card_T using exists_transporter V.Γf h_inj h_surj K
+  choose T hT card_T using fun g h ↦ exists_transporter V.Γf h_inj h_surj K g h
   let Φ (u : Gf E n) : G E (1 : n → ℤˣ) → W := (univ ×ˢ ((u * ·) '' K)).indicator F
   -- The `γ` that move `g` into `G_∞ × u K` form the finite set `T u g.2`, and `F (γ * g) = F g`.
   have h_orbit (u : Gf E n) :

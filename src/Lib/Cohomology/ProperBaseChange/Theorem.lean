@@ -72,6 +72,12 @@ criterion. The proof reduces to spaces of places of a field and then uses Zorn's
 with a Mayer–Vietoris splitting, together with Kummer theory. Source: Artin, SGA 4 Exp. XII 5.1,
 5.4, 5.5 (1973); Stacks Project Tag 095S; reduction to spaces of places as in Scholze, Étale
 cohomology of diamonds (2017), Thm 19.2 and Lemma 19.4, after Huber, Math. Ann. 295 (1993).
+
+## References
+
+* [Artin, *Théorème de changement de base pour un morphisme propre*
+  (Exposé XII, Théorème 5.1)][sga4-xii]
+* [Scholze, *Étale cohomology of diamonds* (Theorem 19.2)][scholze2017diamonds]
 -/
 
 @[expose] public section
@@ -661,7 +667,10 @@ lemma New.Variety.ResiduePlace.isTestCohomEquiv_closedFiber {ℓ : ℕ} [ThePrim
 ring (`PreValuationRing`: of any two elements one divides the other) and in which the prime `ℓ` is
 invertible, and let `s : Y ⟶ reprBy A` be proper. Then the inclusion of the closed fibre of `Y` (the
 points whose structure map kills the maximal ideal of `A`) into `Y` induces isomorphisms on
-cohomology with coefficients in `ZMod ℓ` on test rings, in every degree. -/
+cohomology with coefficients in `ZMod ℓ` on test rings, in every degree.
+
+This is a special case of [Artin, *Théorème de changement de base pour un morphisme propre*
+(Exposé XII, Corollaire 5.5 (iii))][sga4-xii]. -/
 lemma New.Variety.IsProperOver.proper_base_change {ℓ : ℕ} [ThePrime ℓ] {Y : CommRingCat ⥤ Type 1}
     {A : Type} [CommRing A] [IsAbsIntegrallyClosedLocal A] [PreValuationRing A] {s : Y ⟶ reprBy ⟨A⟩}
     (hs : IsProperOver s) (hℓ : IsUnit (ℓ : A)) :
@@ -825,8 +834,8 @@ private lemma IsProperOver.map_baseChangeTransition_comp_section {ℓ n : ℕ}
     baseChangeTransition s (ofHom β.toRingHom) (congr(a ≫ ofHom $(β.comp_algebraMap)))
   -- Take a valuation ring `V ⊇ A` of `T` whose maximal ideal contains the kernel of `β`.
   obtain ⟨V, hV, h_ker⟩ : ∃ V : ValuationSubring T, A.toSubring ≤ V.toSubring ∧
-      A.toSubring.subtype '' RingHom.ker β ⊆ V.nonunits :=
-    image_subset_nonunits_valuationSubring _ (RingHom.ker_ne_top β)
+      A.toSubring.subtype '' RingHom.ker (β : A →+* S) ⊆ V.nonunits :=
+    image_subset_nonunits_valuationSubring _ (RingHom.ker_ne_top (β : A →+* S))
   let i : of A ⟶ of V := ofHom (Subring.inclusion hV)
   let toA : fib (a ≫ α ≫ i) ⟶ fib (a ≫ α) := baseChangeTransition s i rfl
   let toS : fib (a ≫ α ≫ i) ⟶ fib a := baseChangeTransition s (α ≫ i) rfl
@@ -860,7 +869,11 @@ algebraically closed fields), and `ℓ` a prime invertible in `R` (`hℓ`). Let 
 are absolutely integrally closed, that is, algebraically closed, with ring maps `a : R ⟶ S`,
 `b : R ⟶ T` and `φ : S ⟶ T` over `R` (`h_comp`). Then the map `W_T → W_S` of base changes induced by
 `φ` is an isomorphism on cohomology with coefficients `ℤ/ℓ` in every degree, where cohomology of
-functors on rings is computed on test rings with locally constant coefficients. -/
+functors on rings is computed on test rings with locally constant coefficients.
+
+This is a special case of [Artin, *Théorème de changement de base pour un morphisme propre*
+(Exposé XII, Corollaire 5.4 (iii))][sga4-xii]. -/
+@[stacks 0DDG "a special case"]
 lemma IsProperOver.isTestCohomEquiv_field_extension (hs : IsProperOver s) (hℓ : IsUnit (ℓ : R))
     {a : R ⟶ S} {b : R ⟶ T} {φ : S ⟶ T} (h_comp : a ≫ φ = b) (hS : IsField S) (hT : IsField T)
     (hS_aic : IsAbsIntegrallyClosed S) (hT_aic : IsAbsIntegrallyClosed T) :
@@ -1223,6 +1236,99 @@ private lemma isProperOver_botLocusBaseChange {p : X ⟶ reprBy (CommRingCat.of 
     exact ⟨ofHom (Ideal.Quotient.lift J f.hom fun _ hb ↦ Subtype.ext (h_ker hb)),
       Subtype.ext ((Functor.map_comp_apply ..).symm.trans hf)⟩
 
+/-- The structural map from the zero locus `botLocusBaseChange I p` in `X_A` to `Spec A`. -/
+private abbrev botLocusBaseChangeProj (p : X ⟶ reprBy (CommRingCat.of ℤ)) :
+    (botLocusBaseChange I p).toFunctor ⟶ reprBy (of A) :=
+  (botLocusBaseChange I p).ι ≫ fiberProd.snd p (reprMap (zIsInitial.to (of A)))
+
+/-- Cohomological comparison between `F` on `X`-points over `TestOver A` and `ℤ/ℓ` on the zero
+locus `W = botLocusBaseChange I p` in `X_A`, without assuming properness. For each test `c` over
+`A`, restricting `h_c` to its subfunctor `U c` where `I = 0` is an equivalence because `I = 0` is
+dense for `F`. Every point of `W_c` over a test ring is its own universal point, and `β` is
+bijective where `I = 0`, so the comparison map `U c ⟶ W_c` is also bijective on cohomology.
+Composing the two yields additive equivalences `e` that are natural in `c`. -/
+private lemma IdealFamily.exists_addEquiv_botLocusBaseChange [InvertsPrime A ℓ]
+    {p : X ⟶ reprBy (CommRingCat.of ℤ)}
+    {F : (ringOf (𝟭 (TestOver A)) ⋙ X).Elements ⥤ AddCommGrpCat}
+    (β : locConstAlong (testOfPoint A X) ⟶ F)
+    (hβ : ∀ a : (ringOf (𝟭 (TestOver A)) ⋙ X).Elements,
+      I.pullToTests.ideal a = ⊥ → Bijective (β a))
+    (h_dense : IsCohomDense F I.pullToTests.botLocus) :
+    ∃ e : ∀ {c : TestOver A} {n : ℕ},
+        H (freeAb.obj (testOfPoint A X ⋙ reprBy c)) F n ≃+
+          H (freeAb.obj (testIncl ⋙
+            baseChangeOf (botLocusBaseChangeProj I p) (ofHom (algebraMap A c.obj))))
+            (locConstCoeff ⟨ZMod ℓ⟩) n,
+      ∀ {c k : TestOver A} (φ : c ⟶ k) (n : ℕ)
+        (x : H (freeAb.obj (testOfPoint A X ⋙ reprBy c)) F n),
+        TestCohomology.map _
+            (baseChangeTransition (botLocusBaseChangeProj I p) ((ringOf (𝟭 _)).map φ)
+              (hom_ext φ.1.1.comp_algebraMap)) n (e x) =
+          e (H.map F (freeAb.map ((testOfPoint A X).whiskerLeft (reprMap φ))) n x) := by
+  -- `κ` compares `ℤ/ℓ` on all tests with `F` through `β`; `Wc c = W_c`, and `U c` is the part of
+  -- `h_c` where `I = 0`.
+  let κ : Comparison (locConstCoeff ⟨ZMod ℓ⟩) F := ⟨testOfPoint A X ⋙ TestOver.toTest A, β⟩
+  let Wc (c : TestOver A) : CommRingCat ⥤ Type 1 :=
+    baseChangeOf (botLocusBaseChangeProj I p) (ofHom (algebraMap A c.obj))
+  let U (c : TestOver A) : Subfunctor (testOfPoint A X ⋙ reprBy c) :=
+    I.pullToTests.botLocus.preimage (toUnit (testOfPoint A X ⋙ reprBy c))
+  -- A map `c ⟶ d` with a point of `X(d)` where `I = 0` is a point of `W_c`.
+  let u (c : TestOver A) : (U c).toFunctor ⟶ κ.functor ⋙ testIncl ⋙ Wc c :=
+    { app d := ↾fun x ↦
+        ⟨(⟨⟨(d.2, ⟨ofHom (algebraMap A d.1.1)⟩), congr(⟨$(zIsInitial.hom_ext ..)⟩)⟩, x.2⟩,
+          ⟨ofHom x.1.1.1.1.1⟩), congr(⟨ofHom $(x.1.1.1.1.comp_algebraMap.symm)⟩)⟩
+      naturality _ _ f :=
+        .symm congr(↾fun _ ↦ ⟨(⟨$(baseChangeOf.ext f.2 f.1.1.1.2), _⟩, _), _⟩) }
+  -- `u c` is bijective on cohomology, because `β` is bijective where `I = 0`.
+  have hu (c : TestOver A) : κ.IsBijective (freeAbMap (u c)) := by
+    -- A point of `W_c(T)` is `x ∈ X(T)`, an `A`-algebra structure `α` on `T` with `I = 0` at
+    -- `(x, α)`, and an `A`-algebra map `γ : c → T`; this point is its own universal point.
+    refine Comparison.HasUniversalPoints.isBijective
+      fun T ⟨⟨⟨⟨⟨x, ⟨α⟩⟩, _⟩, hI⟩, ⟨γ⟩⟩, hγ⟩ ↦ ?_
+    let hT_algebra : Algebra A T.obj := α.hom.toAlgebra
+    let B : (ringOf (𝟭 (TestOver A)) ⋙ X).Elements :=
+      Functor.elementsMk _ ⟨.of A T.obj, T.property⟩ x
+    let γA : c ⟶ B.obj := ⟨CommAlgCat.ofHom
+      { toRingHom := γ.hom
+        commutes' := fun a ↦ congr($(hγ.symm).down.hom' a) }⟩
+    refine ⟨B, ⟨⟨γA⟩, hI⟩, 𝟙 T, ((baseChangeOf ..).map_id_apply ..).symm, fun D z f hf ↦ ?_,
+      .comp (hβ B hI) bijective_id⟩
+    -- The components of `hf` say that `f` is `A`-linear, sends `x` to the point of `D`, and
+    -- carries `γ` to `z`.
+    let fA : B.1 ⟶ D.1 := ⟨CommAlgCat.ofHom
+      { toRingHom := f.1.hom
+        commutes' := fun a ↦ congr($hf.1.1.1.1.2.1.1 a).symm }⟩
+    refine ⟨⟨fA, congr($hf.1.1.1.1.1).symm⟩, ⟨?_, rfl⟩, ?_⟩
+    · exact congr(⟨⟨⟨CommAlgCat.ofHom { toRingHom := $(hf.symm).val.2.down.hom'
+                                        commutes' := _ }⟩⟩, _⟩)
+    · -- Uniqueness: a map `y` with `κ.functor.map y = f` is `fA`.
+      rintro y ⟨-, rfl⟩
+      rfl
+  -- `I = 0` is dense for `F`, so `h_c` and `U c` have the same cohomology, which by `hu` is
+  -- that of `W_c`.
+  let e {c : TestOver A} {n : ℕ} :
+      H (freeAb.obj (testOfPoint A X ⋙ reprBy c)) F n ≃+
+        H (freeAb.obj (testIncl ⋙ Wc c)) (locConstCoeff ⟨ZMod ℓ⟩) n :=
+    (ofBijective _ ((h_dense.preimage _).isCohomEquiv n)).trans (ofBijective _ (hu c n)).symm
+  -- `e` is natural in `c`.
+  have he {c k : TestOver A} (φ : c ⟶ k) (n : ℕ)
+      (x : H (freeAb.obj (testOfPoint A X ⋙ reprBy c)) F n) :
+      TestCohomology.map _
+          (baseChangeTransition (botLocusBaseChangeProj I p) ((ringOf (𝟭 _)).map φ)
+            (hom_ext φ.1.1.comp_algebraMap)) n (e x) =
+        e (H.map F (freeAb.map ((testOfPoint A X).whiskerLeft (reprMap φ))) n x) := by
+    refine (hu k n).injective (.trans (κ.map_pull_eq_pull_map (a := freeAbMap (u c))
+      (a' := freeAb.map (Subfunctor.fromPreimage _ (Functor.whiskerLeft _ (reprMap φ))))
+      (by exact freeAb.hom_ext fun _ _ ↦ rfl) n _).symm ?_)
+    -- `κ.pull (u d)` undoes the second half of `e`, so both sides pull `x` back along one map
+    have h_pull_e {d : TestOver A} (y : H (freeAb.obj (testOfPoint A X ⋙ reprBy d)) F n) :
+        κ.pull (freeAbMap (u d)) n (e y) = H.map F (freeAb.map (U d).ι) n y :=
+      (ofBijective _ (hu d n)).apply_symm_apply _
+    refine (congrArg _ (h_pull_e x)).trans (Eq.trans ?_ (h_pull_e _).symm)
+    rw [H.map_map, H.map_map]
+    rfl
+  exact ⟨e, he⟩
+
 /-- Proper base change for a coefficient that is `ℤ/ℓ` on the zero locus of a family of ideals.
 `InvertsPrime A ℓ`: `A` is an absolutely integrally closed local domain in which the prime `ℓ` is
 invertible. Let `X` be proper over `ℤ` (`hX`), and `I` a family of ideals on the points of
@@ -1244,62 +1350,8 @@ lemma IdealFamily.isDetectedAtPoints_of_proper [InvertsPrime A ℓ]
   -- `h_c` with coefficients `F` is that of `W_c` with coefficients `ℤ/ℓ`, naturally in `c`; both
   -- claims then come from `IsProperOver.isOpen_zero_set_and_eq_zero` and
   -- `IsProperOver.isTestCohomEquiv_field_extension`.
-  let W : Subfunctor (baseChangeOf p (zIsInitial.to (of A))) := botLocusBaseChange I p
-  let s : W.toFunctor ⟶ reprBy (of A) := W.ι ≫ fiberProd.snd p (reprMap (zIsInitial.to (of A)))
-  have hs : IsProperOver s := isProperOver_botLocusBaseChange I hX
-  -- `κ` compares `ℤ/ℓ` on all tests with `F` through `β`; `Wc c = W_c`, and `U c` is the part of
-  -- `h_c` where `I = 0`.
-  let κ : Comparison (locConstCoeff ⟨ZMod ℓ⟩) F := ⟨testOfPoint A X ⋙ TestOver.toTest A, β⟩
-  let Wc (c : TestOver A) : CommRingCat ⥤ Type 1 := baseChangeOf s (ofHom (algebraMap A c.obj))
-  let U (c : TestOver A) : Subfunctor (testOfPoint A X ⋙ reprBy c) :=
-    I.pullToTests.botLocus.preimage (toUnit (testOfPoint A X ⋙ reprBy c))
-  -- A map `c ⟶ d` with a point of `X(d)` where `I = 0` is a point of `W_c`.
-  let u (c : TestOver A) : (U c).toFunctor ⟶ κ.functor ⋙ testIncl ⋙ Wc c :=
-    { app d := ↾fun x ↦
-        ⟨(⟨⟨(d.2, ⟨ofHom (algebraMap A d.1.1)⟩), congr(⟨$(zIsInitial.hom_ext ..)⟩)⟩, x.2⟩,
-          ⟨ofHom x.1.1.1.1.1⟩), congr(⟨ofHom $(x.1.1.1.1.comp_algebraMap.symm)⟩)⟩
-      naturality _ _ f := .symm congr(↾fun _ ↦ ⟨(⟨$(baseChangeOf.ext f.2 f.1.1.1.2), _⟩, _), _⟩) }
-  -- `u c` is bijective on cohomology, because `β` is bijective where `I = 0`.
-  have hu (c : TestOver A) : κ.IsBijective (freeAbMap (u c)) := by
-    -- A point of `W_c(T)` is `x ∈ X(T)`, an `A`-algebra structure `α` on `T` with `I = 0` at
-    -- `(x, α)`, and an `A`-algebra map `γ : c → T`; this point is its own universal point.
-    refine Comparison.HasUniversalPoints.isBijective fun T ⟨⟨⟨⟨⟨x, ⟨α⟩⟩, _⟩, hI⟩, ⟨γ⟩⟩, hγ⟩ ↦ ?_
-    let hT_algebra : Algebra A T.obj := α.hom.toAlgebra
-    let B : (ringOf (𝟭 (TestOver A)) ⋙ X).Elements :=
-      Functor.elementsMk _ ⟨.of A T.obj, T.property⟩ x
-    let γA : c ⟶ B.obj := ⟨CommAlgCat.ofHom ⟨γ.hom, fun a ↦ congr($(hγ.symm).down.hom' a)⟩⟩
-    refine ⟨B, ⟨⟨γA⟩, hI⟩, 𝟙 T, ((baseChangeOf ..).map_id_apply ..).symm, fun D z f hf ↦ ?_,
-      .comp (hβ B hI) bijective_id⟩
-    -- The components of `hf` say that `f` is `A`-linear, sends `x` to the point of `D`, and
-    -- carries `γ` to `z`.
-    let fA : B.1 ⟶ D.1 := ⟨CommAlgCat.ofHom ⟨f.1.hom, fun a ↦ congr($hf.1.1.1.1.2.1.1 a).symm⟩⟩
-    refine ⟨⟨fA, congr($hf.1.1.1.1.1).symm⟩, ⟨?_, rfl⟩, ?_⟩
-    · exact congr(⟨⟨⟨CommAlgCat.ofHom ⟨$(hf.symm).val.2.down.hom', _⟩⟩⟩, _⟩)
-    · -- Uniqueness: a map `y` with `κ.functor.map y = f` is `fA`.
-      rintro y ⟨-, rfl⟩
-      rfl
-  -- `I = 0` is dense for `F`, so `h_c` and `U c` have the same cohomology, which by `hu` is that of
-  -- `W_c`.
-  let e {c : TestOver A} {n : ℕ} :
-      H (freeAb.obj (testOfPoint A X ⋙ reprBy c)) F n ≃+
-        H (freeAb.obj (testIncl ⋙ Wc c)) (locConstCoeff ⟨ZMod ℓ⟩) n :=
-    (ofBijective _ ((h_dense.preimage _).isCohomEquiv n)).trans (ofBijective _ (hu c n)).symm
-  -- `e` is natural in `c`.
-  have he {c k : TestOver A} (φ : c ⟶ k) (n : ℕ)
-      (x : H (freeAb.obj (testOfPoint A X ⋙ reprBy c)) F n) :
-      TestCohomology.map _
-          (baseChangeTransition s ((ringOf (𝟭 _)).map φ) (hom_ext φ.1.1.comp_algebraMap)) n (e x) =
-        e (H.map F (freeAb.map ((testOfPoint A X).whiskerLeft (reprMap φ))) n x) := by
-    refine (hu k n).injective (.trans (κ.map_pull_eq_pull_map (a := freeAbMap (u c))
-      (a' := freeAb.map (Subfunctor.fromPreimage _ (Functor.whiskerLeft _ (reprMap φ))))
-      (by exact freeAb.hom_ext fun _ _ ↦ rfl) n _).symm ?_)
-    -- `κ.pull (u d)` undoes the second half of `e`, so both sides pull `x` back along one map
-    have h_pull_e {d : TestOver A} (y : H (freeAb.obj (testOfPoint A X ⋙ reprBy d)) F n) :
-        κ.pull (freeAbMap (u d)) n (e y) = H.map F (freeAb.map (U d).ι) n y :=
-      (ofBijective _ (hu d n)).apply_symm_apply _
-    refine (congrArg _ (h_pull_e x)).trans (Eq.trans ?_ (h_pull_e _).symm)
-    rw [H.map_map, H.map_map]
-    rfl
+  have hs : IsProperOver (botLocusBaseChangeProj I p) := isProperOver_botLocusBaseChange I hX
+  obtain ⟨e, he⟩ := I.exists_addEquiv_botLocusBaseChange β hβ h_dense
   refine ⟨fun c n x ↦ ?_, fun V k φ hV hk n ↦ ?_⟩
   · intro z
     -- Stated for abstract groups: applied to the groups `H`, it lets the kernel match the zero

@@ -38,8 +38,12 @@ character `ν_η` of weight 1 and trivial tame part. The letter `ϑ` denotes a t
   coordinates.
 * `New.Rows.carrierCoeff`: the coefficients 𝖺 times a character, a class sum of theta kernels
   between two definite spaces.
+* `New.Data.flatDetProd`: the product `P♭` of determinants on `W♭` formed with the rows of a choice.
 * `New.Data.choiceFn`: the function `𝖥_i` on `U(W_j)`, the integral of the carrier against a theta
   kernel.
+* `New.Data.IsDominantWithGap`: weights at the infinite places that are dominant within each sign
+  block and have gap `300 n_*` between the blocks, with `n_* = New.Data.nStar D`. The kernel weights
+  and the weights of conjugates of good forms on `W_j` are such weights.
 * `New.Data.isTameFor_of_hasWeight`, `New.Data.isTameFor_twistedChiMPow`: let `ϑ` be a twist,
   `c ≠ 0`, and take a character whose tame part is `ψ * ϑ.tamePart`, with `ψ` non-trivial exactly at
   the chosen places. It ramifies exactly at the places dividing `D.twistModulus ϑ c`, that is, the
@@ -161,10 +165,20 @@ the factor Q, the product of the places of the character). -/
 abbrev untwistedModulus : ℕ → Modulus D.E := fun c : ℕ ↦
   placesPowModulus D.chosenPlace (fun i j ↦ D.isConjApart_chosenPlace.star_ne i j) c
 
+/-- Identifies `(D.untwistedModulus c).ideal` with `span {D.piM ^ c}`. -/
 lemma ideal_untwistedModulus_eq_span {c : ℕ} :
     (D.untwistedModulus c).ideal = span {D.piM ^ c} := by
   rw [← span_singleton_pow, span_piM]
   rfl
+
+/-- Each twist prime contains its norm, so multiplying by `ϑ.normQ` supplies the twist part of
+the modulus once `x` is divisible by `D.piM ^ c`. -/
+lemma mul_normQ_mem_twistModulus (ϑ : D.TameChar) {x : 𝓞 D.E} {c : ℕ} (hx : D.piM ^ c ∣ x) :
+    x * (ϑ.normQ : 𝓞 D.E) ∈ (D.twistModulus ϑ c).ideal := by
+  have h : x ∈ (D.untwistedModulus c).ideal := by
+    rwa [ideal_untwistedModulus_eq_span, mem_span_singleton]
+  rw [TameChar.normQ, ← ϑ.Q.prod_coe_sort FinPlace.q, Nat.cast_prod]
+  exact mul_mem_mul h (prod_mem_prod fun w _ ↦ absNorm_mem w.val.asIdeal)
 
 instance : NeZero D.m := .of_gt D.ten_thousand_le_m
 
@@ -299,6 +313,13 @@ which is a class at level ϖ² of U(W♭) with selections of rows. -/
 abbrev ChoiceIndex : Type :=
   Matrix D.CarrierIndex (FirstFactorIndex j) (D.untwistedModulus 2).ResidueRing × D.RowChoice
 
+/-- The product `P♭ = New.pairedDetProd` of determinants on `W♭` for the rows `r.2` of a choice: it
+pairs the rows `r.2 τ k` of the short basis `D.shortRows r`, read at `τ` by the embedding `Φ τ`,
+with the variables in the positive columns. -/
+def flatDetProd (r : D.RowChoice) : MvPolynomial (D.Φ × D.FlatIndex × D.CarrierIndex) ℂ :=
+  pairedDetProd (fun τ a b ↦ .X (τ, a, inl b)) fun τ k ↦
+    ((D.shortRows r).map (Φ τ)).submatrix (r.2 τ k) id
+
 /-- The function `𝖥_i(g)` on `U(W_j)`, for a choice `i`: a matrix `Λ = i.1` modulo `ϖ²`, and a class
 and rows `i.2`. It is the integral, for the measure `New.Space.quotMeasure` on the unitary group
 of the space `S` of signature `(2m, m)` modulo its rational points, of the carrier
@@ -307,8 +328,7 @@ of the space `S` of signature `(2m, m)` modulo its rational points, of the carri
 `carrierChar j = ν♭ υ^m`, so the kernel is that with standard characters divided by `ν♭` on `U(S)`.
 The finite datum is the additive character `traceChar Λ` of the matrices modulo `ϖ²`. The
 polynomial is `P = New.Data.paddedMinorProd` on the padded `W_j` times the product of determinants
-`P♭ = New.pairedDetProd` on `W♭`, which pairs the chosen rows of `New.Data.shortRows` with the
-variables in the positive columns. -/
+`P♭ = New.Data.flatDetProd` on `W♭`. -/
 def choiceFn (i : ChoiceIndex j) (g : New.G D.E (D.signsW j)) : ℂ :=
   ∫ x : New.G D.E (1 ⊕ᵥ -1), carrierForm D.E D.m x *
     modKernel (signedSpace D.E (1 ⊕ᵥ -1))
@@ -317,9 +337,7 @@ def choiceFn (i : ChoiceIndex j) (g : New.G D.E (D.signsW j)) : ℂ :=
           ((stdSpace D.E (Fin j)).neg.sum (stdSpace D.E (Fin (2 * D.m + (D.m - j)))))).sum
         (stdSpace D.E D.FlatIndex))
       (upsilonU1 ^ D.m) (carrierChar j) (D.untwistedModulus 2) (traceChar i.1)
-      (renameRowsCols inl id (paddedMinorProd j) * renameRowsCols inr id
-        (pairedDetProd (fun τ r c ↦ MvPolynomial.X ⟨τ, r, inl c⟩) fun w k ↦
-          ((D.shortRows i.2).map (Φ w)).submatrix (i.2.2 w k) id))
+      (renameRowsCols inl id (paddedMinorProd j) * renameRowsCols inr id (flatDetProd i.2))
       x (G.sum (G.sum (g, 1), i.2.1.out)) ∂(signedSpace D.E (1 ⊕ᵥ -1)).quotMeasure
 
 end New.Data
@@ -352,6 +370,16 @@ lemma New.Data.card_detIndex_add_firstFactorCharExp {P : Parameters} {D : Data P
   rw [Finset.sum_congr rfl h_diff, Finset.sum_range_sub', h_first, h_last]
   grind [reducedHalfGap]
 
+/-- The character `carrierChar j` of the kernels on `(S, W̃)` and `(S, W̃ ⊕ W♭)` has weight
+`m - μ₁⁺`, with `μ₁⁺ = #(DetIndex j w)` at the place `w`, and trivial tame part. -/
+lemma New.Data.carrierChar_hasWeight_sub_card {P : Parameters} {D : Data P} (j : D.LiftIndex) :
+    (carrierChar j).HasWeight (fun w : D.Φ ↦ D.m - Fintype.card (DetIndex j w)) 1 := by
+  have h_weight (w : D.Φ) :
+      (D.m : ℤ) - Fintype.card (DetIndex j w) =
+        (D.m + firstFactorCharExp j : ℕ) - D.liftWeight j w := by
+    have := card_detIndex_add_firstFactorCharExp j w; omega
+  simpa only [h_weight] using carrierChar_hasWeight j
+
 namespace New.Data
 
 /-!
@@ -379,6 +407,19 @@ lemma mul_nStar_add_t_le_halfGap : 300 * nStar D + D.t ≤ D.halfGap := D.nat_le
 
 /-- The number `n_* = nStar D = 2 f t ^ 3` is positive. -/
 lemma nStar_pos : 0 < nStar D := D.nat_le_of_hasLogBound
+
+/-- The weights `u τ`, one for each infinite place `τ`, are dominant with gap `300 n_*` for the
+signs `s`: each is dominant within the two sign blocks for the order `o`, and its entries at the
+sign `-1` exceed those at the sign `+1` by at least `300 n_*`, with `n_* = nStar D`. The gap is
+what the integral estimates need: in rank at most `t`, and for an order `o` that puts the signs
+`+1` first, it makes each factor `holMinors s (u τ)` the discrete series coefficient of a
+parameter with a large gap (`hasLargeGap_and_dsCoeff_eq_holMinors`), and that gives the decay of
+these factors used there. -/
+structure IsDominantWithGap {n : Type} (s : n → ℤˣ) (o : n → ℤ) (u : D.Φ → n → ℤ) : Prop where
+  /-- Every `u τ` is dominant for `o` within each sign block. -/
+  dominant (τ : D.Φ) : IsKDominant s o (u τ)
+  /-- Every `u τ` has gap `300 n_*` between the two sign blocks. -/
+  gap (τ : D.Φ) : HasHolGap s (u τ) (300 * nStar D)
 
 /-- The staircase weight at a column `c` of sign `s c = 1`. The staircase has `k η i` minors of
 size `i` and sign `η`, the number `o c` is the place of `c` among the columns of its sign, and `γ`
@@ -622,6 +663,14 @@ lemma hasHolGap_conjHolomorphicWeight :
   rw [conjHolomorphicWeight_of_eq_one j τ pos, conjHolomorphicWeight_of_eq_neg_one j τ neg]
   rw [kernelWeight_of_eq_one j τ pos] at kernel_gap
   omega
+
+lemma isDominantWithGap_kernelWeight :
+    D.IsDominantWithGap (D.signsW j) (orderW j) (kernelWeight j) :=
+  ⟨isKDominant_kernelWeight j, hasHolGap_kernelWeight j⟩
+
+lemma isDominantWithGap_conjHolomorphicWeight :
+    D.IsDominantWithGap (D.signsW j) (orderW j) (conjHolomorphicWeight j) :=
+  ⟨isKDominant_conjHolomorphicWeight j, hasHolGap_conjHolomorphicWeight j⟩
 
 variable {j}
 

@@ -357,7 +357,7 @@ lemma fockPoly_eq_schurCoeffPoly
     ext
     simp +contextual [weylEval, nablaBasis_eq_one, columnCount, mixedWeight]
   -- The left side is the pairing of the translated evaluation vector with `G η`.
-  rw [h_eval_fock, eval_toPoly, eval_schurCoeffPoly X.isLiftWeight]
+  rw [h_eval_fock, eval_toPoly, eval_schurCoeffPoly X.isLiftWeight.1]
   dsimp only [y]
   rw [← schur_mulVec_weylEval X.isLiftWeight.1 (fun τ ↦ of fun a b ↦ z (τ, a, b)) 1]
   have h_gram : η ᵥ* weylGramOver = weylGramOver *ᵥ η :=
@@ -491,7 +491,7 @@ lemma schurJet_jetSeries_eq_kernelForm (c : ℂ) (g : Gf E Unit) (h : Gf E n)
   have h_boxes : boxes X.descentPair.columnCount (card n) = ∑ τ : InfinitePlace E,
     X.rowLength τ := by
     simp [boxes, DescentPair.columnCount, mixedWeight, Pi.single_apply, X.one_lt_card]
-  rw [schurJet_jetSeries_eq_smul X.isLiftWeight c, h_boxes, smul_mulVec]
+  rw [schurJet_jetSeries_eq_smul X.isLiftWeight.1 c, h_boxes, smul_mulVec]
   rfl
 
 end LValueData
@@ -508,9 +508,8 @@ variable {E r n : Type} [Field E] [CMType E] [Fintype r] [DecidableEq r] [Fintyp
 parameter `0`. -/
 lemma LValueData.isHCParam_zero (X : LValueData E n) :
     IsHCParam X.descentPair.columnCount 0 (0 : NumberField.InfinitePlace E → Unit → ℤ) := by
-  have h_empty : Finset.Ioo 0 1 = (∅ : Finset ℕ) := rfl
   exact fun w ↦ ⟨Function.injective_of_subsingleton _, fun _ ↦
-    ⟨0, by simp, by simp [hcParameter, diagramWeight_apply, h_empty]⟩⟩
+    ⟨0, by simp, by simp [hcParameter, diagramWeight_eq_zero_of_le_succ]⟩⟩
 
 /-- Let `X` be data for a lift from `U(1)`. Its descent datum `X.descentPair` goes from the standard
 positive definite space `W` of rank `1` to the standard space `V` of rank `card n`, with a weight
@@ -637,11 +636,10 @@ lemma LValueData.map_blockDatum {E n : Type} [Field E] [CMType E] [WeilData E] [
   -- are the same function with values `0` and `1`, which `σ` fixes.
   let ΨX : (n × Unit → 𝔸f E) → ℂ := residueDatum X.placeAt X.descentPair.residueBlockDatum
   let ΨY : (n × Unit → 𝔸f E) → ℂ := residueDatum Y.placeAt Y.descentPair.residueBlockDatum
-  have hX_block : X.descentPair.blockDatum.val = V.schrodingerOp X.places ΨX V.vacElem := by
-    simp only [DescentPair.blockDatum, places_levelModulus, liftFn_eq_residueDatum, V, ΨX]
+  have hX_block : X.descentPair.blockDatum.val = V.schrodingerOp X.places ΨX V.vacElem :=
+    DescentPair.blockDatum_val
   have hY_block : Y.descentPair.blockDatum.val = V.schrodingerOp X.places ΨY V.vacElem := by
-    rw [← hY_places]
-    simp only [DescentPair.blockDatum, places_levelModulus, liftFn_eq_residueDatum, V, ΨY]
+    rw [← hY_places, DescentPair.blockDatum_val]
   have hΨ_conj : σ ∘ ΨX = ΨY := by
     obtain ⟨S, d, μ, ψ, hμ_weight, h_card, hψ_unramified⟩ := Y
     obtain rfl : S = X.toLevelPlaces := hY_places
@@ -827,7 +825,7 @@ private lemma LValueData.map_kernelForm_eq_schurJet {P : Parameters} {s : ℕ} {
       rfl
     _ = (schurJet X.descentPair.columnCount
           ((jetSeries V (P.jetScale s) f).map (σ : ℂ →+* ℂ)) *ᵥ 1) i := by
-      simp [mulVec, dotProduct, ← map_schurJet X.isLiftWeight]
+      simp [mulVec, dotProduct, ← map_schurJet X.isLiftWeight.1]
     _ = (schurJet (X.descentPair.columnCount ∘ e.symm) (jetSeries V t (L f)) *ᵥ 1)
           fun τ ↦ i (e.symm τ) := by
       rw [hL_jet f f.prop, schurJet_rename_perm X.isLiftWeight.1 e, submatrix_mulVec_equiv]

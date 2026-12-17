@@ -8,6 +8,8 @@ import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.Topology.Algebra.Group.Units
 import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
+import TauCeti.Algebra.Algebra.Quasiregular
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Block
 import TauCeti.NumberTheory.Padics.Complex.HodgeTate.Cocharacter
 public import Lib.Shimura.HeckeTower.HeckeData
 public import Lib.GaloisRep.Main.LocalConditions
@@ -17,8 +19,10 @@ import Lib.GaloisRep.Pseudocharacter.Pseudorepresentations
 import Lib.General.LinearAlgebra.HermiteForm
 import Lib.General.NumberTheory.SUnitsAndClassNumber
 import Lib.PadicHodge.Characters
+import Lib.PadicHodge.Crystalline.HodgeTateForms
 import Lib.PadicHodge.Crystalline.HodgeTateJumps
 import Lib.PadicHodge.Limit.TraceLimit
+public import Mathlib.LinearAlgebra.Matrix.Charpoly.Minpoly
 
 /-!
 # Cuspidal types, multiplicity-free sums and the Hodge–Tate cocharacter
@@ -104,20 +108,13 @@ some indices but not for all, some entry in a row with `p` and a column without 
 lemma exists_ne_zero_of_irreducible_charpoly {F : Type*} [Field F] {A : Matrix n n F}
     (hA : Irreducible A.charpoly) {p : n → Prop} (h₁ : ∃ j : n, p j) (h₂ : ∃ i : n, ¬p i) :
     ∃ j i : n, p j ∧ ¬p i ∧ A j i ≠ 0 := by
-  let := Prop.linearOrder
+  classical
   by_contra! h_zero
-  have h_block : A.BlockTriangular p := by
-    -- On `Prop`, `p i' < p j'` says that `p j'` holds and `p i'` does not.
-    intro j' i' (h_lt : p i' < p j')
-    obtain ⟨hj', hi'⟩ : p j' ∧ ¬p i' := Classical.not_imp.mp h_lt.not_ge
-    exact h_zero j' i' hj' hi'
-  -- The characteristic polynomial factors along the two blocks, and neither block is empty.
-  -- `h_factor`: `det (charmatrix A)` is the product of the determinants of its blocks on and off
-  -- `p`. Untyped: a written type gets other decidability instances than `det_fintype`.
-  have h_factor := h_block.charmatrix.det_fintype.trans (Fintype.prod_Prop _)
-  -- A block with at least one row has a characteristic polynomial of positive degree, not a unit.
+  -- The characteristic polynomial factors along the two nonempty blocks, neither a unit.
+  have h_factor := A.twoBlockTriangular_charpoly (¬p ·) fun j hj i hi ↦
+    h_zero j i (not_not.mp hj) hi
   rcases hA.isUnit_or_isUnit h_factor with h_unit | h_unit <;>
-    simp_all [← charmatrix_toSquareBlock, ← charpoly.eq_1, card_subtype, isUnit_iff_degree_eq_zero]
+    simp_all [charpoly_degree_eq_dim, card_subtype, isUnit_iff_degree_eq_zero]
 
 /-- Given an integral `N × N` matrix `b`, an integral unit `k` with image `K`, an invertible matrix
 `q`, a diagonal vector `d` with `d j = 0`, `i ≠ j`, and `t` with `v (d i * t) = exp (-1)`, the
@@ -233,12 +230,10 @@ lemma exists_isCuspidalType (N : ℕ) [NeZero N] :
   · -- Multiplicativity: `xy - 1 = (x - 1) + (y - 1) + (x - 1)(y - 1)`, the last term being `O(ϖ²)`.
     have hx : ∀ i j : Fin N, v ((mat x - 1) i j) ≤ .exp (-1) := x.prop.right
     have hy : ∀ i j : Fin N, v ((mat y - 1) i j) ≤ .exp (-1) := y.prop.right
-    have h_xy : mat (x * y) - 1 = (mat x - 1) + (mat y - 1) + (mat x - 1) * (mat y - 1) := by
-      simp only [mat, Subgroup.coe_mul, Units.val_mul]
-      noncomm_ring
     have h_cross : u (b.map Subtype.val * ((mat x - 1) * (mat y - 1))).trace = 0 :=
       h_small (v_matrix_mul_le hx hy)
-    simp only [h_xy, mul_add, trace_add, mk_add, map_add, h_cross, add_zero, ofAdd_add]
+    rw [show mat (x * y) = mat x * mat y from rfl, TauCeti.mul_sub_one_eq_add_add_mul]
+    simp only [mul_add, trace_add, mk_add, map_add, h_cross, add_zero, ofAdd_add]
   · -- Cuspidality: the test element for `ε` has `θ ≠ 1`.
     obtain ⟨k, Y, hY, h_trace_ne⟩ :=
       exists_eq_one_add_mul_mul_and_map_trace_ne_zero w N ha hb hu h_idem hε₀ hε₁
@@ -611,14 +606,11 @@ lemma New.Period.aeval_cocharacter_eq_zero {p : ℕ} [ThePrime p] {n : Type _} (
     (h : ∀ᶠ g : Gp p in nhds 1, F.aeval (fun i : n ↦ (cyclotomicGp g ^ (-κ i)).val • g • x i) = 0) :
     F.aeval (fun i : n ↦ T (κ i) * C (x i)) = 0 := by
   -- Translate the cyclotomic twist into Tau Ceti's `PadicComplex.twist`.
-  have h_twist (k : ℤ) (g : Gp p) :
-      PadicComplex.twist k g.toRingEquiv = algebraMap ℤ_[p] ℂ_[p] (cyclotomicGp g ^ k).val := by
-    simp [PadicComplex.twist_def, IsScalarTower.algebraMap_apply ℤ_[p] ℚ_[p] ℂ_[p],
-      cyclotomicGp, cyclotomicChar]
   have h' : ∀ᶠ g : Gp p in nhds 1,
       MvPolynomial.eval (fun i : n ↦ PadicComplex.twist (-κ i) g.toRingEquiv * g • x i) F = 0 :=
     h.mono fun g hg ↦ by
-      simpa only [h_twist, ← Algebra.smul_def, MvPolynomial.aeval_eq_eval] using hg
+      simpa only [New.Period.twist_eq_algebraMap_chi, ← Algebra.smul_def,
+        MvPolynomial.aeval_eq_eval] using hg
   simpa only [mul_comm (C _)] using
     PadicComplex.aeval_C_mul_T_eq_zero_of_eventually_eval_twist_eq_zero h'
 

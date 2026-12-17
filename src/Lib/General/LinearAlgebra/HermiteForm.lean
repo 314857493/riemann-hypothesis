@@ -22,6 +22,8 @@ the entries of matrix products and give a determinant test for integral invertib
   (`New.IsPrimitiveMatrix`) after multiplication by an invertible block triangular matrix.
 * `New.IsValuationPair.exists_mul_clear_cols`: the transposed form, clearing the columns outside
   the image of `ι`.
+* `New.exists_elementary_divisors_mod_summand`: extracting elementary divisors of a matrix modulo
+  the image of a left-invertible matrix over a pre-valuation domain.
 * `New.mem_intGL_iff_det`: `g` lies in `New.intGL n 𝒪[F]` (the image of `GL n 𝒪[F]` in `GL n F`) iff
   its entries are integral and `v (det g) = 1`.
 
@@ -117,8 +119,7 @@ lemma exists_isPrimitiveMatrix_mul [DecidableEq k]
   obtain ⟨U, hU, D, hD, (h_form : X.fromRows 0 = U.val.submatrix id Sum.inr * D),
     (h_inv : U⁻¹.val.submatrix Sum.inr id * X.fromRows 0 = D)⟩ :=
     hR.hermite .inr (X.fromRows 0) rank
-  obtain rfl : X = U.val.toBlocks₁₂ * D :=
-    ext fun i j ↦ by simpa [toBlocks₁₂, Matrix.mul_apply] using congrFun₂ h_form (.inl i) j
+  obtain rfl : X = U.val.toBlocks₁₂ * D := congrArg Matrix.toRows₁ h_form
   obtain ⟨b, rfl⟩ : IsUnit D := .of_mul_eq_one_right (L * U.val.toBlocks₁₂) (by rwa [L.mul_assoc])
   obtain ⟨hU_int, hU_inv_int⟩ := mem_intGL.1 hU
   have h_inv_tri : b⁻¹.val.BlockTriangular rank := by
@@ -126,8 +127,9 @@ lemma exists_isPrimitiveMatrix_mul [DecidableEq k]
   refine ⟨b⁻¹, fun i j hij ↦ h_inv_tri (hrank j i hij),
     by simp [IsIntMatrix, toBlocks₁₂, hU_int], U⁻¹.val.toBlocks₂₁, fun i j ↦ hU_inv_int _ _, ?_⟩
   -- of the product in `h_inv` only the lower left block of `U⁻¹` meets a non-zero row
-  have h_left : U⁻¹.val.toBlocks₂₁ * (U.val.toBlocks₁₂ * b.val) = b.val :=
-    ext fun i j ↦ by simpa [toBlocks₂₁, Matrix.mul_apply] using congrFun₂ h_inv i j
+  have h_left : U⁻¹.val.toBlocks₂₁ * (U.val.toBlocks₁₂ * b.val) = b.val := by
+    rwa [← fromCols_toCols (U⁻¹.val.submatrix Sum.inr id), fromCols_mul_fromRows,
+      mul_zero, add_zero] at h_inv
   rw [← Matrix.mul_assoc, h_left, Units.mul_inv]
 
 omit [DecidableEq n] in
@@ -138,8 +140,7 @@ lemma isPrimitiveMatrix_iff_mulVec_mem_intVectors [DecidableEq k] {P : Matrix n 
       HasLeftInv P ∧ ∀ c : k → A, P *ᵥ c ∈ intVectors R n ↔ c ∈ intVectors R k := by
   classical
   constructor
-  · intro ⟨hP, L, hL, hLP⟩
-    exact ⟨⟨L, hLP⟩, fun c ↦ ⟨fun h ↦ by simpa [hLP] using hL.mulVec h, hP.mulVec⟩⟩
+  · exact fun hP ↦ ⟨hP.hasLeftInv, SetLike.ext_iff.mp hP.preimageLattice_eq_intVectors⟩
   · intro ⟨h_inv, h_int⟩
     -- Make the columns primitive by a change of basis. Reflection of integrality makes that
     -- change of basis integral as well.
@@ -148,8 +149,7 @@ lemma isPrimitiveMatrix_iff_mulVec_mem_intVectors [DecidableEq k] {P : Matrix n 
     have hP : IsIntMatrix R P := fun i j ↦ by
       simpa using (h_int (Pi.single j 1)).2 (single_mem_intVectors j) i
     have hb : IsIntMatrix R b.val := fun i j ↦ by
-      have h_col : P *ᵥ b.val.col j ∈ intVectors R n := fun row ↦ by
-        simpa [← col_mul_eq_mulVec_col] using hPb_int row j
+      have h_col : P *ᵥ b.val.col j ∈ intVectors R n := fun row ↦ hPb_int row j
       exact (h_int (b.val.col j)).1 h_col i
     refine ⟨hP, b.val * L, hb.mul hL_int, ?_⟩
     calc b.val * L * P = b.val * (L * (P * b.val)) * b⁻¹.val := by simp [Matrix.mul_assoc]
@@ -177,6 +177,51 @@ end IsValuationPair
 end New
 
 end Hermite
+
+section ElementaryDivisors
+
+open Matrix Submodule
+
+/-- Let `O` be an integral domain in which divisibility is total, let the matrix `Q` have the left
+inverse `R`, so that its image is a direct summand of `O ^ K`, and let `A` be a matrix of the same
+shape as `Q`. There are an invertible matrix `U` and scalars `t j` such that the images of `Q` and
+`A` span the same module as the image of `Q` and the vectors `t j • U.col j`, and `R` kills the
+columns of `U` with `t j ≠ 0`. -/
+lemma New.exists_elementary_divisors_mod_summand {O E : Type*} [CommRing O] [IsDomain O]
+    [PreValuationRing O] [Fintype E] [DecidableEq E] {K : Type*} [Fintype K] [DecidableEq K]
+    {Q : Matrix K E O} {R : Matrix E K O} (hR : R * Q = 1) (A : Matrix K E O) :
+    ∃ (U : GL K O) (t : K → O),
+      (∀ j : K, t j ≠ 0 → R *ᵥ U.val.col j = 0) ∧
+      Q.mulVecLin.range ⊔ A.mulVecLin.range =
+        Q.mulVecLin.range ⊔ span O (Set.range fun j : K ↦ t j • U.val.col j) := by
+  -- `A - Q * R * A` is the part of `A` in the complement `ker R`. It has the same image as the
+  -- square matrix `(A - Q * R * A) * R`, of which we take a Smith form.
+  obtain ⟨U, -, P, -, t, h_smith : (A - Q * R * A) * R = U.val * diagonal t * P.val⟩ :=
+    isValuationPair_top.smith_normal_form ((A - Q * R * A) * R)
+  have h_left : U.val * diagonal t = (A - Q * R * A) * R * P⁻¹.val :=
+    (P.mul_inv_eq_iff_eq_mul.2 h_smith).symm
+  have h_right : A = Q * (R * A) + U.val * diagonal t * (P.val * Q) := by
+    rw [← Matrix.mul_assoc _ P.val, ← h_smith, Matrix.mul_assoc _ R Q, hR, Matrix.mul_one,
+      ← Matrix.mul_assoc, add_sub_cancel]
+  have h_col : (fun j ↦ t j • U.val.col j) = (U.val * diagonal t).col := by
+    simp [funext_iff, mul_comm]
+  refine ⟨U, t, fun j hj ↦ ?_, ?_⟩
+  · have h_zero : R * (U.val * diagonal t) = 0 := by
+      simp [h_left, ← Matrix.mul_assoc, Matrix.mul_sub, hR]
+    rw [← smul_eq_zero_iff_right hj, ← mulVec_smul, congrFun h_col j]
+    exact congrFun (congrArg col h_zero) j
+  -- Compare the two images directly using the factorizations above.
+  rw [h_col, ← range_mulVecLin]
+  refine le_antisymm (sup_le le_sup_left ?_) (sup_le le_sup_left ?_)
+  · rintro _ ⟨η, rfl⟩
+    rw [mulVecLin_apply, h_right, add_mulVec,
+      ← mulVec_mulVec η (U.val * diagonal t), ← mulVec_mulVec]
+    exact add_mem_sup ⟨_, rfl⟩ ⟨_, rfl⟩
+  · rintro _ ⟨η, rfl⟩
+    simp only [mulVecLin_apply, h_left, ← mulVec_mulVec, sub_mulVec]
+    exact sub_mem (mem_sup_right ⟨_, rfl⟩) (mem_sup_left ⟨_, rfl⟩)
+
+end ElementaryDivisors
 
 /-!
 ## Integral invertible matrices

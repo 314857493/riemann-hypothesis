@@ -137,6 +137,18 @@ lemma valRingCp.algebraMap_apply (x : valRingCp p) : algebraMap (valRingCp p) �
 lemma valRingCp.dvd_iff_norm_le {x y : valRingCp p} : x ∣ y ↔ ‖(y : ℂ_[p])‖ ≤ ‖(x : ℂ_[p])‖ :=
   (Valuation.integer.integers (NormedField.valuation (K := ℂ_[p]))).dvd_iff_le
 
+/-- Mathlib's `Valued.integer.isUnit_iff_norm_eq_one` for `valRingCp p`, with the norm taken in
+`ℂ_[p]`. -/
+@[simp]
+lemma isUnit_integer_iff_norm_eq_one {c : valRingCp p} : IsUnit c ↔ ‖(c : ℂ_[p])‖ = 1 :=
+  Valued.integer.isUnit_iff_norm_eq_one
+
+/-- Every element of `valRingCp p` has norm at most `1`, and the units are those of norm `1`, so the
+non-units are those of norm less than `1`. -/
+lemma not_isUnit_integer_iff_norm_lt_one {c : valRingCp p} : ¬IsUnit c ↔ ‖(c : ℂ_[p])‖ < 1 := by
+  rw [isUnit_integer_iff_norm_eq_one]
+  exact ⟨(mem_valRingCp.1 c.property).lt_of_ne, ne_of_lt⟩
+
 instance : ValuationRing (valRingCp p) :=
   inferInstanceAs (ValuationRing (NormedField.valuation (K := ℂ_[p])).integer)
 
@@ -149,8 +161,8 @@ instance : IsLocalRing (valRingCp p) := ValuationRing.isLocalRing (valRingCp p)
 instance : CharP (IsLocalRing.ResidueField (valRingCp p)) p := by
   refine (CharP.charP_iff_prime_eq_zero (Fact.out : p.Prime)).2 ?_
   rw [← map_natCast (IsLocalRing.residue (valRingCp p)), IsLocalRing.residue_eq_zero_iff,
-    IsLocalRing.mem_maximalIdeal, mem_nonunits_iff]
-  simpa [isUnit_iff_dvd_one, valRingCp.dvd_iff_norm_le] using PadicComplex.norm_p_lt_one p
+    IsLocalRing.mem_maximalIdeal, mem_nonunits_iff, not_isUnit_integer_iff_norm_lt_one]
+  simpa using PadicComplex.norm_p_lt_one p
 
 instance : IsIntegrallyClosed (valRingCp p) :=
   inferInstanceAs (IsIntegrallyClosed (NormedField.valuation (K := ℂ_[p])).integer)
@@ -409,6 +421,8 @@ lemma eq_zero_of_forall_pow_dvd (h_dvd : ∀ n : ℕ, (π : AdicCompletion (span
     x = 0 :=
   ext_evalₐ fun n ↦ by simpa using (pow_dvd_iff_evalₐ_eq_zero x n).1 (h_dvd n)
 
+/-- The principal completion `PrincipalCompletion R π` is adically complete for the ideal generated
+by `π`. -/
 lemma isAdicComplete :
     IsAdicComplete (span {(π : PrincipalCompletion R π)}) (PrincipalCompletion R π) := by
   simpa [map_span] using isAdicComplete_self (span {π}) ⟨{π}, by simp⟩
@@ -467,13 +481,11 @@ lemma exists_adic_extension (I : Ideal S) [IsAdicComplete I C] (β : F →ₗ[S]
     exact calc
       g (a n) ≡ g (a (n + n)) [SMOD I ^ n • ⊤] := (a.map I g).property le_add_self
       _ ≡ 0 [SMOD I ^ n • ⊤] := zero.2 (Submodule.mem_comap.1 (h_cont n hβ))
-  -- `e` identifies the completion of `M` with a quotient of that of `F`; `G` is the induced map.
-  let e : (AdicCompletion I F ⧸ LinearMap.ker (AdicCompletion.map I β)) ≃ₗ[AdicCompletion I S]
-      AdicCompletion I M := LinearMap.quotKerEquivOfSurjective _ hsurj
+  -- Descend the completed map of `g` along the surjection on completions.
   let G : AdicCompletion I M →ₗ[AdicCompletion I S] AdicCompletion I C :=
-    liftQ _ (AdicCompletion.map I g) hker ∘ₗ e.symm.toLinearMap
+    (AdicCompletion.map I β).liftOfSurjective hsurj ⟨AdicCompletion.map I g, hker⟩
   exact ⟨(ofLinearEquiv I C).symm.toLinearMap ∘ₗ G.restrictScalars S ∘ₗ of I M, fun _ ↦ by
-    simp [G, e, ← map_of, LinearEquiv.symm_apply_eq]⟩
+    simp [G, ← map_of, LinearEquiv.symm_apply_eq]⟩
 
 /-- An element lies in `(a, b) M` if and only if it has the form `a • u + b • v`. -/
 lemma mem_span_pair_smul_top {a b : S} {x : M} :
@@ -607,12 +619,14 @@ end New
 /-- Let `S` be complete for the maximal ideal `I = (p, z)`, and let `M` be an `I`-adically separated
 `S`-module of finite rank. Suppose that `p` is zero or acts injectively on `M` (`hp`), and that `z`
 acts injectively on `M / p M` (`hz`). Then `M` is free and finitely generated. -/
-lemma New.free_finite_of_rank_le {S M : Type} [CommRing S] [Nontrivial S] [AddCommGroup M]
+lemma New.free_finite_of_rank_le {S M : Type} [CommRing S] [AddCommGroup M]
     [Module S M] {I : Ideal S} {p z : S} (hI : I = Ideal.span {p, z}) [I.IsMaximal]
     [IsAdicComplete I S] (h_sep : IsHausdorff I M)
     (hz : ∀ x y : M, z • x = p • y → ∃ w : M, x = p • w) (d : ℕ) (h_rank : Module.rank S M ≤ d)
     (hp : ∀ x : M, p • x = 0 → p = 0 ∨ x = 0) :
     Module.Free S M ∧ Module.Finite S M := by
+  let : Nontrivial S := nontrivial_of_ne 1 0 fun h ↦
+    (inferInstance : I.IsMaximal).ne_top ((Ideal.eq_top_iff_one I).2 (h.symm ▸ I.zero_mem))
   -- `M` has a topological basis `c.b` with coordinate forms dual to it (`c.dual`). It is linearly
   -- independent, so finite by the bound on the rank; it spans `M` modulo `I` (`c.dense`), so it
   -- spans `M` (`S` is complete and `M` is separated).
@@ -734,26 +748,26 @@ open IsHausdorff Submodule
 variable {R R' N M : Type*} [CommRing R] [CommRing R'] [AddCommGroup N] [Module R N]
   [AddCommGroup M] [Module R' M] {π : R} {π' : R'}
 
+private lemma shiftDiff_eq_telescope : shiftDiff N π = ⇑(TauCeti.telescope N π) := by
+  funext x j
+  rw [shiftDiff_apply, TauCeti.telescope_apply]
+
 /-- On a `π`-adically separated module, `(x_j) ↦ (x_j - π • x_{j+1})` is injective. -/
 instance [IsHausdorff (Ideal.span {π}) N] : Fact (shiftDiff N π).Injective := by
-  -- Iterating `step` puts `x m - y m` in `π ^ k N` for every `k`, and `N` is Hausdorff.
-  refine ⟨fun x y h ↦ IsHausdorff.funext (.span {π}) fun k m ↦ (Submodule.Quotient.eq _).mpr ?_⟩
-  have step (j : ℕ) : x j - y j = π • (x (j + 1) - y (j + 1)) := by
-    simpa [shiftDiff, smul_sub, sub_eq_sub_iff_sub_eq_sub] using congrFun h j
-  induction k generalizing m with
-  | zero => simp
-  | succ k ih =>
-    rw [step m, pow_succ', mul_smul]
-    exact smul_mem_smul (mem_span_singleton_self π) (ih (m + 1))
+  -- Every term of a sequence killed by the telescope lies in every power of (π).
+  rw [shiftDiff_eq_telescope]
+  refine ⟨(injective_iff_map_eq_zero _).2 fun z hz ↦ funext fun m ↦ ?_⟩
+  refine IsHausdorff.haus (inferInstance : IsHausdorff (Ideal.span {π}) N) _ fun k ↦ ?_
+  rw [TauCeti.eq_sum_range_add_pow_smul_of_telescope_eq hz m k]
+  simpa [SModEq.sub_mem] using
+    smul_mem_smul (Ideal.pow_mem_pow (Ideal.mem_span_singleton_self π) k)
+      (show z (m + k) ∈ (⊤ : Submodule R N) from trivial)
 
 /-- On a `π`-adically complete module, `(x_j) ↦ (x_j - π • x_{j+1})` is surjective. -/
 instance [IsAdicComplete (Ideal.span {π}) N] : Fact (shiftDiff N π).Surjective := by
   have h_complete : TauCeti.IsDerivedComplete (Ideal.span {π}) N :=
     TauCeti.IsDerivedComplete.of_isAdicComplete
-  have h_shift : shiftDiff N π = ⇑(TauCeti.telescope N π) := by
-    funext x j
-    rw [shiftDiff_apply, TauCeti.telescope_apply]
-  rw [h_shift]
+  rw [shiftDiff_eq_telescope]
   exact ⟨(h_complete.bijective (mem_span_singleton_self π)).surjective⟩
 
 /-- Successive approximation: let `New.shiftDiff`, the operator `(x_j) ↦ (x_j - π • x_{j+1})` on

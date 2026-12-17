@@ -2,7 +2,7 @@ module
 
 public import Aesop.BuiltinRules
 public import Mathlib.Order.CompletePartialOrder
-import TauCeti.RingTheory.Valuation.Composite
+import TauCeti.RingTheory.Valuation.Composite.Basic
 import Mathlib.RingTheory.Henselian
 import Mathlib.RingTheory.Localization.Pi
 import Mathlib.RingTheory.SimpleRing.Principal
@@ -134,14 +134,50 @@ def denominator : j.valuationSubring :=
   if h : ↑t ∈ j.valuationSubring then 1 else
     ⟨t⁻¹, (j.valuationSubring.mem_or_inv_mem' t).resolve_left h⟩
 
+/-- Integral branch of the ratio presentation `t = numerator t / denominator t`: when `t` is already
+integral at `j`, no clearing denominator is needed, so `j.denominator t = 1`. -/
+lemma denominator_eq_one {t : P} {j : ResiduePlace α} (h_mem : ↑t ∈ j.valuationSubring) :
+    j.denominator t = 1 :=
+  dite_eq_left h_mem
+
+/-- Non-integral branch of the ratio presentation: because a valuation ring contains every element
+or its inverse, `t⁻¹` lies in `j.valuationSubring` and serves as the clearing denominator. -/
+lemma coe_denominator_of_notMem {t : P} {j : ResiduePlace α} (h_notMem : ↑t ∉ j.valuationSubring) :
+    (j.denominator t : j.PlaceField) = (↑t)⁻¹ := by
+  simp [denominator, h_notMem]
+
+/-- Outside `j.valuationSubring`, `t` is nonzero in `κ(q)` and `j.denominator t` is its inverse. -/
+private lemma mul_coe_denominator_of_notMem {t : P} {j : ResiduePlace α}
+    (h_notMem : ↑t ∉ j.valuationSubring) : (t : j.PlaceField) * j.denominator t = 1 := by
+  rw [coe_denominator_of_notMem h_notMem,
+    mul_inv_cancel₀ (ne_zero_of_notMem_valuationSubring t j h_notMem)]
+
 /-- For t∈P and a place (q,O), the element of O given by the image of t in κ(q) times the
 denominator. -/
 def numerator : j.valuationSubring :=
   ⟨t * j.denominator t, by
     -- the product is `t` if `t ∈ j.valuationSubring`, and `t * t⁻¹ = 1` otherwise
     by_cases h_mem : ↑t ∈ j.valuationSubring
-    · simp [denominator, h_mem]
-    · simp [denominator, h_mem, mul_inv_cancel₀ (ne_zero_of_notMem_valuationSubring t j h_mem)]⟩
+    · simpa [denominator_eq_one h_mem] using h_mem
+    · rw [mul_coe_denominator_of_notMem h_mem]
+      exact one_mem _⟩
+
+/-- The fraction identity behind presenting `t` as `numerator t / denominator t` in the residue
+field `κ(q)`: multiplying `t` by its clearing denominator recovers `j.numerator t`. -/
+lemma val_numerator {t : P} {j : ResiduePlace α} :
+    (j.numerator t).val = (t : j.PlaceField) * j.denominator t := rfl
+
+/-- Integral branch for the numerator: when `t` already lies in `j.valuationSubring`, the clearing
+denominator is `1` and `t` serves as its own numerator. -/
+lemma numerator_eq_mk {t : P} {j : ResiduePlace α} (h_mem : ↑t ∈ j.valuationSubring) :
+    j.numerator t = ⟨t, h_mem⟩ :=
+  Subtype.ext (by simp [val_numerator, denominator_eq_one h_mem])
+
+/-- Non-integral branch for the numerator: when `t` lies outside `j.valuationSubring`, multiplying
+by its inverse clears the fraction to `1`. -/
+lemma numerator_eq_one_of_notMem {t : P} {j : ResiduePlace α}
+    (h_notMem : ↑t ∉ j.valuationSubring) : j.numerator t = 1 :=
+  Subtype.ext (mul_coe_denominator_of_notMem h_notMem)
 
 /-- For `f : prodValuationRing α ⟶ C` and `t ∈ P`, `f (denominator t)` and `f (numerator t)` are
 coprime. -/
@@ -151,9 +187,8 @@ lemma isCoprime_denominator_numerator : IsCoprime (f (denominator t)) (f (numera
   refine IsCoprime.map ⟨1 - numerator t, 1, ?_⟩ f.hom
   ext j
   by_cases h_mem : ↑t ∈ j.valuationSubring
-  · simp [numerator, denominator, h_mem]
-  · simp [numerator, denominator, h_mem, mul_inv_cancel₀
-    (ne_zero_of_notMem_valuationSubring t j h_mem)]
+  · simp [denominator_eq_one h_mem]
+  · simp [numerator_eq_one_of_notMem h_mem]
 
 /-- The image of the denominator is a unit exactly when it divides the image of the numerator. -/
 lemma isUnit_denominator_iff_dvd_numerator :
@@ -347,7 +382,7 @@ image of that residue. -/
 lemma mem_fractionGraph_projHom {φ : of j.valuationSubring ⟶ C} (t : P)
     (h_mem : ↑t ∈ j.valuationSubring) :
     (t, φ ⟨t, h_mem⟩) ∈ fractionGraph (j.projHom ≫ φ) := by
-  simp [mem_fractionGraph, numerator, denominator, h_mem]
+  simp [mem_fractionGraph, denominator_eq_one h_mem, numerator_eq_mk h_mem]
 
 /-- A point that factors through the place `j` kills the prime of `j`. -/
 lemma projHom_mem_killingPlaces {Z : CommRingCat ⥤ Type 1} {D P C : CommRingCat}
@@ -356,8 +391,8 @@ lemma projHom_mem_killingPlaces {Z : CommRingCat ⥤ Type 1} {D P C : CommRingCa
     ⟨⟦projHom j ≫ φ⟧⟩ ∈ killingPlaces z j.prime.asIdeal C := by
   intro t ht
   -- `t` is zero in the residue field of `j`, hence so is `j.numerator t`
-  have h_num : j.numerator t = 0 := by
-    simp [Subtype.ext_iff, numerator, algebraMap_residueField_eq_zero.mpr ht]
+  have h_num : j.numerator t = 0 :=
+    Subtype.ext (by simp [val_numerator, algebraMap_residueField_eq_zero.mpr ht])
   exact mem_fractionGraph.mpr (by simp [h_num])
 
 /-- For an ideal `J` of `D` and a subring `B` of `κ(q)`, the inclusion of the places that kill the

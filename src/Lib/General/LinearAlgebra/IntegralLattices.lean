@@ -1,6 +1,7 @@
 module
 
 import Mathlib.Algebra.Module.StablyFree.Basic
+import Mathlib.LinearAlgebra.Matrix.Dual
 import Mathlib.LinearAlgebra.Matrix.Swap
 import Mathlib.RingTheory.PiTensorProduct
 import TauCeti.LinearAlgebra.Matrix.Range
@@ -214,6 +215,10 @@ lemma transposeGL_mem_intGL_iff (k : GL n R) : transposeGL k ∈ intGL n O ↔ k
 /-- The inverse-transpose automorphism `invTransposeGL` evaluates to `(g⁻¹)ᵀ`. -/
 lemma invTransposeGL_apply (g : GL n R) : invTransposeGL g = transposeGL g⁻¹ := rfl
 
+/-- Inverse transpose inverts the determinant, viewed as a unit over any commutative ring. -/
+lemma det_invTransposeGL (g : GL n R) : (invTransposeGL g).val.det = g.det⁻¹.val :=
+  det_transpose _
+
 /-- The inverse-transpose of `k` lies in `intGL n O` exactly when `k` does. -/
 @[simp]
 lemma invTransposeGL_mem_intGL (k : GL n R) : invTransposeGL k ∈ intGL n O ↔ k ∈ intGL n O := by
@@ -385,7 +390,15 @@ lemma IsIntMatrix.vecMul {M : Matrix n m A} {v : n → A} (hM : IsIntMatrix R M)
 /-- The product of two matrices with integral entries has integral entries. -/
 lemma IsIntMatrix.mul {N : Matrix n l A} (hM : IsIntMatrix R M) (hN : IsIntMatrix R N) :
     IsIntMatrix R (M * N) :=
-  fun i j ↦ R.sum_mem fun k _ ↦ R.mul_mem (hM i k) (hN k j)
+  fun i j ↦ hM.mulVec (v := N.col j) (fun k ↦ hN k j) i
+
+/-- Right multiplication by an integral matrix with an integral right inverse preserves and
+reflects integrality. -/
+lemma IsIntMatrix.mul_right_iff [Fintype l] [DecidableEq n] {P : Matrix n l A} {Q : Matrix l n A}
+    (hP : IsIntMatrix R P) (hQ : IsIntMatrix R Q) (hPQ : P * Q = 1) (M : Matrix m n A) :
+    IsIntMatrix R (M * P) ↔ IsIntMatrix R M := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h.mul hP⟩
+  simpa only [Matrix.mul_assoc, hPQ, Matrix.mul_one] using h.mul hQ
 
 variable [DecidableEq n] (R M) (g : Aˣ) [StarRing A] [TopologicalSpace A]
 
@@ -517,6 +530,13 @@ lemma HasLeftInv.of_mul {l : Type*} [Fintype l] {Y : Matrix l n R} {X : Matrix n
 
 /-- The matrix X has entries in the subring O and a left inverse with entries in O. -/
 def IsPrimitiveMatrix : Prop := IsIntMatrix O X ∧ ∃ L : Matrix k n R, IsIntMatrix O L ∧ L * X = 1
+
+/-- If `L` is an integral left inverse of `Y * X`, then `L * Y` is one of `X`. -/
+lemma IsPrimitiveMatrix.of_mul {l : Type*} [Fintype l] {O : Subring R} {Y : Matrix l n R}
+    {X : Matrix n k R} (h : IsPrimitiveMatrix O (Y * X)) (hY : IsIntMatrix O Y)
+    (hX : IsIntMatrix O X) : IsPrimitiveMatrix O X := by
+  obtain ⟨-, L, hL, hLX⟩ := h
+  exact ⟨hX, L * Y, hL.mul hY, (Matrix.mul_assoc L Y X).trans hLX⟩
 
 /-- A primitive matrix has a left inverse over the ambient ring. -/
 lemma IsPrimitiveMatrix.hasLeftInv {O : Subring R} {X : Matrix n k R}

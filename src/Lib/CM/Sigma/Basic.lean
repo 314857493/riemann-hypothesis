@@ -4,7 +4,7 @@ public import Mathlib.Analysis.CStarAlgebra.ContinuousLinearMap
 public import Mathlib.Analysis.SpecialFunctions.Elliptic.Weierstrass
 public import Mathlib.NumberTheory.ModularForms.Discriminant
 public import TauCeti.Analysis.Complex.AppellHumbert.LatticeSigma
-import TauCeti.Analysis.SpecialFunctions.Elliptic.Torsion
+import TauCeti.Analysis.SpecialFunctions.Elliptic.Torsion.Basic
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
 import Mathlib.Analysis.LocallyConvex.AbsConvexOpen
@@ -540,7 +540,10 @@ lemma sigma_add_mul_sigma_sub_mem_thetaSpace (v : ℂ) :
   ring
 
 /-- The addition formula of the sigma function: for `u` and `v` off the lattice,
-`σ (u + v) σ (u - v) = (℘ v - ℘ u) σ(u)² σ(v)²`. -/
+`σ (u + v) σ (u - v) = (℘ v - ℘ u) σ(u)² σ(v)²`.
+
+Reference: [Olver et al., *NIST Digital Library of Mathematical Functions*
+(Equation 23.10.3)][dlmf]. -/
 lemma sigma_add_mul_sigma_sub {u v : ℂ} (hu : u ∉ L.lattice) (hv : v ∉ L.lattice) :
     L.σ (u + v) * L.σ (u - v) = (℘[L] v - ℘[L] u) * (L.σ u ^ 2 * L.σ v ^ 2) := by
   -- As a function of `z`, the product `σ (z + v) σ (z - v)` has degree `2`, so it is a combination
@@ -600,7 +603,10 @@ lemma New.analyticAt_derivWeierstrassP (L : PeriodPair) {z : ℂ} (hz : z ∉ L.
   L.analyticOnNhd_derivWeierstrassP z hz
 
 /-- Duplication formula for the sigma function σ of L: for z outside the lattice,
-σ(2z) = −℘′(z)·σ(z)⁴. -/
+σ(2z) = −℘′(z)·σ(z)⁴.
+
+Reference: [Olver et al., *NIST Digital Library of Mathematical Functions*
+(Equation 23.10.10)][dlmf]. -/
 lemma New.sigma_two_mul (L : PeriodPair) {z : ℂ} (hz : z ∉ L.lattice) :
     L.σ (2 * z) = -℘'[L] z * L.σ z ^ 4 := by
   -- Differentiate `σ (z + v) σ (z - v) = (℘ v - ℘ z) (σ z)² (σ v)²` in `v`, at `v = z`. As
@@ -710,6 +716,17 @@ at `0`, since `℘'` vanishes at the point `t` of order two. -/
 lemma translatedY_zero : C.translatedY 0 = 0 := by
   simp [translatedY, translatedX, C.derivWeierstrassP_t_eq_zero]
 
+/-- An integer `α` of `ℚ(√-d)` with norm `α ᾱ = N` defines an isogeny `z ↦ α z` of degree `N` from
+the lattice `Λ` to itself, since `Λ` is stable under the integers of `ℚ(√-d)`. -/
+lemma isIsogeny_of_mem_quadInt [NeZero d] {α : ℂ} (hα : α ∈ quadInt d) {N : ℕ}
+    (hN : α * conj α = N) : C.IsIsogeny C.periodPair α N :=
+  ⟨fun _ hx ↦ C.mul_mem_of_quadInt hα hx, by rw [hN]⟩
+
+/-- Multiplication by an integer `α` of `ℚ(√-d)` is an isogeny from the lattice `Λ` to itself. -/
+lemma exists_isIsogeny_of_mem_quadInt [NeZero d] {α : ℂ} (hα : α ∈ quadInt d) :
+    ∃ N : ℕ, C.IsIsogeny C.periodPair α N :=
+  exists_isIsogeny_of_mul_mem_lattice (C.mul_mem_of_quadInt hα)
+
 end CMLattice
 
 end New
@@ -760,7 +777,9 @@ lemma exists_lattice_eq_mul_tau (L : PeriodPair) :
     _ = L.ω₂ * (p.1 * ratio + p.2) := by simp [ratio, field]
 
 /-- If the lattice of L is a(ℤτ + ℤ), enumerated by e, then g₂³ − 27 g₃² = (2π/a)¹² Δ(τ), where Δ
-is the modular discriminant. -/
+is the modular discriminant.
+
+This generalizes [Siegel, *On Advanced Analytic Number Theory* (Chapter I, §2, p. 14)][siegel1961]. -/
 lemma g₂_pow_three_sub_g₃_sq_eq_discriminant {L : PeriodPair} {a : ℂ} {τ : ℍ}
     {e : ℤ × ℤ ≃ L.lattice} (h_enum : ∀ p : ℤ × ℤ, (e p : ℂ) = a * (p.1 * τ + p.2)) :
     L.g₂ ^ 3 - 27 * L.g₃ ^ 2 = (2 * π / a) ^ 12 * discriminant τ := by

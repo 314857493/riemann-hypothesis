@@ -11,6 +11,7 @@ public import Lib.Adelic.Adeles.IdeleModulus
 public import Lib.Adelic.Unitary.Defs
 import Lib.Adelic.Adeles.StrongApproximation
 import Lib.General.Algebra.IntegerPowerProducts
+public import Mathlib.Data.Fin.Tuple.Sort
 
 /-!
 # Adelic Minkowski theorems and counts of rational points in boxes
@@ -91,15 +92,15 @@ lemma lintegral_encard_rat_points {S : Set (n → 𝔸 E)} (hS : MeasurableSet S
   exact_mod_cast encard_congr e.subtypeEquivOfSubtype.symm
 
 omit [DecidableEq n] in
-/-- The box of radius `r`, the adelic vectors with all entries of absolute value below `r` at the
-`f = numInfPlaces E` infinite places and integral at the finite places, has volume
+/-- For `0 ≤ r`, the box of adelic vectors with entries of absolute value below `r` at the
+`f = numInfPlaces E` infinite places and integral at the finite places has volume
 `((r ^ 2 * π * (2 / rd)) ^ f) ^ card n`, where `rd = rootDiscr E` is the root discriminant. -/
-lemma volume_pi_ball_prod_integral {r : ℝ} (hr : 0 < r) :
+lemma volume_pi_ball_prod_integral {r : ℝ} (hr : 0 ≤ r) :
     volume (univ.pi fun _ : n ↦ (ball 0 r ×ˢ Ô E : Set (𝔸 E))) = ENNReal.ofReal
       (((r ^ 2 * Real.pi * (2 / rootDiscr E)) ^ Core.numInfPlaces E) ^ card n) := by
   have h_inf : volume (ball (0 : InfinitePlace E → ℂ) r) =
       ENNReal.ofReal (r ^ 2 * Real.pi) ^ Core.numInfPlaces E := by
-    simp [volume_pi, ball_pi _ hr, ofReal_mul (sq_nonneg r), ofReal_pow hr.le, ← NNReal.coe_real_pi]
+    simp [volume_pi, ball_pi' _ r, ofReal_mul (sq_nonneg r), ofReal_pow hr, ← NNReal.coe_real_pi]
   have h_entry : volume (ball 0 r ×ˢ Ô E : Set (𝔸 E)) =
       ENNReal.ofReal ((r ^ 2 * Real.pi * (2 / rootDiscr E)) ^ Core.numInfPlaces E) := by
     rw [volume_eq_prod, prod_prod, h_inf, volume_Ô, mul_pow (r ^ 2 * Real.pi), ← inv_div, inv_pow,
@@ -190,7 +191,8 @@ lemma sum_norm_sq_mulVec_of_isometry {m : Type*} [Fintype m] {Q : Matrix m n ℂ
 /-- The adelic absolute value of the determinant of the adelic matrix with components `a w` at the
 infinite places `w` and finite part `b` (`mkAdelicGL`) is the product of the `‖det (a w)‖ ^ 2` and
 of the absolute value `finIdeleAbs` of the finite idele `det b`. -/
-lemma ideleAbs_det_mkAdelicGL (a : InfinitePlace E → GL n ℂ) (b : GL n (𝔸f E)) :
+lemma ideleAbs_det_mkAdelicGL {E : Type _} [Field E] [NumberField E]
+    (a : InfinitePlace E → GL n ℂ) (b : GL n (𝔸f E)) :
     ideleAbs (mkAdelicGL (a, b)).det =
       (∏ w : InfinitePlace E, ‖(a w).val.det‖ ^ 2) * finIdeleAbs b.det := by
   simp [finIdeleAbs, ideleAbs, det_apply, fst_sum, fst_prod, snd_sum, snd_prod]
@@ -207,14 +209,14 @@ def profileBases (M : Set (GL n (𝔸 E))) (x : n → ℤ) (y : GL n (𝔸 E)) :
 
 /-- The adeles with components of absolute value at most `r` (by default `1`) at the infinite places
 and integral at the finite places form a compact set. -/
-lemma isCompact_closedBall_prod_integral (r : ℝ := 1) :
+lemma isCompact_closedBall_prod_integral {E : Type _} [Field E] [NumberField E] (r : ℝ := 1) :
     IsCompact (closedBall 0 r ×ˢ Ô E : Set (𝔸 E)) :=
   (isCompact_closedBall 0 r).prod isCompact_Ô
 
 /-- The matrix `dyadicDiag x`, with diagonal entries `2 ^ x i` at the infinite places and `1` at
 the finite ones, has determinant of adelic absolute value `(2 ^ (2 f)) ^ ∑ i, x i`, with `f` the
 number of infinite places. -/
-lemma ideleAbs_det_dyadicDiag (x : n → ℤ) :
+lemma ideleAbs_det_dyadicDiag {E : Type _} [Field E] [NumberField E] (x : n → ℤ) :
     ideleAbs (dyadicDiag x : GL n (𝔸 E)).det = (2 ^ (2 * numInfPlaces E)) ^ ∑ i : n, x i := by
   have h_two : ideleAbs (twoAtInfinity E) = 2 ^ (2 * numInfPlaces E) := by
     simp [ideleAbs, twoAtInfinity, pow_mul]
@@ -224,7 +226,7 @@ lemma ideleAbs_det_dyadicDiag (x : n → ℤ) :
 
 /-- The matrix `dyadicDiag x` for natural exponents `x i` has determinant of adelic absolute value
 `((2 ^ f) ^ ∑ i, x i) ^ 2`, with `f` the number of infinite places. -/
-lemma ideleAbs_det_dyadicDiag_natCast (x : n → ℕ) :
+lemma ideleAbs_det_dyadicDiag_natCast {E : Type _} [Field E] [NumberField E] (x : n → ℕ) :
     ideleAbs (dyadicDiag fun i : n ↦ (x i : ℤ) : GL n (𝔸 E)).det =
       ((2 ^ numInfPlaces E) ^ ∑ i : n, x i) ^ 2 := by
   rw [ideleAbs_det_dyadicDiag, ← Nat.cast_sum, zpow_natCast]
@@ -233,7 +235,7 @@ lemma ideleAbs_det_dyadicDiag_natCast (x : n → ℕ) :
 /-- For natural exponents `x i`, all entries of the inverse of `dyadicDiag x` (the diagonal matrix
 with entries `2 ^ x i` at the infinite places and `1` at the finite ones) have absolute value at
 most `1` at the infinite places and lie in the ring `Ô E` of integral finite adeles. -/
-lemma dyadicDiag_inv_mem (x : n → ℕ) :
+lemma dyadicDiag_inv_mem {E : Type _} [Field E] [NumberField E] (x : n → ℕ) :
     (dyadicDiag fun i : n ↦ (x i : ℤ) : GL n (𝔸 E))⁻¹.val ∈
       Set.matrix (closedBall (0 : InfinitePlace E → ℂ) 1 ×ˢ Ô E) := by
   simpa [dyadicDiag, diagonal_mem_matrix_iff, Pi.pow_def, twoAtInfinity, ← map_inv] using
@@ -241,7 +243,8 @@ lemma dyadicDiag_inv_mem (x : n → ℕ) :
 
 /-- The inverse of `dyadicDiag x` multiplies the `i`-th entry of an adelic vector by
 `twoAtInfinity E ^ (-x i)`. -/
-lemma dyadicDiag_inv_mulVec_apply (x : n → ℤ) (v : n → 𝔸 E) (i : n) :
+lemma dyadicDiag_inv_mulVec_apply {E : Type _} [Field E] [NumberField E] (x : n → ℤ) (v : n → 𝔸 E)
+    (i : n) :
     ((dyadicDiag x)⁻¹.val *ᵥ v) i = (twoAtInfinity E ^ (-x i)).val * v i := by
   simp [dyadicDiag, diagGL, mulVec_diagonal, ← map_inv, -map_zpow]
 
@@ -493,7 +496,10 @@ the rational `ξ` with `z⁻¹ ξ` integral at the finite places, contains a bas
 of `E ^ n`, ordered by length, with `|det z| * ∏ j, ‖y j‖ ^ (2 f) ≤ (2 f n rd) ^ (f n)`. Here
 `‖ξ‖ = frameLength z ξ` is the Euclidean norm of `z⁻¹ ξ` at all infinite places together, `f` is
 the number of infinite places, `n` stands for `card n`, `rd` is the root discriminant and
-`|det z|` the adelic absolute value. Only the upper bound of the theorem is proved. -/
+`|det z|` the adelic absolute value. Only the upper bound of the theorem is proved.
+
+This is a special case of [Bombieri and Vaaler, *On Siegel's Lemma*
+(Theorem 3, p. 18)][bombieri-vaaler1983]. -/
 theorem minkowski_second_theorem :
     ∃ y : Fin (Fintype.card n) → n → E,
       LinearIndependent E y ∧

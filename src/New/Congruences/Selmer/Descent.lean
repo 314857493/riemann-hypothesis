@@ -88,19 +88,13 @@ lemma tilting {O m B : Type*} [CommRing O] [DVR O] [Fintype m] [AddCommGroup B]
   obtain ⟨bad, hbad_card, hbad⟩ := LinearMap.exists_finset_length_ker_smul_sub_le f g length_ne_top
     (I.mkQ.compLeft m) I.mkQ_surjective.comp_left
   refine ⟨bad.toList, by simpa using hbad_card, fun a ha ↦ ?_⟩
-  have h_len (S : Submodule O B) : length O ↥(C ⊓ S) = length O ↥(S.comap C.subtype) := by
-    rw [← top_inf_eq (S.comap C.subtype), ← Submodule.comap_subtype_self C, ← Submodule.comap_inf]
-    exact (Submodule.comapSubtypeEquivOfLe (inf_le_left : C ⊓ S ≤ C)).length_eq.symm
-  have h_ker : ((a • evγ - evφ).ker).comap C.subtype = (a • f - g).ker := by
-    ext x
-    simp only [Submodule.mem_comap, LinearMap.mem_ker, LinearMap.sub_apply, LinearMap.smul_apply,
-      Submodule.coe_subtype, LinearMap.domRestrict_apply, f, g]
+  have h_len (S : Submodule O B) : length O ↥(C ⊓ S) = length O ↥(S.comap C.subtype) :=
+    (S.submoduleOfEquivInf C).length_eq.symm
+  have h_ker : ((a • evγ - evφ).ker).comap C.subtype = (a • f - g).ker := rfl
   have h_rhs : (evγ.ker ⊓ (C.map evγ).comap evφ).comap C.subtype =
       f.ker ⊓ (LinearMap.range f).comap g := by
     rw [LinearMap.range_domRestrict]
-    ext x
-    simp only [Submodule.mem_comap, Submodule.mem_inf, LinearMap.mem_ker,
-      Submodule.coe_subtype, LinearMap.domRestrict_apply, f, g]
+    rfl
   rw [h_len, h_ker, inf_assoc, h_len, h_rhs]
   exact hbad a (by simpa using ha)
 
@@ -290,7 +284,7 @@ lemma finite_tiedSelmer (ha : a ∣ ℓ ^ M) (R J : Finset (FinPlace E))
     (x : FinPlace E → AuxPrimeData E (ℓ ^ N) × (ι → O)) (i : ι) :
     Finite (T.tiedSelmer R J x i a) :=
   have : NeZero a := ⟨ne_zero_of_dvd_ne_zero (NeZero.ne _) ha⟩
-  finite_selmerModule ha (T.isLocallyConstant M) (Finset.finite_toSet _) _
+  finite_selmerModule (T.isLocallyConstant_smul ha) (Finset.finite_toSet _) _
 
 variable {V : ι → Gal(Ω/E) → Prop} {W : Set Gal(Ω/E)} {P₀ : FinPlace E} {J : Finset (FinPlace E)}
   {x : FinPlace E → AuxPrimeData E (ℓ ^ N) × (ι → O)} {i j : ι}
@@ -629,8 +623,8 @@ lemma exists_totalTiedLength_le [Fintype ι] (V : ι → Gal(Ω/E) → Prop) (W 
   have h_fin (i : ι) (k : ℕ) (hk : k ∈ Icc 1 e) :
       length O (selmerModule (T i).ρ (T i).places (T i).classRelations (QuotSpan (ϖ ^ k))) ≠ ⊤ :=
     have : NeZero (ϖ ^ k) := ⟨ne_zero_of_dvd_ne_zero (NeZero.ne _) (h_dvd k hk)⟩
-    have := finite_selmerModule (h_dvd k hk) ((T i).isLocallyConstant M) (T i).places.finite_toSet
-      (T i).classRelations
+    have := finite_selmerModule ((T i).isLocallyConstant_smul (h_dvd k hk))
+      (T i).places.finite_toSet (T i).classRelations
     length_ne_top
   obtain ⟨b, hb⟩ : ∃ b : ℕ, b = ∑ p ∈ (univ : Finset ι) ×ˢ Icc 1 e,
       length O (selmerModule (T p.1).ρ (T p.1).places (T p.1).classRelations

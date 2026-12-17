@@ -4,7 +4,7 @@ public import Aesop.BuiltinRules
 public import Lib.GLn.SchurModule.Basic
 import TauCeti.Order.Hom.Basic
 import Lib.GLn.SchurModule.SchurMatrix
-import Lib.General.LinearAlgebra.MinorProducts
+import TauCeti.LinearAlgebra.ExteriorPower.Plucker
 
 /-!
 # The Weyl module inside the tensors of its diagram
@@ -17,6 +17,8 @@ a function on the column fillings `New.ColumnFilling`, which index the basis ten
   `New.fillingPoly` of that filling.
 * `New.fillingMatrixOver_mul_schur`: the Schur matrix of a family of square matrices, one for each
   place `τ`, is the restriction of their action `New.minorsMatrix` on tensors.
+* `New.minorsMatrix_diagonal`: diagonal matrices act diagonally on basis tensors of column
+  fillings.
 * `New.span_fillingPoly`: the products of minors span the module of Borel semi-invariants, whose
   dual is the Weyl module.
 * `New.exists_fillingMatrix_leftInverse`: the Weyl module is a direct summand of the integral
@@ -63,11 +65,11 @@ lemma det_mul_eq_sum_increasing {N h : ℕ}
     (A : Matrix (Fin h) (Fin N) R) (B : Matrix (Fin N) (Fin h) R) :
     (A * B).det =
       ∑ I : IncreasingMap N h, (A.submatrix id I.val).det * (B.submatrix I.val id).det := by
-  -- A set `S` of `h` indices is the same as its increasing enumeration `enumSubset S`.
-  rw [det_mul_eq_sum_minors]
+  -- A set `T` of `h` indices is the same as its increasing enumeration.
+  rw [← submatrix_id_id (A * B), det_submatrix_mul_eq_sum]
   exact Fintype.sum_equiv
     (Set.powersetCard.ofFinEmbEquiv.symm.trans OrderEmbedding.equivSubtypeStrictMono)
-    _ _ fun _ ↦ mul_comm _ _
+    _ _ fun _ ↦ rfl
 
 /-- Rewriting the `h × h` matrix `(s, t) ↦ ∑ a, c s a • X (⟨τ, a⟩, t)` as the product of
 `c.submatrix id (rowEquivFin n τ).symm` (mapped into `MatrixPoly`) and the `rankAt n τ × h` matrix
@@ -110,6 +112,11 @@ the numbering of `n τ` by `Fin (rankAt n τ)`. -/
 def fillingRows (T : ColumnFilling n κ) (τ : Φ) : Tableau (n τ) (rankAt n τ) (κ τ) :=
   fun (h : Fin (rankAt n τ)) (j : Fin (κ τ h)) (s : Fin h) ↦ (rowEquivFin n τ).symm ((T τ h j).1 s)
 
+/-- The rows in one column of a column filling are distinct. -/
+lemma fillingRows_injective (T : ColumnFilling n κ) (τ : Φ) (h : Fin (rankAt n τ))
+    (j : Fin (κ τ h)) : Function.Injective (fillingRows T τ h j) :=
+  (rowEquivFin n τ).symm.injective.comp (T τ h j).property.injective
+
 variable [Fintype Φ]
 
 variable (R) in
@@ -126,6 +133,11 @@ def minorsMatrix (z : ∀ τ : Φ, Matrix (n τ) (n τ) R) :
     Matrix (ColumnFilling n κ) (ColumnFilling n κ) R :=
   of fun T T' : ColumnFilling n κ ↦ ∏ τ : Φ, ∏ h : Fin (rankAt n τ), ∏ j : Fin (κ τ h),
     ((z τ).submatrix (fillingRows T τ h j) (fillingRows T' τ h j)).det
+
+lemma minorsMatrix_apply (z : ∀ τ : Φ, Matrix (n τ) (n τ) R) (T T' : ColumnFilling n κ) :
+    minorsMatrix κ z T T' = ∏ τ : Φ, ∏ h : Fin (rankAt n τ), ∏ j : Fin (κ τ h),
+      ((z τ).submatrix (fillingRows T τ h j) (fillingRows T' τ h j)).det :=
+  rfl
 
 end Tensors
 
@@ -150,7 +162,31 @@ variable [Fintype Φ]
 lemma minorsMatrix_transpose (z : ∀ τ : Φ, Matrix (n τ) (n τ) R) :
     minorsMatrix κ (fun τ : Φ ↦ (z τ)ᵀ) = (minorsMatrix κ z)ᵀ := by
   ext T T'
-  simp only [minorsMatrix, of_apply, transpose_apply, ← transpose_submatrix, det_transpose]
+  simp only [minorsMatrix_apply, transpose_apply, ← transpose_submatrix, det_transpose]
+
+/-- Diagonal matrices act diagonally on tensors: `minorsMatrix` multiplies the basis tensor of a
+column filling `T` by the product of the diagonal entries at the rows that occur in `T`. -/
+lemma minorsMatrix_diagonal [∀ τ : Φ, DecidableEq (n τ)] (x : ∀ τ : Φ, n τ → R)
+    [DecidableEq (ColumnFilling n κ)] :
+    minorsMatrix κ (fun τ : Φ ↦ diagonal (x τ)) =
+      diagonal fun T : ColumnFilling n κ ↦ ∏ τ : Φ, ∏ h : Fin (rankAt n τ), ∏ j : Fin (κ τ h),
+        ∏ s : Fin h, x τ (fillingRows T τ h j s) := by
+  ext T T'
+  rw [minorsMatrix_apply, diagonal_apply]
+  split_ifs with h_eq
+  · subst h_eq
+    simp [submatrix_diagonal _ _ (fillingRows_injective T _ _ _)]
+  · -- Two different increasing sequences have different ranges, so that minor has a zero line.
+    obtain ⟨τ, h, j, h_ne⟩ : ∃ τ h j, T τ h j ≠ T' τ h j := by simpa [funext_iff] using h_eq
+    have h_range : Set.range (T τ h j).val ≠ Set.range (T' τ h j).val :=
+      mt ((T τ h j).2.range_inj_of_wellFoundedLT (T' τ h j).2).1 (Subtype.coe_ne_coe.2 h_ne)
+    refine prod_eq_zero (mem_univ τ) (prod_eq_zero (mem_univ h) (prod_eq_zero (mem_univ j) ?_))
+    simp only [Ne, Set.Subset.antisymm_iff, not_and_or, Set.range_subset_iff, not_forall] at h_range
+    obtain ⟨s, hs⟩ | ⟨t, ht⟩ := h_range
+    · exact det_eq_zero_of_row_eq_zero s fun t ↦
+        diagonal_apply_ne _ fun h_row ↦ hs ⟨t, ((Equiv.injective _) h_row).symm⟩
+    · exact det_eq_zero_of_column_eq_zero t fun s ↦
+        diagonal_apply_ne _ fun h_row ↦ ht ⟨s, (Equiv.injective _) h_row⟩
 
 variable [DecidableEq Φ]
 
@@ -212,7 +248,7 @@ lemma nablaCombination_fillingMatrixOver (T : ColumnFilling n κ) :
       fillingPoly ℤ T :=
     sum_coords_nablaBasis (prod_tableauPoly_mem_nabla (T := fillingRows T))
   have hmap : MvPolynomial.map (Int.castRingHom R) (fillingPoly ℤ T) = fillingPoly R T := by
-    simp [fillingPoly, tableauPoly, minor, RingHom.map_det, Matrix.map]
+    simp [fillingPoly]
   -- Apply the change of rings from `ℤ` to `R` to the expansion over `ℤ`.
   simp [← hmap, ← hZ, Fintype.linearCombination_apply, smul_eq_C_mul]
 

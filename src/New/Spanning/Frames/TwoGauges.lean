@@ -77,10 +77,6 @@ theorem leadingMinor_mem_ofSize {l : ℕ} {γ g ξ ξ' : T.G} (hξ : ξ ∈ part
   have h_minor : leadingMinor (T.frameGram γ) j = leadingMinor (T.frameGram X) j := by
     have hx : ξ⁻¹ * x * ξ' = γ := by simp [x, mul_assoc]
     rw [← leadingMinor_frameGram_partialUnitriangularGroup_mul hξ hξ' x hj, hx]
-  -- In `J x`, with `J = T.splitGram`, the row of `e_a` is the row of `e*_a` in `x`.
-  have h_row (i k : 𝔰.BesselIndex) (hi : floorOf i < 𝔰.ϱ) :
-      (T.splitGram * X) i k = X (oppositeIndex i) k :=
-    splitGram_mulVec_apply (e := fun m ↦ X m k) i hi
   have h_all : S.HasMatrixSize 9 (T.splitGram * X) := hasMatrixSize_splitGram.mul h_size
   rw [h_minor, leadingMinor]
   obtain ⟨_ | j, _⟩ := j
@@ -90,8 +86,9 @@ theorem leadingMinor_mem_ofSize {l : ℕ} {γ g ξ ξ' : T.G} (hξ : ξ ∈ part
   have hj_le : j ≤ 𝔰.ϱ := by lia
   refine mem_ofSize_mono (i := 9 * (j + 1)) ?_ (by lia)
   refine det_mem_ofSize_of_last_row _ hj_le (fun a b ↦ ?_) fun b ↦ h_all _ _
-  rw [submatrix_apply, submatrix_apply, frameGram, submatrix_apply,
-    h_row _ _ (floorOf_besselFrame.trans_lt (a.is_lt.trans_le hj_le))]
+  -- In `J x`, with `J = T.splitGram`, the row of `e_a` is the row of `e*_a` in `x`.
+  rw [submatrix_apply, submatrix_apply, frameGram, submatrix_apply]
+  erw [besselFrame_castSucc (a.castLE hj_le), splitGram_mul_apply_inl]
   exact h_size _ _
 
 omit [IsHermitianUnit T.splitGram] in
@@ -447,12 +444,12 @@ lemma hasMatrixSize_inv_of_mem_unipotentBelow {d : ℕ} (hj : j ≤ 𝔰.ϱ)
   simpa only [sub_sub_cancel] using HasMatrixSize.one.sub h_one_sub
 
 /-- Let `K` be a set of isometries whose matrices have size 1, and let j ≤ ϱ. Let η w_p⁻¹ g ∈ K for
-some η ∈ R^(j), and let s ∈ R^(j) with s g ∈ K. Let `p` be a head: the inverses of the products p₀ ⋯
+some η ∈ R^(j), and let s g ∈ K. Let `p` be a head: the inverses of the products p₀ ⋯
 p_(l-1), l ≤ j, have size 1. If s also lies in `unipotentBelow j`, then g has size 60 n² and w_p⁻¹ g
 has size 99 n², with n = `𝔰.n` = ϱ + 1. -/
 lemma hasMatrixSize_of_isHead (hj : j ≤ 𝔰.ϱ)
     (h_near : ∃ η : T.G, η ∈ partialUnitriangularGroup j ∧ η * ((weylElem j p)⁻¹ * g) ∈ K)
-    (hs_near : s ∈ partialUnitriangularGroup j ∧ s * g ∈ K) (hp : S.IsHead j p)
+    (hsK : s * g ∈ K) (hp : S.IsHead j p)
     (hs_unip : s ∈ unipotentBelow j) :
     S.HasMatrixSize (60 * 𝔰.n ^ 2) (g : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A) ∧
     S.HasMatrixSize (99 * 𝔰.n ^ 2)
@@ -461,9 +458,9 @@ lemma hasMatrixSize_of_isHead (hj : j ≤ 𝔰.ϱ)
   have h_entries (a : Fin 𝔰.ϱ) (ha : a < j) :
       (p a : A) ∈ S.ofSize (10 * 𝔰.n) ∧ (((p a)⁻¹ : Aˣ) : A) ∈ S.ofSize (10 * 𝔰.n) ∧
         ∀ i, (s : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A) i (eStar a) ∈ S.ofSize (10 * 𝔰.n) :=
-    head_entries_mem_ofSize hK hj h_near hs_near hp ha
+    head_entries_mem_ofSize hK hj h_near ⟨unipotentBelow_le_partialUnitriangularGroup hs_unip, hsK⟩
+      hp ha
   choose h_p h_p_inv h_col using h_entries
-  obtain ⟨_, hsK⟩ := hs_near
   have h_g : S.HasMatrixSize (60 * 𝔰.n ^ 2) (g : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A) := by
     have h_prod : S.HasMatrixSize ((4 * (10 * 𝔰.n + 1) + 12) * j + 5 + 1 + 1)
         ((s⁻¹ * (s * g) : T.G) : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A) :=

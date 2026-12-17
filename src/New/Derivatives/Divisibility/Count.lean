@@ -73,7 +73,10 @@ section Factorials
 variable {p : ℕ} [Fact p.Prime] {σ : Type} [Fintype σ]
 
 /-- Legendre's bound for a multi-index `d`, of degree `l = d.degree`: the valuation of `∏ (d x)!`
-is at least `l / (p - 1) - card σ * (1 + ⌊log_p l⌋)`. -/
+is at least `l / (p - 1) - card σ * (1 + ⌊log_p l⌋)`.
+
+The proof uses [Legendre, *Essai sur la théorie des nombres*
+(Introduction, §XVII)][legendre1808]. -/
 lemma norm_prod_factorial_le (d : σ →₀ ℕ) :
     ‖d.prod fun (_ : σ) (k : ℕ) ↦ (k.factorial : ℂ_[p])‖ ≤
       p ^ (card σ * (p.log d.degree + 1) - d.degree / (p - 1) : ℝ) := by
@@ -93,7 +96,10 @@ polynomial of degree `l` with integral coefficients, then the jet `(Q(∂) G)(0)
 least `l / (p - 1) - card σ * (1 + ⌊log_p l⌋)`.
 
 A consequence of the lower bound `v(m!) ≥ m / (p - 1) - (1 + ⌊log_p m⌋)` given by Legendre's
-formula, applied to each exponent of each monomial of `Q`. -/
+formula, applied to each exponent of each monomial of `Q`.
+
+The proof uses [Legendre, *Essai sur la théorie des nombres*
+(Introduction, §XVII)][legendre1808]. -/
 lemma norm_jet_le_of_isHomogeneous {G : MvPowerSeries σ ℂ_[p]} {l : ℕ}
     (hG : ∀ d : σ →₀ ℕ, d.degree = l → ‖G.coeff d‖ ≤ 1) {Q : MvPolynomial σ (valRingCp p)}
     (hQ : Q.IsHomogeneous l) :
@@ -780,11 +786,8 @@ lemma minorProd_eq_sum (hκ : FitsRanks (fun _ : Φ ↦ n) (fun _ : Φ ↦ n') �
   calc
     minorProd i' (fun τ a k ↦ y (⟨τ, a⟩, k))
       = eval (C ∘ y) (rowSubst z (nablaBasis _ (fun _ : Φ ↦ n') κ i')) := by
-      simp only [minorProd, nablaBasis, tableauPoly, minor, map_prod, AlgHom.map_det,
-        RingHom.map_det]
-      congr! 4
-      ext b k : 1
-      simp [z, rowSubst, smul_eq_C_mul, mul_comm]
+      simp [GL.eval_rowSubst, minorProd, nablaBasis, tableauPoly, minor, z, RingHom.map_det,
+        Matrix.map, smul_eq_C_mul, mul_comm]
     _ = _ := by
       rw [← sum_schur_smul_nablaBasis hκ z i', map_sum]
       refine sum_congr rfl fun i _ ↦ ?_

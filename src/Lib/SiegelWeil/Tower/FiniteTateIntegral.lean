@@ -211,11 +211,9 @@ lemma lineFinFactor_congr {a a' : 𝔸f E} (ha : a ∈ Ô E) (ha' : a' ∈ Ô E)
     h_eq w (by simp)
   have h_eval_star : evalPlaces 𝔠.ramifiedPlaces (star a') = evalPlaces 𝔠.ramifiedPlaces (star a) :=
     funext fun w ↦ by simp [evalPlaces, evalAt_apply, finAdele_star_apply, h_eq]
-  have h_int {x : 𝔸f E} (hx : x ∈ Ô E) :
-      idem (conjClosure (𝔠.ramifiedPlaces : Set (FinPlace E)))ᶜ * x ∈ Ô E :=
-    idem_mul_mem_Ô.2 fun w _ ↦ mem_Ô.1 hx w
-  rw [lineFinFactor, lineFinFactor, ite_eq_left (h_int ha), ite_eq_left (h_int ha'), h_eval,
-    h_eval_star]
+  have h_int : idem (conjClosure (𝔠.ramifiedPlaces : Set (FinPlace E)))ᶜ ∈ Ô E := idem_mem_Ô _
+  rw [lineFinFactor, lineFinFactor, ite_eq_left (mul_mem h_int ha), ite_eq_left (mul_mem h_int ha'),
+    h_eval, h_eval_star]
 
 /-- The integrand of Tate's integral over the finite ideles: the finite factor times the base change
 of `𝔠.character` times the `x`-th power of the module. -/
@@ -224,14 +222,15 @@ def finTateIntegrand (x : ℝ) (a : (𝔸f E)ˣ) : ℂ :=
 
 section FinTateHaar
 
-variable (ρ : Measure (𝔸f E)ˣ) [IsHaarMeasure ρ]
-
 /-- A Haar measure `ρ` of the finite ideles gives positive real measure to the group of ideles
 whose components at all places are units. -/
-lemma measureReal_idelesUnitOff_empty_pos :
-    0 < ρ.real (idelesUnitOff (K := E) ∅) :=
+lemma measureReal_idelesUnitOff_empty_pos {F : Type} [Field F] [NumberField F]
+    (ρ : Measure (𝔸f F)ˣ) [IsHaarMeasure ρ] :
+    0 < ρ.real (idelesUnitOff (K := F) ∅) :=
   ENNReal.toReal_pos ((isOpen_idelesUnitOff ∅).measure_ne_zero ρ ⟨1, one_mem _⟩)
     isCompact_idelesUnitOff_empty.measure_ne_top
+
+variable (ρ : Measure (𝔸f E)ˣ) [IsHaarMeasure ρ]
 
 /-- For `x > 1` and a Haar measure `ρ`, Tate's integrand `finTateIntegrand 𝔠 x` over the finite
 ideles is integrable. It is the finite factor times the base change of `ν = 𝔠.character` times the

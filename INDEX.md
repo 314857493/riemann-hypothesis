@@ -99,7 +99,6 @@ The prime number theorem in this table is known (Montgomery and Vaughan, Multipl
 | Volume of ℂ^κ disintegrates along y ↦ y*y into measures on spheres (polar coordinates) | `Lib/DiscreteSeries/Bruhat/SphereFibres` |  |  |
 | First properties of c_λ on U(p,q) and its K-types via Flensted-Jensen's integral | `Lib/DiscreteSeries/FlenstedJensen/PsiKTypes` |  | M. Flensted-Jensen, Discrete series for semisimple symmetric spaces, Ann. of Math. 111 (1980) 253-311; B. Sun, Matrix coefficients of cohomologically induced representations, Compositio Math. 143 (2007), Thm 1.1 (arXiv math/0403440); A. Knapp, Representation Theory of Semisimple Groups (1986), ch. IX |
 | Integral GL(n+1)→GL(n) branching map with norm bound, unique up to scalar among unitarily equivariant maps | `Lib/GLn/Branching/IntegralMap` | `Lib/GLn/Branching/NormBound` | Goodman, Wallach 2009, Theorem 8.1.1; Zhelobenko, Compact Lie Groups and their Representations, 1973, ch. X; Molev, Gelfand-Tsetlin bases for classical Lie algebras, arXiv math/0211289 |
-| Sums of residues of rational functions at simple real poles, via Lagrange interpolation | `Lib/General/Algebra/ResidueSums` |  |  |
 | Twisted conjugacy in I₁ t I₁ for GL_n over a local field | `Lib/LocalGL/Iwahori/ParahoricStructure` |  | Görtz–Haines–Kottwitz–Reuman, Compositio 146 (2010), Thm 1.1.5 (conjugacy in I t I) |
 | Frobenius' dimension formula (basis-free) and irreducibility of the theta group | `Lib/Shimura/ComplexTheta/DimensionFormula` | `Lib/Shimura/ComplexTheta/AppellHumbertData`, `Lib/Shimura/ThetaNormality/NormalGeneration` | G. Frobenius, Über die Grundlagen der Theorie der Jacobischen Functionen, Crelle 97 (1884); Birkenhake–Lange, Complex Abelian Varieties, 3.2.7, 4.1.5, 6.4; survey of proofs in D. Bump, A. Pekker, Proc. AMS 130 (2002) 3473–3481 |
 | Rallis inner product formula by doubling in Weil's range, for rapidly decreasing forms | `Lib/SiegelWeil/RallisInner/Doubling` |  | S. Rallis, L-functions and the oscillator representation, LNM 1245 (1987); J.-S. Li, Crelle 428 (1992); the unitary unfolding is written out in Y. Liu (2011) Prop 2.3 and Eischen–Harris–Li–Skinner 4.1.4 |
@@ -243,13 +242,12 @@ The prime number theorem in this table is known (Montgomery and Vaughan, Multipl
 | Elementary facts on power series in characteristic `p` | `Lib/General/Algebra/SeriesCongruences` |  |  |
 | Elementary facts on formal power series with the topology of coefficientwise convergence | `Lib/General/Algebra/SeriesCongruences` |  | Bourbaki, Algebra II, Chapter IV |
 | The Cartan map has finite cokernel | `Lib/General/Algebra/CartanMap` |  | J.-P. Serre, Linear Representations of Finite Groups (1977), Thm 35; for the route by induction from cyclic subgroups in the local Euler characteristic formula, Milne, Arithmetic Duality Theorems, I 2.10-2.12 |
-| Weighted Combinatorial Nullstellensatz with multiplicity over any field | `Lib/General/Algebra/MultivariatePolynomials` |  | Alon, Combinatorial Nullstellensatz (1999); Ball–Serra, Punctured combinatorial Nullstellensätze (2009) |
 | Flat base change in functor cohomology; base change of algebras is left adjoint to restriction | `Lib/General/Algebra/CohomologyBaseChange` |  |  |
 | Chain rule and exponential functional equation for formal power series; Legendre's formula | `Lib/General/Algebra/IntegralPowerSeries` |  |  |
 | Fitting ideals: one inclusion of base change (fixed generators) | `Lib/General/Algebra/FittingIdealsAndLengths` |  | Stacks Project, Tag 07ZA |
 | The Gauss norm equals the supremum norm on the unit polydisc over an algebraically closed valued field | `Lib/General/Algebra/SeriesBounds` |  | Bosch, Güntzer and Remmert, *Non-Archimedean Analysis* |
 | The integrality of the `p`-adic exponential and logarithm on series of large enough valuation, and of the binomial series with exponent in `ℤ_p` | `Lib/General/Algebra/SeriesBounds` |  |  |
-| Extension of embeddings of countable rings into ℂ | `Lib/General/Algebra/ComplexEmbeddings` |  | Steinitz's theorem |
+| Extension of embeddings of countable rings into ℂ | `Lib/General/Algebra/ComplexEmbeddings` |  |  |
 | The complex Gaussian integral | `Lib/General/Analysis/GaussianIntegral` |  |  |
 | Stone–Weierstrass for monoids of functions; Fourier inversion on compact quotients; Fourier decay | `Lib/General/Analysis/FourierTransforms` |  |  |
 | An upper bound for Hua's determinant integral | `Lib/General/Analysis/HolomorphicIntegrals` |  | Hua, Harmonic Analysis of Functions of Several Complex Variables in the Classical Domains, AMS 1963 |

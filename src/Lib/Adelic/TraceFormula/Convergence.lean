@@ -58,6 +58,8 @@ lemma add_le_of_thirteen_mul_cube_le {n B : ℕ} (hn : 0 < n) (hB : 13 * n ^ 3 �
     8 * n ^ 2 + 1 + 4 * n ^ 3 ≤ B := by
   nlinarith
 
+/-- A bound that is at least thirteen times the cube of a positive natural number exceeds eight
+times its square. -/
 lemma eight_mul_sq_lt_of_thirteen_mul_cube_le {n B : ℕ} (hn : 0 < n) (hB : 13 * n ^ 3 ≤ B) :
     8 * n ^ 2 < B :=
   Nat.le_of_add_right_le (add_le_of_thirteen_mul_cube_le hn hB)
@@ -168,7 +170,7 @@ lemma realConv_partialKernel {k : GInf E s → ℂ} (φ : TestFunction (Gf E n))
   have hW (γ) : Measurable fun u ↦ W γ u x :=
     (V.measurable_kernelTerm φ _ γ he.continuous.measurable).of_uncurry_right (f := W γ)
   simp only [partialKernel]
-  rw [← tsum_realConv_eq he.integrable he.continuous.measurable hW ENNReal.ofReal_ne_top hT g]
+  rw [← tsum_realConv_eq he.integrable hW ENNReal.ofReal_ne_top hT g]
   exact tsum_congr fun γ ↦ V.integral_mul_kernelTerm φ he (Z.indicator 1) g γ x
 
 /-- The matrices `A.isotropicCols` and `A.perpCols` of a cusp frame `A` of size `δ` for `V.move x`
@@ -318,13 +320,11 @@ private lemma exists_lattice_vecs_dotProduct_ne_zero {x : G E s} {δ : ℝ}
       star y' ⬝ᵥ V.J *ᵥ (((γ : GL n E) : Matrix n n E) *ᵥ y) ≠ 0 := by
   -- As `γ A ⊄ A = (A^⊥)^⊥`, some `⟨y', γ y⟩` is not zero, for a column `y` of `A.isotropicCols`
   -- and a column `y'` of `A.perpCols`.
-  obtain ⟨i, j, hij⟩ : ∃ i j : n,
-      star (A.perpCols.col i) ⬝ᵥ V.J *ᵥ (((γ : GL n E) : Matrix n n E) *ᵥ A.isotropicCols.col j) ≠
-        0 := by
-    by_contra! h_zero
-    have h_prod : A.perpColsᴴ * (V.J * (((γ : GL n E) : Matrix n n E) * A.isotropicCols)) = 0 :=
-      Matrix.ext h_zero
-    exact hγ (A.isIsotropicFrame.mem_spanStabilizer_iff.2 h_prod)
+  have h_ne : A.perpColsᴴ * (V.J * (((γ : GL n E) : Matrix n n E) * A.isotropicCols)) ≠ 0 :=
+    mt A.isIsotropicFrame.mem_spanStabilizer_iff.2 hγ
+  rw [ne_eq, ← Matrix.ext_iff] at h_ne
+  push Not at h_ne
+  obtain ⟨i, j, hij⟩ := h_ne
   obtain ⟨hX_mem, hX_short⟩ := A.col_isotropicCols_mem j
   obtain ⟨hY_mem, hY_short⟩ := A.col_perpCols_mem i
   have h_short : ‖(V.move x).archCoords (A.isotropicCols.col j)‖ * ‖(V.move x).archCoords

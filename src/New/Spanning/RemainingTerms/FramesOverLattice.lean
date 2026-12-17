@@ -2,6 +2,7 @@ module
 
 import Mathlib.Algebra.Order.Star.Real
 public import New.Spanning.RemainingTerms.FrameParts
+import New.Spanning.Unfolding.Packing
 import New.Spanning.Unfolding.ReducedPoints
 
 /-!
@@ -87,14 +88,6 @@ variable {c : S.Classes} {u γ : S.G E}
 /-- A move fixes the standard frame. -/
 private lemma mem_besselU0_of_mem_classUnipotent₀ (hu : u ∈ S.classUnipotent₀ c) : u ∈ besselU0 :=
   (Subgroup.mem_inf.1 hu).2
-
-/-- A move for the class `c` keeps the set of terms over `(c, s, c')`. -/
-private lemma mul_mem_termsOver_of_mem_classUnipotent₀ (hu : u ∈ S.classUnipotent₀ c)
-    {s : S.ResidueGL}
-    {c' : S.Classes} (hγ : γ ∈ S.termsOver c s c') : u * γ ∈ S.termsOver c s c' := by
-  -- That `h_c⁻¹ u h_c` lies in the principal level says that `u` is a term over `(c, 1, c)`.
-  have h_over : u ∈ S.termsOver c 1 c := (Subgroup.mem_inf.1 (Subgroup.mem_inf.1 hu).1).2
-  simpa using termsOver.mul h_over hγ
 
 /-- A move keeps the cell rank of an element. -/
 private lemma HasCellRank.mul_of_mem_classUnipotent₀ {j : Fin (𝔰.ϱ + 2)}
@@ -184,13 +177,8 @@ lemma isIntegral_sharedVectors {γ : S.G E} {s : S.ResidueGL} {c' : S.Classes}
   let O : Subring E := (Ô E).comap (algebraMap E (𝔸f E))
   have hY : IsIntMatrix O (paddedLeading j (S.frameProducts γ)) :=
     isIntMatrix_paddedLeading (isIntegral_frameProducts h_over)
-  have h_frame : IsIntMatrix O (frameImage γ.val.val).toRows₁ := by
-    intro i b
-    have h_entry : frameImage (S.translateByClassReps c c' γ).val.val (.inl i) b ∈ Ô E :=
-      termsOver.isIntMatrix_translateByClassReps h_over (.inl i) (𝔰.besselFrame b)
-    -- The change to the lattice basis keeps the coordinates in the isotropic space.
-    rw [frameImage_translateByClassReps, classCoord_eq_fromBlocks] at h_entry
-    simpa [O, Matrix.mul_apply, Matrix.one_apply] using h_entry
+  have h_frame : IsIntMatrix O (frameImage γ.val.val).toRows₁ :=
+    fun i b ↦ algebraMap_mem_Ô.2 (termsOver.isIntegral_inl_besselFrame h_over i b)
   rw [sharedVectors, of_apply]
   split_ifs
   · exact algebraMap_mem_Ô.1 (h_frame.mul hY.adjugate a k)
@@ -218,37 +206,27 @@ lemma IsFrameSet.encard_range_sharedVectors_le [S.IsAdmissible] (hB : S.IsFrameS
     exact pow_le_pow_right₀ (by linarith) (by lia)
 
 /-- Let `γ` and `γ'` have the same integral matrix of products `Z` with nonzero leading minor of
-order `j`, the same shared vectors and the same part in the anisotropic space `X₀`. Let `c`, `c'`,
-`c''` be any three classes, with representatives `h_c`, `h_c'`, `h_c''`. If the first `ϱ` rows of
-the frames of `h_c⁻¹ γ h_c'` and `h_c⁻¹ γ' h_c''` are congruent modulo `d = S.frameModulus j Z`,
-then some `u ∈ S.classUnipotent₀ c`, a move for `c`, carries the frame of `γ` to the frame of
-`γ'`. -/
+order `j`, the same shared vectors and the same part in the anisotropic space `X₀`. If the first
+`ϱ` rows of their frames agree modulo `d = S.frameModulus j Z`, some move in `S.classUnipotent₀ c`
+carries the frame of `γ` to that of `γ'`. -/
 private lemma exists_frameImage_mul_eq_of_sub_mem [HasEnoughRootsOfUnity E 5040] {γ γ' : S.G E}
-    {c' c'' : S.Classes}
     (hγ : S.frameProducts γ = Z) (hγ' : S.frameProducts γ' = Z)
-    (hZ_int : ∀ a b : Fin (𝔰.ϱ + 1), IsIntegral ℤ (Z a b)) (h_minor : leadingMinor Z j ≠ 0)
+    (hZ_int : ∀ a b : Fin (𝔰.ϱ + 1), IsIntegral ℤ (Z a b))
+    (h_minor : leadingMinor Z j ≠ 0)
     (h_shared : S.sharedVectors j γ' = S.sharedVectors j γ)
     (h_part : framePartX₀ γ' = framePartX₀ γ)
     {d : (𝔸f E)ˣ} (hd : d.val = ((S.frameModulus j Z : E) : 𝔸f E))
-    (h_congr : ∀ i : Fin 𝔰.ϱ, (frameImage (S.translateByClassReps c c'' γ').val.val).toRows₁ i -
-      (frameImage (S.translateByClassReps c c' γ).val.val).toRows₁ i ∈ d • intVectors (Ô E)
-        (Fin 𝔰.n)) :
+    (h_congr : ∀ i : Fin 𝔰.ϱ, finAdeleMatrix
+      ((frameImage γ'.val.val).toRows₁ - (frameImage γ.val.val).toRows₁) i ∈
+        d • intVectors (Ô E) (Fin 𝔰.n)) :
     ∃ u ∈ S.classUnipotent₀ c, frameImage (u * γ).val.val = frameImage γ'.val.val := by
   subst hγ
-  have hd_ne : S.frameModulus j (S.frameProducts γ) ≠ 0 := frameModulus_ne_zero h_minor
-  let ξ : Matrix (Fin 𝔰.ϱ) (Fin 𝔰.n) E := (frameImage γ'.val.val - frameImage γ.val.val).toRows₁
-  -- The change to the lattice basis keeps the coordinates in the isotropic space.
-  have h_diff : (frameImage (S.translateByClassReps c c'' γ').val.val).toRows₁ -
-      (frameImage (S.translateByClassReps c c' γ).val.val).toRows₁ = finAdeleMatrix ξ := by
-    simp [ξ, frameImage_translateByClassReps, classCoord_eq_fromBlocks, ← ext_iff, Matrix.mul_apply,
-      Matrix.one_apply]
+  have hd_ne : S.frameModulus j (S.frameProducts γ) ≠ 0 := S.frameModulus_ne_zero h_minor
+  let ξ : Matrix (Fin 𝔰.ϱ) (Fin 𝔰.n) E :=
+    (frameImage γ'.val.val).toRows₁ - (frameImage γ.val.val).toRows₁
   have hξ : IsIntMatrix ((Ô E).comap (algebraMap E (𝔸f E)))
-      ((S.frameModulus j (S.frameProducts γ))⁻¹ • ξ) := by
-    intro i a
-    have h_row : finAdeleMatrix ξ i ∈ d • intVectors (Ô E) (Fin 𝔰.n) := by
-      rw [← h_diff]
-      exact h_congr i
-    exact (inv_smul_mem_of_finAdele_mem_smul (v := ξ i) hd_ne hd h_row) a
+      ((S.frameModulus j (S.frameProducts γ))⁻¹ • ξ) :=
+    fun i a ↦ (inv_smul_mem_of_finAdele_mem_smul (v := ξ i) hd_ne hd (h_congr i)) a
   exact exists_mem_classUnipotent₀_frameImage_mul_eq c hγ' hZ_int h_minor h_shared
     (apply_inr_besselFrame_eq hγ' h_part) hξ (smul_inv_smul₀ hd_ne ξ).symm
 
@@ -284,12 +262,12 @@ lemma IsFrameSet.encard_le_of_sharedVectors_eq [HasEnoughRootsOfUnity E 5040]
   have hd_int : d.val ∈ Ô E := by simpa only [hd] using
                                     frameModulus_mem_integralAdeles_of_isIntegral hZ_int
   let block (p : S.Classes × S.G E) : Matrix (Fin 𝔰.ϱ) (Fin 𝔰.n) (𝔸f E) :=
-    (frameImage (S.translateByClassReps c p.1 (u p * p.2)).val.val).toRows₁
+    finAdeleMatrix (frameImage (u p * p.2).val.val).toRows₁
   have h_block_int (p : S.Classes × S.G E) (hp : p ∈ B) (i : Fin 𝔰.ϱ) :
       block p i ∈ intVectors (Ô E) (Fin 𝔰.n) := by
     obtain ⟨_, h_over⟩ := hB.mem_termsOver p hp
-    exact fun a ↦ termsOver.isIntMatrix_translateByClassReps
-      (mul_mem_termsOver_of_mem_classUnipotent₀ (hu p hp) h_over) (.inl i) (𝔰.besselFrame a)
+    have h_move := termsOver.mul_of_mem_classUnipotent₀ (hu p hp) h_over
+    exact fun a ↦ algebraMap_mem_Ô.2 (termsOver.isIntegral_inl_besselFrame h_move i a)
   have h_unique (p : S.Classes × S.G E) (hp : p ∈ B) (q : S.Classes × S.G E) (hq : q ∈ B)
       (h_congr : ∀ i : Fin 𝔰.ϱ, block q i - block p i ∈ d • intVectors (Ô E) (Fin 𝔰.n)) :
       p = q := by
@@ -299,13 +277,16 @@ lemma IsFrameSet.encard_le_of_sharedVectors_eq [HasEnoughRootsOfUnity E 5040]
     obtain ⟨v, hv, h_frame⟩ : ∃ v ∈ S.classUnipotent₀ c,
         frameImage (v * (u p * p.2)).val.val = frameImage (u q * q.2).val.val :=
       exists_frameImage_mul_eq_of_sub_mem (hZ_moved p hp) (hZ_moved q hq) hZ_int
-        (h_cellRank p₁ hp₁).leadingMinor_ne_zero h_shared_moved (h_part q hq p hp) hd h_congr
+        (h_cellRank p₁ hp₁).leadingMinor_ne_zero h_shared_moved (h_part q hq p hp) hd
+        (fun i ↦ by
+          rw [finAdeleMatrix, Matrix.map_sub _ (map_sub (algebraMap E (𝔸f E)))]
+          exact h_congr i)
     rw [← mul_assoc] at h_frame
     exact hB.separated p hp q hq (v * u p) (mul_mem hv (hu p hp)) (u q) (hu q hq) h_frame
   calc (B.encard : ℝ≥0∞)
       ≤ ENNReal.ofReal (submoduleIndex (d • intVectors (Ô E) (Fin 𝔰.n))
           (intVectors (Ô E) (Fin 𝔰.n)) ^ card (Fin 𝔰.ϱ)) * 1 := by
-        refine encard_le_of_coloring block (submoduleIndex_smul_ne_zero hd_int) h_block_int
+        refine encard_le_of_coloring block (submoduleIndex_smul_ne_zero (c := d)) h_block_int
           fun C hC _ _ h_congr ↦ ?_
         exact_mod_cast Set.encard_le_one_iff.2 fun p q hp hq ↦
           h_unique p (hC hp) q (hC hq) (h_congr q hq p hp)
@@ -401,8 +382,8 @@ lemma IsFrameSet.encard_le_of_conjTranspose_mul_eq (hB : S.IsFrameSet c B)
     obtain ⟨s, h_over⟩ := hB.mem_termsOver p hp
     obtain ⟨s₀, h_over₀⟩ := hB.mem_termsOver p₀ hp₀
     exact col_framePartX₀_sub_mem_complementLattice
-      (mul_mem_termsOver_of_mem_classUnipotent₀ (hu p hp) h_over)
-      (mul_mem_termsOver_of_mem_classUnipotent₀ (hu p₀ hp₀) h_over₀)
+      (termsOver.mul_of_mem_classUnipotent₀ (hu p hp) h_over)
+      (termsOver.mul_of_mem_classUnipotent₀ (hu p₀ hp₀) h_over₀)
       ((hZ_moved p hp).trans (hZ_moved p₀ hp₀).symm) (h_orth p hp) i
   have h_index : (submoduleIndex (d • P) P : ℝ) = genIndex d.val ^ l :=
     submoduleIndex_smul_complementLattice hy h_rank hd_int

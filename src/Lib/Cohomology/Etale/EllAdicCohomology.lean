@@ -2,7 +2,7 @@ module
 
 public import Mathlib.GroupTheory.Nilpotent
 import Mathlib.RingTheory.Coalgebra.IsFrobenius
-import TauCeti.NumberTheory.Padics.PadicIntegers
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
 public import Lib.Cohomology.Etale.FilteredLimits
 public import Lib.PadicComparison.Completion
 
@@ -169,7 +169,7 @@ private def unflipTruncate {X : Type*} [TopologicalSpace X] (k : ℕ) :
     WittVector ℓ (LocallyConstant X (ZMod ℓ)) →+
       LocallyConstant X (TruncatedWittVector ℓ k (ZMod ℓ)) :=
   .mk' (fun x ↦ unflip (truncate k x)) fun x y ↦ LocallyConstant.ext fun a ↦
-    ((truncate k).comp (map (evalRingHom a : LocallyConstant X (ZMod ℓ) →+* ZMod ℓ))).map_add x y
+    ((truncate k).comp (map (FunLike.evalRingHom (LocallyConstant X (ZMod ℓ)) a))).map_add x y
 
 /-- `unflipTruncate` is surjective, and its kernel consists of the Witt vectors whose first `k`
 coordinates vanish. -/
@@ -215,18 +215,15 @@ lemma exists_ellAdicCoeff_modShortExact :
       ∀ (N : AbFunctor TestRing) (n : ℕ), IsDerivedComplete (ℓ : ℤ_[ℓ]) (H N ellAdicCoeff n) := by
   -- `q` is the zeroth Witt coordinate; both claims are checked at each test ring.
   let C (A : TestRing) : CommAlg (ZMod ℓ) := (locConstAlg (p := ℓ)).obj (testIncl.obj A)
+  have h_complete (A : TestRing) := isCompleteTorsionFree_wittVector (p := ℓ) (ZMod ℓ) (C A)
   refine ⟨_, modShortExact_of_isReductionMod
     (q := .mk fun _ ↦ AddCommGrpCat.ofHom constantCoeff.toAddMonoidHom) fun A ↦ ?_, ?_⟩
   · -- at a test ring `A`, the zeroth coordinate is reduction modulo `ℓ` on an `ℓ`-torsion-free ring
-    obtain ⟨h_red, h_complete, -, -⟩ := isReductionMod_constantCoeff_and_isCompleteTorsionFree
-      (ZMod ℓ) (C A)
-    exact ⟨h_complete.regular, h_red⟩
+    exact ⟨(h_complete A).regular, isReductionMod_constantCoeff (ZMod ℓ) (C A)⟩
   · -- the coefficients are `ℓ`-adically complete and `ℓ`-torsion-free at every test ring, hence
     -- derived `ℓ`-complete, and so their cohomology is derived `ℓ`-complete
-    refine IsDerivedComplete.cohomology fun A ↦ ?_
-    obtain ⟨-, h_complete, -, -⟩ := isReductionMod_constantCoeff_and_isCompleteTorsionFree (ZMod ℓ)
-      (C A)
-    exact IsCompleteTorsionFree.isDerivedComplete (B := (wittFunctor _).obj _) h_complete
+    exact IsDerivedComplete.cohomology fun A ↦
+      IsCompleteTorsionFree.isDerivedComplete (B := (wittFunctor _).obj _) (h_complete A)
 
 /-- If `Ext^n(N, 𝔽_ℓ)` is finite, then `Ext^n(N, ℤ_ℓ)` is a finitely generated `ℤ_ℓ`-module. -/
 lemma finite_H_ellAdicCoeff {N : AbFunctor TestRing}

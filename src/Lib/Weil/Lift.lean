@@ -101,6 +101,15 @@ def staircaseBlock {r n : Type} [Fintype r] [Fintype n] (s : r → ℤˣ) (o : r
   Matrix.of fun i j : Fin p ↦ ∑ a : n, ∑ c : r,
     if decreasingPosition (η.val • l') a = i ∧ s c = η ∧ o c = j.val then .X (a, c) else 0
 
+/-- When the exponents are supported on one sign, only its staircase minors contribute. -/
+lemma prod_staircaseBlock_single {r n : Type} [Fintype r] [Fintype n] (s : r → ℤˣ) (o : r → ℕ)
+    (l' : n → ℤ) (c : ℤˣ) (k : ℕ → ℕ) :
+    ∏ η : ℤˣ, ∏ p : Fin (card n), (staircaseBlock s o l' η p).det ^
+      (Pi.single c k : ℤˣ → ℕ → ℕ) η p =
+    ∏ p : Fin (card n), (staircaseBlock s o l' c p).det ^ k p := by
+  rw [Fintype.prod_eq_single c fun η hη ↦ prod_eq_one fun p _ ↦ by
+    rw [Pi.single_eq_of_ne hη, Pi.zero_apply, pow_zero], Pi.single_eq_same]
+
 /-- Counting layers. For each sign `η` and size `p < N` take `k η p` layers, with places
 `0, …, p - 1`. The layers of sign `η` that have the place `m η` are those of size `p > m η`. So the
 sum of a weight `w η` over all such layers is the sum of `w η` times their number. -/
@@ -854,7 +863,7 @@ lemma coe_conjForm {e' : GInf E s → ℂ} (he' : e' = star e) (y : S.Form e) :
 lemma formRep_conjForm {e' : GInf E s → ℂ} (h : e' = star e) (k : Gf E n) (y : S.Form e) :
     S.formRep e' k (conjForm h y) = conjForm h (S.formRep e k y) := rfl
 
-/-- Complex conjugation preserves membership in the forms of a given level `K`. -/
+/-- The complex conjugate of a form has level `K` if and only if the form itself has level `K`. -/
 lemma conjForm_mem_levelSpace_iff {e' : GInf E s → ℂ} (h : e' = star e) {K : Subgroup (Gf E n)}
     {y : S.Form e} :
     conjForm h y ∈ levelSpace (S.formRep e') K ↔ y ∈ levelSpace (S.formRep e) K := by
@@ -1023,6 +1032,16 @@ lemma integral_mul_formLift_swap (hφ : IsArrow K e e' φ) {ε : GInf E s → �
       ∫ g : G E s, y g * formLift K.swap ε' ε φ z g ∂S.quotMeasure := by
   simpa only [hφ.coe_formLift, h_swap.coe_formLift] using
     K.integral_mul_lift_eq_integral_mul_lift_swap (hφ y).left (h_swap z).left
+
+/-- Multiplying the lift by a scalar gives its transpose the same weight. -/
+lemma integral_mul_smul_formLift_swap (hφ : IsArrow K e e' φ) {ε : GInf E s → ℂ} {ε' : GInf E t → ℂ}
+    (h_swap : IsArrow K.swap ε' ε φ) (c : ℂ) (y : S.Form e) (z : T.Form ε') :
+    ∫ g : G E t, z g * (c • formLift K e e' φ y) g ∂T.quotMeasure =
+      ∫ g : G E s, (c • formLift K.swap ε' ε φ z) g * y g ∂S.quotMeasure := by
+  rw [← map_smul]
+  refine (hφ.integral_mul_formLift_swap h_swap (c • y) z).trans ?_
+  congr 1 with g
+  exact mul_right_comm c (y g) _
 
 /-- If φ is an arrow e → e' and, for the swapped kernel, an arrow between the conjugate types, then
 ⟨L_φ y, x⟩ = ⟨y, conj(Lᵗ_φ conj(x))⟩, where L_φ is the lift and Lᵗ_φ the transposed lift by φ. So

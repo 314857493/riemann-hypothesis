@@ -17,7 +17,7 @@ import TauCeti.NumberTheory.Padics.Complex.Basic
 import TauCeti.RingTheory.IntegralClosure.AbsolutelyIntegrallyClosed
 import TauCeti.RingTheory.Perfectoid.Chart.Ring
 import TauCeti.RingTheory.Perfectoid.ShiftedFontaineTheta
-import TauCeti.RingTheory.PowerSeries.AdicComplete
+import TauCeti.RingTheory.PowerSeries.Adic.Complete
 import TauCeti.RingTheory.PowerSeries.Trunc
 import TauCeti.RingTheory.WittVector.FiniteField
 import TauCeti.RingTheory.WittVector.Frobenius.Basic
@@ -154,6 +154,25 @@ lemma exists_algHom_X_eq (Λ : Type*) {R : Type*} [CommRing Λ] [CommRing R] [Al
   have h_smul : ContinuousSMul Λ R := DiscreteTopology.instContinuousSMul Λ R
   exact ⟨aeval (isTopologicallyNilpotent_of_mem hz), by simp [coe_aeval]⟩
 
+/-- The untilt of the reduction modulo `p` of `ev (X ^ e * A + p)` divides `p` in `OC`. Modulo
+`p`, `ev (X ^ e * A + p)` reduces to `u ^ e` times a unit, so its untilt is `x ^ e` times a unit,
+which divides `p` since `x ^ e * v = -p`. -/
+private lemma untilt_constantCoeff_pow_mul_add_p_dvd {f : ℕ+}
+    {ev : (WittFq f)⟦X⟧ →ₐ[WittFq f] Ainf} {u : OFlat} {x : OC} {e : ℕ} {v : OCˣ}
+    (hev : ev X = teichmuller p u) (hu : u.untilt = x) (h : x ^ e * v = -p)
+    (A : (WittFq f)⟦X⟧ˣ) :
+    (WittVector.constantCoeff (ev (X ^ e * A.val + p.cast))).untilt ∣ p := by
+  have h_u : WittVector.constantCoeff (teichmuller p u) = u := by simp
+  -- Without `-constantCoeff_apply`, simp turns `constantCoeff` into `coeff 0` and stops there.
+  have h_coeff : (WittVector.constantCoeff (ev (X ^ e * A.val + p.cast))).untilt =
+      x ^ e * (WittVector.constantCoeff (ev A.val)).untilt := by
+    simp [hev, h_u, hu, -constantCoeff_apply, p_dvd_iff.mp]
+  -- `IsUnit.map` through `untilt`, `constantCoeff` and `ev` needs a discharger depth of 4.
+  have hA_unit : IsUnit (WittVector.constantCoeff (ev A.val)).untilt := by
+    simp (maxDischargeDepth := 4) [-constantCoeff_apply, IsUnit.map]
+  rw [h_coeff]
+  exact hA_unit.mul_right_dvd.mpr ⟨-(v : OC), by simp [h]⟩
+
 /-- Existence of charts. A chart consists of `f`, a `Λ`-algebra map `ev : Λ⟦X⟧ → Ainf` with
 `Λ = WittFq f`, an exponent `e`, a unit series `A` and `ϖ^♭ ∈ O^♭` (the field `varpiFlat`), such
 that `ev X = [ϖ^♭]` is a non-unit and `ev (X ^ e * A + p)` is a generator ξ of `ker θ` times a unit.
@@ -189,21 +208,11 @@ lemma exists_chart_of_pow_mul_eq_neg (f : ℕ+) {x : OC} {e : ℕ} (v : OCˣ) (h
   refine ⟨ev, by simp [hev, hu], fun A hA ↦ ?_⟩
   let E₀ : (WittFq f)⟦X⟧ := X ^ e * A.val + p.cast
   have h_ker : theta (ev E₀) = 0 := by simp [E₀, hev, hu, hA, h]
-  -- Modulo `p` the element `ev E₀` is `u ^ e` times a unit, and `x ^ e` divides `p`.
-  have h_dvd : (WittVector.constantCoeff (ev E₀)).untilt ∣ p := by
-    have h_u : WittVector.constantCoeff (teichmuller p u) = u := by simp
-    -- Without `-constantCoeff_apply`, simp turns `constantCoeff` into `coeff 0` and stops there.
-    have h_coeff : (WittVector.constantCoeff (ev E₀)).untilt =
-        x ^ e * (WittVector.constantCoeff (ev A.val)).untilt := by
-      simp [E₀, hev, h_u, hu, -constantCoeff_apply, p_dvd_iff.mp]
-    -- `IsUnit.map` through `untilt`, `constantCoeff` and `ev` needs a discharger depth of 4.
-    have hA_unit : IsUnit (WittVector.constantCoeff (ev A.val)).untilt := by
-      simp (maxDischargeDepth := 4) [-constantCoeff_apply, IsUnit.map]
-    rw [h_coeff]
-    exact hA_unit.mul_right_dvd.mpr ⟨-(v : OC), by simp [h]⟩
   -- An element of `ker θ` whose reduction modulo `p` has an untilt dividing `p` generates `ker θ`.
   have h_assoc : Associated (ev E₀) xi :=
-    associated_of_dvd_dvd (dvd_of_theta_eq_zero_of_untilt_dvd h_ker h_dvd (by simp))
+    associated_of_dvd_dvd
+      (dvd_of_theta_eq_zero_of_untilt_dvd h_ker
+        (untilt_constantCoeff_pow_mul_add_p_dvd hev hu h A) (by simp))
       (theta_eq_zero_iff_xi_dvd.mp h_ker)
   let chart : Chart :=
     { f := f, seriesMap := ev, unitSeries := A, not_isUnit_z := by rwa [hev]
@@ -288,14 +297,10 @@ private def toTauCeti : TauCeti.Perfectoid.Chart p OC c.f where
   e := c.e
   unitSeries := c.unitSeries
   ker_fontaineTheta := by
-    have h1 : RingHom.ker (fontaineTheta OC p) = Ideal.span {xi} :=
-      Ideal.ext fun x ↦ by
-        rw [RingHom.mem_ker, Ideal.mem_span_singleton]
-        exact theta_eq_zero_iff_xi_dvd
     have h2 : Ideal.span {xi} =
         Ideal.span {teichmuller p c.varpiFlat ^ c.e * c.seriesMap.toRingHom c.unitSeries + p} := by
       simpa [c.seriesMap_X] using Ideal.span_singleton_eq_span_singleton.mpr c.associated_xi.symm
-    exact h1.trans h2
+    exact ker_theta_eq_span_xi.trans h2
 
 /-- The exponent `e` of a chart is not zero. -/
 instance : NeZero c.e := ⟨c.toTauCeti.e_ne_zero⟩
@@ -365,10 +370,11 @@ instance : c.maxIdeal.IsMaximal := by
         constantCoeff_surj).symm
   have h_max : maximalIdeal (WittFq c.f)⟦X⟧ = span {X, C (p : WittFq c.f)} := by
     simpa using eq_span_insert_X_of_X_mem_of_span_eq prime_X.not_isUnit h_const
-  have h_map : (maximalIdeal (WittFq c.f)⟦X⟧).map c.seriesEquiv = c.maxIdeal := by
+  have h_map : (maximalIdeal (WittFq c.f)⟦X⟧).map
+      (c.seriesEquiv.toRingEquiv : (WittFq c.f)⟦X⟧ →+* c.S) = c.maxIdeal := by
     simp [h_max, pair_comm X, map_span, seriesEquiv_X]
   rw [← h_map]
-  exact map_isMaximal_of_equiv c.seriesEquiv
+  exact map_isMaximal_of_equiv c.seriesEquiv.toRingEquiv
 
 /-- The ring `S` of a chart is complete and separated for its maximal ideal `(p, z)`. -/
 instance : IsAdicComplete c.maxIdeal c.S := by
@@ -422,7 +428,7 @@ lemma exists_adicBasis_coord_eq_self :
     -- For the one vector `1` this says that `1 ∉ (p, z) Ainf`; otherwise `z` would be a unit.
     have h_one : (1 : Ainf) ∉ (c.maxIdeal • ⊤ : Submodule c.S Ainf) := by
       simpa [mem_span_pair_iff, ← isUnit_iff_dvd_one, map_span, image_pair,
-        isUnit_iff_isUnit_constantCoeff, z] using c.not_isUnit_z
+        isUnit_iff_isUnit_coeff_zero, ← constantCoeff_apply, z] using c.not_isUnit_z
     rw [linearIndepOn_iff_notMem_span]
     intro i hi
     simpa [mem_singleton_iff.mp hi, Submodule.Quotient.mk_eq_zero] using h_one
@@ -528,12 +534,8 @@ lemma coe_phi_apply (r : c.S) : (c.φ r).val = frobEnd r.val := rfl
 /-- The n-th power of the Frobenius `c.φ` of S is the n-th iterate of the Frobenius of A_inf on
 values. -/
 lemma coe_phi_pow (n : ℕ) : ∀ r : c.S, ((c.φ ^ n) r).val = frobEnd^[n] ↑r := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    intro r
-    rw [pow_succ, RingHom.mul_def, RingHom.comp_apply, ih, Function.iterate_succ_apply,
-      coe_phi_apply]
+  rw [RingHom.coe_pow]
+  exact Function.Semiconj.iterate_right (f := fun r : c.S ↦ r.val) c.coe_phi_apply n
 
 /-- The coordinate z is a Teichmüller lift, so φ^n z = z^(p^n). -/
 lemma phi_pow_z (n : ℕ) : (c.φ ^ n) c.z = c.z ^ p ^ n := by
@@ -649,6 +651,9 @@ and θ Fontaine's map. -/
 def thetaPhiInv : Ainf →+* OC :=
   theta.comp ((ofBijective frobEnd frobEnd_bijective)⁻¹ ^ n).toRingHom
 
+/-- At index zero the shifted Fontaine map is θ. -/
+lemma thetaPhiInv_zero (r : Ainf) : thetaPhiInv 0 r = theta r := rfl
+
 /-- θ ∘ φ^{−(n+1)} of φ a is θ ∘ φ^{−n} of a. -/
 @[simp]
 lemma thetaPhiInv_succ (a : Ainf) : thetaPhiInv (n + 1) (frobEnd a) = thetaPhiInv n a :=
@@ -683,16 +688,13 @@ lemma thetaPhiInv_smul (g : Gp p) : ∀ a : Ainf, thetaPhiInv n (g • a) = g �
 /-- An element a of `Ainf` is divisible by φ^n E if and only if it lies in the kernel of θ ∘
 φ^{-n}. -/
 lemma frobE_dvd_iff {c : Chart} {n : ℕ} {a : Ainf} : (c.frobE n).val ∣ a ↔ thetaPhiInv n a = 0 := by
-  have hE : (c.E : Ainf) = c.toTauCeti.E := by
-    rw [Chart.E, c.toTauCeti.E_def, c.toTauCeti.z_def]
-    simp only [Subalgebra.coe_add, Subalgebra.coe_mul, Subalgebra.coe_pow, Chart.z,
-      c.seriesMap_X, Chart.coe_seriesEquiv_apply, Chart.toTauCeti]
-    exact congrArg (_ + ·) (map_natCast c.S.val p)
-  rw [Chart.frobE, c.coe_phi_pow, hE, ← RingEquiv.coe_ofBijective frobEnd frobEnd_bijective,
+  have hE : RingHom.ker theta = Ideal.span {c.E.val} :=
+    ker_theta_eq_span_xi.trans (Ideal.span_singleton_eq_span_singleton.mpr c.associated_E_xi.symm)
+  rw [Chart.frobE, c.coe_phi_pow, ← RingEquiv.coe_ofBijective frobEnd frobEnd_bijective,
     ← RingAut.coe_pow, show ofBijective frobEnd frobEnd_bijective =
       WittVector.frobeniusEquiv p (PreTilt OC p) from RingEquiv.ext frobEnd_eq_frobenius,
     thetaPhiInv_eq_fontaineThetaShifted]
-  exact c.toTauCeti.frobeniusEquiv_pow_E_dvd_iff n
+  exact TauCeti.WittVector.frobeniusEquiv_pow_dvd_iff_fontaineThetaShifted_eq_zero hE n
 
 /-- An element of A_inf that every θ ∘ φ^{−n} kills is zero: the ideal of such elements is
 saturated for p, and its elements vanish modulo p. -/

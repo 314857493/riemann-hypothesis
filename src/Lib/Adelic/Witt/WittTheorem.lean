@@ -1,5 +1,6 @@
 module
 
+import TauCeti.LinearAlgebra.Matrix.Range
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.SiegelTransvection
 import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Witt.Basic
 import Mathlib.RingTheory.Coalgebra.IsFrobenius
@@ -119,10 +120,8 @@ variable {X Y : Matrix n k R}
 omit [DecidableEq n] in
 /-- A matrix `X` over a field whose map `x ↦ X *ᵥ x` has trivial kernel has a left inverse. -/
 lemma HasLeftInv.of_ker_le_bot (h_ker : X.mulVecLin.ker ≤ ⊥) : HasLeftInv X := by
-  classical
-  obtain ⟨g, hg⟩ := X.toLin'.exists_leftInverse_of_injective (le_bot_iff.1 h_ker)
-  refine ⟨g.toMatrix', toLin'.injective ?_⟩
-  rw [toLin'_mul, toLin'_toMatrix', hg, toLin'_one]
+  apply Matrix.exists_mul_eq_one_of_linearIndependent_col
+  exact Matrix.mulVec_injective_iff.1 (LinearMap.ker_eq_bot.1 (le_bot_iff.1 h_ker))
 
 omit [DecidableEq n] in
 /-- A nonzero vector over a field, read as a matrix with one column, has a left inverse. -/
@@ -136,12 +135,8 @@ omit [DecidableEq n] in
 is the dimension of `L`: `x` has a left inverse and its column space is `L`. -/
 lemma Filling.exists_hasLeftInv_colSpan_eq (L : Submodule R (n → R)) :
     ∃ x : Matrix n (Fin (Module.finrank R L)) R, HasLeftInv x ∧ colSpan x = L := by
-  let e : (Fin (Module.finrank R L) → R) ≃ₗ[R] L := .ofFinrankEq _ _ (by simp)
-  let f : (Fin (Module.finrank R L) → R) →ₗ[R] n → R := L.subtype ∘ₗ e.toLinearMap
-  have h_lin : f.toMatrix'.mulVecLin = f := by rw [← toLin'_apply', toLin'_toMatrix']
-  have h_ker : f.ker = ⊥ := by simp [f, LinearMap.ker_comp]
-  have h_range : f.range = L := by simp [f]
-  exact ⟨f.toMatrix', .of_ker_le_bot (by rw [h_lin, h_ker]), by rw [colSpan, h_lin, h_range]⟩
+  obtain ⟨x, l, hl, hx⟩ := L.exists_matrix_mul_eq_one_range_mulVecLin_eq
+  exact ⟨x, ⟨l, hl⟩, hx⟩
 
 variable [StarRing R] {J : Matrix n n R}
 
@@ -203,7 +198,7 @@ be an invertible hermitian matrix. Left invertible `X`, `Y` with `Xᴴ * J * X =
 
 Known result: Witt's extension theorem for hermitian forms.
 
-Reference:
+This is a special case of
 {cite "first2015"}[First, _Witt's extension theorem for quadratic spaces over semiperfect rings_
 (Corollary 4.9)]. -/
 lemma witt (hz : ∃ z : R, IsUnit (z - star z)) (hJ : Jᴴ = J) (hJ' : IsUnit J)
@@ -292,11 +287,10 @@ lemma IsPrimitiveMatrix.exists_map_subtype_eq {R : Type*} [CommRing R] {O : Subr
     ∃ Y : Matrix n k O, HasLeftInv Y ∧ Y.map O.subtype = X := by
   -- Read `X` and its left inverse `L` as matrices over `O`.
   obtain ⟨hX, L, hL, hLX⟩ := h
-  obtain ⟨X', rfl⟩ : ∃ X' : Matrix n k O, X'.map O.subtype = X := ⟨fun i j ↦ ⟨X i j, hX i j⟩, rfl⟩
-  obtain ⟨L', rfl⟩ : ∃ L' : Matrix k n O, L'.map O.subtype = L := ⟨fun i j ↦ ⟨L i j, hL i j⟩, rfl⟩
-  have h_map : (L' * X').map O.subtype = (1 : Matrix k k O).map O.subtype := by
-    rw [Matrix.map_mul, hLX, Matrix.map_one _ (map_zero _) (map_one _)]
-  exact ⟨X', ⟨L', map_injective O.subtype_injective h_map⟩, rfl⟩
+  obtain ⟨X', rfl⟩ := hX.exists_integral_lift
+  obtain ⟨L', rfl⟩ := hL.exists_integral_lift
+  refine ⟨X', ⟨L', map_injective O.subtype_injective ?_⟩, rfl⟩
+  simpa only [Matrix.map_mul, Matrix.map_one _ O.subtype.map_zero O.subtype.map_one] using! hLX
 
 variable [DecidableEq n]
 
@@ -379,7 +373,7 @@ inverses over `Ô E` and `Xᴴ X = Yᴴ Y` satisfy `g X = Y` for some `g` in `st
 An integral variant of Witt's extension theorem for hermitian forms. It treats only the standard
 form, not a general invertible hermitian matrix.
 
-Reference:
+This is a special case of
 {cite "first2015"}[First, _Witt's extension theorem for quadratic spaces over semiperfect rings_
 (Corollary 4.9)]. -/
 lemma witt_Ô [HasEnoughRootsOfUnity E 5040] {X Y : Matrix n k (𝔸f E)}
@@ -428,10 +422,10 @@ lemma exists_stdLevel_eq_columns [HasEnoughRootsOfUnity E 5040] (g : Gf E n) (f 
   classical
   let X := inclMatrix (𝔸f E) f
   have hX : Xᴴ * (1 : Matrix n n (𝔸f E)) * X = 1 := by
-    simp [X, inclMatrix, Matrix.mul_apply, ← Matrix.ext_iff, Matrix.one_apply]
+    simpa [X] using (inclMatrix_gram_eq_one (R := 𝔸f E) (e := ⇑f) fun _ _ h ↦ f.injective h)
   have h_int : IsIntMatrix (Ô E) (g.val.val * X) := by
-    simpa [X, IsIntMatrix, inclMatrix, Matrix.mul_apply, Matrix.one_apply] using h
-  simpa [X, ← Matrix.ext_iff, inclMatrix, Matrix.mul_apply, Matrix.one_apply] using
+    simpa [X, mul_inclMatrix, IsIntMatrix] using h
+  simpa [X, mul_inclMatrix, ← Matrix.ext_iff] using
     witt_Ô_of_orthonormal hX ((U.gram_invariant g X X).trans hX)
       (by simp [X, IsIntMatrix, inclMatrix, ite_mem, Matrix.one_apply]) h_int
 
@@ -584,6 +578,13 @@ lemma frameMatrix_mul (hx' : x' ∈ T.besselU) :
   simpa [frameMatrix] using
     submatrix_mul_besselFrame hx' (x : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A) 𝔰.besselFrame
 
+/-- Translating by `x'⁻¹` on the left acts on the frame pairings by the adjoint of the
+action of `x'` on the frame, since `J x'⁻¹ = x'ᴴ J` for `J = T.splitGram`. -/
+lemma frameGram_inv_mul (hx' : x' ∈ T.besselU) :
+    T.frameGram (x'⁻¹ * γ).val = (frameMatrix x')ᴴ * T.frameGram γ := by
+  simpa [frameGram, ← mul_assoc, ← U.form_mul_inv_eq] using
+    congrArg conjTranspose (submatrix_mul_besselFrame hx' (T.splitGram * γ.val.val)ᴴ 𝔰.besselFrame)
+
 /-- Let `Z(γ) = T.frameGram γ` be the matrix of the products `h(f_j, γ f_l)` for the frame
 `f = (e₁, …, e_ϱ, z)` and the split form `h` with middle block `T`, whose unitary group is `T.G`.
 Suppose `x`, `x'` lie in the Bessel unipotent group `T.besselU`, the isometries that are block upper
@@ -591,15 +592,8 @@ unitriangular with identity middle block. If `m = frameMatrix x` and `m' = frame
 submatrices on the frame, then `Z(x'⁻¹ γ x) = m'ᴴ Z(γ) m`. -/
 lemma frameGram_inv_mul_mul (hx' : x' ∈ T.besselU) (hx : x ∈ T.besselU) :
     T.frameGram (x'⁻¹ * γ * x).val = (frameMatrix x')ᴴ * T.frameGram γ * frameMatrix x := by
-  -- With `J = T.splitGram` we have `J x'⁻¹ = x'ᴴ J`. The factor `x` splits off on the right by
-  -- `submatrix_mul_besselFrame`, and `x'ᴴ` on the left by its conjugate transpose.
-  let c : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A := γ
-  have h_left : ((x' : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A)ᴴ * T.splitGram * c).submatrix
-      𝔰.besselFrame 𝔰.besselFrame = (frameMatrix x')ᴴ * T.frameGram γ := by
-    simpa [c, ← mul_assoc, frameGram] using
-      congrArg conjTranspose (submatrix_mul_besselFrame hx' (T.splitGram * c)ᴴ 𝔰.besselFrame)
-  rw [← h_left, ← submatrix_mul_besselFrame hx, ← U.form_mul_inv_eq]
-  simp [c, frameGram, mul_assoc]
+  rw [← frameGram_inv_mul hx', frameGram, frameGram, ← submatrix_mul_besselFrame hx]
+  simp [mul_assoc]
 
 end FrameAction
 
@@ -630,6 +624,8 @@ on x, u, ς that make it an isometry. -/
 noncomputable def eichlerMap (J : Matrix n n A) (x : n → A) (u : n → A) (ς : A) : Matrix n n A :=
   1 + vecMulVec x (star u ᵥ* J) - vecMulVec (u + ς • x) (star x ᵥ* J)
 
+/-- Applying the Eichler map to `v` adds the `J`-pairing of `u` with `v` times `x`, and subtracts
+the `J`-pairing of `x` with `v` times `u + ς • x`. -/
 lemma eichlerMap_mulVec {J : Matrix n n A} {x u : n → A} {ς : A} (v : n → A) :
     eichlerMap J x u ς *ᵥ v = v + (star u ⬝ᵥ J *ᵥ v) • x - (star x ⬝ᵥ J *ᵥ v) • (u + ς • x) := by
   simp [eichlerMap, sub_mulVec, add_mulVec, vecMulVec_mulVec, dotProduct_mulVec]

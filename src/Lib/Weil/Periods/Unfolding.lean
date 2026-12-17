@@ -150,7 +150,7 @@ include hW
 
 section OddWeight
 
-variable (hd : ∀ b : ι', d (Y'.stringReversal b) = -d b)
+variable (hd : Y'.IsOddWeight d)
 
 include hd
 
@@ -237,8 +237,8 @@ end OddWeight
 /-- Let `W` be equivariant and `d` odd. If the chosen representative of `w` does not survive
 (`New.Grading.Survives`), left translation by some `u` multiplies the term of `w` by a constant
 `c ≠ 1` of modulus one. -/
-lemma exists_classTerm_mul_eq_of_not_survives (hd : ∀ b : ι', d (Y'.stringReversal b) = -d b)
-    (h : G E ε') {w : ratMatrices E ι' ι ⧸ Y.nonnegMaps d} (h_killed : ¬Y.Survives Y' d w.out) :
+lemma exists_classTerm_mul_eq_of_not_survives (hd : Y'.IsOddWeight d) (h : G E ε')
+    {w : ratMatrices E ι' ι ⧸ Y.nonnegMaps d} (h_killed : ¬Y.Survives Y' d w.out) :
     ∃ (u : Y.besselGroup) (c : ℂ), ‖c‖ = 1 ∧ c ≠ 1 ∧
       ∀ r : Y.besselGroup, classTerm α Φ W w h (u * r) = c • classTerm α Φ W w h r := by
   obtain ⟨u, hu, ⟨u_deg, wu_deg⟩, phase_ne⟩ : ∃ u ∈ Y.unipotent,
@@ -268,8 +268,7 @@ private def ratBesselMulAction (S : Set (ratMatrices E ι' ι ⧸ Y.nonnegMaps d
 `Y.nonnegMaps d`, and `o ∈ S` a class whose chosen representative does not survive
 (`New.Grading.Survives`). Then for every `h`, the sum over the `Y.ratBessel`-orbit of `o` of the
 integrals of `classTerm α Φ W w h` for `Y.besselMeasure` is `0`. -/
-private lemma tsum_integral_classTerm_orbit_eq_zero
-    (hd : ∀ b : ι', d (Y'.stringReversal b) = -d b) (h : G E ε')
+private lemma tsum_integral_classTerm_orbit_eq_zero (hd : Y'.IsOddWeight d) (h : G E ε')
     {S : Set (ratMatrices E ι' ι ⧸ Y.nonnegMaps d)}
     (h_stable : ∀ w ∈ S, ∀ γ : Y.ratBessel, (γ, (1 : V'.ratParabolic d)) • w ∈ S)
     (o : S) (h_killed : ¬Y.Survives Y' d o.val.out) :
@@ -312,7 +311,7 @@ is stable under `Y.ratBessel` and such that no chosen representative survives
 (`New.Grading.Survives`). Then for every `h`, the sum over `S` of the terms `classTerm α Φ W w h`
 (`W r` times a constant term of the Weil translate of `Φ`) has integral `0` for
 `Y.besselMeasure`. -/
-lemma integral_tsum_classTerm_eq_zero (hd : ∀ b : ι', d (Y'.stringReversal b) = -d b) (h : G E ε')
+lemma integral_tsum_classTerm_eq_zero (hd : Y'.IsOddWeight d) (h : G E ε')
     {S : Set (ratMatrices E ι' ι ⧸ Y.nonnegMaps d)} (h_killed : ∀ w ∈ S, ¬Y.Survives Y' d w.out)
     (h_stable : ∀ w ∈ S, ∀ γ : Y.ratBessel, (γ, (1 : V'.ratParabolic d)) • w ∈ S) :
     ∫ r : Y.besselGroup, ∑' w : S, classTerm α Φ W w.val h r ∂Y.besselMeasure = 0 := by
@@ -328,7 +327,7 @@ lemma integral_tsum_classTerm_eq_zero (hd : ∀ b : ι', d (Y'.stringReversal b)
 under `Y.ratBessel` and no chosen representative of a class in `B \ A` survives
 (`New.Grading.Survives`). Then `B \ A` may be dropped: the sum over `A` of the integrals of the
 terms is the integral of the sum over `B`. -/
-lemma tsum_integral_eq_of_not_survives (hd : ∀ b : ι', d (Y'.stringReversal b) = -d b) (h : G E ε')
+lemma tsum_integral_eq_of_not_survives (hd : Y'.IsOddWeight d) (h : G E ε')
     {A B : Set (ratMatrices E ι' ι ⧸ Y.nonnegMaps d)} (hAB : A ⊆ B)
     (h_killed : ∀ w ∈ B \ A, ¬Y.Survives Y' d w.out)
     (h_stable : ∀ w ∈ B \ A, ∀ γ : Y.ratBessel, (γ, (1 : V'.ratParabolic d)) • w ∈ B \ A) :
@@ -428,10 +427,12 @@ lemma tsum_integral_classTerm_agreeingClasses (h : G E ε') :
         (hasSum_integral_classTerm Y' α Φ hW (by simp) h _).tsum_eq
     _ = ∫ r, ∑' w : Y.agreeingClasses Y' Y'.gradeOf, classTerm α Φ W w.1 h r ∂Y.besselMeasure := by
         -- Both sums give the same Fourier coefficient, which does not depend on the weights.
-        simp (disch := simp) only [classTerm, tsum_mul_left, Y.tsum_constTerm_agreesWithStringMap]
+        simp only [classTerm, tsum_mul_left,
+          Y.tsum_constTerm_agreesWithStringMap Y'.isOddWeight_zero le_sup_right,
+          Y.tsum_constTerm_agreesWithStringMap Y'.isOddWeight_gradeOf le_sup_left]
     _ = ∑' w : ({↑T} : Set (ratMatrices E ι' ι ⧸ Y.nonnegMaps Y'.gradeOf)),
           ∫ r, classTerm α Φ W w.val h r ∂Y.besselMeasure := by
-        refine (tsum_integral_eq_of_not_survives Y' α Φ hW Y'.gradeOf_stringReversal h
+        refine (tsum_integral_eq_of_not_survives Y' α Φ hW Y'.isOddWeight_gradeOf h
           (singleton_subset_iff.2 T_mem)
           (fun w ⟨agrees, ne_T⟩ survives ↦ ne_T ?_) fun w ⟨agrees, ne_T⟩ γ ↦ ?_).symm
         · -- A class of `𝒞` that survives is the class of `T`.
@@ -442,7 +443,7 @@ lemma tsum_integral_classTerm_agreeingClasses (h : G E ε') :
             ((MulAction.injective _).ne ne_T).trans_eq (T_fixed γ)⟩
     _ = Y.unfoldStep Y' α Φ W h := by
         simp only [(hasSum_unique _).tsum_eq, default_coe_singleton, classTerm,
-          constTerm_out Y'.gradeOf_stringReversal, unfoldStep, T]
+          constTerm_out Y'.isOddWeight_gradeOf, unfoldStep, T]
 
 /-- Let `W` be equivariant and `𝒞 = Y.agreeingClasses Y' 0`. The union of the translates of `𝒞` is
 in bijection with the pairs of a left coset `q` of `Y'.ratBessel` in `V'.Γ` and a class `w` of `𝒞`,
@@ -478,7 +479,10 @@ lemma exists_equiv_agreeingTranslates :
 
 /-- For `W` equivariant and every `h`, the period of `W` against the theta kernel at `h` is the sum
 of the values of the unfolded function `Y.unfoldStep Y' α Φ W` at `γ h`, over `γ` in
-`Y'.ratBessel \ V'.Γ`. Here `γ` is the inverse of the chosen representative of a left coset `q`. -/
+`Y'.ratBessel \ V'.Γ`. Here `γ` is the inverse of the chosen representative of a left coset `q`.
+
+The proof follows [Wang, *Global theta lifting and automorphic periods associated to nilpotent
+orbits* (Proposition 3.2, p. 17 (arXiv v1))][wang2025]. -/
 lemma hasSum_unfoldStep (h : G E ε') :
     HasSum (fun q : V'.Γ ⧸ Y'.ratBessel.subgroupOf V'.Γ ↦
         Y.unfoldStep Y' α Φ W ((q.out : G E ε')⁻¹ * h))
@@ -627,7 +631,10 @@ automorphic function of rapid decay on `U(V')(𝔸)`. Write `Y.unfoldStep Y' α 
 of `W r * Y.constTermAtStringMap Y' α Φ r h` over the Bessel group of `Y` modulo its rational
 points. Then `h ↦ Y.unfoldStep Y' α Φ W h * y h` is integrable over `Y'.ratBessel \ U(V')(𝔸)`, and
 its integral there equals `∫ W(r) ∫ θ(ω(r, h) Φ) y(h) dh dr`, where `ω = twistedPairWeil α`, `h`
-runs over `V'.Γ \ U(V')(𝔸)` and `r` over the Bessel group of `Y` modulo its rational points. -/
+runs over `V'.Γ \ U(V')(𝔸)` and `r` over the Bessel group of `Y` modulo its rational points.
+
+The proof follows [Wang, *Global theta lifting and automorphic periods associated to nilpotent
+orbits* (Theorem 4.5, p. 22 (arXiv v1))][wang2025]. -/
 lemma integral_besselGroup_unfold {y : G E ε' → ℂ} (hy : V'.IsAutomorphic y)
     (hy_rapid : V'.IsRapid y) :
     Integrable (fun h : G E ε' ↦ Y.unfoldStep Y' α Φ W h * y h) Y'.ratBessel.quotMeasure ∧

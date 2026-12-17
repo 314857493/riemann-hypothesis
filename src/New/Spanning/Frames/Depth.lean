@@ -185,7 +185,7 @@ private lemma dotProduct_mem_stableProducts {v : Matrix (Fin 𝔰.ϱ) F.FreeInde
     rw [← form_mulVec_mulVec σ, h_frame]
     simp [-mulVec_mulVec]
   refine ⟨_, h_short.isStable h_orth, h_form.trans ?_⟩
-  simp only [star_mulVec_dotProduct, conjTranspose_conjTranspose,
+  simp only [Matrix.star_mulVec_dotProduct, conjTranspose_conjTranspose,
     IsHermitianUnit.conjTranspose_eq]
 
 /-- Let X' be the span of the columns of `F.orthonormalPart`, and let W be the set of common vectors
@@ -304,17 +304,6 @@ with n = `𝔰.n` and Λ = `Γ.loss`, the constant of the gauge. -/
 noncomputable abbrev floorsConst : ℝ≥0∞ := Γ.loss ^ (10 ^ 6 * 𝔰.n ^ 3)
 
 omit [TopologicalSpace A] [MeasureSpace A] [Place A] [IsHermitianUnit T.splitGram] in
-/-- An element g of `floorGroup l` does not change the coordinate of a vector at e_c for c < l. -/
-lemma mulVec_apply_inl_of_mem_floorGroup {l : ℕ} {g : T.G} {c : Fin 𝔰.ϱ} (hg : g ∈ floorGroup l)
-    (hc : c < l) (v : 𝔰.BesselIndex → A) :
-    (g *ᵥ v : 𝔰.BesselIndex → A) (Sum.inl c) = v (Sum.inl c) := by
-  have h_row (i : 𝔰.BesselIndex) :
-      g.val (Sum.inl c) i = (1 : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A) (Sum.inl c) i :=
-    apply_eq_one_apply_of_mem_floorGroup hg (Sum.inl c) i (.inl ⟨hc, c.is_lt⟩)
-  conv_rhs => rw [← one_mulVec v]
-  exact sum_congr rfl fun i _ ↦ congrArg (· * v i) (h_row i)
-
-omit [TopologicalSpace A] [MeasureSpace A] [Place A] [IsHermitianUnit T.splitGram] in
 /-- Let `n` lie in `floorGroup a` and let the rows below `a` of `ν * O` kill `w`. Then
 `w_p n ν O w` is orthogonal to the frame vectors `e_b` with `b < a`, where `w_p` is the Weyl element
 `weylElem (a + 1) p`. -/
@@ -331,7 +320,7 @@ private lemma isOrthogonalBelow_weylElem_mul_mulVec {κ : Type} [Fintype κ] {n 
       (weylElem (a + 1) p : T.G).val.val *ᵥ n.val.val *ᵥ ν.val.val *ᵥ O *ᵥ w := by
     simp only [mulVec_mulVec, Subgroup.coe_mul, Units.val_mul, Matrix.mul_assoc]
   rw [h_assoc, weylElem_mulVec_eStar (hb.trans a.val.lt_succ_self),
-    mulVec_apply_inl_of_mem_floorGroup hn_floor hb, h_zero, mul_zero]
+    floorGroup_mulVec_apply hn_floor (Sum.inl b) hb b.isLt, h_zero, mul_zero]
 
 /-- For any unit `c : Aˣ` and measurable `φ : (F.FreeIndex → A) → ℝ≥0∞` whose `F.volumeExponent`-th
 power has integral at most `Γ.loss ^ (99 * 𝔰.n * (20 * 𝔰.n + 5 + 1))` over
@@ -636,7 +625,7 @@ lemma star_smul_orthonormalPart_dotProduct (c : A) (ω : 𝔰.BesselIndex → A)
     star (c • F.orthonormalPartᴴ *ᵥ T.splitGram *ᵥ F.levelUnit⁻¹.val • ω) ⬝ᵥ u =
       F.levelUnit⁻¹.val * (star c * star ω ⬝ᵥ T.splitGram *ᵥ F.orthonormalPart *ᵥ u) := by
   -- `mulVec_mulVec` and `fromRows_mulVec` would merge or unfold the products on the right.
-  simp [star_mulVec_dotProduct, mulVec_smul, ← inverse_star_unit, star_levelUnit,
+  simp [Matrix.star_mulVec_dotProduct, mulVec_smul, ← inverse_star_unit, star_levelUnit,
     IsHermitianUnit.conjTranspose_eq, -mulVec_mulVec, -fromRows_mulVec, mul_left_comm]
 
 /-- Let φ be a common bound of the gauge for the vectors common to g and g⁻¹ y (`F.IsCommonBound`),
@@ -831,8 +820,7 @@ lemma exists_hasMatrixSize_of_isNear (hj : j ≤ 𝔰.ϱ) (hp : Γ.IsHead j p) (
   rw [← isNear_mul_iff (mem_partialUnitriangularGroup_of_mem_floorGroup hσ), h_comm] at h_near
   refine ⟨σ, hσ, ?_⟩
   rw [h_comm]
-  exact hasMatrixSize_of_isHead Γ.hasMatrixSize_boxSet hj h_near
-    ⟨unipotentBelow_le_partialUnitriangularGroup h_conj, h_conj_box⟩ hp h_conj
+  exact hasMatrixSize_of_isHead Γ.hasMatrixSize_boxSet hj h_near h_conj_box hp h_conj
 
 /-- Let the unit c lie in 𝔡_a = `F.stableProducts a x y`, the set of products ⟨e_a, ω⟩ with the
 vectors ω that are stable at x and x y, and let c⁻¹ have size 1. Then e_a has a short dual of size 5

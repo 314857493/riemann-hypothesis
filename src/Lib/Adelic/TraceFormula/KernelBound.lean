@@ -4,7 +4,7 @@ import Mathlib.Algebra.Ring.IsFormallyReal
 import Mathlib.MeasureTheory.Integral.Pi
 import Mathlib.Topology.Algebra.Group.Units
 import Mathlib.Topology.Separation.CompletelyRegular
-import TauCeti.NumberTheory.NumberField.Countable
+public import TauCeti.NumberTheory.NumberField.Countable
 public import Lib.Adelic.TraceFormula.TestFunction
 public import Lib.Adelic.Reduction.FirstMinimumShortBases
 public import Lib.DiscreteSeries.Haar.CayleyChart
@@ -169,7 +169,7 @@ namespace Space
 
 variable (V : Space E n s)
 
-instance : Countable (GL n E) := Units.val_injective.countable
+instance {R : Type} [Semiring R] [Countable R] : Countable (GL n R) := Units.val_injective.countable
 
 omit [Nonempty n] in
 /-- If `x⁻¹ γ x` is integral at the finite places (`stdLevel E n`) and within distance `r` of `1`
@@ -196,7 +196,7 @@ private lemma sub_mem_baseLattice_and_norm_le_of_norm_sub_one_le {x : G E s} {γ
     rcases eq_or_ne i j with rfl | hij <;> simp [one_mem, zero_mem, *]
   have h_coords : (V.move x).vecAtPoint (γ.val.val *ᵥ y - y) =
       1 • (t.adeleMatrix - 1) *ᵥ (V.move x).vecAtPoint y := by
-    rw [one_smul, sub_mulVec, one_mulVec, map_sub, vecAtPoint_move_mulVec]
+    rw [one_smul, sub_mulVec, one_mulVec, map_sub, V.vecAtPoint_move_mulVec x]
   obtain ⟨h_mem_of_integral, h_norm⟩ :=
     (V.move x).mem_and_norm_le_of_vecAtPoint _ (V.move x) y (t.adeleMatrix - 1) 1 h_arch h_coords
   rw [Nat.cast_one, one_mul] at h_norm

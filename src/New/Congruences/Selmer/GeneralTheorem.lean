@@ -60,14 +60,13 @@ lemma exists_map_eq_map_pow_of_isTameGenerator {C : Type} [CommMonoid C] {ψ : G
   -- The inertia groups above `w` are conjugate, and `ψ` is constant on conjugacy classes.
   obtain ⟨w', rfl, A', hA', hg⟩ := hg
   obtain ⟨s, rfl⟩ : ∃ s : Gal(Ω/E), s • A' = A := hA'.exists_smul Gal(Ω/E) hA
-  have h_conj : ψ (s * g * s⁻¹) = ψ g := by
-    rw [map_mul, map_mul, mul_right_comm, ← map_mul, mul_inv_cancel, map_one, one_mul]
+  have h_conj : ψ g = ψ (s * g * s⁻¹) := isConj_iff_eq.1 (ψ.map_isConj (isConj_iff.2 ⟨s, rfl⟩))
   have h_near : ∀ᶠ u : Gal(Ω/E) in nhds 1, u ∈ inertiaGroup Gal(Ω/E) (s • A') → ψ u = 1 :=
     (hψ.eventually_eq 1).mono fun u hu _ ↦ hu.trans (map_one ψ)
   have h_power : ∃ a : ℕ, ψ (s * g * s⁻¹) = ψ γ ^ a :=
     (hA.exists_eq_pow_and_apply_conj_eq_pow hγ ψ h_near hqA (fun u _ ↦ DFunLike.congr_fun hq u)
       ⟨s * g * s⁻¹, hg.conj s⟩).left
-  rwa [h_conj] at h_power
+  rwa [← h_conj] at h_power
 
 variable [NumberField.IsCMField E] {S₀ : Finset (FinPlace E)}
   {g₀ : Gal(Ω/E)} {ι κ : Type} {n : ι → Type} [∀ i : ι, Fintype (n i)] [∀ i : ι, DecidableEq (n i)]
@@ -141,12 +140,6 @@ lemma ramified (v : FinPlace E) (hv : v ∈ Q) :
   simpa [ellVal_eq_top_iff, sub_eq_zero] using h_finite
 
 end IsSmallTwist
-
-/-- A finite length `b` has finite normalised length `O.normLength b` (the multiple of `b` by the
-valuation of a uniformiser of `O`). -/
-lemma normLength_ne_top {b : ℕ∞} (hb : b ≠ ⊤) : O.normLength b ≠ ⊤ := by
-  lift b to ℕ using hb
-  exact ENNReal.coe_ne_top
 
 /-- For a natural number `s` and `ε > 0` there is a rational `r > 0` with `s r ≤ ε`. -/
 lemma exists_nnrat_mul_le (s : ℕ) {ε : ℝ≥0} (hε : 0 < ε) :
@@ -252,12 +245,8 @@ lemma ellVal_twist_tameGenerator_sub_one_le (v : X.auxPrimes) {w : FinPlace E}
       (X.twist_pow_eq_one hζ) hA (by simp [hA.valuation_natCast_eq_one_iff.2 hwℓ]) hγ hg
   have h_fin : IsOfFinOrder (X.twist hζ γ) := isOfFinOrder_iff_pow_eq_one.2
     ⟨ℓ ^ N, NeZero.pos _, DFunLike.congr_fun (X.twist_pow_eq_one hζ) _⟩
-  refine ellVal_le_ellVal ?_
-  calc
-    ‖(ζ v - 1).val‖ = ‖X.twist hζ γ ^ a - 1‖ := by
-      rw [← ha, h_value, AddSubgroupClass.coe_sub, OneMemClass.coe_one]
-    _ ≤ ‖X.twist hζ γ - 1‖ :=
-      TauCeti.norm_pow_sub_one_le_norm_sub_one h_fin.norm_eq_one.le a
+  simpa only [zpow_natCast, ← ha, h_value, AddSubgroupClass.coe_sub, OneMemClass.coe_one] using
+    ellVal_sub_one_le_ellVal_zpow_sub_one h_fin.norm_eq_one (a : ℤ)
 
 open scoped Classical in
 /-- Let `X` be twist polynomials, with a set `X.auxPrimes` of at most `s₀ / 2` auxiliary primes and
@@ -308,7 +297,7 @@ lemma isSmallTwist_twist {ε : ℝ≥0} (hε : ε < 1) (hr : s₀ * (r : ℝ≥0
   isFromU1 := X.isFromU1_twist hζ
   length_le i := by
     have h_lt : O.normLength (T i).β + ε < O.normLength (T i).β + 1 :=
-      ENNReal.add_lt_add_left (normLength_ne_top (T i).β_ne_top) (mod_cast hε)
+      ENNReal.add_lt_add_left (O.normLength_ne_top_iff.2 (T i).β_ne_top) (mod_cast hε)
     exact (X.length_le ζ hζ i ((h_datum i).trans_lt h_lt)).mono (h_datum i)
   ellVal_value_le k := (congrArg ellVal (X.groupRingEval_eq_eval ζ hζ k)).trans_le (h_system k)
   sum_le_of_isTameGenerator _ hA _ hγ :=
@@ -453,7 +442,7 @@ private lemma exists_rootsOfUnity_twistPolynomials [Finite ι] [Finite κ]
   -- valuations at `ζ ^ j - 1` exceed these by at most `ε`.
   let β : ι ⊕ κ → ℝ≥0∞ := Sum.elim (fun i ↦ O.normLength (T i).β) fun k ↦ (Y k).β
   have hβ : ∀ s : ι ⊕ κ, β s ≠ ⊤ :=
-    Sum.forall.2 ⟨fun i ↦ normLength_ne_top (T i).β_ne_top, fun k ↦ (Y k).β_ne_top⟩
+    Sum.forall.2 ⟨fun i ↦ O.normLength_ne_top_iff.2 (T i).β_ne_top, fun k ↦ (Y k).β_ne_top⟩
   have hβ_add (s : ι ⊕ κ) : β s + s₀ * (r : ℝ≥0) ≠ ⊤ :=
     ENNReal.add_ne_top.2 ⟨hβ s, ENNReal.mul_ne_top (ENNReal.natCast_ne_top _) ENNReal.coe_ne_top⟩
   obtain ⟨h₀, h_roots⟩ := exists_rootsOfUnity_ellVal_eval_le (ℓ := ℓ) s₀ hm hr

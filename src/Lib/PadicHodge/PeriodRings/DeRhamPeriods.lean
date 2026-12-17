@@ -477,7 +477,10 @@ lemma Bmax.exists_frobEnd_sub_eq_and_coe_eq (a : Bmax (p := p)) :
   · simp [smul_def, hs, hv, mul_comm, ← IsScalarTower.algebraMap_apply]
 
 /-- Surjectivity in the fundamental exact sequence: for a in B and β in B_dR there is y in B
-with φ(y) − y = a and y − β in B_dR⁺. -/
+with φ(y) − y = a and y − β in B_dR⁺.
+
+This is a special case of [Colmez, *Théorie d'Iwasawa des représentations de de Rham d'un corps
+local* (Proposition III.3.1)][colmez1998]. -/
 lemma Bmax.fundamental_sequence_surjective (a : Bmax) (β : BdR) :
     ∃ y : Bmax, ∃ x : BdRPlus, frobEnd y - y = a ∧ (x : BdR) = y - β := by
   -- Take `y₀` congruent to `β` and correct `φ y₀ - y₀` by an element `y₁` of `B ∩ B_dR⁺`.

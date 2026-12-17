@@ -102,11 +102,6 @@ variable {j} in
 def formTupleNormSq (σ : ℂ ≃+* ℂ) (ζ : FormTuples j) : ℝ :=
   ∑ b : ChoiceIndex j × D.SecondFactorClasses, weylNormSq (σ ∘ ζ b)
 
-/-- The rank `r + 9 m + 1` of `V″` is at most `2 n_m`. -/
-lemma card_firstFactorIndex_le_two_mul_n : card (FirstFactorIndex j) ≤ 2 * D.n D.m := by
-  rw [card_firstFactorIndex]
-  linarith only [D.six_mul_r_le_n, D.r_add_one, D.hundred_mul_m_add_nine_lt_k]
-
 variable (D) in
 /-- The rank `r + t = 6 r` of `V_j` is at most `2 n_m`. -/
 lemma card_rowIndex_sum_fin_le_two_mul_n : card (D.RowIndex ⊕ Fin D.t) ≤ 2 * D.n D.m := by
@@ -139,6 +134,17 @@ lemma card_padIndex_sum_flatIndex_sum_secondFactorIndex :
   simp only [Fintype.card_sum, Fintype.card_fin, D.card_rowIndex]
   omega
 
+/-- The splitting of the indices of `V_j` keeps the initial rows and numbers the rest. -/
+def splittingEquiv : (FirstFactorIndex j ⊕ D.SecondFactorIndex) ≃ (D.RowIndex ⊕ Fin D.t) :=
+  (Equiv.sumAssoc ..).trans <| (Equiv.sumAssoc ..).trans <|
+    Equiv.sumCongr 1
+      (Fintype.equivFinOfCardEq (card_padIndex_sum_flatIndex_sum_secondFactorIndex j))
+
+/-- The rank `r + 9 m + 1` of `V″` is at most `2 n_m`. -/
+lemma card_firstFactorIndex_le_two_mul_n : card (FirstFactorIndex j) ≤ 2 * D.n D.m :=
+  (Fintype.card_le_of_embedding (inl.trans (splittingEquiv j).toEmbedding)).trans
+    (card_rowIndex_sum_fin_le_two_mul_n D)
+
 variable (ϑ : D.Twist)
 
 /-- For the `j`-th pair `W_j, V_j` and the summand `V″` of `V_j` with basis `FirstFactorIndex j`:
@@ -147,21 +153,12 @@ of columns of height `h` at the infinite place `τ`, has no column whose height 
 of `V″` and below the rank of `V_j`. -/
 lemma hasColumnsBelow_colsPlus :
     HasColumnsBelow (D.RowIndex ⊕ Fin D.t) (FirstFactorIndex j) (D.descentPair ϑ j).colsPlus := by
-  have k_large : 100 * D.m + 9 < D.k := D.hundred_mul_m_add_nine_lt_k
-  have r_add_one : D.r + 1 = D.k + D.m := D.r_add_one
   refine hasColumnsBelow_of_eq_zero ?_ fun τ h h_le ↦ ?_
-  · have t_eq : D.t = 5 * D.r := D.t_eq_five_mul_r
-    rw [card_firstFactorIndex, D.card_rowIndex_sum_fin]
-    omega
-  · -- the entry `h - 1` of the row parameter lies below `-w_j`
-    have h_rank : D.posRank j ≤ h - 1 := by
-      have j_le : j.val ≤ D.m := j.property.2
-      rw [card_firstFactorIndex] at h_le
-      rw [posRank]
-      omega
-    have h_below : D.targetParameter τ (h - 1) + D.liftWeight j τ ≤ -D.halfGap :=
-      D.targetParameter_add_liftWeight_le_neg_halfGap τ h_rank
-    simp only [descentPair]
+  · exact Fintype.card_le_of_embedding (inl.trans (splittingEquiv j).toEmbedding)
+  · apply (D.fitsParams_descentPair ϑ j).colsPlus_eq_zero
+    refine (Fintype.card_subtype_le _).trans_lt ?_
+    rw [card_firstFactorIndex] at h_le
+    rw [D.card_rowIndex]
     omega
 
 /-- For `D.descentPair ϑ j`, its diagram `μ⁻` (`colsMinus`) satisfies `HasColumnsBelow`: the rank of
@@ -169,15 +166,12 @@ lemma hasColumnsBelow_colsPlus :
 least the rank of `V°` and below the rank of `V_j`. -/
 lemma hasColumnsBelow_colsMinus :
     HasColumnsBelow (D.RowIndex ⊕ Fin D.t) D.SecondFactorIndex (D.descentPair ϑ j).colsMinus := by
-  refine hasColumnsBelow_of_eq_zero ?_ fun _ h h_le ↦ ?_
-  · simp only [Fintype.card_sum, Fintype.card_fin]
-    omega
-  · -- as `r ≤ h`, both entries of the row parameter in the formula are the entry `0`
-    have h_index : D.r - h - 1 = D.r - h := by
-      rw [Fintype.card_sum, D.card_rowIndex] at h_le
-      omega
-    simp only [descentPair, h_index]
-    omega
+  refine hasColumnsBelow_of_eq_zero ?_ fun τ h h_le ↦ ?_
+  · exact Fintype.card_le_of_embedding (inr.trans (splittingEquiv j).toEmbedding)
+  · apply (D.fitsParams_descentPair ϑ j).colsMinus_eq_zero
+    refine (D.negCount_signsW j).trans_lt ?_
+    rw [Fintype.card_sum, D.card_rowIndex] at h_le
+    grind [j.prop, D.r_add_one, D.k_pos]
 
 /-- The splitting `V_j = V″ ⊕ V°` of the basis, for the pair `descentPair ϑ j`. The indices of `W_j`
 come first in `V″`. The divided directions are given by an arbitrary embedding of `D.CarrierIndex`
@@ -186,10 +180,7 @@ the twist. -/
 def splittingV : DividedSplitting (FirstFactorIndex j) D.SecondFactorIndex D.CarrierIndex
   (D.descentPair ϑ j)
     Function.Embedding.inl where
-  -- keep the indices of `W_j`, which come first in `V″`, and number the remaining ones
-  ε := (Equiv.sumAssoc ..).trans <| (Equiv.sumAssoc ..).trans <|
-    Equiv.sumCongr 1 (Fintype.equivFinOfCardEq
-      (card_padIndex_sum_flatIndex_sum_secondFactorIndex j))
+  ε := splittingEquiv j
   fixedEmb := inl.trans Function.Embedding.inl
   equiv_inl_fixedEmb _ := rfl
   dividedEmb := (nonempty_carrierIndex_embedding_firstFactorIndex j).some
@@ -477,19 +468,9 @@ lemma inner_adjoint_glue_goodLift_eq_integral (y : D.goodForms (D.spaceW j)) (ζ
     inner ℂ ζ ((glue j ϑ).adjoint (D.goodLift ϑ j y)) =
       ∫ g : G D.E (D.signsW j), (y : G D.E (D.signsW j) → ℂ) g *
         conj ((D.descentPair ϑ j).normalizedDescent (glue j ϑ ζ) g) ∂(D.spaceW j).quotMeasure := by
-  -- The lift of `y` is `∫ y(g) θ(g, ·) dg`, and `⟨θ(g, ·), glue ζ⟩` is the descent of `glue ζ`.
-  set μ : Measure (G D.E (D.signsW j)) := (D.spaceW j).quotMeasure
-  let θ (g : G D.E (D.signsW j)) : (D.descentPair ϑ j).FormV :=
-    (D.descentPair ϑ j).vectorKernelForm g
-  have h_lift : D.goodLift ϑ j y = ∫ g, (y : G D.E (D.signsW j) → ℂ) g • θ g ∂μ :=
-    D.singleLift_eq_integral ϑ y.val
-  have h_integrable : Integrable (fun g ↦ (y : G D.E (D.signsW j) → ℂ) g • θ g) μ :=
-    (D.descentPair ϑ j).integrable_smul_vectorKernelForm (D.fitsParams_descentPair ϑ j) y.val.val
-  have h_descent (g : G D.E (D.signsW j)) :
-      (D.descentPair ϑ j).normalizedDescent (glue j ϑ ζ) g = inner ℂ (θ g) (glue j ϑ ζ) :=
-    (D.descentPair ϑ j).normalizedDescent_eq_inner_vectorKernelForm (glue j ϑ ζ) g
-  rw [adjoint_inner_right, h_lift, ← integral_inner h_integrable]
-  simp [h_descent, inner_smul_right]
+  rw [adjoint_inner_right, ← inner_conj_symm]
+  simpa only [Space.petersson, ← integral_conj, map_mul, Complex.conj_conj] using!
+    congrArg (starRingEnd ℂ) (D.inner_singleLift ϑ y.val (glue j ϑ ζ))
 
 /-- The product of a good form `y` on `W_j`, the series `Ξ_i = firstFactorPairing j ϑ i` and the
 pairing `⟨ζ, θ° (g, ·)⟩` (`thetaKernelPairing`) is a rapidly decreasing automorphic function. -/
@@ -598,9 +579,9 @@ lemma card_secondFactorIndex_le : card D.SecondFactorIndex ≤ D.t := by
   grind [D.hundred_mul_m_add_nine_lt_k, D.r_add_one, D.t_eq_five_mul_r]
 
 variable (D) in
-private lemma card_secondFactorIndex_le_two_mul_n : card D.SecondFactorIndex ≤ 2 * D.n D.m := by
-  have ht : D.t ≤ 6 * D.r := by rw [D.t_eq_five_mul_r]; omega
-  exact (card_secondFactorIndex_le D).trans (ht.trans (D.six_mul_r_le_n.trans (by omega)))
+private lemma card_secondFactorIndex_le_two_mul_n : card D.SecondFactorIndex ≤ 2 * D.n D.m :=
+  (card_secondFactorIndex_le D).trans
+    (Nat.le_of_add_left_le (D.card_rowIndex_sum_fin ▸ card_rowIndex_sum_fin_le_two_mul_n D))
 
 /-- The diagram `μ⁻` has few boxes: at each place it has at most `D.gap` columns of each height, and
 the heights are below the rank of `V°`, which is at most `t`. -/
@@ -680,14 +661,6 @@ private lemma denominatorExponent_splittingV_one_le :
   grw [card_secondFactorIndex_le D]
   simp [denominatorExponentBound, mul_add, ← Nat.succ_mul]
 
-variable {j} in
-/-- The residue ring of `D.untwistedModulus 2` has at most `(D.M ^ 2) ^ (2 * f)` elements. -/
-private lemma card_residueRing_untwistedModulus_le :
-    Nat.card (D.untwistedModulus 2).ResidueRing ≤
-      (D.M ^ 2) ^ (2 * Core.numInfPlaces (P.E D.towerExp)) :=
-  Modulus.card_residueRing_le (D.ideal_untwistedModulus_eq_span.ge
-    (by simp [← piM_mul_star, Ideal.mem_span_singleton])) (NeZero.pos _)
-
 /-- Upper bound on `card (ChoiceIndex j × D.SecondFactorClasses)` from the counts of matrices,
 both sets of classes (each at most `exp b`), and row selections. -/
 private lemma card_choiceIndex_prod_secondFactorClasses_le :
@@ -697,10 +670,9 @@ private lemma card_choiceIndex_prod_secondFactorClasses_le :
         (exp D.b * ((card D.FlatIndex ^ (2 * D.m)) ^ D.reducedHalfGap) ^ card D.Φ) * exp D.b := by
   -- Each of the two sets of classes has at most `exp b` elements.
   have h_flat : Nat.card (StdClasses (principalLevel D.FlatIndex (D.piM ^ 2))) ≤ exp D.b :=
-    card_stdClasses_le_exp_of_le le_rfl (by
-      grind [Fintype.card_fin, D.six_mul_r_le_n, D.hundred_mul_m_add_nine_lt_k, D.r_add_one])
-  have h_second :
-      Nat.card (StdClasses (principalLevel D.SecondFactorIndex (D.piM ^ 2))) ≤ exp D.b :=
+    card_stdClasses_le_exp_of_le le_rfl
+      ((Fintype.card_le_of_embedding inr).trans (card_firstFactorIndex_le_two_mul_n j))
+  have h_second : Nat.card D.SecondFactorClasses ≤ exp D.b :=
     card_stdClasses_le_exp_of_le le_rfl (card_secondFactorIndex_le_two_mul_n D)
   nth_grw 1 [← h_flat]
   grw [← h_second]
@@ -841,19 +813,14 @@ lemma hyperplaneSum_apply_eq_zero {Ξ : (D.descentPair ϑ j).FormV}
         hyperplaneSum ((D.descentPair ϑ j).tamePart ((D.descentPair ϑ j).chosenPlace k)) (v k)) Ξ =
           0 := by
   obtain ⟨x, rfl⟩ := hΞ
-  have h_mem : D.piM ∈ (D.chosenPlace i).asIdeal := by
-    obtain ⟨k, w, h_mem, -⟩ := i
-    exact h_mem
-  have h_tame : ϑ.tamePart (D.chosenPlace i) = 1 := ϑ.tamePart_eq_one _ fun h_mem_Q ↦ by
-    obtain ⟨-, h_notMem, -⟩ := D.normQ_mem_and_notMem_of_mem_Q ϑ (.inl h_mem_Q)
-    exact h_notMem h_mem
-  set T : MonoidAlgebra ℂ ((D.descentPair ϑ j).ChosenGL D.RowIndex) := piTensorElem fun k ↦
+  have h_tame : ϑ.tamePart (D.chosenPlace i) = 1 :=
+    ϑ.toTameChar.tamePart_eq_one_of_isChosen (D.range_chosenPlace.le ⟨i, rfl⟩)
+  let t (k : (D.descentPair ϑ j).ChosenIndex) :=
     hyperplaneSum ((D.descentPair ϑ j).tamePart ((D.descentPair ϑ j).chosenPlace k)) (v k)
+  let T : MonoidAlgebra ℂ ((D.descentPair ϑ j).ChosenGL D.RowIndex) := piTensorElem t
   let e₀ : MonoidAlgebra ℂ ((D.descentPair ϑ j).ChosenGL D.RowIndex) := D.e₀
   have h_kill : T * e₀ = 0 :=
-    D.hyperplaneSum_mul_e₀ (x := fun k ↦ hyperplaneSum
-      ((D.descentPair ϑ j).tamePart ((D.descentPair ϑ j).chosenPlace k)) (v k))
-      i (D.chiMLocal_zpow_mul_pow_eq_one j h_tame) hv rfl
+    D.hyperplaneSum_mul_e₀ (x := t) i (D.chiMLocal_zpow_mul_pow_eq_one j h_tame) hv rfl
   let ρ := (D.descentPair ϑ j).formAction.asAlgebraHom
   calc ρ T (ρ e₀ x) = ρ (T * e₀) x := (LinearMap.congr_fun (map_mul ρ T e₀) x).symm
     _ = 0 := by rw [h_kill, map_zero, LinearMap.zero_apply]
@@ -905,11 +872,10 @@ lemma sum_slice_eq_zero_of_mem_falseLiftsAt {w : FinPlace D.E} {hw : star w ≠ 
       (cartanProduct (splittingV j ϑ).ε 1 y (star (kernelVector (D.descentPair ϑ j) b
         (D.descentPair ϑ j).chosenModulusSq Ψ (D.descentPair ϑ j).colsMinus g c.out)))
       (Ξ (U.block (splittingV j ϑ).ε (h, c.out) * L.point)) = 0 := by
-  obtain ⟨⟨hΞ_range, hΞ_ker⟩, hΞ_orth⟩ := hΞ
   have h_gap : 2 * card D.RowIndex + 2 * card (FirstFactorIndex j) + 3 < card
     (D.RowIndex ⊕ Fin D.t) := by
     rw [D.card_rowIndex_sum_fin, D.card_rowIndex, card_firstFactorIndex]
-    grind [D.hundred_mul_m_add_nine_lt_k, D.r_add_one, D.t_eq_five_mul_r]
+    linarith only [D.hundred_mul_m_add_nine_lt_k, D.r_add_one, D.t_eq_five_mul_r]
   -- Periods of false lifts vanish, here for the point `(h, h°) 𝗀`, the map `ζ ↦ y · ζ` and the
   -- level `J (ϖ²)`, which fixes the pairing, as its conjugate by `𝗀` fixes `Ξ`.
   have h_period : stdClassSum (principalLevel D.SecondFactorIndex (D.piM ^ 2))
@@ -917,16 +883,17 @@ lemma sum_slice_eq_zero_of_mem_falseLiftsAt {w : FinPlace D.E} {hw : star w ≠ 
         (star (kernelVector (D.descentPair ϑ j) b (D.descentPair ϑ j).chosenModulusSq Ψ
           (D.descentPair ϑ j).colsMinus g h'))) Ξ) = 0 :=
     (splittingV j ϑ).stdClassSum_inner_productForm_eq_zero (D.fitsParams_descentPair ϑ j)
-      (tamePart_twistPlace_ne_one j ϑ) (hyperplaneSum_apply_eq_zero j ϑ hΞ_range)
-      (normalizedDescent_eq_zero_of_mem_orthogonal j ϑ hΞ_range hΞ_orth) hΞ_ker h_gap
-      D.ideal_untwistedModulus_eq_span L h y b Ψ g
+      (tamePart_twistPlace_ne_one j ϑ)
+      (.of_mem_falseLiftsAt (fun _ ↦ hyperplaneSum_apply_eq_zero j ϑ)
+        (fun _ ↦ normalizedDescent_eq_zero_of_mem_orthogonal j ϑ) hΞ)
+      h_gap D.ideal_untwistedModulus_eq_span L h y b Ψ g
   -- The level `J (ϖ²)` on `V°` is sufficiently small, so the class sum is a plain sum.
   have h_small (h' : Gf D.E D.SecondFactorIndex) :
       classAut stdRatPoints (principalLevel D.SecondFactorIndex (D.piM ^ 2)) h' = ⊥ :=
     D.classAut_eq_bot_of_le_chosenLevel (D.principalLevel_le_chosenLevel ⟨_, sq _⟩)
       (card_secondFactorIndex_le_two_mul_n D) h'
   -- The inner product with a form supported on one class is the pairing with the value there.
-  simpa [↓h_small, classSum, ↓ finsum_eq_sum_of_fintype, DividedSplitting.productForm,
+  simpa [stdClassSum, classSum_eq_sum_of_free h_small, DividedSplitting.productForm,
     inner_classForm] using! h_period
 
 /-- Let `Ξ` be a false lift on `V_j` at a split place `w` off the level of `descentPair ϑ j`: a form
@@ -971,10 +938,8 @@ lemma thetaKernelPairing_adjoint_glue_eq_zero {w : FinPlace D.E} {hw : star w �
     _ = 0 := by
         rw [inner_adjoint_glue]
         refine mul_eq_zero_of_right _ (Finset.sum_eq_zero fun i' _ ↦ ?_)
-        simp only [classSum, finsum_eq_sum_of_fintype]
-        rw [sum_comm]
-        refine Finset.sum_eq_zero fun h _ ↦ ?_
-        rw [← smul_sum, h_slice, smul_zero]
+        rw [← classSum_sum]
+        simp only [↓h_slice, classSum, smul_zero, finsum_zero]
 
 /-! ### The map `Θ°`, the seesaw identity and the false lifts -/
 
@@ -1025,7 +990,7 @@ lemma inner_periodLift (y : D.goodForms (D.spaceW j)) (ζ : FormTuples j) :
       ∫ g : G D.E (D.signsW j), (y : G D.E (D.signsW j) → ℂ) g * choiceFn j i g *
         thetaKernelPairing j (fun c : D.SecondFactorClasses ↦ ζ (i, c)) g
           ∂(D.spaceW j).quotMeasure := by
-  simpa [periodLift] using twistFactor_mul_inner_adjoint_glue j 1 y ζ
+  simpa [periodLift, inner_smul_right] using twistFactor_mul_inner_adjoint_glue j 1 y ζ
 
 /-- The seesaw identity `c′_ϑ glue_ϑ* Θ_{j,ϑ} = Θ°`: the number `twistFactor j ϑ` times the
 composite of the lift `goodLift` with the adjoint of the gluing map `glue` is the map

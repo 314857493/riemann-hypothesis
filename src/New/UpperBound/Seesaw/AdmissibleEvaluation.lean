@@ -165,9 +165,9 @@ lemma _root_.New.Grading.isIntMatrix_gradeZeroRows {a π : (𝔸f E)ˣ} {u : uni
   intro l j
   have h_row : Y'.gradeZeroRows l j = k.val (Y'.indexEquiv (Sum.inl l)) j := by
     -- The row of the graded basis at an index of `X' ⊕ Unit` is that of the identity matrix.
-    cases l <;>
-      simp [gradeZeroRows, h_point, gradedLatticeBasis, Matrix.mul_apply, inclMatrix,
-        Matrix.one_apply, reindex_equiv Y'.indexEquiv, h_even]
+    rw [gradeZeroRows, h_point, inclMatrix_transpose_mul]
+    change (_ *ᵥ k.val.col j) _ = _
+    simp [gradedLatticeBasis_mulVec_apply_inl, h_even]
   rw [h_row]
   exact (mem_intGL.1 hk).1 _ j
 
@@ -354,9 +354,9 @@ lemma zeroTermLattice_splitting_eq (hP : IsSplitLevel P N)
     zeroTermLattice D.splitting = neighbourLattice (X' ⊕ Unit) hπ hκ := by
   -- The neighbour lattice lies in the image of `L ∩ I^⊥`, and both lattices are their own duals.
   have h_le : neighbourLattice (X' ⊕ Unit) hπ hκ ≤ zeroTermLattice D.splitting :=
-    map_stdLattice_le_zeroTermLattice (D.latticeLift_eq_latticeUnitary_add_isotropic hP hπ hκ)
+    smul_stdLattice_le_zeroTermLattice (D.latticeLift_eq_latticeUnitary_add_isotropic hP hπ hκ)
       (D.isIntMatrix_latticeLift hP hπ hκ hL h_lift)
-  exact zeroTermLattice_eq_map_of_le D.splitting h_le
+  exact zeroTermLattice_eq_smul_of_le D.splitting h_le
 
 section
 
@@ -436,9 +436,9 @@ end
 
 omit [Fintype X] [Fintype X'] [Fintype X''] [DecidableEq X''] [Fintype μ] [Fintype q]
   [DecidableEq q] in
-/-- The isotropic-part matrix `isotropicCoeff q Y Y' Y'' P π u` is supported above `N`: multiplying
-it by the idempotent `idem (P : Set (FinPlace E)).conjClosure` leaves it unchanged. -/
-private lemma idem_conjClosure_smul_isotropicCoeff (hπ : IsSplitSquarefree P (N : E) π) :
+/-- The isotropic-part matrix `isotropicCoeff q Y Y' Y'' P π u` is supported on `P` and its
+conjugate: multiplying it by `idem (P : Set (FinPlace E)).conjClosure` leaves it unchanged. -/
+private lemma idem_conjClosure_smul_isotropicCoeff :
     idem (P : Set (FinPlace E)).conjClosure • isotropicCoeff (X'' := X'') q Y Y' Y'' P π u =
       isotropicCoeff (X'' := X'') q Y Y' Y'' P π u := by
   ext1 (r | r) j
@@ -449,7 +449,7 @@ private lemma idem_conjClosure_smul_isotropicCoeff (hπ : IsSplitSquarefree P (N
         (flipScale E * u * neighbourCoeff X X'' P π j.1 * r₁) =
       flipScale E * u * neighbourCoeff X X'' P π j.1 * r₁
     linear_combination (flipScale E : 𝔸f E) * u * r₁ *
-      idem_conjClosure_mul_neighbourCoeff hπ j.1
+      idem_conjClosure_mul_neighbourCoeff (P := P) (π := π) j.1
 
 /-- Let `P` contain one place of each conjugate pair above `N` (`hP`), let `N = π π̄` with
 `π` a uniformiser at the places of `P` and a unit elsewhere (`hπ`), and let `κ` be scaling factors
@@ -471,7 +471,7 @@ lemma latticeUnitary_mulVec_conjTranspose_latticeLift_mulVec (hP : IsSplitLevel 
   set e : 𝔸f E := idem (P : Set (FinPlace E)).conjClosure with he
   set c : Matrix _ (PairIndex X X'' × (X' ⊕ Unit)) (𝔸f E) :=
     isotropicCoeff q Y Y' Y'' P π u with hc
-  have h_support : e • c = c := idem_conjClosure_smul_isotropicCoeff hπ
+  have h_support : e • c = c := idem_conjClosure_smul_isotropicCoeff
   have h_isotropic : cᴴ *ᵥ D.splitting.isotropicBasisFinᴴ *ᵥ y = 0 := by
     rw [← h_support, conjTranspose_smul, he, star_idem_conjClosure, smul_mulVec, ← mulVec_smul,
       mem_vanishingAbove.1 (mulVec_mem_vanishingAbove _ hy), mulVec_zero]

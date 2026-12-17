@@ -85,7 +85,7 @@ lemma New.HasWeightNormSqLe.one :
   have h_kernel : weylKernel (fun _ : Φ ↦ n) 0 (0 : (Σ _ : Φ, n) × ℕ → ℂ) = 1 := by
     simp [weylKernel, highestPoly, tableauPoly]
   refine ⟨weylEval (fun _ ↦ n) 0 0, by rw [toPoly_weylEval, h_kernel], ?_⟩
-  simp [weylNormSq, GL.star_weylEval, h_kernel]
+  simp [GL.weylNormSq_weylEval, h_kernel]
 
 /-- If `F` is the polynomial of a vector of the Weyl module of weight `κ` with squared norm for the
 Gram matrix at most `b` (`HasWeightNormSqLe`), and likewise `G` for `κ'` and `c`, then `F * G` has
@@ -152,7 +152,10 @@ lemma New.eval_weylKernel_single_eq_det {N : Type} [Fintype N] (τ : Φ) {h : �
     h_lt, RingHom.map_det, Matrix.map]
 
 open Matrix Finset in
-/-- The real part of a Gram determinant is bounded by the product of the squared column norms. -/
+/-- The real part of a Gram determinant is bounded by the product of the squared column norms.
+
+Reference: [Hadamard, *Résolution d'une question relative aux déterminants*
+(§4, p. 242)][hadamard1893]. -/
 private lemma re_det_gram_le_prod_col_norm_sq {L c : Type} [Fintype L] [Fintype c] [DecidableEq c]
     (Z : Matrix L c ℂ) :
     (Zᴴ * Z).det.re ≤ ∏ b : c, ∑ x : L, ‖Z x b‖ ^ 2 := by
@@ -212,7 +215,10 @@ private lemma det_fromCols_fromRows_eq_mul {a N r c : Type}
 
 open Matrix in
 /-- The squared modulus of `U.det * C.det` is the real part of the Gram determinant of the
-fixed columns `Z`. Hadamard's inequality bounds it by the product of their squared norms. -/
+fixed columns `Z`. Hadamard's inequality bounds it by the product of their squared norms.
+
+The proof uses [Hadamard, *Résolution d'une question relative aux déterminants*
+(§4, p. 242)][hadamard1893]. -/
 private lemma norm_det_mul_det_sq_le_prod_col_norm_sq {m r c : Type}
     [Fintype m] [Fintype r] [Fintype c] [DecidableEq m] [DecidableEq c]
     (e : m ≃ r ⊕ c) {U : Matrix m m ℂ} (hU : U ∈ unitaryGroup m ℂ)
@@ -240,7 +246,10 @@ private lemma norm_det_mul_det_sq_le_prod_col_norm_sq {m r c : Type}
 
 open Matrix Finset in
 /-- If the columns of `U` are orthonormal, restricting rows of `Uᴴ` to the indices in `N` gives
-rows of squared norm at most `1`. Hadamard bounds the real part of their Gram determinant by `1`. -/
+rows of squared norm at most `1`. Hadamard bounds the real part of their Gram determinant by `1`.
+
+The proof uses [Hadamard, *Résolution d'une question relative aux déterminants*
+(§4, p. 242)][hadamard1893]. -/
 private lemma re_det_gram_projected_rows_le_one {a N r : Type} [Fintype a] [Fintype N] [Fintype r]
     [DecidableEq a] [DecidableEq N] [DecidableEq r] {U : Matrix (a ⊕ N) (a ⊕ N) ℂ}
     (hU : Uᴴ * U = 1) (ι : r → a ⊕ N) :
@@ -320,7 +329,7 @@ lemma New.exists_toPoly_eq_det_and_weylNormSq_le {a N c : Type} [Fintype a] [Dec
   · change (toPoly _ κ (d • weylEval _ κ y)).eval x = _
     rw [map_smul, MvPolynomial.smul_eval, toPoly_weylEval, h_y, h_det]
   · have h_weyl : weylNormSq (weylEval (fun _ ↦ N) κ y) = (A * Aᴴ).det.re := by
-      rw [weylNormSq, GL.star_weylEval, ← GL.eval_toPoly, toPoly_weylEval, h_y]
+      rw [GL.weylNormSq_weylEval, h_y]
       congr 3
       ext i j
       simp [y, Pi.star_apply]
@@ -746,12 +755,18 @@ number of rows of variables, indexed by `FirstFactorIndex j`, and `κ` the weigh
 `(untwistedDescentPair j).colsPlus`. -/
 lemma aeval_smul_X_stackedDetProdCoords (j : D.LiftIndex) (i : D.RowChoice)
     (Y : Matrix D.FlatIndex D.FlatIndex D.E)
-    (l : WeylIndex (FirstFactorIndex j) (untwistedDescentPair j).colsPlus) {c : ℂ} (hc : c ≠ 0) :
+    (l : WeylIndex (FirstFactorIndex j) (untwistedDescentPair j).colsPlus) {c : ℂ} :
     aeval (fun x : D.Φ × FirstFactorIndex j × AddedIndex j ↦ c • MvPolynomial.X x)
         (stackedDetProdCoords j i Y l) =
       c ^ (∑ τ : D.Φ, ∑ h ∈ range (card (FirstFactorIndex j)),
           (card (FirstFactorIndex j) - h) * (untwistedDescentPair j).colsPlus τ h) •
         stackedDetProdCoords j i Y l := by
+  suffices hQ : (stackedDetProdCoords j i Y l).IsHomogeneous
+      (∑ τ : D.Φ, ∑ h ∈ range (card (FirstFactorIndex j)),
+        (card (FirstFactorIndex j) - h) * (untwistedDescentPair j).colsPlus τ h) by
+    simpa [aeval_X_left_apply, Pi.smul_def] using hQ.aeval_smul c (MvPolynomial.X (R := ℂ))
+  refine isHomogeneous_iff_aeval_smul_X.2 ?_
+  intro c hc
   -- The product of determinants is multiplied by `c ^ (N ∑ κ(h))` and the Schur matrix of `c • 1`
   -- is the scalar `c ^ ∑ h κ(h)`; the quotient of the two is `c ^ d`.
   let κ : D.Φ → ℕ → ℕ := (untwistedDescentPair j).colsPlus
@@ -891,9 +906,9 @@ lemma exists_isHomogeneousOverEntries_smul_stackedDetProdCoords (j : D.LiftIndex
     simp only [↓card_detIndex_eq_sum, mul_sum]
     exact sum_le_sum fun τ _ ↦ sum_le_sum fun h _ ↦ h_factor τ h
   have hH_le : H ≤ (d ^ d) ^ 3 := hookNumber_rev_le κ N
-  refine ⟨d, hd_le, H, hookNumber_pos, hH_le, fun i Y l ↦ ⟨fun c hc ↦ ?_, fun _ hA ↦ ?_⟩⟩
+  refine ⟨d, hd_le, H, hookNumber_pos, hH_le, fun i Y l ↦ ⟨fun c _ ↦ ?_, fun _ hA ↦ ?_⟩⟩
   · -- Homogeneity.
-    rw [map_zsmul, aeval_smul_X_stackedDetProdCoords j i Y l hc, smul_comm]
+    rw [map_zsmul, aeval_smul_X_stackedDetProdCoords j i Y l, smul_comm]
   · exact hookNumber_smul_stackedDetProdCoords_mem_range j i Y l hA
 
 end LineCoordinates

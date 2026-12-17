@@ -108,7 +108,7 @@ lemma _root_.New.DescentPair.exists_smul_mem_integralForms_maximal {φ : O.FormV
     ∃ c : ℂ, c ≠ 0 ∧ c • φ ∈ integralForms ι ∧
       ∀ α : ℂ, α • c • φ ∈ integralForms ι → ‖ι.ιₚ α‖ ≤ 1 := by
   -- Divide by a coordinate of least valuation at representatives that are integral above `l`.
-  let K : Subgroup (Gf E n) := levelOf O.placeAt (descentResidueLevel O.toLevelPlaces O.incl)
+  let K : Subgroup (Gf E n) := O.levelGroup
   obtain ⟨s, hs_mk, hs_int⟩ := exists_reps_integralAbove (K := K) l
   obtain ⟨x₁, hx₁⟩ : ∃ x : StdClasses K × WeylIndex n O.columnCount, φ (s x.1) x.2 ≠ 0 := by
     by_contra! h
@@ -482,10 +482,8 @@ private lemma sqrt_weylNormSq_sum_smul_apply_le {j : D.LiftIndex} (σ : ℂ ≃+
     calc √(weylNormSq (σ ∘ (c a • f a b)))
       _ = ‖σ (c a)‖ * √(weylNormSq (σ ∘ f a b)) := by
         rw [weylNormSq_comp_smul, sqrt_mul (sq_nonneg _), sqrt_sq (norm_nonneg _)]
-      _ ≤ K * √(h ^ 2) := by
-        refine mul_le_mul (hc a) (sqrt_le_sqrt (h_single.trans (hf a))) (by positivity)
-          (le_trans (norm_nonneg (σ (c a))) (hc a))
-      _ = K * h := by rw [sqrt_sq hh]
+      _ ≤ K * h := mul_le_mul (hc a) (sqrt_le_iff.mpr ⟨hh, h_single.trans (hf a)⟩)
+        (sqrt_nonneg _) ((norm_nonneg _).trans (hc a))
   rw [WithLp.ofLp_sum, Finset.sum_apply, ← nsmul_eq_mul]
   exact (sqrt_weylNormSq_sum_le σ univ _).trans (sum_le_card_nsmul _ _ _ fun a _ ↦ h_term a)
 
@@ -670,14 +668,14 @@ private lemma IsComparisonOperator.norm_padic_det_mul_liftCompression_le_one
     (ϑ : D.Twist) (ι : PrimePadicIso) (hι : (ι.prime : ℕ).Coprime ϑ.normQ)
     {Λ : End ℂ (D.goodLift ϑ j).range}
     (hΛ_integral :
-      ∀ y ∈ integralForms ⟨(algebraMap (PadicAlgCl ι.prime) ℂ_[ι.prime]).comp ι.iso.toRingHom⟩,
+      ∀ y ∈ integralForms (PadicPlace.ofIso ι.iso),
         (D.descentPair ϑ j).IsOrthogonalToFalseLifts D.e₀ (D.goodLift ϑ j).rangeᗮ y →
           (Λ ((D.goodLift ϑ j).range.orthogonalProjectionOnto y) : (D.descentPair ϑ j).FormV) ∈
-            integralForms ⟨(algebraMap (PadicAlgCl ι.prime) ℂ_[ι.prime]).comp ι.iso.toRingHom⟩) :
+            integralForms (PadicPlace.ofIso ι.iso)) :
     ‖ι.iso (Λ * liftCompression U ϑ).det‖ ≤ 1 := by
   rw [← one_pow (finrank ℂ (D.goodLift ϑ j).range)]
   refine norm_map_det_le_pow ι.iso.toRingHom _ fun α z hz ↦ ?_
-  let ιp : PadicPlace ι.prime := ⟨(algebraMap _ ℂ_[ι.prime]).comp ι.iso.toRingHom⟩
+  let ιp : PadicPlace ι.prime := PadicPlace.ofIso ι.iso
   obtain ⟨c, -, h_int, h_least⟩ : ∃ c : ℂ, c ≠ 0 ∧ c • z.val ∈ integralForms ιp ∧
       ∀ μ : ℂ, μ • c • z.val ∈ integralForms ιp → ‖ιp.ιₚ μ‖ ≤ 1 :=
     DescentPair.exists_smul_mem_integralForms_maximal (Subtype.coe_ne_coe.2 hz.2) ιp

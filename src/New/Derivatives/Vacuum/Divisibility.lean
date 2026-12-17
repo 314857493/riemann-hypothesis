@@ -73,15 +73,15 @@ private lemma exists_jetSeries_scaled_map_eq_thetaProd_pow_mul {f : 𝒮 V}
   -- of `θ` along a resolution `u` times an integral series `H` in the parameters. Scaling `z` by
   -- `a = d * periodFactor` turns the forms `u† z` into `d` times integral forms `ν`. The exponent
   -- is `N = δ δ̄`, the degree of multiplication by `δ` on the curve.
-  obtain ⟨N, hδ_isog⟩ := exists_isIsogeny_of_mul_mem_lattice
-    (P.cmCurve.mul_mem_of_quadInt (a := δ) ⟨δ, rfl⟩)
+  obtain ⟨N, hδ_isog⟩ := P.cmCurve.exists_isIsogeny_of_mem_quadInt (α := δ) ⟨δ, rfl⟩
   obtain ⟨J, _, u, m, -, hu, H, hH, h_series⟩ :=
     exists_jetSeries_map_eq_thetaProd_pow_mul hδ hδ_isog.mul_conj_eq hf
   let a : ℂ := P.d * P.periodFactor s
   let ν : J → InfinitePlace (P.E s) × n → ℂ_[p] := ιₚ (P.periodFactor s) • daggerForms u
   let H' : MvPowerSeries (InfinitePlace (P.E s) × n) ℂ_[p] := H.rescale fun _ ↦ ιₚ a
-  have hν (j : J) (x : InfinitePlace (P.E s) × n) : ‖ν j x‖ ≤ 1 :=
-    norm_periodFactor_mul_daggerForms_le_one (hu j) x
+  have hν (j : J) (x : InfinitePlace (P.E s) × n) : ‖ν j x‖ ≤ 1 := by
+    refine norm_periodFactor_mul_daggerForms_le_one x ?_
+    simpa using hu j x.2 _ (natCast_mem_placeOfEmb (weightEmbedding ιₚ x.1))
   have h_forms : ιₚ a • daggerForms u = (P.d : ℂ_[p]) • ν := by rw [map_mul, map_natCast, mul_smul]
   have hH' : H' ∈ P.cmCurve.multiSeriesRing ((P.d : ℂ_[p]) • ν) := by
     simpa only [h_forms] using P.cmCurve.rescale_mem_multiSeriesRing (ιₚ a) hH
@@ -92,7 +92,7 @@ private lemma exists_jetSeries_scaled_map_eq_thetaProd_pow_mul {f : 𝒮 V}
   have h_scaled : (V.jetSeries (star (δ : ℂ) * P.d * P.jetScale s) f).map ιₚ =
       P.cmCurve.thetaProd ((P.d : ℂ_[p]) • ν) m ^ N * H' :=
     calc _ = (P.cmCurve.thetaProd (daggerForms u) m ^ N * H).rescale fun _ ↦ ιₚ a := by
-          rw [h_scale, V.jetSeries_mul_eq_rescale, map_rescale, h_series]
+          rw [h_scale, V.map_jetSeries_mul, h_series]
       _ = _ := by rw [map_mul, map_pow, CMLattice.rescale_thetaProd, h_forms]
   exact ⟨J, inferInstance, ν, m, N, H', hν, hH', h_scaled⟩
 
@@ -136,9 +136,8 @@ theorem norm_jet_jetSeries_le_pow {f : 𝒮 V} (hf : f ∈ standardData V δ) (c
     ‖ιₚ (jetPairing (Q.map embValRing.subtype) (V.jetSeries (c * P.jetScale s) f))‖ ≤
       ‖ιₚ (c / (star (δ : ℂ) * P.d))‖ ^ l := by
   -- Scaling the variables by `c / (conj δ * d)` multiplies the derivative by the `l`-th power.
-  rw [mul_jetScale_eq_div_mul hδ c, V.jetSeries_mul_eq_rescale, jet_rescale (hQ.map _),
-    map_mul, map_pow, norm_mul,
-    norm_pow]
+  rw [mul_jetScale_eq_div_mul hδ c, V.jet_jetSeries_mul (hQ.map _),
+    map_mul, map_pow, norm_mul, norm_pow]
   exact mul_le_of_le_one_right (by positivity) (norm_jet_jetSeries_le_one hδ hf Q)
 
 end New.Parameters
@@ -180,7 +179,7 @@ lemma isIntegralAbove_of_finiteImage_mem (hp_not_dvd : ¬p ∣ P.q₁ s) {y : n 
     simp [finiteImage, WeilData.α]
   calc w.valuation (P.E s) (y i) = Valued.v ((P.α s).val w) * Valued.v (finiteImage y i w) := by
         simpa using congrArg (fun x : 𝔸f (P.E s) ↦ Valued.v (x w)) h_global
-    _ ≤ 1 := mul_le_one' hα (by simpa using hy i w hw)
+    _ ≤ 1 := mul_le_one hα (by simpa using hy i w hw)
 
 /-- **Normal form at a non-split prime.** Let `V` be a standard hermitian space over the cyclotomic
 extension `E = P.E s` of `ℚ(√-d)` (`IsStd`: all signs are `+1` and the adelic point is the identity
@@ -217,9 +216,24 @@ theorem exists_hasNormalForm_jetSeries [Fintype n] [DecidableEq n] {ε : n → �
     rwa [map_mul, norm_mul, P.norm_iota_periodFactor_eq_one s hp_not_dvd, mul_one]
   have h_factor : c * P.jetScale s = c * P.periodFactor s * (P.areaScale / P.cmPeriod) := by
     rw [jetScale, mul_assoc, mul_div_assoc]
-  rw [h_factor, V.jetSeries_mul_eq_rescale, map_rescale, h_series]
+  rw [h_factor, V.map_jetSeries_mul, h_series]
   exact ⟨ϖ, _, hϖ,
     (h_normalForm_thetaProd u m h_resolution h_integral H hH).rescale ⟨_, h_scale⟩⟩
+
+/-- For a complex power series `F` in the matrix variables `(τ, b, a)` and a diagram family `κ`
+fitting the ranks `n`, `n'`, the `p`-adic norm `‖ιₚ (schurJet κ F i' i)‖` of a Schur jet entry is
+at most the norm of the derivative of `F.map ιₚ` along `minorProd i' y` for some `p`-integral
+matrix family `y`. Schur jets commute with `ιₚ`, so this is the bound over `ℂ_[p]` for `F.map ιₚ`.
+-/
+lemma _root_.New.exists_norm_iota_schurJet_le_norm_jet_minorProd
+    {Φ n n' : Type} [Fintype Φ] [DecidableEq Φ] [Fintype n] [Fintype n'] {p : ℕ} [Fact p.Prime]
+    [PadicPlace p] {κ : Φ → ℕ → ℕ} (hκ : FitsRanks (fun _ : Φ ↦ n) (fun _ : Φ ↦ n') κ)
+    (F : MvPowerSeries (Φ × n' × n) ℂ) (i' : WeylIndex n' κ) (i : WeylIndex n κ) :
+    ∃ y : Φ → n → ℕ → valRingCp p,
+      ‖ιₚ (schurJet κ F i' i)‖ ≤
+        ‖jetPairing (minorProd i' fun τ a l ↦ (y τ a l : ℂ_[p])) (F.map ιₚ)‖ := by
+  rw [map_schurJet hκ]
+  exact exists_norm_schurJet_le_norm_jet_minorProd hκ (F.map ιₚ) i' i
 
 variable [Fintype n] [DecidableEq n] [PadicPlace p] {n' : Type} [Fintype n'] [DecidableEq n']
   {κ : P.Φ s → ℕ → ℕ} {f : 𝒮 ((stdSpace (E P s) n).hom (stdSpace (E P s) n'))} {c : ℂ}
@@ -287,12 +301,7 @@ theorem norm_schurJet_jetSeries_le_of_charges
         erasedDivisibilityBound P.d p (P.partner s p) κ N erasedPlaces (card (P.Φ s)) : ℝ) := by
   -- Bound the Schur entry by a derivative along a product of minors, then use the normal form.
   obtain ⟨ϖ, l, hϖ, h_form⟩ := exists_hasNormalForm_jetSeries hp_nonsplit hf hc
-  set F : MvPowerSeries (P.Φ s × n' × n) ℂ :=
-    ((stdSpace (E P s) n).hom (stdSpace (E P s) n')).jetSeries (c * P.jetScale s) f
-  obtain ⟨y, h_le_minorProd⟩ :=
-    exists_norm_schurJet_le_norm_jet_minorProd hκ (F.map ιₚ) i' i
-  rw [show ιₚ (schurJet κ F i' i) = schurJet κ (F.map ιₚ) i' i by
-    simp [schurJet, map_jetPairing, map_schur hκ]]
+  obtain ⟨y, h_le_minorProd⟩ := exists_norm_iota_schurJet_le_norm_jet_minorProd hκ _ i' i
   exact h_le_minorProd.trans (P.norm_jet_minorProd_le_of_charges s hp_nonsplit hϖ h_form
     erasedPlaces chargeExp (fun e he τ h b _ _ ↦ h_charge e he τ h b) i' y)
 

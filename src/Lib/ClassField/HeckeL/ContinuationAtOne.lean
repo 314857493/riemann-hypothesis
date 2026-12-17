@@ -14,6 +14,7 @@ public import Lib.ClassField.HeckeL.EulerProduct
 public import Lib.ClassField.HeckeL.IdelicThetaSum
 import Lib.Adelic.Adeles.StrongApproximation
 import Lib.General.Analysis.HolomorphicIntegrals
+public import Mathlib.Analysis.Analytic.IsolatedZeros
 
 /-!
 # Analyticity at 1 of L-functions of nontrivial Hecke characters
@@ -639,11 +640,9 @@ lemma integral_tsum_adelicTent_eq_mul [DiscreteTopology (principalIdeles K)]
     (h_split : ∀ a : (mixedSpace K)ˣ × (𝔸f K)ˣ,
       A a.fst * B a.snd = X a * adelicTent ρ d (a.map val val) * (ideleModule a ^ s : ℝ))
     {g : (mixedSpace K)ˣ × (𝔸f K)ˣ} (hg : ideleModule g = 1) :
-    Integrable (fun a : (mixedSpace K)ˣ × (𝔸f K)ˣ ↦ X g * X a *
-        (∑' γ : principalIdeles K, adelicTent ρ d ((γ.val * (g * a)).map val val) : ℝ) *
+    Integrable (fun a : (mixedSpace K)ˣ × (𝔸f K)ˣ ↦ X g * X a * thetaSum d ρ (g * a) *
         (ideleModule a ^ s : ℝ)) ((principalIdeles K).quotMeasure (Measure.haar.prod .haar)) ∧
-      ∫ a : (mixedSpace K)ˣ × (𝔸f K)ˣ, X g * X a *
-        (∑' γ : principalIdeles K, adelicTent ρ d ((γ.val * (g * a)).map val val) : ℝ) *
+      ∫ a : (mixedSpace K)ˣ × (𝔸f K)ˣ, X g * X a * thetaSum d ρ (g * a) *
         (ideleModule a ^ s : ℝ) ∂(principalIdeles K).quotMeasure (Measure.haar.prod .haar) =
       (∫ t : (mixedSpace K)ˣ, A t ∂.haar) * ∫ x : (𝔸f K)ˣ, B x ∂.haar := by
   -- Apply Weil's formula for the principal ideles to `a ↦ A t * B x` at `g * a`.
@@ -652,10 +651,9 @@ lemma integral_tsum_adelicTent_eq_mul [DiscreteTopology (principalIdeles K)]
   -- As `X γ = 1` and `|γ| = 1` for principal `γ` and `|g| = 1`, the integrand is the sum of
   -- `A t * B x` over the translates `g * γ * a`.
   have h_integrand (a : (mixedSpace K)ˣ × (𝔸f K)ˣ) : X g * X a *
-      (∑' γ : principalIdeles K, adelicTent ρ d ((γ.val * (g * a)).map val val) : ℝ) *
-      (ideleModule a ^ s : ℝ) =
+      thetaSum d ρ (g * a) * (ideleModule a ^ s : ℝ) =
       ∑' γ : principalIdeles K, A (g * (γ.val * a)).fst * B (g * (γ.val * a)).snd := by
-    simp only [h_split, mul_left_comm g, map_mul X, map_mul ideleModule, hX_principal, hg,
+    simp only [thetaSum, h_split, mul_left_comm g, map_mul X, map_mul ideleModule, hX_principal, hg,
       ideleModule_principal_eq_one, one_mul, tsum_mul_left, tsum_mul_right, ← ofReal_tsum]
   simp only [h_integrand]
   refine ⟨h_weil_int, h_weil_eq.trans ?_⟩
@@ -781,8 +779,7 @@ private lemma exists_analyticAt_one_thetaDiff
     max (ρ - dist t.val 1) 0 * X (t, 1) * (ideleModule (t, 1) ^ s : ℝ)
   -- The theta sum of radius `r / 3` at an idele of module `l` is a number `i` depending only on
   -- `l`, up to an error of `C * l ^ δ` times the theta sum of radius `r`.
-  let Θ (ρ : ℝ) (a : (mixedSpace K)ˣ × (𝔸f K)ˣ) : ℝ :=
-    ∑' γ : principalIdeles K, adelicTent ρ d ((γ.val * a).map val val)
+  let Θ := thetaSum d
   obtain ⟨h_discrete, δ, hδ, C, h_approx⟩ : DiscreteTopology (principalIdeles K) ∧
       ∃ δ > (0 : ℝ), ∃ C : ℝ, ∀ l > (0 : ℝ), ∃ i : ℝ,
         ∀ a, ideleModule a = l → |i - Θ (r / 3) a| ≤ C * l ^ δ * |Θ r a| :=
@@ -916,7 +913,9 @@ lemma continuousOn_eulerProd (h : IsHeckeOfType ψ n) (hS : S.Finite) (hψ_ne : 
 If `m = 0`, the partial `L`-function `eulerProd (heckeCoeff ψ S)` has no zero on real `s ≥ 1`, where
 its value at `s = 1` is the limit of the Euler product as `s → 1⁺`. In the proof, `m` is the order
 of vanishing at `1` of a function analytic at `1` that agrees with the `L`-function for `s > 1` near
-`1`. -/
+`1`.
+
+The proof follows [Milne, *Class Field Theory* (Chapter VI, Theorem 4.8)][milne-cft2020]. -/
 lemma exists_hasPrimeDensity_neg_natCast (h : IsHeckeOfType ψ n) (hS : S.Finite) (hψ_ne : ψ ≠ 1) :
     ∃ m : ℕ, (m = 0 → ∀ s : ℝ, 1 ≤ s → eulerProd (heckeCoeff ψ S) s ≠ 0) ∧
       HasPrimeDensity (heckeCoeff ψ S) (-m) := by
@@ -965,7 +964,7 @@ lemma eulerProd_ne_zero (h : IsHeckeOfType ψ n) (hS : S.Finite) (hψ_sq : ψ ^ 
     (hs : 1 ≤ s) : eulerProd (heckeCoeff ψ S) s ≠ 0 := by
   -- Let `-m₁` and `-m₂` be the means of `ψ` and `ψ ^ 2` over the primes of degree one. The
   -- inequality `3 + 4 cos θ + cos 2θ ≥ 0` gives `4 * m₁ + m₂ ≤ 3`, so `m₁ = 0`.
-  have hψ_ne : ψ ≠ 1 := fun h_one ↦ hψ_sq (by rw [h_one, one_pow])
+  have hψ_ne : ψ ≠ 1 := fun h_one ↦ hψ_sq (by rw [h_one]; ext; simp)
   obtain ⟨m₁, h_nonvanishing, h_dens₁⟩ := h.exists_hasPrimeDensity_neg_natCast hS hψ_ne
   obtain ⟨m₂, -, h_dens₂⟩ := (h.pow 2).exists_hasPrimeDensity_neg_natCast hS hψ_sq
   -- The two densities, as a family indexed by `Fin 2` for `HasPrimeDensity.sum`.

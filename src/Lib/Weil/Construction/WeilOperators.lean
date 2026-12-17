@@ -2,6 +2,7 @@ module
 
 import Mathlib.Topology.Compactness.Paracompact
 import Mathlib.Topology.Sheaves.Presheaf
+import TauCeti.Algebra.Group.Pointwise.Set.Card
 public import Lib.Weil.Construction.HeisenbergModel
 import Lib.General.Analysis.HolomorphicIntegrals
 import Lib.General.Measure.HaarNormalisation
@@ -64,7 +65,8 @@ Below, `B` is an action of `G` on `W` with multiplier `Δ` and cocycle `c`
 
 * `New.Heisenberg.IsVacuum.weilOp`: the operator v ↦ Δ(g) ∫ v(y) ρ(gy) vac dμ(y).
 * `New.Heisenberg.IsVacuum.integrated_moveBy_vacElem_eq_smul`: a nonzero overlap with the vacuum
-  determines a unitary intertwining operator.
+  determines an intertwining operator that has the vacuum in its image and preserves its pairings
+  with the vacuum.
 * `New.Heisenberg.IsVacuum.cocycleRadical`: the elements s with c(g, s) = 1 for all g, a subgroup.
 -/
 
@@ -120,16 +122,16 @@ lemma modelInner_vacElem : he.modelInner vacElem v = v 0 := by
 
 /-- Let `B` be a multiplier action of `G` on the vacuum datum (`H`, `μ`, `e`), let `g : G`, and on
 the model space of `e` let ρ(y) = `heisenbergOp y` and vac = `vacElem`. If `T` is a bounded
-surjective operator on the model that preserves `modelInner` and satisfies T ρ(y) = ρ(g • y) T, then
-for every model vector `v`, ∫ v(y) ρ(g • y) vac dμ(y) = conj((T vac)(0)) · T v. So the overlap ⟨vac,
-T vac⟩ = (T vac)(0) determines `T` when it is not zero. -/
+operator that intertwines the Heisenberg actions, has a preimage of `vac`, and preserves
+`modelInner vac w` for every `w`, then ∫ v(y) ρ(g • y) vac dμ(y) = conj((T vac)(0)) · T v.
+The overlap ⟨vac, T vac⟩ = (T vac)(0) determines `T` when it is not zero. -/
 lemma integrated_moveBy_vacElem_eq_smul (T : Model H →L[ℂ] Model H)
-    (hT_surj : Function.Surjective T)
-    (hT_inner : ∀ v w : Model H, modelInner (T v) (T w) = modelInner v w)
+    (hT_vac : ∃ u : Model H, T u = vacElem)
+    (hT_inner : ∀ w : Model H, modelInner (T vacElem) (T w) = modelInner vacElem w)
     (hT_heis : ∀ (y : W) (w : Model H), T (heisenbergOp y w) = heisenbergOp (g • y) (T w)) :
     (heisenbergRep.moveBy B g).integrated v vacElem = starRingEnd ℂ (T vacElem 0) • T v := by
   -- Apply `T` to `integrated_eq_smul` for the vector `u` with `T u = vac`.
-  obtain ⟨u, hu⟩ : ∃ u : Model H, T u = vacElem := hT_surj vacElem
+  obtain ⟨u, hu⟩ := hT_vac
   have h_overlap : u 0 = starRingEnd ℂ (T vacElem 0) := by
     calc u 0 = modelInner vacElem u := (modelInner_vacElem u).symm
       _ = modelInner (T vacElem) vacElem := by rw [← hT_inner, hu]
@@ -319,9 +321,8 @@ lemma conj_delta_mul_weilRep_vacElem : starRingEnd ℂ (A.Δ g) * weilRep A g va
   have h_eq : weilRep A g vacElem =
       A.Δ g • (starRingEnd ℂ (weilRep A g vacElem 0) • weilRep A g vacElem) :=
     congrArg (A.Δ g • ·) <| integrated_moveBy_vacElem_eq_smul A g vacElem (weilRep A g)
-      (fun v ↦ ⟨weilRep A g⁻¹ v, by
-        rw [rep_apply_apply, mul_inv_cancel, map_one, one_apply_eq_self]⟩)
-      (modelInner_weilRep A g) (weilRep_heisenbergOp A g)
+      ⟨weilRep A g⁻¹ vacElem, by rw [rep_apply_apply, mul_inv_cancel, map_one, one_apply_eq_self]⟩
+      (modelInner_weilRep A g vacElem) (weilRep_heisenbergOp A g)
   simpa [modelInner_weilRep, modelInner_vacElem, vacElem_apply, he.apply_zero] using
     congrArg (fun v ↦ starRingEnd ℂ (modelInner (weilRep A g vacElem) v)) h_eq.symm
 
@@ -405,20 +406,6 @@ variable (R : Rep H X) [IsVacuum H₁ μ₁ e₁] [IsVacuum H₂ μ₂ e₂]
 
 /-! ### Wiener's bound -/
 
-/-- If `B ⊆ W₁` contains `-a + b` for all `a, b ∈ K` and `φ : I →+ W₁` is an additive group
-homomorphism, then every point `y : W₁` lies in at most `(φ ⁻¹' B).encard` of the translates
-`(· - φ i) ⁻¹' K`. -/
-private lemma encard_preimage_sub_le {W₁ I : Type*} [AddCommGroup W₁] [AddGroup I]
-    {K B : Set W₁} (mem_B : ∀ a ∈ K, ∀ b ∈ K, -a + b ∈ B) (φ : I →+ W₁) (y : W₁) :
-    {i : I | y ∈ (· - φ i) ⁻¹' K}.encard ≤ (φ ⁻¹' B).encard := by
-  -- If `y` lies in the translates of `K` by `φ i` and `φ i₀`, then `φ (i - i₀)` lies in `B`.
-  obtain h_empty | ⟨i₀, hi₀⟩ := {i : I | y ∈ (· - φ i) ⁻¹' K}.eq_empty_or_nonempty
-  · rw [h_empty, encard_empty]
-    exact zero_le
-  · have h_mem (i : I) (hi : y - φ i ∈ K) : φ (i - i₀) ∈ B := by
-      simpa using mem_B (y - φ i) hi (y - φ i₀) hi₀
-    exact encard_le_encard_of_injOn (f := (· - i₀)) h_mem sub_left_injective.injOn
-
 /-- For a bounded linear map `T : Model H →L[ℂ] X`, vectors `u, v₀ : Model H`, and `x, y : W`,
 `‖u (-x)‖ₑ * ‖T (heisenbergOp y v₀)‖ₑ ≤ ∫⁻ z, ‖v₀ z‖ₑ * ‖T (heisenbergOp (z + (y + x)) u)‖ₑ ∂μ`. -/
 private lemma IsVacuum.enorm_mul_enorm_heisenbergOp_le (T : Model H →L[ℂ] X) (u v₀ : Model H)
@@ -459,6 +446,7 @@ private lemma IsVacuum.lintegral_lintegral_enorm_heisenbergOp [LocallyCompactSpa
       exact lintegral_const_mul' _ _ coe_ne_top
     _ = M * ‖v₀‖ₑ := by rw [← h_norm_toL1, Integrable.eNorm_toL1]
 
+open scoped Pointwise in
 /-- For a Heisenberg group `H` on `W` (with Haar measure `μ`) with vacuum `e`, a complex Banach
 space `X`, a bounded linear map `T : Model H →L[ℂ] X` on its model space, a locally compact
 Hausdorff topological group `W₁` (with Haar measure `μ₁`), and a continuous homomorphism
@@ -480,8 +468,11 @@ private lemma IsVacuum.tsum_enorm_heisenbergOp_le [LocallyCompactSpace W] [Local
   -- Put `G s = ∫ ‖v₀ z‖ ‖T heisenbergOp(z + κ s) u‖ dz`, so that `∫ G = M ‖v₀‖`. The value at `y`
   -- is bounded by a multiple of the integral of `G` over `y + K`, and a point lies in at most
   -- `N = #φ⁻¹(B)` of the translates `φ i + K`.
+  have h_sub : -K + K ⊆ B :=
+    Set.add_subset_iff.2 fun a ha b hb ↦ neg_neg a ▸ mem_B (-a) (Set.mem_neg.1 ha) b hb
   have h_encard_le (y : W₁) : {i : I | y ∈ (· - φ i) ⁻¹' K}.encard ≤ N :=
-    hN ▸ encard_preimage_sub_le mem_B φ y
+    (Set.encard_setOf_sub_mem_le φ K y).trans
+      (hN ▸ Set.encard_le_encard (Set.preimage_mono h_sub))
   let G (s : W₁) : ℝ≥0∞ := ∫⁻ z : W, ‖v₀ z‖ₑ * ‖T (heisenbergOp (z + κ s) u)‖ₑ ∂μ
   have G_int : ∫⁻ s : W₁, G s ∂μ₁ = M * ‖v₀‖ₑ :=
     lintegral_lintegral_enorm_heisenbergOp T κ t h_enorm_eq hM v₀

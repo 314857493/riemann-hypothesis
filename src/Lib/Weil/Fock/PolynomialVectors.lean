@@ -93,12 +93,14 @@ private lemma fockMatrixCoeff_heisenbergDeriv_single (u : USign ε) (P Q : MvPol
   simpa only [ContinuousLinearMap.comp_apply, h_move] using
     ((hasDerivAt_realHeisenbergOp ..).map_clm (fockInner (realWeil u P))).star
 
+/-- Evaluating the Heisenberg derivative identity at `1` and `I` separates the `ℂ`-linear and
+conjugate-linear terms, simultaneously yielding the adjoint formulas for `raiseOp` and `lowerOp`
+under `realWeil u`. -/
 private lemma fockMatrixCoeff_raise_lower (u : USign ε) (P Q : MvPolynomial ι ℂ) (j : ι) :
     fockMatrixCoeff u Q (raiseOp ε j P) =
       ∑ i : ι, u.val i j * ε i * fockMatrixCoeff u (lowerOp ε i Q) P ∧
     ε j * fockMatrixCoeff u Q (lowerOp ε j P) =
       ∑ i : ι, conj (u.val i j) * fockMatrixCoeff u (raiseOp ε i Q) P := by
-  -- Evaluating the derivative at 1 and I separates the raising and lowering coefficients.
   have h_deriv := fockMatrixCoeff_heisenbergDeriv_single u P Q j
   simp_all [heisenbergDeriv, conj_modelInner, apply_ite, mul_assoc, ← mul_sum, Pi.single_apply,
     sum_add_distrib]
@@ -326,16 +328,20 @@ private lemma fockInner_polyVector_lowerOp (P Q : MvPolynomial ι ℂ) (i : ι) 
       fockInner (polyVector ε (raiseOp ε i Q)) (polyVector ε P) := by
   simpa [Matrix.one_apply] using fockMatrixCoeff_lowerOp (ε := ε) 1 P Q i
 
+omit [DecidableEq ι] in
 /-- Commutator of the infinitesimal Weil action `weilDeriv ε Y` with `raiseOp ε j`. -/
 private lemma weilDeriv_raiseOp (Y : Matrix ι ι ℂ) (j : ι) (P : MvPolynomial ι ℂ) :
     weilDeriv ε Y (raiseOp ε j P) =
       raiseOp ε j (weilDeriv ε Y P) + ∑ a : ι, Y a j • raiseOp ε a P := by
+  classical
   simp [weilDeriv, glOp, canonical_commutation, apply_ite (DFunLike.coe _), sum_add_distrib]
 
+omit [DecidableEq ι] in
 /-- Commutator of the infinitesimal Weil action `weilDeriv ε Y` with `lowerOp ε j`. -/
 private lemma weilDeriv_lowerOp (Y : Matrix ι ι ℂ) (j : ι) (P : MvPolynomial ι ℂ) :
     weilDeriv ε Y (lowerOp ε j P) =
       lowerOp ε j (weilDeriv ε Y P) - ∑ b : ι, Y j b • lowerOp ε b P := by
+  classical
   simp [weilDeriv, glOp, canonical_commutation, sum_add_distrib]
 
 omit [Fintype ι] [DecidableEq ι] in

@@ -87,21 +87,21 @@ lemma New.Data.abs_targetParameter_sub_lowestKType_le_and_eq {P : Parameters} (D
     let N : ℕ := D.r + z.toNat
     |L| ≤ N ∧ (ν y + 1 < D.k → L + N = ↑(N + N ⊓ D.k - 1 - 2 * ν y - (N - D.k) % 2)) := by
   -- `L` counts the entries below entry `ν y` minus those above, with the opposite count for the
-  -- entries of the opposite sign. Induction on `N` computes it: a far entry lies below every near
-  -- one, as `D.liftWeight 0 τ` is large against the gap, and far signs alternate.
+  -- entries of the opposite sign. Induction on `M` computes it: the entries strictly decrease, so
+  -- an entry lies below another exactly when its index is larger, and far signs alternate.
   intro L N
   let count (a i : ℕ) : ℤ :=
     (if D.targetParameter τ i < D.targetParameter τ a then 1
       else if D.targetParameter τ a < D.targetParameter τ i then -1 else 0) *
     (if (i + 1 - D.k) % 2 = (a + 1 - D.k) % 2 then 1 else -1)
-  have h_sq_le : D.gap ^ 2 ≤ D.liftWeight 0 τ := D.nat_le_of_hasLogBound
   have h_count (M a : ℕ) : |∑ i ∈ Finset.range M, count a i| ≤ M ∧ (a + 1 < D.k →
       ∑ i ∈ Finset.range M, count a i + M = ↑(M + M ⊓ D.k - 1 - 2 * a - (M - D.k) % 2)) := by
     induction M with
     | zero => simp
     | succ M ih =>
       rw [Finset.sum_range_succ]
-      grind [targetParameter_eq]
+      simp only [count, (D.targetParameter_strictAnti τ).lt_iff_gt] at ih ⊢
+      grind
   -- `entrySign 0 0 i` depends only on the parity of `i`
   have h_sign (i i' : ℕ) : entrySign 0 0 i = entrySign 0 0 i' ↔ i % 2 = i' % 2 := by
     have h_ne : (-1 : ℤˣ) ≠ 1 := by decide
@@ -401,7 +401,7 @@ private lemma IsLastColumn.mem_baseLattice_of_smul_eq_sub {V : Space E n s}
 
 /-- Separation of last columns, for `E` with a primitive root of unity of order `5040`. Let
 `y ≠ y'` be the last columns of `γ` and `γ'`, and let `(x ⊕ 1)⁻¹ γ (k ⊕ 1)` and
-`(x ⊕ 1)⁻¹ γ' (k' ⊕ 1)` have finite part of level `a`. If `|a| ≥ R ≥ 0` at all infinite
+`(x ⊕ 1)⁻¹ γ' (k' ⊕ 1)` have finite part of level `a`. If `|a| ≥ R` at all infinite
 places, the distance of `y` and `y'` at the point `x ⊕ 1` is at least `R` times the first minimum
 of `V` at `x`: the least length of a nonzero lattice vector there, cut off at `1`. -/
 lemma IsLastColumn.le_norm_archCoords_sub {V : Space E n s}
@@ -410,9 +410,13 @@ lemma IsLastColumn.le_norm_archCoords_sub {V : Space E n s}
     {a : NumberField.RingOfIntegers E} {x k k' : G E s}
     (hk : ((inlLine E s x)⁻¹ * γ * inlLine E s k).2 ∈ principalLevel (n ⊕ Unit) a)
     (hk' : ((inlLine E s x)⁻¹ * γ' * inlLine E s k').2 ∈ principalLevel (n ⊕ Unit) a) {R : ℝ}
-    (hR_nonneg : 0 ≤ R) (hR_le : ∀ w : NumberField.InfinitePlace E, R ≤ ‖Φ w (a : E)‖) :
+    (hR_le : ∀ w : NumberField.InfinitePlace E, R ≤ ‖Φ w (a : E)‖) :
     R * (V.move x).firstMinimum ≤
       ‖(V.sumOneAt x).archCoords (y - y')‖ := by
+  by_cases hR_neg : R < 0
+  · exact (mul_nonpos_of_nonpos_of_nonneg hR_neg.le
+      (V.move x).firstMinimum_pos.le).trans (norm_nonneg _)
+  have hR_nonneg : 0 ≤ R := le_of_not_gt hR_neg
   by_cases ha : a = 0
   · obtain ⟨w⟩ : Nonempty (NumberField.InfinitePlace E) := inferInstance
     have hR_zero : R = 0 := le_antisymm (by simpa [ha] using hR_le w) hR_nonneg
@@ -635,8 +639,10 @@ lemma New.Exchange.tsum_div_norm_pow_le_of_separated {ι X : Type*} [NormedAddCo
     ∑' i : Elem {base}ᶜ, (d / ‖col i‖) ^ A ≤ 10 / d := by
   have d_pos : 0 < d := by linarith
   -- away from `base`, norms and mutual distances are at least `d ^ 2 / 2`
+  have h_base_le_half_sq : ‖col base‖ ≤ d ^ 2 / 2 :=
+    h_base.trans (by nlinarith only [hd_ten_le, sq_nonneg (d - 2)])
   have norm_ge (i : Elem {base}ᶜ) : d ^ 2 / 2 ≤ ‖col i‖ := by
-    nlinarith only [h_sep i.property, norm_sub_le (col i) (col base), h_base, hd_ten_le]
+    linarith only [h_sep i.property, norm_sub_le (col i) (col base), h_base_le_half_sq]
   have dist_ge : Pairwise fun i j : Elem {base}ᶜ ↦ d ^ 2 / 2 ≤ ‖col i - col j‖ :=
     fun i j h_ne ↦ (half_le_self (sq_nonneg d)).trans (h_sep (mt Subtype.ext h_ne))
   obtain ⟨summable, tsum_le⟩ : Summable (fun i : Elem {base}ᶜ ↦ ‖col i‖⁻¹ ^ A) ∧
@@ -652,18 +658,18 @@ lemma New.Exchange.tsum_div_norm_pow_le_of_separated {ι X : Type*} [NormedAddCo
     _ ≤ 10 / d := pow_le_of_le_one (by positivity) ((div_le_one d_pos).2 hd_ten_le) (by omega)
 
 /-- Integrability and decay bound for one coset term of a Poincaré series of deep level against a
-bounded measurable function `F`: if `y` is the last column of `γ` and some translate of `γ` meets
-the principal level `a ≠ 0`, then the `γ`-term is integrable and its `L¹` norm is at most the
-volume of `principalLevel n a` times `sliceConst A α ω * S * (d / ‖c‖) ^ A`, where `c` is the
-archimedean coordinate vector of `y` after moving by `x ⊕ 1`. -/
+measurable function `F` with an almost-everywhere bound. If `y` is the last column of `γ` and some
+translate of `γ` meets the principal level `a ≠ 0`, then the `γ`-term is integrable and its `L¹`
+norm is at most the volume of `principalLevel n a` times `sliceConst A α ω * S * (d / ‖c‖) ^ A`,
+where `c` is the archimedean coordinate vector of `y` after moving by `x ⊕ 1`. -/
 private lemma New.Exchange.integral_norm_poincareKernel_mul_le {E n : Type} {s : n → ℤˣ} [Field E]
     [CMType E] [Fintype n] [DecidableEq n] {V : Space E n s} [HasEnoughRootsOfUnity E 5040]
     {F : G E s → ℂ} {S : ℝ} {a : NumberField.RingOfIntegers E} {A : ℕ} {d : ℝ}
-    (hF_meas : AEStronglyMeasurable F) (hS : ∀ g : G E s, ‖F g‖ ≤ S) (ha : a ≠ 0)
+    (hF_meas : AEStronglyMeasurable F) (hS : ∀ᵐ g : G E s, ‖F g‖ ≤ S) (ha : a ≠ 0)
     {l : NumberField.InfinitePlace E → HCParam (s ⊕ᵥ (1 : Unit → ℤˣ))}
     (hA_sq : 8 * (card n + 1) ^ 2 < A)
     (h_gap : ∀ w : NumberField.InfinitePlace E, (l w).HasLargeGap (2 * A))
-    (hd : Core.numInfPlaces E ≤ d) (hd_pos : 0 < d) (ω α : GInf E (s ⊕ᵥ (1 : Unit → ℤˣ)))
+    (hd : Core.numInfPlaces E ≤ d) (ω α : GInf E (s ⊕ᵥ (1 : Unit → ℤˣ)))
     (x : G E s) {γ : G E (s ⊕ᵥ (1 : Unit → ℤˣ))} {y : n ⊕ Unit → E}
     (hy : V.IsLastColumn γ y) {k : G E s}
     (hk : ((inlLine E s x)⁻¹ * γ * inlLine E s k).2 ∈ principalLevel (n ⊕ Unit) a) :
@@ -683,6 +689,9 @@ private lemma New.Exchange.integral_norm_poincareKernel_mul_le {E n : Type} {s :
     intro h0
     have h1 := congr_fun (hy 1 γ) (.inr ())
     simp [h0] at h1
+  have hd_pos : 0 < d := by
+    have h_places : 0 < Core.numInfPlaces E := Fintype.card_pos
+    exact (Nat.cast_pos.mpr h_places).trans_le hd
   have col_pos : 0 < ‖col‖ :=
     (V.sumOneAt x).norm_archCoords_pos hy_ne
   have norm_transl_ge (h : G E s) :
@@ -696,14 +705,14 @@ private lemma New.Exchange.integral_norm_poincareKernel_mul_le {E n : Type} {s :
     grw [div_le_iff₀ hd_pos, column_le, hd]
   obtain ⟨kernel_int, kernel_le⟩ :=
     integral_norm_poincareKernel_le ha hA_sq h_gap ω α hk (div_pos col_pos hd_pos) norm_transl_ge
-  have S_nonneg : 0 ≤ S := (norm_nonneg _).trans (hS x)
+  have S_nonneg : 0 ≤ S := hS.exists.elim fun g hg ↦ (norm_nonneg _).trans hg
   have term_int : Integrable fun h : G E s ↦ kernel h * F h :=
-    kernel_int.mul_bdd hF_meas (.of_forall hS)
+    kernel_int.mul_bdd hF_meas hS
   refine ⟨term_int, ?_⟩
   calc
     ∫ h, ‖kernel h * F h‖ ≤ ∫ h, ‖kernel h‖ * S :=
-      integral_mono term_int.norm (kernel_int.norm.mul_const S) fun h ↦ by
-        grw [norm_mul, hS]
+      integral_mono_ae term_int.norm (kernel_int.norm.mul_const S) <|
+        hS.mono fun h hh ↦ (norm_mul _ _).trans_le (mul_le_mul_of_nonneg_left hh (norm_nonneg _))
     _ ≤ volume.real (principalLevel n a : Set (Gf E n)) * sliceConst A α ω * S *
         (d / ‖col‖) ^ A := by
       grw [integral_mul_const, kernel_le, inv_div, mul_right_comm]
@@ -794,11 +803,41 @@ private lemma New.Exchange.integral_poincareKernel_inlLine_mul_eq_smul_realConv 
     (isOpen_principalLevel ha).measurableSet hF_level]
   simp only [kernel_base]
 
+/-- Distinct coset representatives in a left complement of `V.Γ` inside `(V ⊕ ⟨1⟩).Γ` have
+`d ^ 2`-separated last-column archimedean coordinates at `x ⊕ 1`: equal last columns would put
+`γ⁻¹ * γ'` in the image of `inlLine`, contradicting the complement, and distinct integral
+columns are `d ^ 2`-separated by `le_norm_archCoords_sub`. -/
+private lemma New.Exchange.pairwise_le_norm_archCoords_sub {E n : Type} {s : n → ℤˣ}
+    [Field E] [CMType E] [Fintype n] [DecidableEq n] {V : Space E n s}
+    [HasEnoughRootsOfUnity E 5040] {a : NumberField.RingOfIntegers E} {R d : ℝ}
+    (hR_le : ∀ w : NumberField.InfinitePlace E, R ≤ ‖Φ w (a : E)‖)
+    {x : G E s} (h_sep : d ^ 2 ≤ R * (V.move x).firstMinimum)
+    {reps : Set (V.sum (signedSpace (n := Unit) E 1)).Γ}
+    (hC : Subgroup.IsComplement reps
+      ((inlLine E s).range.subgroupOf (V.sum (signedSpace (n := Unit) E 1)).Γ))
+    {supp : Set reps} {k : supp → G E s}
+    (hk : ∀ γ : supp,
+      ((inlLine E s x)⁻¹ * γ.val.val.val * inlLine E s (k γ)).2 ∈ principalLevel (n ⊕ Unit) a)
+    {y : (V.sum (signedSpace (n := Unit) E 1)).Γ → n ⊕ Unit → E}
+    (hy : ∀ γ : (V.sum (signedSpace (n := Unit) E 1)).Γ, V.IsLastColumn γ (y γ)) :
+    Pairwise fun γ γ' : supp ↦
+      d ^ 2 ≤ ‖((V.sum (signedSpace (n := Unit) E 1)).move (inlLine E s x)).archCoords (y γ) -
+        ((V.sum (signedSpace (n := Unit) E 1)).move (inlLine E s x)).archCoords (y γ')‖ := by
+  intro γ γ' h_ne
+  -- if the columns agreed, `γ⁻¹ * γ'` would lie in the image of `inlLine E s`, so `γ = γ'`
+  have y_ne : y γ ≠ y γ' := by
+    intro y_eq
+    have hγ' : V.IsLastColumn γ' (y γ) := by simpa only [y_eq] using hy γ'
+    exact h_ne (Subtype.ext (hC.leftQuotientEquiv.symm.injective
+      (QuotientGroup.eq.2 ((hy γ).inv_mul_mem_range hγ'))))
+  rw [← map_sub]
+  exact h_sep.trans ((hy γ).le_norm_archCoords_sub (hy γ') y_ne (hk γ) (hk γ') hR_le)
+
 /-- The period of a Poincaré series of deep level is its main term, up to a small error. Let `E`
 have a primitive root of unity of order `5040` and let `F` be automorphic on `V` of level `a ≠ 0`
 and bounded by `S`. Let the parameters `l w` for `V ⊕ ⟨1⟩` have a large gap for `2 A`, and let
 `φ = translatedCoeff l α ω`, the product over the infinite places `w` of their conjugated discrete
-series coefficients at `(α w)⁻¹ * g w * ω w`. Let `|a| ≥ R ≥ 0` at all infinite places and
+series coefficients at `(α w)⁻¹ * g w * ω w`. Let `|a| ≥ R` at all infinite places and
 `d² ≤ R λ`, where `λ = (V.move x).firstMinimum` is the least length of a nonzero lattice vector at
 the point `x`, cut off at `1`. Let `d ≥ 10` be at least the number `f` of infinite places,
 `A ≥ 2 f (N + 1) + 2` and `A > 8 (N + 1)²` for `N = card n`. Then the function `ψ : r ↦ φ (r ⊕ 1)`
@@ -813,7 +852,7 @@ lemma New.Exchange.norm_poincare_period_sub_le {E n : Type} {s : n → ℤˣ} [F
     (hF_level : HasLevel F (principalLevel n a))
     (hR_le : ∀ w : NumberField.InfinitePlace E, R ≤ ‖Φ w (a : E)‖)
     (hA : 2 * Core.numInfPlaces E * (card n + 1) + 2 ≤ A) (hA_sq : 8 * (card n + 1) ^ 2 < A)
-    (h_gap : ∀ w : NumberField.InfinitePlace E, (l w).HasLargeGap (2 * A)) (hR_nonneg : 0 ≤ R)
+    (h_gap : ∀ w : NumberField.InfinitePlace E, (l w).HasLargeGap (2 * A))
     (x : G E s) (h_sep : d ^ 2 ≤ R * (V.move x).firstMinimum) (hd : Core.numInfPlaces E ≤ d)
     (hd_ten_le : 10 ≤ d) (ω α : GInf E (s ⊕ᵥ (1 : Unit → ℤˣ))) :
     Integrable (fun r : GInf E s ↦ translatedCoeff l α ω (inl s 1 ∘ r)) ∧
@@ -837,7 +876,6 @@ lemma New.Exchange.norm_poincare_period_sub_le {E n : Type} {s : n → ℤˣ} [F
     (integrable_translatedCoeff_and_integral_norm_le hA_sq h_gap ω α g one_pos
       fun r ↦ (le_prod_opNorm fun w ↦ g w * inl s 1 (r w)).1).1
   refine ⟨by simpa only [one_mul] using slice_int 1, ?_⟩
-  have d_pos : 0 < d := by linarith
   have S_nonneg : 0 ≤ S := (norm_nonneg _).trans (hS x)
   -- `reps` represents the cosets, `supp` those meeting the level condition, `base` is that of `1`
   obtain ⟨reps, hC, one_mem⟩ := ((inlLine E s).range.subgroupOf Z.Γ).exists_isComplement_left 1
@@ -852,17 +890,8 @@ lemma New.Exchange.norm_poincare_period_sub_le {E n : Type} {s : n → ℤˣ} [F
     Classical.skolem.1 V.exists_isLastColumn
   let col (γ : supp) : EuclideanSpace ℂ (NumberField.InfinitePlace E × (n ⊕ Unit)) :=
     (Z.move (inlLine E s x)).archCoords (y γ)
-  have separated : Pairwise fun γ γ' : supp ↦ d ^ 2 ≤ ‖col γ - col γ'‖ := by
-    intro γ γ' h_ne
-    -- if the columns agreed, `γ⁻¹ * γ'` would lie in the image of `inlLine E s`, so `γ = γ'`
-    have y_ne : y γ ≠ y γ' := by
-      intro y_eq
-      have hγ' : V.IsLastColumn γ' (y γ) := by simpa only [y_eq] using hy γ'
-      exact h_ne (Subtype.ext (hC.leftQuotientEquiv.symm.injective
-        (QuotientGroup.eq.2 ((hy γ).inv_mul_mem_range hγ'))))
-    rw [← map_sub]
-    exact h_sep.trans
-      ((hy γ).le_norm_archCoords_sub (hy γ') y_ne (hk γ) (hk γ') hR_nonneg hR_le)
+  have separated : Pairwise fun γ γ' : supp ↦ d ^ 2 ≤ ‖col γ - col γ'‖ :=
+    New.Exchange.pairwise_le_norm_archCoords_sub hR_le h_sep hC hk hy
   have norm_base_le : ‖col base‖ ≤ d := ((hy 1).norm_archCoords_one_le x).trans hd
   obtain ⟨summable, tsum_le⟩ : Summable (fun γ : Elem {base}ᶜ ↦ (d / ‖col γ‖) ^ A) ∧
       ∑' γ : Elem {base}ᶜ, (d / ‖col γ‖) ^ A ≤ 10 / d :=
@@ -871,8 +900,8 @@ lemma New.Exchange.norm_poincare_period_sub_le {E n : Type} {s : n → ℤˣ} [F
   -- the decay: the product of the local operator norms of `transl γ h` is at least `‖col γ‖ / d`
   have term_bound (γ : supp) :
       Integrable (term γ) ∧ ∫ h, ‖term γ h‖ ≤ vol * sliceConst A α ω * S * (d / ‖col γ‖) ^ A :=
-    integral_norm_poincareKernel_mul_le hF.continuous.aestronglyMeasurable hS ha hA_sq h_gap hd
-      d_pos ω α x (hy γ) (hk γ)
+    integral_norm_poincareKernel_mul_le hF.continuous.aestronglyMeasurable (.of_forall hS) ha hA_sq
+      h_gap hd ω α x (hy γ) (hk γ)
   -- the sum over `Z.Γ` is a sum over cosets in `supp` and elements of `V.Γ`
   have tsum_eq (h : G E s) : ∑' γ : Z.Γ, term γ h = ∑' q : supp × V.Γ, term q.1 (q.2 * h) :=
     tsum_poincareKernel_mul_eq_cosets hF (translatedCoeff l α ω) a x hC h

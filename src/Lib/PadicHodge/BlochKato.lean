@@ -249,7 +249,9 @@ B_dR^+; (d) for some invertible matrix W over B_dR^+, with `hodgeMatrix W k` = W
 the period `tUnit`, the matrix of ρ(g) in e times j(g) applied to `hodgeMatrix W k` equals
 `hodgeMatrix W k`, for all g.
 
-This is a case of the existence of bases adapted to the Hodge filtration (Brinon–Conrad 6.3.7). -/
+This is a case of the existence of bases adapted to the Hodge filtration,
+[Brinon and Conrad, *CMI Summer School notes on p-adic Hodge theory (preliminary version)*
+(Proposition 6.3.7, p. 79)][brinon-conrad2009]. -/
 lemma IsPotentiallyCrystalline.exists_hodge_basis {ι : Type*} [Fintype ι] [DecidableEq ι]
     (h : IsPotentiallyCrystalline ρ) (e : Module.Basis ι ℤ_[p] T) :
     ∃ (k : ι → ℤ) (N : (ι → BdR) ≃ₗ[ℤ_[p]] ι → BdR),
@@ -475,18 +477,21 @@ lemma map_cyclotomicGp_smul [Module ℤ_[p] μ] (f : μ →+ DiscreteUnits (Padi
 variable (h : IsPotentiallyCrystalline ρ) {S : Type} [CommRing S] {V : DiscreteModule S Γ}
   {q : T →+ V} {m : ℕ}
 
+/-- Multiplication by `p ^ m` kills `zmodPowToUnits m x`. -/
 lemma nsmul_zmodPowToUnits (x : QuotSpan ((p : ℤ_[p]) ^ m)) : p ^ m • zmodPowToUnits m x = 0 := by
   rw [← map_nsmul, Selmer.nsmul_quot_eq_zero, map_zero]
   exact dvd_rfl
 
 include hj h
 
+omit [IsTopologicalGroup Γ] in
 /-- Let j: Γ → G_p be an open embedding and T potentially crystalline, finite free over ℤ_p. For an
 additive map q from T to an additive group with any topology, with values killed by p^m, and x in
 `crysCocycles ρ`, the map q∘x is continuous. -/
 lemma crysCocycles.continuous_comp [TopologicalSpace μ] (q : T →+ μ) (hq : ∀ y : T, p ^ m • q y = 0)
     {x : Γ → T} (hx : x ∈ crysCocycles ρ) :
     Continuous (q ∘ x) := by
+  have := hj.isInducing.isTopologicalGroup 𝒥.toGp
   -- For `u` near `1`, `p ^ m` divides `x u` (`eventually_eq_pow_smul`), so `q` kills
   -- `x (g * u) - x g = ρ g (x u)`: the function `q ∘ x` is locally constant.
   refine (isLocallyConstant_of_eventually_mul ?_).continuous
@@ -497,6 +502,7 @@ lemma crysCocycles.continuous_comp [TopologicalSpace μ] (q : T →+ μ) (hq : �
 variable (e : ∀ (g : Γ) (x : T), q (ρ g x) = V.ρ g (q x))
   (k : q.ker = pPowMultiples T m)
 
+omit [IsTopologicalGroup Γ] in
 include e k in
 /-- For an additive map `q : T → V` that is equivariant (`e`) and has kernel `p ^ m T` (`k`), the
 reduction `q ∘ c` of a crystalline cocycle `c` is a continuous cocycle of `V`. Here `𝒥.toGp` is an
@@ -512,6 +518,7 @@ lemma IsPotentiallyCrystalline.comp_mem_Z1 {c : Γ → T} (hc : c ∈ crysCocycl
   intro g g'
   simp [apply_mul hc, e]
 
+omit [IsTopologicalGroup Γ] in
 /-- For an additive map q: T → V that is equivariant (`e`) and has kernel p^m T (`k`), the additive
 map sending a crystalline cocycle c to the continuous cocycle q∘c in Z¹(V). Here `𝒥.toGp` is an
 open embedding (`hj`) and `T` is potentially crystalline (`h`). -/
@@ -519,6 +526,7 @@ abbrev IsPotentiallyCrystalline.reducedCocycle : crysCocycles ρ →+ Z1 V.ρ :=
   AddMonoidHom.codRestrict ((q.compLeft Γ).domRestrict (crysCocycles ρ)) (Z1 V.ρ) fun ⟨_, hx⟩ ↦
     h.comp_mem_Z1 hj e k hx
 
+omit [IsTopologicalGroup Γ] in
 /-- The kernel of `New.Period.IsPotentiallyCrystalline.reducedCocycle` is `p ^ m` times the
 crystalline cocycles: a crystalline cocycle that is `p ^ m` times a function is `p ^ m` times a
 crystalline cocycle. Here `ρ` is the action of `Γ` on `T`, `q : T →+ V` maps to a discrete
@@ -553,7 +561,7 @@ lemma IsPotentiallyCrystalline.holdsCorestrictions
         (fun g : (U : Subgroup Γ) ↦ q_equivariant g) q_ker).range
       (h.reducedCocycle hj q_equivariant q_ker).range := by
   -- `s` picks coset representatives, `1` for the trivial coset.
-  obtain ⟨s, s_one, -, s_mem⟩ := exists_coset_section U
+  obtain ⟨s, s_one, -, s_mem⟩ := exists_coset_section U.toSubgroup
   -- A coboundary of `V` is the image of a coboundary of `T`.
   have h_cob (x : T) : V.coboundary (q x) ∈ (h.reducedCocycle hj q_equivariant q_ker).range :=
     ⟨⟨fun g : Γ ↦ ρ g x - x, coboundary_mem x⟩, Subtype.ext <| funext fun g ↦ by
@@ -777,11 +785,10 @@ lemma rank_comap_frob_sub_prod_eq {ι : Type} {k : ι → ℤ}
   let neg : Z × (ι → localFieldOf Γ) →ₗ[ℤ_[p]] Z × ({i // k i < 0} → localFieldOf Γ) :=
     id.prodMap (funLeft _ _ Subtype.val)
   have h_ker : (Z.subtype.prodMap (P.mkQ ∘ₗ w)).ker = neg.ker := by
-    ext ⟨z, a⟩
-    rw [mem_ker, mem_ker, prodMap_apply, prodMap_apply, Prod.mk_eq_zero, Prod.mk_eq_zero]
-    change (z : ι → Bmax) = 0 ∧ P.mkQ (w a) = 0 ↔ z = 0 ∧ (fun i : {i // k i < 0} ↦ a i.val) = 0
-    rw [ZeroMemClass.coe_eq_zero, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
-    refine and_congr_right fun _ ↦ ?_
+    simp only [neg, ker_prodMap, Submodule.ker_subtype, ker_id]
+    congr 1
+    ext a
+    rw [mem_ker, LinearMap.comp_apply, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero, mem_ker]
     change (∃ x : ι → BdRPlus, N ((↑) ∘ x) = w a) ↔ (fun i : {i // k i < 0} ↦ a i.val) = 0
     rw [hP (w a), funext_iff]
     refine ⟨fun hi ⟨i, hk⟩ ↦ Subtype.ext ((coe_mem_hodgeFil_iff.mp (hi i)) (neg_pos.mpr hk)),
@@ -968,7 +975,10 @@ lemma rank_ker_coboundaryMap_lt_aleph0 {ι : Type} [Fintype ι] [DecidableEq ι]
 /-- Bloch–Kato: for a potentially crystalline lattice `T` with Hodge–Tate jumps `J` (`hJ`: the jumps
 with multiplicity of `T` over ℤ_p, `overZp ρ`, at the inclusion `ofId ℤ_[p] ℂ_[p]`), the crystalline
 cocycles are finitely generated over ℤ_p of rank `d + n d⁻`. Here `d` is the rank of `T`, `n` is the
-index of the image of `𝒥.toGp`, and `d⁻` is the number of negative jumps. -/
+index of the image of `𝒥.toGp`, and `d⁻` is the number of negative jumps.
+
+This is a special case of [Bellaïche, *An introduction to the conjecture of Bloch and Kato*
+(Proposition 2.8, p. 24)][bellaiche2009]. -/
 lemma crysCocycles.finrank_eq (h : IsPotentiallyCrystalline ρ) {J : Multiset ℤ}
     (hJ : HasJumps (overZp ρ) (ofId ℤ_[p] ℂ_[p]) J) :
     Module.Finite ℤ_[p] (crysCocycles ρ) ∧
@@ -1020,7 +1030,10 @@ lemma crysCocycles.fg (h : IsPotentiallyCrystalline ρ) : Module.Finite R (crysC
 
 /-- If `ρ` is potentially crystalline and all Hodge–Tate jumps of `ρ` (read over ℤ_p) are positive,
 a crystalline cocycle `c` is torsion modulo coboundaries: there are `t ≠ 0` in ℤ_p and `x` in `T`
-with `ρ g x - x = t • c g` for all `g`. -/
+with `ρ g x - x = t • c g` for all `g`.
+
+This is a special case of [Bellaïche, *An introduction to the conjecture of Bloch and Kato*
+(Exercise 2.17, p. 25)][bellaiche2009]. -/
 lemma IsPotentiallyCrystalline.exists_coboundary_eq_smul (h : IsPotentiallyCrystalline ρ)
     (h_pos : ∀ u : ℤ, jump (overZp ρ) (ofId ℤ_[p] ℂ_[p]) u ≠ 0 → 0 < u) {c : Γ → T}
     (hc : c ∈ crysCocycles ρ) :
@@ -1097,18 +1110,11 @@ private lemma apply_eq_zero_of_add_eq_smul_bmax {c : Γ → ℤ_[p]} {y : Bmax}
     exact ⟨b, z, eq_add_of_sub_eq (by simpa [eq_comm, Algebra.smul_def] using hz)⟩
   -- Thus `p ^ n * y - x` is fixed by `φ` and lies in `BdRPlus`: it is a `p`-adic number `r`.
   have h_phi : frobEnd (p ^ n * y - x : Bmax) = p ^ n * y - x := by
-    have hx' : algebraMap Ainf Bmax (frobEnd x) - algebraMap Ainf Bmax x =
-        p ^ n * frobEnd y - p ^ n * y := by
-      have h1 : (frobEnd x - x : Ainf) = w := by rwa [pow_zero, one_mul] at hx
-      calc algebraMap Ainf Bmax (frobEnd x) - algebraMap Ainf Bmax x
-          = algebraMap Ainf Bmax (frobEnd x - x) := (map_sub ..).symm
-        _ = algebraMap Ainf Bmax w := congrArg (algebraMap Ainf Bmax) h1
-        _ = p ^ n * (frobEnd y - y) := by rw [← mul_one (algebraMap Ainf Bmax w), ← hw]
-        _ = p ^ n * frobEnd y - p ^ n * y := mul_sub ..
-    have h_fx : frobEnd (x : Bmax) = algebraMap Ainf Bmax (frobEnd x) :=
-      frobEnd_algebraMap x
-    rw [map_sub, map_mul, map_pow, map_natCast, h_fx, sub_eq_sub_iff_sub_eq_sub]
-    exact hx'.symm
+    have h_witt : frobEnd x - x = (w : Ainf) := by simpa using hx
+    have h_diff : p ^ n * (frobEnd y - y) = algebraMap Ainf Bmax (frobEnd x - x) := by
+      simpa only [h_witt, mul_one] using hw
+    rw [map_sub, map_mul, map_pow, map_natCast, frobEnd_algebraMap, sub_eq_sub_iff_sub_eq_sub]
+    simpa only [mul_sub, map_sub] using h_diff
   obtain ⟨r, hr⟩ : ∃ r : ℚ_[p], (r : Bmax) = p ^ n * y - x :=
     exists_padic_eq_of_frobEnd_fixed h_phi (x := p ^ n * (z + b) - x) <| by
       change algebraMap Bmax BdR (p ^ n * y - algebraMap Ainf Bmax x) =

@@ -121,7 +121,7 @@ lemma New.Selmer.exists_crysCocycles_pow_smul_eq_coboundary {Y L : GalLattice R 
 /-- Composing a crystalline cocycle of a potentially crystalline lattice `Y` with an `R`-linear
 map into `d → QuotSpan (ℓ ^ m : R)` yields a continuous map. -/
 private lemma New.Selmer.continuous_comp_quotSpan_of_mem_crysCocycles [TopologicalSpace Γ]
-    [IsTopologicalGroup Γ] (h_emb : IsOpenEmbedding 𝒥.toGp) {Y : GalLattice R Γ}
+    (h_emb : IsOpenEmbedding 𝒥.toGp) {Y : GalLattice R Γ}
     (hY : IsPotentiallyCrystalline Y.ρ) {d : Type} {m : ℕ}
     [TopologicalSpace (QuotSpan (ℓ ^ m : R))]
     (t : Y →ₗ[R] d → QuotSpan (ℓ ^ m : R)) {a : Γ → Y} (ha : a ∈ crysCocycles Y.ρ) :
@@ -134,7 +134,7 @@ variable {d : Type} [Fintype d] [DecidableEq d] {F : Filter Γ} {K : Γ → Poly
 /-- If `matrixLattice σ` is potentially crystalline and `QuotSpan (ℓ ^ m : R)` has the discrete
 topology, then the matrix action of `Γ` on `d → QuotSpan (ℓ ^ m : R)` is continuous. -/
 private lemma New.Selmer.continuous_actionRep_quotSpan [TopologicalSpace Γ]
-    [IsTopologicalGroup Γ] (h_emb : IsOpenEmbedding 𝒥.toGp) {σ : Γ →* Matrix d d R}
+    (h_emb : IsOpenEmbedding 𝒥.toGp) {σ : Γ →* Matrix d d R}
     (hσ : IsPotentiallyCrystalline (matrixLattice σ).ρ) {m : ℕ}
     [TopologicalSpace (QuotSpan (ℓ ^ m : R))] [DiscreteTopology (QuotSpan (ℓ ^ m : R))] :
     Continuous fun p : Γ × (d → QuotSpan (ℓ ^ m : R)) ↦
@@ -153,7 +153,7 @@ private lemma New.Selmer.continuous_actionRep_quotSpan [TopologicalSpace Γ]
 (`ComesFromClass`) is a continuous cocycle whose cup products with `cupOrthogonal (InClass F K U)`
 on `L.tateDual` are coboundaries (`IsCupOrthogonal`). -/
 private lemma New.Selmer.isCupOrthogonal_of_comesFromClass [TopologicalSpace Γ]
-    [IsTopologicalGroup Γ] (h_emb : IsOpenEmbedding 𝒥.toGp) {σ : Γ →* Matrix d d R} {m : ℕ}
+    (h_emb : IsOpenEmbedding 𝒥.toGp) {σ : Γ →* Matrix d d R} {m : ℕ}
     {f : Dual ℤ_[ℓ] R}
     (hf : Bijective ((restrictScalarsₗ ℤ_[ℓ] R (matrixLattice σ) R ℤ_[ℓ]).compr₂ f))
     [TopologicalSpace (QuotSpan (ℓ ^ m : R))] [DiscreteTopology (QuotSpan (ℓ ^ m : R))]
@@ -203,7 +203,7 @@ crystalline cocycle `a` of a lattice `Y` of the class and a `Γ`-equivariant `R`
 crystalline cocycles of `L` is at most the length of the crystalline cocycles of the Tate dual
 `L^∨(1)` modulo those whose cup products with the crystalline cocycles of all lattices of the class
 are coboundaries (`dualDefect`). Here `relLength S T` is the length of `S / (S ∩ T)`. -/
-lemma New.Selmer.relLength_le_of_comesFromClass [TopologicalSpace Γ] [IsTopologicalGroup Γ]
+lemma New.Selmer.relLength_le_of_comesFromClass [TopologicalSpace Γ]
     (h_emb : IsOpenEmbedding 𝒥.toGp) {σ : Γ →* Matrix d d R}
     (hL : InClass F K U (matrixLattice σ)) {m : ℕ}
     {N : Submodule R (Γ → d → QuotSpan (ℓ ^ m : R))}
@@ -309,7 +309,7 @@ whose restriction along `η` obeys (`obeying`) all linear relations that hold on
 cocycles of `L` (`relationsOn`). The length of this quotient is at most that of the crystalline
 cocycles of the Tate dual `L^∨(1)` modulo those whose cup products with the crystalline cocycles of
 all lattices of the class are coboundaries (`dualDefect`). -/
-lemma relLength_ribetCocycles_le [TopologicalSpace Γ] [IsTopologicalGroup Γ]
+lemma relLength_ribetCocycles_le [TopologicalSpace Γ]
     (h_emb : IsOpenEmbedding 𝒥.toGp)
     (hu : ∀ x : X, InClass F K U (matrixLattice ((u x).comp η))) (m : ℕ)
     (hL : InClass F K U (matrixLattice (ρ.comp η))) :

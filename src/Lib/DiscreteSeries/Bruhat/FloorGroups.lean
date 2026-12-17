@@ -47,6 +47,12 @@ The file belongs to two known theories: isotropic flags in unitary groups (see
 unfolding, for which it supplies the groups. Sources: A. Borel, Introduction to automorphic forms,
 Proc. Sympos. Pure Math. 9 (1966) (Poincaré series); V. Platonov, A. Rapinchuk, Algebraic groups and
 number theory (1994) §7.1; for the set-up, W. T. Gan, B. Gross, D. Prasad, Astérisque 346 (2012).
+
+## References
+
+* [Gan, Gross and Prasad, *Symplectic local root numbers, central critical L-values, and restriction
+  problems in the representation theory of classical groups*
+  (§12, The representation ν of H and generic data, p. 43)][gan-gross-prasad2012]
 -/
 
 @[expose] public section
@@ -275,12 +281,8 @@ omit [StarRing A] in
 coordinate of `e` at the other index of the pair. -/
 lemma splitGram_mulVec_apply (i : 𝔰.BesselIndex) (hi : floorOf i < 𝔰.ϱ) :
     (T.splitGram *ᵥ e) i = e (oppositeIndex i) := by
-  revert i
-  simp only [splitGram, fromBlocks_mulVec, zero_mulVec, fromCols_mulVec, one_mulVec,
-    zero_add, fromRows_mulVec, add_zero, Sum.forall, floorOf, Fin.is_lt, elim_inl,
-    Function.comp_apply, oppositeIndex, imp_self, implies_true, elim_inr, Pi.add_apply,
-    Pi.zero_apply, add_lt_iff_neg_left, not_lt_zero, IsEmpty.forall_iff,
-    lt_self_iff_false, and_self]
+  classical
+  simp [mulVec, dotProduct, hi, ite_mul]
 
 /-- Read row `i` of `J g = (g⁻¹)ᴴ J`. On a hyperbolic pair the left side picks out the opposite
 row of `g`. On the right, only the nonzero entries of the Gram column contribute. -/
@@ -306,6 +308,14 @@ lemma floorGroup_apply_row (hg : g ∈ floorGroup l) (i j : 𝔰.BesselIndex) (h
   rw [← oppositeIndex_oppositeIndex i]
   apply row_eq_one_of_inv_col _ _ (by rwa [floorOf_oppositeIndex])
   exact fun x _ ↦ mem_floorGroup.1 (inv_mem hg) x _ (by rwa [floorOf_oppositeIndex])
+
+/-- An element of `floorGroup l` fixes both coordinates in each hyperbolic pair
+below floor `l`. -/
+lemma floorGroup_mulVec_apply (hg : g ∈ floorGroup l) (i : 𝔰.BesselIndex)
+    (hi : floorOf i < l) (hi_pair : floorOf i < 𝔰.ϱ) (v : 𝔰.BesselIndex → A) :
+    (g.val.val *ᵥ v) i = v i := by
+  conv_rhs => rw [← one_mulVec v]
+  exact dotProduct_eq_on_support fun k _ ↦ floorGroup_apply_row hg i k hi hi_pair
 
 /-- An element of `H_l = floorGroup l` agrees with `1` in the rows of floor below both `l` and
 `𝔰.ϱ`, and in the columns of floor below `l`. -/
@@ -607,12 +617,8 @@ lemma splitGram_mul_apply_inl (M : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A) (
 coordinate of `e` at the other index of the pair. -/
 lemma vecMul_splitGram_apply (i : 𝔰.BesselIndex) (hi : floorOf i < 𝔰.ϱ) :
     (e ᵥ* T.splitGram) i = e (oppositeIndex i) := by
-  revert i
-  simp only [splitGram, vecMul_fromBlocks, vecMul_zero, vecMul_fromRows, vecMul_one,
-    zero_add, vecMul_fromCols, add_zero, Sum.forall, floorOf, Fin.is_lt, elim_inl,
-    Function.comp_apply, oppositeIndex, imp_self, implies_true, elim_inr, Pi.add_apply,
-    Pi.zero_apply, add_lt_iff_neg_left, not_lt_zero, IsEmpty.forall_iff,
-    lt_self_iff_false, and_self]
+  change e ⬝ᵥ T.splitGram.col i = _
+  rw [splitGram_col i hi, dotProduct_single_one]
 
 /-- Multiplication by `T.splitGram` on either side exchanges the two coordinates of a hyperbolic
 pair. -/

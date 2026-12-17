@@ -59,6 +59,14 @@ def joinCols (e : n₁ ⊕ n₂ ≃ n) : (Matrix ι n₁ ℂ × Matrix ι n₂ �
   left_inv := by simp [Function.LeftInverse, Prod.ext_iff, ← ext_iff]
   right_inv := by simp [Function.RightInverse, Function.LeftInverse, ← ext_iff, e.surjective.forall]
 
+@[simp]
+theorem joinCols_inl (e : n₁ ⊕ n₂ ≃ n) (p : Matrix ι n₁ ℂ × Matrix ι n₂ ℂ) (i : ι) (a : n₁) :
+    joinCols e p i (e (.inl a)) = p.1 i a := by simp [joinCols]
+
+@[simp]
+theorem joinCols_inr (e : n₁ ⊕ n₂ ≃ n) (p : Matrix ι n₁ ℂ × Matrix ι n₂ ℂ) (i : ι) (b : n₂) :
+    joinCols e p i (e (.inr b)) = p.2 i b := by simp [joinCols]
+
 /-- Joining two groups of columns is continuous. -/
 @[fun_prop]
 theorem continuous_joinCols [Fintype ι] [Fintype n₁] [Fintype n₂] (e : n₁ ⊕ n₂ ≃ n) :
@@ -71,7 +79,7 @@ theorem measurePreserving_joinCols [Fintype ι] [Fintype n] [Fintype n₁] [Fint
   have h_norm (p : Matrix ι n₁ ℂ × Matrix ι n₂ ℂ) :
       ∑ a : ι, ∑ b : n, ‖joinCols e p a b‖ ^ 2 =
         ∑ a : ι, ∑ b : n₁, ‖p.1 a b‖ ^ 2 + ∑ a : ι, ∑ b : n₂, ‖p.2 a b‖ ^ 2 := by
-    simp [joinCols, ← e.sum_comp, Finset.sum_add_distrib]
+    simp [← e.sum_comp, Finset.sum_add_distrib]
   have : IsAddHaarMeasure (volume : Measure (Matrix ι n₁ ℂ × Matrix ι n₂ ℂ)) :=
     prod.instIsAddHaarMeasure _ _
   exact HasGaussianIntegral.measurePreserving _ h_norm
@@ -86,7 +94,7 @@ theorem measurePreserving_fromRows {l m k : Type} [Fintype l] [Fintype m] [Finty
 theorem mul_joinCols {l : Type} [Fintype ι] (e : n₁ ⊕ n₂ ≃ n) (A : Matrix l ι ℂ)
     (x : Matrix ι n₁ ℂ) (y : Matrix ι n₂ ℂ) :
     A * joinCols e (x, y) = joinCols e (A * x, A * y) := by
-  simp [← ext_iff, e.surjective.forall, joinCols, Matrix.mul_apply]
+  simp [← ext_iff, e.surjective.forall, Matrix.mul_apply]
 
 /-- A vector as a matrix with one column. -/
 def toCol (κ R : Type) [TopologicalSpace R] : (κ → R) ≃ₜ Matrix κ Unit R :=
@@ -123,12 +131,12 @@ def joinCol (e : n₁ ⊕ Unit ≃ n) (p : Matrix ι n₁ ℂ × (ι → ℂ)) :
 /-- The entry of `joinCol e p` in a column `e (.inl a)` is the entry of `p.1` in column `a`. -/
 @[simp]
 theorem joinCol_inl (e : n₁ ⊕ Unit ≃ n) (p : Matrix ι n₁ ℂ × (ι → ℂ)) (i : ι) (a : n₁) :
-    joinCol e p i (e (.inl a)) = p.1 i a := by simp [joinCol, joinCols]
+    joinCol e p i (e (.inl a)) = p.1 i a := by simp [joinCol]
 
 /-- The entry of `joinCol e p` in the column `e (.inr ())` is the entry of `p.2`. -/
 @[simp]
 theorem joinCol_inr (e : n₁ ⊕ Unit ≃ n) (p : Matrix ι n₁ ℂ × (ι → ℂ)) (i : ι) :
-    joinCol e p i (e (.inr ())) = p.2 i := by simp [joinCol, joinCols]
+    joinCol e p i (e (.inr ())) = p.2 i := by simp [joinCol]
 
 /-- Adjoining a column vector via `joinCol` is continuous. -/
 @[fun_prop]
@@ -346,15 +354,13 @@ private lemma measurePreserving_prodMap_trans_skewAddHerm
       norm_sq_skewAddHerm_of_scale (hT₁ p.1) (hT₂ p.2)]
     ring
   -- Sum over all `a`, `b`: each entry is counted twice on both sides.
-  have h_sum : ∑ a : n, ∑ b : n, (‖Z a b‖ ^ 2 + ‖Z b a‖ ^ 2) =
-      ∑ a : n, ∑ b : n, (p.1 a b ^ 2 + p.2 a b ^ 2 + (p.1 b a ^ 2 + p.2 b a ^ 2)) := by
-    simp only [h_sq]
+  have h_sum (f : n → n → ℝ) : 2 * ∑ a, ∑ b, f a b = ∑ a, ∑ b, (f a b + f b a) := by
+    simp only [two_mul, Finset.sum_add_distrib]
+    rw [Finset.sum_comm (f := fun a b ↦ f b a)]
   change ∑ a : n, ∑ b : n, ‖Z a b‖ ^ 2 =
     ∑ a : n, ∑ b : n, p.1 a b ^ 2 + ∑ a : n, ∑ b : n, p.2 a b ^ 2
-  simp only [Finset.sum_add_distrib, Finset.sum_comm (f := fun a b ↦ ‖Z b a‖ ^ 2),
-    Finset.sum_comm (f := fun a b ↦ p.1 b a ^ 2),
-    Finset.sum_comm (f := fun a b ↦ p.2 b a ^ 2)] at h_sum
-  linarith
+  apply mul_left_cancel₀ (two_ne_zero' ℝ)
+  simp only [← Finset.sum_add_distrib, h_sum, h_sq]
 
 /-- There is a linear map `T` on `Matrix n n ℝ × Matrix n n ℝ` of determinant `2 ^ card n` whose
 composition with `skewAddHerm` preserves volume: scaling the entries of `t` by `2 / d` and `s` by

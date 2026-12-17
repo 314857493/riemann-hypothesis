@@ -725,7 +725,7 @@ lemma TestOver.exists_quotient (B : TestOver A) (I : Ideal ((ringOf (𝟭 (TestO
       Surjective π.hom.hom' ∧
       (∀ (E : TestOver A) (f : B ⟶ E),
         ⟨f⟩ ∈ killingMaps (ringOf (𝟭 (TestOver A))) I E → ∃! k : D ⟶ E, π ≫ k = f) ∧
-      I.map π.hom.hom' = ⊥ := by
+      I.map (π.hom.hom' : B.obj →+* D.obj) = ⊥ := by
   -- `D` is the quotient of `B` by the radical of `I`, a test since the radical is a radical ideal
   let J : Ideal B.obj := I
   let : J.radical.IsTwoSided := ⟨fun b hb ↦ mul_comm b _ ▸ J.radical.smul_mem b hb⟩
@@ -778,12 +778,8 @@ def Theory.locallyConstant : Theory (𝟭 (TestOver A)) where
     -- The cut along `e` is the quotient by the ideal `(e)`, which is radical.
     obtain ⟨D, π, h_ker, h_surj, h_univ, h_kill⟩ := B.exists_quotient (span {e})
     have h_map_iff {E : TestOver A} (f : B ⟶ E) :
-        (span {e}).map f.hom.hom'.toRingHom = ⊥ ↔ f.hom.hom' e = 0 := by
-      let ρ := ((ringOf (𝟭 (TestOver A))).map f).hom
-      change (span {e}).map ρ = ⊥ ↔ ρ e = 0
-      calc
-        _ ↔ span (ρ '' {e}) = ⊥ := (congrArg (· = ⊥) (Ideal.map_span ρ {e})).to_iff
-        _ ↔ _ := by rw [Set.image_singleton, Ideal.span_singleton_eq_bot]
+        (span {e}).map f.hom.hom'.toRingHom = ⊥ ↔ f.hom.hom' e = 0 :=
+      (Ideal.map_eq_bot_iff_le_ker _).trans (Ideal.span_singleton_le_iff_mem _)
     refine ⟨D, π, (h_map_iff π).mp h_kill, h_surj,
       h_ker.le.trans (B.property.isRadical_span_idempotent he), fun E f h ↦ ?_⟩
     exact h_univ E f ((h_map_iff f).mpr h)
@@ -903,8 +899,7 @@ lemma Theory.isCohomDense_botLocus : IsCohomDense (I.zerosCoeff Θ.functor) I.bo
       simp only [H.map, bilinearComp_apply_apply, mk₀_comp_mk₀, h_zero] at hx ⊢
       -- `x` dies in `I.zerosCoeff Θ.functor` where `I` is zero, and there `I.zerosCoeff Θ.functor`
       -- is `Θ.functor`
-      apply (homReprEquiv c (I.zerosCoeff Θ.functor)).injective
-      refine (AddEquiv.apply_symm_apply _ _).trans (Eq.trans ?_ (map_zero _).symm)
+      refine (homReprEquiv c (I.zerosCoeff Θ.functor)).symm.map_eq_zero_iff.mpr ?_
       refine (eq_zero_iff x).2 ?_
       change ∀ (d : C) (f : c ⟶ d), I.ideal d = ⊥ → Θ.functor.map f x = 0
       intro d f hd

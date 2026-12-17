@@ -4,20 +4,8 @@ public import TauCeti.Analysis.Complex.AppellHumbert.Positive
 import TauCeti.Analysis.Complex.AppellHumbert.BasePoints
 import TauCeti.Analysis.Complex.AppellHumbert.Frobenius
 import TauCeti.Analysis.Analytic.Uniqueness
-import Mathlib.Algebra.Azumaya.Basic
 import Mathlib.Algebra.Central.End
-import Mathlib.Algebra.Module.StablyFree.Basic
-import Mathlib.Algebra.Module.ZLattice.Summable
-import Mathlib.Algebra.Order.Star.Real
-import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
-import Mathlib.Analysis.Convex.Contractible
-import Mathlib.RingTheory.Etale.Weakly
-import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
-import Mathlib.RingTheory.PiTensorProduct
-import Mathlib.RingTheory.RegularLocalRing.Defs
-import Mathlib.RingTheory.SimpleRing.Principal
-import Mathlib.RingTheory.TotallySplit
-import Mathlib.Tactic.Linter.Style
+import TauCeti.Algebra.Module.ZLattice.Summable
 public import Lib.Shimura.ComplexTheta.AppellHumbertData
 import Lib.General.Analysis.HolomorphicIntegrals
 
@@ -80,6 +68,62 @@ include hB
 
 /-! ### Convergence of theta series -/
 
+/-- Near `(b, p)` the terms of the theta series are bounded by a summable Gaussian on the lattice,
+`exp (s⁻¹ ^ 2) * exp (-s * ‖l‖ ^ 2)` for some `s > 0`. The exponent is quadratic in `l`, with
+quadratic part `-B l (T c l) / 2`. Made homogeneous and restricted to the unit sphere of `ℝ × V`,
+the bound becomes a strict inequality; at `c = b`, with the linear terms scaled away, it follows
+from the positivity of `Re (B x (T b x))`. The sphere is compact, so the inequality persists for
+parameters near `(b, p)`; this needs only the continuity of `T` at `b`. -/
+private lemma IsAppellHumbert.exists_summable_bound_thetaTerm {P : Type*} {b : P}
+    [FinComplexSpace P] {T : P → V →L[ℝ] V} (T_cont : ContinuousAt T b)
+    (hpos : ∀ x ≠ (0 : V), 0 < (B x (T b x)).re) (p : StrongDual ℂ V × V × V) :
+    let exponent : P × StrongDual ℂ V × V × V → V → ℂ :=
+      fun (c, ξ, u, z) (l : V) ↦ ξ (u + T c l) - B l z - B l (T c l) / 2
+    ∃ g : L → ℝ, Summable g ∧
+      ∀ᶠ q : P × StrongDual ℂ V × V × V in nhds (b, p), ∀ l : L,
+        ‖(exponent q l).exp / χ l‖ ≤ g l := by
+  intro exponent
+  -- A homogenised bound on the unit sphere of `ℝ × V`, with a small extra parameter `ε`: here
+  -- `r = (ε, c, ξ, u, z)`, so `r.2.1 = c` and `r.2.2 = (ξ, u, z)`, and `y = (s, x)`. At `ε = 0` it
+  -- says `-Re (B x (T b x)) / 2 < s ^ 2`, true as `(s, x) ≠ 0`; it persists nearby.
+  have on_sphere :
+      ∀ᶠ r : ℝ × P × StrongDual ℂ V × V × V in nhds (0, b, p), ∀ y ∈ Metric.sphere (0 : ℝ × V) 1,
+        (exponent (r.2.1, (y.1 * r.1) • r.2.2) y.2).re + r.1 * ‖y.2‖ ^ 2 < y.1 ^ 2 := by
+    refine (isCompact_sphere 0 1).eventually_forall_of_forall_eventually fun (s, x) hx ↦
+      ContinuousAt.eventually_lt (by fun_prop) (by fun_prop) ?_
+    -- At `r = (0, b, p)` the left side is `-Re (B x (T b x)) / 2`: negative if `x ≠ 0`, and zero
+    -- if `x = 0`, when `s ≠ 0` as `(s, x)` lies on the sphere.
+    have h_base : -((B x (T b x)).re / 2) < s ^ 2 := by
+      rcases eq_or_ne x 0 with rfl | hx_ne
+      · have hs_ne : s ≠ 0 := fun hs ↦ by simp [hs] at hx
+        simpa using sq_pos_of_ne_zero hs_ne
+      · linarith [hpos x hx_ne, sq_nonneg s]
+    simpa [exponent] using h_base
+  obtain ⟨scale, h_scale_pos, near⟩ :
+      ∃ scale > (0 : ℝ), ∀ᶠ q : P × StrongDual ℂ V × V × V in nhds (b, p),
+      ∀ y ∈ Metric.sphere (0 : ℝ × V) 1,
+        (exponent (q.1, (y.1 * scale) • q.2) y.2).re + scale * ‖y.2‖ ^ 2 < y.1 ^ 2 :=
+    on_sphere.curry_nhds.exists_gt
+  let g (l : L) : ℝ := Real.exp (scale⁻¹ ^ 2) * Real.exp (-scale * ‖(l : V)‖ ^ 2)
+  have g_summable : Summable g := by
+    simpa only [g, zero_add] using
+      (ZLattice.summable_exp_neg_mul_norm_add_sq L h_scale_pos 0).mul_left (Real.exp (scale⁻¹ ^ 2))
+  -- At the point of the sphere in the direction `(scale⁻¹, l)` all terms are homogeneous of degree
+  -- two, and the bound reads `Re (exponent q l) + scale * ‖l‖ ^ 2 < scale⁻¹ ^ 2`.
+  refine ⟨g, g_summable, ?_⟩
+  filter_upwards [near] with q hq l
+  have h_unit : NormedSpace.normalize (scale⁻¹, (l : V)) ∈ Metric.sphere (0 : ℝ × V) 1 := by
+    simp [h_scale_pos.ne']
+  -- Multiply the bound at this unit vector by the square of the norm of `(scale⁻¹, l)`.
+  have h_re : (exponent q l).re + scale * ‖(l : V)‖ ^ 2 ≤ scale⁻¹ ^ 2 := by
+    simpa [exponent, -Prod.norm_mk, h_scale_pos.ne', NormedSpace.normalize, norm_smul, fieldLe]
+      using (hq _ h_unit).le
+  calc ‖(exponent q l).exp / χ l‖
+    _ = Real.exp (exponent q l).re := by simp [norm_exp, hB.norm_eq_one _ l.prop]
+    _ ≤ Real.exp (scale⁻¹ ^ 2 - scale * ‖(l : V)‖ ^ 2) :=
+      Real.exp_le_exp.mpr (le_sub_iff_add_le.mpr h_re)
+    _ = g l := by simp [g, sub_eq_add_neg, Real.exp_add, neg_mul]
+
 /-- Normal convergence of theta series, for Appell–Humbert data (B, χ) (instance `hB`). Let `T c`,
 for `c` in a finite-dimensional complex space `P`, be real-linear maps of `V`, analytic in `c`
 near `b`, with `Re (B x (T b x)) > 0` for `x ≠ 0`. The series over `l ∈ L` with terms
@@ -94,57 +138,12 @@ lemma IsAppellHumbert.summable_and_analyticAt_tsum {P : Type*} {b : P} [FinCompl
     let term (q : P × StrongDual ℂ V × V × V) (l : L) : ℂ := (exponent q l).exp / χ l
     Summable (term (b, p)) ∧ AnalyticAt ℂ (fun q : P × StrongDual ℂ V × V × V ↦ tsum (term q))
       (b, p) := by
-  -- Near `(b, p)` the terms are bounded by a constant times `exp (-‖l‖)`, which is summable
-  -- over the lattice; then differentiate under the sum.
+  -- Near `(b, p)` the terms are bounded by a constant times a summable Gaussian
+  -- on the lattice. Then differentiate under the sum.
   intro exponent term
   have T_cont : ContinuousAt T b :=
     continuousAt_clm_apply.2 fun x ↦ (hT.self_of_nhds x).continuousAt
-  -- A homogenised bound on the unit sphere of `ℝ × V`, with a small extra parameter `ε`: here
-  -- `r = (ε, c, ξ, u, z)`, so `r.2.1 = c` and `r.2.2 = (ξ, u, z)`, and `y = (s, x)`. At `ε = 0` it
-  -- says `-Re (B x (T b x)) / 2 < s ^ 2`, true as `(s, x) ≠ 0`; it persists nearby.
-  have on_sphere :
-      ∀ᶠ r : ℝ × P × StrongDual ℂ V × V × V in nhds (0, b, p), ∀ y ∈ Metric.sphere (0 : ℝ × V) 1,
-        (exponent (r.2.1, (y.1 * r.1) • r.2.2) y.2).re + y.1 * r.1 * ‖y.2‖ < y.1 ^ 2 := by
-    refine (isCompact_sphere 0 1).eventually_forall_of_forall_eventually fun (s, x) hx ↦
-      ContinuousAt.eventually_lt (by fun_prop) (by fun_prop) ?_
-    -- At `r = (0, b, p)` the left side is `-Re (B x (T b x)) / 2`: negative if `x ≠ 0`, and zero
-    -- if `x = 0`, when `s ≠ 0` as `(s, x)` lies on the sphere.
-    have h_base : -((B x (T b x)).re / 2) < s ^ 2 := by
-      rcases eq_or_ne x 0 with rfl | hx_ne
-      · have hs_ne : s ≠ 0 := fun hs ↦ by simp [hs] at hx
-        simpa using sq_pos_of_ne_zero hs_ne
-      · linarith [hpos x hx_ne, sq_nonneg s]
-    simpa [exponent] using h_base
-  obtain ⟨scale, h_scale_pos, near⟩ :
-      ∃ scale > (0 : ℝ), ∀ᶠ q : P × StrongDual ℂ V × V × V in nhds (b, p),
-      ∀ y ∈ Metric.sphere (0 : ℝ × V) 1,
-        (exponent (q.1, (y.1 * scale) • q.2) y.2).re + y.1 * scale * ‖y.2‖ < y.1 ^ 2 :=
-    on_sphere.curry_nhds.exists_gt
-  -- `exp (-‖l‖)` decays faster than the power `‖l‖ ^ (-rank L - 1)`, which is summable over `L`.
-  have norm_tendsto : Filter.Tendsto (fun l : L ↦ ‖(l : V)‖) Filter.cofinite Filter.atTop :=
-    tendsto_norm_cocompact_atTop.comp
-      (L.toAddSubgroup.tendsto_coe_cofinite_of_isDiscrete
-        ⟨inferInstanceAs (DiscreteTopology L)⟩)
-  have h_isBigO : (fun l : L ↦ Real.exp (-1 * ‖(l : V)‖)) =O[Filter.cofinite]
-      fun l : L ↦ ‖(l : V)‖ ^ (-(Module.finrank ℤ L : ℝ) - 1) :=
-    (isLittleO_exp_neg_mul_rpow_atTop one_pos _).isBigO.comp_tendsto norm_tendsto
-  let g (l : L) : ℝ := Real.exp (scale⁻¹ ^ 2) * Real.exp (-1 * ‖(l : V)‖)
-  have g_summable : Summable g :=
-    (summable_of_isBigO (ZLattice.summable_norm_rpow L _ (sub_one_lt _)) h_isBigO).mul_left _
-  -- At the point of the sphere in the direction `(scale⁻¹, l)` all terms are homogeneous of degree
-  -- two, and the bound reads `Re (exponent q l) + ‖l‖ < scale⁻¹ ^ 2`.
-  have bound : ∀ᶠ q in nhds (b, p), ∀ l, ‖term q l‖ ≤ g l := by
-    filter_upwards [near] with q hq l
-    have h_unit : NormedSpace.normalize (scale⁻¹, (l : V)) ∈ Metric.sphere (0 : ℝ × V) 1 := by
-      simp [h_scale_pos.ne']
-    -- Multiply the bound at this unit vector by the square of the norm of `(scale⁻¹, l)`.
-    have h_re : (exponent q l).re + ‖(l : V)‖ ≤ scale⁻¹ ^ 2 := by
-      simpa [exponent, -Prod.norm_mk, h_scale_pos.ne', NormedSpace.normalize, norm_smul, fieldLe]
-        using (hq _ h_unit).le
-    calc ‖term q l‖
-      _ = Real.exp (exponent q l).re := by simp [term, norm_exp, hB.norm_eq_one _ l.prop]
-      _ ≤ Real.exp (scale⁻¹ ^ 2 - ‖(l : V)‖) := Real.exp_le_exp.mpr (by linarith)
-      _ = g l := by simp [g, sub_eq_add_neg, Real.exp_add]
+  obtain ⟨g, g_summable, bound⟩ := hB.exists_summable_bound_thetaTerm T_cont hpos p
   refine ⟨g_summable.of_norm_bounded bound.self_of_nhds, ?_⟩
   -- The sum is an integral against counting measure.
   borelize V
@@ -157,12 +156,64 @@ lemma IsAppellHumbert.summable_and_analyticAt_tsum {P : Type*} {b : P} [FinCompl
     analyticAt_integral (integrable_count_iff.2 g_summable.abs) (by fun_prop) dominated
   simpa [integral_count_eq_tsum] using h_analytic_integral
 
+omit [IsFullRankLattice L] in
+/-- Translating the second argument of `B.poincareTerm χ` by a lattice vector `m ∈ L` shifts the
+summation index by `m` up to the Appell–Humbert factor of automorphy
+`χ m * exp (B m z + B m m / 2)`: the cocycle law for `χ (m + l)` combines with
+`B l m - B m l = 2 π i E(l, m)` to cancel the extra exponential phase. -/
+private lemma IsAppellHumbert.poincareTerm_add_lattice (x z : V) {m : V} (hm : m ∈ L) (l : L) :
+    B.poincareTerm χ x (z + m) l =
+      χ m * (B m z + B m m / 2).exp * B.poincareTerm χ x z (Equiv.addLeft ⟨m, hm⟩ l) := by
+  have hχ_m : χ m ≠ 0 := hB.ne_zero hm
+  have hχ_l : χ l ≠ 0 := hB.ne_zero l.prop
+  have h_exp : B x (z + m - x + l) - B l (z + m) - B l l / 2 +
+        (↑Real.pi * I * B.riemannForm l m) =
+      B m z + B m m / 2 +
+        (B x (z - x + (m + l)) - B (m + l) z - B (m + l) (m + l) / 2) := by
+    simp only [map_add, map_sub, _root_.add_apply]
+    linear_combination (-1 / 2 : ℂ) * hB.sub_eq_riemannForm (l : V) m
+  have h_num : (B x (z + m - x + l) - B l (z + m) - B l l / 2).exp *
+        (↑Real.pi * I * B.riemannForm l m).exp =
+      (B m z + B m m / 2).exp *
+        (B x (z - x + (m + l)) - B (m + l) z - B (m + l) (m + l) / 2).exp := by
+    rw [← exp_add, h_exp, exp_add]
+  have h_coe : ((Equiv.addLeft ⟨m, hm⟩ l : L) : V) = m + l := rfl
+  rw [ThetaTori.LatticeForm.poincareTerm, ThetaTori.LatticeForm.poincareTerm,
+    h_coe, hB.semicharacter m hm l l.prop, mul_div_assoc',
+    div_eq_div_iff hχ_l (mul_ne_zero (mul_ne_zero hχ_m hχ_l) (exp_ne_zero _))]
+  linear_combination χ m * χ l * h_num
+
+/-- On the diagonal `y = x`, the Poincaré series expands as the Fourier series
+`∑' l : L, 𝐞 (B.riemannForm x l) * (exp (-(B l l / 2)) / χ l)` on `V ⧸ L`, so its quotient mean
+equals the `l = 0` Fourier coefficient `(χ 0)⁻¹`. -/
+private lemma IsAppellHumbert.quotMean_poincareSeries_diag
+    (h_pos : ∀ x ≠ (0 : V), 0 < (B x x).re)
+    (h_sum : Summable fun l : L ↦ (-(B l l / 2)).exp / χ l) :
+    quotMean L.toAddSubgroup (fun x : V ↦ B.poincareSeries χ x x) = (χ 0)⁻¹ := by
+  have h_term (x : V) (l : L) :
+      B.poincareTerm χ x x l = 𝐞 (B.riemannForm x l) * ((-(B l l / 2)).exp / χ l) := by
+    simp [ThetaTori.LatticeForm.poincareTerm, exp_sub, ← hB.sub_eq_riemannForm, field, ← exp_add]
+  have coef : ∑' l : ({0} : Set L), (-(B l.val l.val / 2)).exp / χ l.val =
+      quotMean L.toAddSubgroup
+        fun x ↦ ∑' l : L, 𝐞 (B.riemannForm x l) * ((-(B l l / 2)).exp / χ l) :=
+    (isPosRiemann_of_re_pos h_pos).isDualFamily.tsum_coeff_eq_quotMean
+      (fun l : L ↦ ⟨l, hB.le_dualLattice l.prop⟩) (S := {0}) (by simp) h_sum
+  have h_series (x : V) :
+      B.poincareSeries χ x x = ∑' l : L, 𝐞 (B.riemannForm x l) * ((-(B l l / 2)).exp / χ l) := by
+    simp only [ThetaTori.LatticeForm.poincareSeries]
+    exact tsum_congr (h_term x)
+  rw [funext h_series, ← coef]
+  simp
+
 /-- Let `L` be a full-rank lattice in a finite-dimensional complex space `V`, and let (B, χ) be
 Appell–Humbert data (instance `hB`) with `Re B(x, x) > 0` for `x ≠ 0`. The Poincaré series
 `K(x, y) = ∑_{l ∈ L} exp(B(x, y − x + l) − B(l, y) − B(l, l)/2)/χ(l)` has these properties: (a) it
 converges for all `x, y`; (b) it is jointly continuous in `(x, y)`; (c) for each `x` it is a theta
 function of type (B, χ) in `y`; (d) the diagonal `x ↦ K(x, x)` has mean `(χ 0)⁻¹` over `V ⧸ L`; and
-(e) it does not vanish at some point `(w, w)`. -/
+(e) it does not vanish at some point `(w, w)`.
+
+The proof follows [Bump and Pekker, *On the dimension of the space of theta functions*
+(Theorem 5.2 and its proof, p. 3480)][bump-pekker2002]. -/
 lemma IsAppellHumbert.poincareSeries_mem_thetaSpace_and_quotMean
     (h_pos : ∀ x ≠ (0 : V), 0 < (B x x).re) :
     -- (a)
@@ -185,36 +236,14 @@ lemma IsAppellHumbert.poincareSeries_mem_thetaSpace_and_quotMean
       Summable (t p) ∧ AnalyticAt ℂ (fun q ↦ tsum (t q)) p :=
     (hB.summable_and_analyticAt_tsum (b := I) (T := 1) h_T_an h_pos p).imp_right
       fun h ↦ h.comp (f := fun q ↦ (I, q)) (by fun_prop)
-  have mean : (quotMean L.toAddSubgroup fun x ↦ B.poincareSeries χ x x) = (χ 0)⁻¹ := by
-    -- On the diagonal the series is `∑ l, 𝐞 (B.riemannForm x l) * t 0 l`, a Fourier series on
-    -- `V ⧸ L`; its mean is the coefficient at `l = 0`.
-    have h_term (x : V) (l : L) : B.poincareTerm χ x x l = 𝐞 (B.riemannForm x l) * t 0 l := by
-      simp [t, ThetaTori.LatticeForm.poincareTerm, exp_sub, ← hB.sub_eq_riemannForm, field]
-    have coef : ∑' l : ({0} : Set L), t 0 l =
-        quotMean L.toAddSubgroup fun x ↦ ∑' l : L, 𝐞 (B.riemannForm x l) * t 0 l :=
-      (isPosRiemann_of_re_pos h_pos).isDualFamily.tsum_coeff_eq_quotMean
-        (fun l : L ↦ ⟨l, hB.le_dualLattice l.prop⟩) (S := {0}) (by simp) (series 0).1
-    have h_series (x : V) : B.poincareSeries χ x x = ∑' l : L, 𝐞 (B.riemannForm x l) * t 0 l := by
-      simp only [ThetaTori.LatticeForm.poincareSeries]
-      exact tsum_congr (h_term x)
-    simp only [h_series, ← coef]
-    simp [t]
+  have mean : (quotMean L.toAddSubgroup fun x ↦ B.poincareSeries χ x x) = (χ 0)⁻¹ :=
+    hB.quotMean_poincareSeries_diag h_pos (by simpa [t] using (series 0).1)
   refine ⟨fun x y ↦ (series (B x, y - x, y)).1, ?_, fun x ↦ ⟨fun y ↦ ?_, fun m hm z ↦ ?_⟩, mean, ?_⟩
   · exact (AnalyticOnNhd.continuous fun p _ ↦ (series p).2).comp
       (f := fun p : V × V ↦ (B p.1, p.2 - p.1, p.2)) (by fun_prop)
   · exact (series _).2.differentiableAt.comp (f := fun y ↦ (B x, y - x, y)) y (by fun_prop)
-  · -- Translating `z` by `m` shifts the summation index by `m`, up to the factor of automorphy:
-    -- use the cocycle rule for `χ (m + l)` and `B m l - B l m = 2 π I * B.riemannForm m l`.
-    have shift (l : L) : B.poincareTerm χ x (z + m) l =
-        χ m * (B m z + B m m / 2).exp * B.poincareTerm χ x z (Equiv.addLeft ⟨m, hm⟩ l) := by
-      have hχ_m : χ m ≠ 0 := hB.ne_zero hm
-      have hχ_l : χ l ≠ 0 := hB.ne_zero l.prop
-      simp [ThetaTori.LatticeForm.poincareTerm, hB.semicharacter, hm, field, ← exp_add]
-      -- The exponents differ by `(B m l - B l m) / 2 + π I E(l, m)`, which is zero.
-      congr 1
-      linear_combination (-1 / 2 : ℂ) * hB.sub_eq_riemannForm (l : V) m
-    rw [ThetaTori.LatticeForm.poincareSeries, tsum_congr shift, tsum_mul_left, Equiv.tsum_eq,
-      ThetaTori.LatticeForm.poincareSeries]
+  · rw [ThetaTori.LatticeForm.poincareSeries, tsum_congr (hB.poincareTerm_add_lattice x z hm),
+      tsum_mul_left, Equiv.tsum_eq, ThetaTori.LatticeForm.poincareSeries]
   · -- A function with nonzero mean is not identically zero.
     contrapose! mean
     simp [mean, hB.ne_zero, eq_comm]
@@ -322,7 +351,11 @@ lemma IsAppellHumbert.span_range_thetaShiftEnd_eq_top :
 /-- For Appell–Humbert data with positive Riemann form, the square of the dimension of the space of
 theta functions is the index of `L` in its dual lattice.
 
-Known result: Frobenius' dimension formula. -/
+Known result: Frobenius' dimension formula.
+
+References: [Frobenius, *Ueber die Grundlagen der Theorie der Jacobischen Functionen*
+(Satz X, p. 41)][frobenius1884]; [Bump and Pekker, *On the dimension of the space of theta
+functions* (Theorem 1.1 (Frobenius), p. 3474)][bump-pekker2002]. -/
 lemma IsAppellHumbert.finrank_thetaSpace_sq :
     finrank ℂ (B.thetaSpace χ) ^ 2 = L.toAddSubgroup.relIndex B.dualLattice.toAddSubgroup := by
   have := hB.finite_thetaSpace
@@ -474,6 +507,18 @@ section CanonicalMultiplier
 variable (adj : ∀ u w : V, B.riemannForm (b u) w = B.riemannForm u w - B.riemannForm u (b w))
 include adj
 
+/-- The defect in the semicharacter law is the phase of `E(b x, y)`. -/
+private lemma canonicalMultiplier_add (x y : V) :
+    canonicalMultiplier B b (x + y) = canonicalMultiplier B b x * canonicalMultiplier B b y *
+      exp (Real.pi * I * B.riemannForm y x) * B.riemannPhase (b x) y := by
+  have cross : B.riemannForm (b y) x = B.riemannForm y x + B.riemannForm (b x) y := by
+    rw [adj, riemannForm_swap (B := B) (b x) y, sub_neg_eq_add]
+  simp only [canonicalMultiplier, RealComplexForm.riemannPhase, coe_fourierChar_eq_exp,
+    ← exp_add, map_add, LinearMap.add_apply, cross]
+  congr 1
+  push_cast
+  ring
+
 /-- Let E be the Riemann form of `B`. If b + b* = 1 for E, that is E(bu, w) + E(u, bw) = E(u, w)
 (hypothesis `adj`), the real part of `B` is symmetric and E(b L, L) is integral, then `B` and the
 canonical multiplier are Appell–Humbert data for L. -/
@@ -484,40 +529,22 @@ lemma ThetaTori.isAppellHumbert_canonicalMultiplier
   refine ⟨re_symm, fun l _ ↦ ?_, fun l hl m hm ↦ ?_⟩
   · -- The multiplier is the exponential of an imaginary number.
     simp [norm_exp, canonicalMultiplier]
-  -- By `adj`, `E(b l, m) + E(b m, l) = E(m, l) + 2 E(b l, m)`, and `E(b l, m)` is an integer.
-  obtain ⟨n, hn⟩ : ∃ n : ℤ, B.riemannForm (b l) m = n := h_int l hl m hm
-  have h_riemannForm_add :
-      B.riemannForm (b (l + m)) (l + m) =
-        B.riemannForm (b l) l + B.riemannForm (b m) m + B.riemannForm m l + 2 * n := by
-    simp only [map_add, LinearMap.add_apply]
-    linear_combination adj m l - riemannForm_swap (B := B) (b l) m + 2 * hn
-  simp only [canonicalMultiplier, ← exp_add, h_riemannForm_add]
-  refine exp_eq_exp_iff_exists_int.mpr ⟨n, ?_⟩
-  simp [fieldEq]
+  -- On lattice points the extra phase is trivial.
+  obtain ⟨n, hn⟩ := h_int l hl m hm
+  rw [canonicalMultiplier_add adj]
+  simp [hn, mul_comm _ (n : ℂ)]
 
 /-- Heisenberg law: if (L, B, χ) are Appell–Humbert data and E(bu, w) + E(u, bw) = E(u, w), the
 normalised translation by y followed by that by x is exp(2πi E(bx, y)) times that by x + y. -/
 lemma IsAppellHumbert.normalizedShift_normalizedShift {χ : V → ℂ} (h : IsAppellHumbert B χ) :
     normalizedShift B b x (normalizedShift B b y f) =
       B.riemannPhase (b x) y • normalizedShift B b (x + y) f := by
-  -- The translations compose with the factor `exp (π i E(x, y))` (`thetaShift_thetaShift`); the
-  -- multipliers at `x`, `y` and `x + y` contribute `exp (π i (E(b x, y) + E(b y, x)))`, and by
-  -- `adj` `E(b y, x) = E(b x, y) - E(x, y)`.
-  have h_exponent : B.riemannForm (b y) x = B.riemannForm (b x) y - B.riemannForm x y := by
-    linear_combination adj y x - riemannForm_swap (B := B) (b x) y + riemannForm_swap (B := B) x y
-  -- The scalar in front of `thetaShift B (x + y) f` on each side.
-  have h_mult :
-      (canonicalMultiplier B b y)⁻¹ *
-          ((canonicalMultiplier B b x)⁻¹ * exp (Real.pi * I * B.riemannForm x y)) =
-        B.riemannPhase (b x) y * (canonicalMultiplier B b (x + y))⁻¹ := by
-    simp only [canonicalMultiplier, RealComplexForm.riemannPhase, coe_fourierChar_eq_exp,
-      ← exp_neg, ← exp_add, map_add, LinearMap.add_apply]
-    congr 1
-    simp only [h_exponent]
-    push_cast
-    ring
+  -- The shifts compose with exp (π i E(x, y)); the multiplier addition law supplies
+  -- this factor and the phase of E(b x, y).
   simp only [normalizedShift, LinearMap.smul_apply, map_smul, h.thetaShift_thetaShift x y,
-    smul_smul, h_mult]
+    smul_smul, canonicalMultiplier_add adj, riemannForm_swap (B := B) x y]
+  congr 1
+  simp [canonicalMultiplier, RealComplexForm.riemannPhase, coe_fourierChar_eq_exp, exp_neg, fieldEq]
 
 end CanonicalMultiplier
 

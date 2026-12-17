@@ -655,7 +655,10 @@ private lemma New.exists_analyticAt_parallelogram_of_parallelogramLaw
 kernel L, and N a linear system that embeds A, whose class satisfies the parallelogram law
 `New.Pic.ParallelogramLaw`. Then there are Appell–Humbert data (L, B, χ) with positive Riemann form
 and theta functions θ_i of type (B, χ) such that θ(z) is a vector of homogeneous coordinates of e(z)
-for N, for all z in V. -/
+for N, for all z in V.
+
+This is a special case of [Milne, *Complex Multiplication*
+(Chapter II, §6, proof of Proposition 6.1 (Theorem of Appell-Humbert), p. 47)][milne2020]. -/
 lemma New.Uniformisation.appell_humbert {A : Over (AlgebraicGeometry.Spec (CommRingCat.of ℂ))}
     [AddObj A] {ι V : Type} [Finite ι] [FinComplexSpace V] (u : Uniformisation (O := ℂ) A V)
     {N : LineBundle A.left ι} (hN : IsProjEmbedding (ι := ι) N A.hom)

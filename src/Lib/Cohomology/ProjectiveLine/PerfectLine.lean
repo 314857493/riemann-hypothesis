@@ -476,20 +476,17 @@ private lemma gluing_comp_sectionOfMaps (c : PadicTest)
   have h_GU {b b' : CommAlg OFlat} (g : b ⟶ b') : G.map (ψc.map g) = U.map (L.map g) := rfl
   apply freeAb.hom_ext
   rintro A ⟨b, ⟨t⟩⟩
-  have h_disc (b : ULift.{1} Bool) (s : ψc (monoidAlg ℚ≥0) ⟶ tilt A) :
-      (sectionOfMaps c _ (fun b ↦ pairProj b.down) x).app A (ofDisc b s) =
-        G.map s (U.map (pairProj b.down) x) :=
-    freeAb.desc_of (Y := twoDiscs ψc) _ _ A ⟨b, ⟨s⟩⟩
-  have h_glue (b : ULift.{1} Bool) (s : ψc (pointOrTorus b) ⟶ tilt A) :
-      (sectionOfMaps c pointOrTorus glueLinear x).app A (FreeAddCommGroup.of ⟨b, ⟨s⟩⟩) =
-        G.map s (U.map (glueLinear b) x) :=
-    freeAb.desc_of (Y := tiltPointsSum pointOrTorus ψc) _ _ A ⟨b, ⟨s⟩⟩
+  have h_section {B : ULift.{1} Bool → CommAlg OFlat}
+      (f : ∀ b, ModuleCat.of OFlat (monoidAlg ℚ≥0 × monoidAlg ℚ≥0) ⟶ L (B b))
+      (b : ULift.{1} Bool) (s : ψc (B b) ⟶ tilt A) :
+      (sectionOfMaps c B f x).app A (FreeAddCommGroup.of ⟨b, ⟨s⟩⟩) = G.map s (U.map (f b) x) :=
+    freeAb.desc_of (Y := tiltPointsSum B ψc) _ _ A ⟨b, ⟨s⟩⟩
   rcases b with ⟨_ | _⟩
   · let t' : ψc (CommAlgCat.of OFlat OFlat) ⟶ tilt A := t
     change (sectionOfMaps c _ (fun b ↦ pairProj b.down) x).app A
         ((gluing ψc).app A (ofPoint t')) =
       (sectionOfMaps c pointOrTorus glueLinear x).app A (ofPoint t')
-    rw [gluing_ofPoint, h_disc, ofPoint, h_glue ⟨false⟩ t', G.map_comp, h_GU]
+    rw [gluing_ofPoint, ofDisc, h_section, ofPoint, h_section, G.map_comp, h_GU]
     change G.map t' (U.map (L.map (evalZero (CommAlgCat.of OFlat OFlat)))
         (U.map (pairProj false) x)) =
       G.map t' (U.map (pairProj false ≫ L.map (evalZero (CommAlgCat.of OFlat OFlat))) x)
@@ -499,7 +496,7 @@ private lemma gluing_comp_sectionOfMaps (c : PadicTest)
     change (sectionOfMaps c _ (fun b ↦ pairProj b.down) x).app A
         ((gluing ψc).app A (ofTorus t')) =
       (sectionOfMaps c pointOrTorus glueLinear x).app A (ofTorus t')
-    rw [gluing_ofTorus, map_sub, h_disc, h_disc, ofTorus, h_glue ⟨true⟩ t',
+    rw [gluing_ofTorus, map_sub, ofDisc, ofDisc, h_section, h_section, ofTorus, h_section,
       G.map_comp, G.map_comp, h_GU, h_GU]
     change G.map t' (U.map (L.map (discToTorus (-coeHom))) (U.map (pairProj false) x)) -
         G.map t' (U.map (L.map (discToTorus coeHom)) (U.map (pairProj true) x)) =
@@ -507,6 +504,35 @@ private lemma gluing_comp_sectionOfMaps (c : PadicTest)
         pairProj true ≫ L.map (discToTorus coeHom)) x)
     rw [U.map_sub, U.map_comp, U.map_comp]
     exact (map_sub (G.map t').hom _ _).symm
+
+/-- For a pair of perfect algebras the degree-zero sections are the product of the sections of
+the two represented functors. If the maps from `Y` identify it with the product of the underlying
+modules, then tensoring preserves that identification and `sectionOfMaps` gives all the
+degree-zero classes. -/
+private lemma bijective_mk₀_sectionOfMaps (c : PadicTest)
+    (h_acyclic : IsAcyclicOnPerfect (moduleCoeff (tensorCoeff N)))
+    {Y : ModuleCat OFlat} (A : ULift.{1} Bool → CommAlg OFlat)
+    (hA : ∀ b, PerfectRing (A b) p)
+    (f : ∀ b, Y ⟶ asModules (𝟭 (CommAlg OFlat)) (A b))
+    (hf : Bijective fun x ↦ (f ⟨false⟩ x, f ⟨true⟩ x)) :
+    Bijective (mk₀ ∘ sectionOfMaps (N := N) c A f) := by
+  let G : AbFunctor (CommAlg OFlat) := moduleCoeff (tensorCoeff N)
+  let ψc : CommAlg OFlat ⥤ CommAlg OFlat := tensorLeft (tilt c)
+  let U : AbFunctor (ModuleCat OFlat) := tensorCoeffOnMod c N
+  have h_perf (b : ULift.{1} Bool) : PerfectRing (ψc (A b)) p :=
+    perfectRing_tensorLeft_tilt c (A b) (hA b)
+  have h_zero (b : ULift.{1} Bool) :
+      Bijective ((Comparison.restrict tilt G).homOfValue (𝟙 (tilt ⋙ reprBy (ψc (A b))))) :=
+    (isBijective_reprBy_iff.1 (h_acyclic (ψc (A b)))).1
+  have h_prod : Bijective fun (x : U Y) b ↦ U.map (f b) x := by
+    have h_pair : Bijective fun x : U Y ↦ (U.map (f ⟨false⟩) x, U.map (f ⟨true⟩) x) :=
+      hf.map_prod (U ⋙ forget _)
+    refine (bijective_iff_existsUnique _).2 fun y ↦ ?_
+    simpa [funext_iff] using h_pair.existsUnique (y ⟨false⟩, y ⟨true⟩)
+  refine (bijective_iff_of_comm_sq (fun _ ↦ ?_) (.comp (.piMap h_zero) h_prod)
+    (sigma_bijective ..)).2 (.piMap fun _ ↦ mk₀_bijective ..)
+  ext
+  simpa [H.map] using congrArg _ freeAb.hom_ext
 
 /-- Let `G` be the coefficient functor `b ↦ b ⊗ N` on `O^♭`-algebras, and assume it is acyclic on
 perfect algebras: for every perfect `O^♭`-algebra b, the functor S ↦ Hom(b, S^♭) on p-adic tests has
@@ -524,28 +550,6 @@ lemma isCohomEquiv_tensorCoeff_gluing (c : PadicTest)
   -- with `gluing`.
   let G : AbFunctor (CommAlg OFlat) := moduleCoeff (tensorCoeff N)
   let ψc : CommAlg OFlat ⥤ CommAlg OFlat := tensorLeft (tilt c)
-  let L : CommAlg OFlat ⥤ ModuleCat OFlat := asModules (𝟭 (CommAlg OFlat))
-  let U : AbFunctor (ModuleCat OFlat) := tensorCoeffOnMod c N
-  -- In degree `0`: `U` keeps finite products, so `U Y` is the product of the
-  -- `U (A b) = G (ψc (A b))`, and these are the sections of the parts.
-  have h_sections {Y : ModuleCat OFlat} (A : ULift.{1} Bool → CommAlg OFlat)
-      (hA : ∀ b, PerfectRing (A b) p) (f : ∀ b, Y ⟶ L (A b))
-      (hf : Bijective fun x ↦ (f ⟨false⟩ x, f ⟨true⟩ x)) :
-      Bijective (mk₀ ∘ sectionOfMaps (N := N) c A f) := by
-    have h_perf (b : ULift.{1} Bool) : PerfectRing (ψc (A b)) p :=
-      perfectRing_tensorLeft_tilt c (A b) (hA b)
-    have h_zero (b : ULift.{1} Bool) :
-        Bijective ((Comparison.restrict tilt G).homOfValue (𝟙 (tilt ⋙ reprBy (ψc (A b))))) :=
-      (isBijective_reprBy_iff.1 (h_acyclic (ψc (A b)))).1
-    have h_prod : Bijective fun (x : U Y) b ↦ U.map (f b) x := by
-      have h_pair : Bijective fun x : U Y ↦ (U.map (f ⟨false⟩) x, U.map (f ⟨true⟩) x) :=
-        hf.map_prod (U ⋙ forget _)
-      refine (bijective_iff_existsUnique _).2 fun y ↦ ?_
-      simpa [funext_iff] using h_pair.existsUnique (y ⟨false⟩, y ⟨true⟩)
-    refine (bijective_iff_of_comm_sq (fun _ ↦ ?_) (.comp (.piMap h_zero) h_prod)
-      (sigma_bijective ..)).2 (.piMap fun _ ↦ mk₀_bijective ..)
-    ext
-    simpa [H.map] using congrArg _ freeAb.hom_ext
   have h_perf_discs (_ : ULift.{1} Bool) : PerfectRing (monoidAlg ℚ≥0) p :=
     perfectRing_monoidAlg_nnrat
   rintro (_ | n)
@@ -557,9 +561,12 @@ lemma isCohomEquiv_tensorCoeff_gluing (c : PadicTest)
           mk₀ ∘ sectionOfMaps c pointOrTorus glueLinear := by
       ext x
       simpa [H.map] using congrArg mk₀ (gluing_comp_sectionOfMaps c x)
-    refine ((h_sections _ h_perf_discs (fun b ↦ pairProj b.down) bijective_id).of_comp_iff _).1 ?_
+    have h_sections_discs :=
+      bijective_mk₀_sectionOfMaps c h_acyclic _ h_perf_discs (fun b ↦ pairProj b.down) bijective_id
+    refine (h_sections_discs.of_comp_iff _).1 ?_
     rw [h_pullback]
-    exact h_sections pointOrTorus perfectRing_pointOrTorus glueLinear bijective_glueLinear
+    exact bijective_mk₀_sectionOfMaps c h_acyclic pointOrTorus perfectRing_pointOrTorus
+      glueLinear bijective_glueLinear
   · -- In positive degree both groups vanish.
     have h_vanish (A : ULift.{1} Bool → CommAlg OFlat) (hA : ∀ b, PerfectRing (A b) p) :
         Subsingleton (H (freeAb (tiltPointsSum A ψc)) (tilt ⋙ G) (n + 1)) :=

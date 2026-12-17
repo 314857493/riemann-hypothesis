@@ -5,7 +5,7 @@ import Mathlib.LinearAlgebra.Matrix.FiniteDimensional
 import TauCeti.Analysis.Matrix.PosSemidef.Determinant
 import New.Appendix.DiscreteSeries.Positions
 public import New.Appendix.DiscreteSeries.SteepParameters
-import Lib.DiscreteSeries.FlenstedJensen.SquareIntegrability
+import Lib.DiscreteSeries.FlenstedJensen.CoefficientDecay
 import Lib.DiscreteSeries.Holomorphic.MaximalCompactMinors
 import Lib.General.LinearAlgebra.PolarDecomposition
 
@@ -138,7 +138,7 @@ lemma norm_sub_one_sq (g : USign ε) :
   set x : Matrix n n ℂ := (g : Matrix n n ℂ) - 1
   set y : Matrix n n ℂ := noncompactPart ε g
   have h_row (i : n) : ∑ j : n, ‖x i j‖ ^ 2 = 2 * ∑ j : n, ‖y i j‖ ^ 2 - 2 * (x i i).re := by
-    linarith only [two_mul_re_sub_one_apply g i]
+    rw [two_mul_re_sub_one_apply, sub_sub_self]
   calc ‖x‖ ^ 2 = ∑ i : n, ∑ j : n, ‖x i j‖ ^ 2 := frobenius_norm_sq_eq_sum_norm_sq x
     _ = ∑ i : n, (2 * ∑ j : n, ‖y i j‖ ^ 2 - 2 * (x i i).re) := sum_congr rfl fun i _ ↦ h_row i
     _ = 2 * ‖y‖ ^ 2 - 2 * x.trace.re := by
@@ -181,9 +181,9 @@ lemma norm_sub_one_le_norm_mul_self_sub_one {z : Matrix X X ℂ} (hz : z.PosSemi
     exact h_pos.trace_nonneg
   exact (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).1 (real_le_real.1 (sub_nonneg.1 h_trace))
 
-/-- A matrix `a` with `‖aᴴ * a - 1‖ ≤ 6 r ^ 2` for `0 < r ≤ 1 / 6` is a unitary matrix `k₁` times
+/-- A matrix `a` with `‖aᴴ * a - 1‖ ≤ 6 r ^ 2` for `0 ≤ r ≤ 1 / 6` is a unitary matrix `k₁` times
 a matrix `z₁` with `‖z₁ - 1‖ ≤ r`, in Frobenius norm. -/
-private lemma exists_unitary_mul_norm_sub_one_le {a : Matrix X X ℂ} {r : ℝ} (hr_pos : 0 < r)
+private lemma exists_unitary_mul_norm_sub_one_le {a : Matrix X X ℂ} {r : ℝ} (hr : 0 ≤ r)
     (hr_small : r ≤ 6⁻¹) (h_gram : ‖aᴴ * a - 1‖ ≤ 6 * r ^ 2) :
     ∃ k₁ ∈ unitaryGroup X ℂ, ∃ z₁ : Matrix X X ℂ, a = k₁ * z₁ ∧ ‖z₁ - 1‖ ≤ r := by
   -- `a` is invertible as `aᴴ * a` is near `1`; its polar decomposition `a = k₁ * z₁` has
@@ -233,7 +233,21 @@ lemma norm_sq_le_rows_add_columns_add_block (A : Matrix n n ℂ) :
       ‖intDiagonal (offBlockIndicator e) * A‖ ^ 2 + ‖A * intDiagonal (offBlockIndicator e)‖ ^ 2 +
           ‖onBlock e A‖ ^ 2 =
         ‖A‖ ^ 2 + ∑ a : Fin M, ∑ b : Fin M, ‖A (e (.inr a)) (e (.inr b))‖ ^ 2 := by
-    simp [frobenius_norm_sq_eq_sum_norm_sq, ← e.sum_comp, offBlockIndicator, sum_add_distrib]
+    have h_rows : ‖intDiagonal (offBlockIndicator e) * A‖ ^ 2 =
+        ∑ a : Fin M, ∑ x : X, ‖A (e (.inr a)) (e (.inl x))‖ ^ 2 +
+          ∑ a : Fin M, ∑ b : Fin M, ‖A (e (.inr a)) (e (.inr b))‖ ^ 2 := by
+      simp [frobenius_norm_sq_eq_sum_norm_sq, ← e.sum_comp, offBlockIndicator, sum_add_distrib]
+    have h_cols : ‖A * intDiagonal (offBlockIndicator e)‖ ^ 2 =
+        ∑ x : X, ∑ b : Fin M, ‖A (e (.inl x)) (e (.inr b))‖ ^ 2 +
+          ∑ a : Fin M, ∑ b : Fin M, ‖A (e (.inr a)) (e (.inr b))‖ ^ 2 := by
+      simp [frobenius_norm_sq_eq_sum_norm_sq, ← e.sum_comp, offBlockIndicator]
+    have h_all : ‖A‖ ^ 2 =
+        ‖onBlock e A‖ ^ 2 +
+          ∑ a : Fin M, ∑ x : X, ‖A (e (.inr a)) (e (.inl x))‖ ^ 2 +
+          ∑ x : X, ∑ b : Fin M, ‖A (e (.inl x)) (e (.inr b))‖ ^ 2 +
+          ∑ a : Fin M, ∑ b : Fin M, ‖A (e (.inr a)) (e (.inr b))‖ ^ 2 := by
+      simp [frobenius_norm_sq_eq_sum_norm_sq, ← e.sum_comp, sum_add_distrib, add_assoc]
+    rw [h_rows, h_cols, h_all]
     ring
   rw [h_count, le_add_iff_nonneg_right]
   positivity
@@ -276,24 +290,10 @@ lemma exists_unitary_sub_one_eq_inclMatrix {u : Matrix X X ℂ} {Y : Type}
     (f : X ⊕ Y ≃ n) (hε : ∀ x : X, ε (f (.inl x)) = 1) (hu : uᴴ * u = 1) :
     ∃ s : USign ε, (s : Matrix n n ℂ) - 1 =
       inclMatrix ℂ (f ∘ .inl) * (u - 1) * (inclMatrix ℂ (f ∘ .inl))ᴴ := by
-  set Q : Matrix n X ℂ := inclMatrix ℂ (f ∘ .inl)
-  have hQ_iso : Qᴴ * Q = 1 := inclMatrix_gram_eq_one (by simp)
-  have hQ_sgn' : Qᴴ * signMatrix ε = Qᴴ := by
-    simpa [formAdjoint] using formAdjoint_inclMatrix (τ := f ∘ Sum.inl) hε
-  have hQ_sgn : signMatrix ε * Q = Q := by
-    simpa [conjTranspose_signMatrix] using congrArg Matrix.conjTranspose hQ_sgn'
-  have h_expand : (uᴴ - 1) + (u - 1) + (uᴴ - 1) * (u - 1) = uᴴ * u - 1 := by noncomm_ring
-  suffices h_form : (1 + Q * (u - 1) * Qᴴ)ᴴ * signMatrix ε * (1 + Q * (u - 1) * Qᴴ) =
-      signMatrix ε from
-    ⟨U.of IsHermitianInvolution.isUnit _ h_form, by simp⟩
-  calc (1 + Q * (u - 1) * Qᴴ)ᴴ * signMatrix ε * (1 + Q * (u - 1) * Qᴴ)
-      = signMatrix ε + Q * (uᴴ - 1) * (Qᴴ * signMatrix ε) + signMatrix ε * Q * (u - 1) * Qᴴ +
-          Q * (uᴴ - 1) * (Qᴴ * (signMatrix ε * Q)) * (u - 1) * Qᴴ := by
-        simp [Matrix.add_mul, Matrix.mul_add, Matrix.mul_assoc]
-        abel
-    _ = signMatrix ε + Q * ((uᴴ - 1) + (u - 1) + (uᴴ - 1) * (u - 1)) * Qᴴ := by
-        simp [hQ_sgn, hQ_sgn', hQ_iso, Matrix.add_mul, Matrix.mul_add, Matrix.mul_assoc, add_assoc]
-    _ = signMatrix ε := by simp [h_expand, hu]
+  have hQ : formAdjoint ε 1 (inclMatrix ℂ (f ∘ Sum.inl)) * inclMatrix ℂ (f ∘ Sum.inl) = 1 := by
+    rw [formAdjoint_inclMatrix (τ := f ∘ Sum.inl) hε, inclMatrix_gram_eq_one (by simp)]
+  simpa only [formAdjoint_inclMatrix (τ := f ∘ Sum.inl) hε] using
+    exists_unitary_sub_one_eq_of_isometry hQ (u := u) (by simpa [formAdjoint, signMatrix] using hu)
 
 variable {e : X ⊕ Fin M ≃ n} {φ : S → ℂ}
 
@@ -500,12 +500,12 @@ noncompact part. -/
 lemma norm_noncompactPart_mul_of_mem_blockDiagAlg {g₀ : USign ε}
     (hg₀ : (g₀ : Matrix n n ℂ) ∈ blockDiagAlg ε) (g : USign ε) :
     ‖noncompactPart ε (g₀ * g : USign ε)‖ = ‖noncompactPart ε g‖ := by
-  have hg₀_unitary : (g₀ : Matrix n n ℂ) ∈ unitaryGroup n ℂ :=
-    U_one_mem_unitaryGroup ⟨(g₀ : GL n ℂ), mem_maxCompactU.2 hg₀⟩
+  have hg₀_unitary : (g₀ : Matrix n n ℂ)ᴴ * g₀ = 1 :=
+    maxCompactU.conjTranspose_mul_self ⟨g₀, mem_maxCompactU.2 hg₀⟩
   have h_mul : noncompactPart ε (g₀ * g : USign ε) = g₀ * noncompactPart ε g := by
     rw [noncompactPart, noncompactPart, Subgroup.coe_mul, Units.val_mul,
       blockDiagPart_mul_left hg₀, mul_sub]
-  rw [h_mul, frobenius_norm_mul_of_unitary (mem_unitaryGroup_iff'.1 hg₀_unitary)]
+  rw [h_mul, frobenius_norm_mul_of_unitary hg₀_unitary]
 
 /-! ### Decay away from the maximal compact subgroup -/
 
@@ -585,7 +585,11 @@ lemma norm_intDiagonal_mul_subOnePair_sq_le :
   have h_snd := norm_sq_add_re_trace_le (j s).2 0 (3 * B) 0 k.lowestKType
     (fun i ↦ by simpa using (hj.weight_nonneg_and_le i i).1)
     fun i i' ↦ (hj.weight_nonneg_and_le i i').2
-  simp [← diagonal_neg] at h_fst h_snd
+  have h_neg : (intDiagonal (-l.lowestKType) * ((j s).1 - 1)).trace.re =
+      -(intDiagonal l.lowestKType * ((j s).1 - 1)).trace.re := by
+    simp [← diagonal_neg]
+  rw [h_neg] at h_fst
+  rw [zero_mul, zero_add] at h_snd
   -- The two weighted traces differ by `φ s`, which is imaginary.
   have h_traces := hj.re_phase_eq_zero s
   rw [← hj.phase_eq s, phase, sub_re] at h_traces
@@ -706,13 +710,13 @@ weights `μ`, `μ'` of the lowest `K`-types, and let `j : S →* U(ε) × U(η)`
 its image contains `U(X)` diagonally on indices of weight `0`; for `(g, g') = j s` the traces of
 `g - 1` and `g' - 1` agree and `φ s = tr (μ (g - 1)) - tr (μ' (g' - 1))` is imaginary and additive
 in `s`; `μ` lies in `[-3 B, -B]` off `X` and `μ'` is nonnegative and, if `η` takes both signs, at
-most `3 B`. Let `1 ≤ B`, so that `μ` is negative off `X`, and `0 < r ≤ 1 / 6`. If the noncompact
+most `3 B`. Let `1 ≤ B`, so that `μ` is negative off `X`, and `0 ≤ r ≤ 1 / 6`. If the noncompact
 parts `y`, `y'` of the components of `j s` have `‖y‖² + ‖y'‖² ≤ r²`, then `laplaceIntegrand` has the
 same value at `s` and at some `t` such that both components of `subOnePair j t = j t - 1` have
 Frobenius norm at most `4 r`. -/
 lemma IsLaplaceDatum.exists_laplaceIntegrand_eq_and_norm_subOnePair_le
     (hj : IsLaplaceDatum l k j τ B e φ) (r : ℝ) (hB : 1 ≤ B)
-    (hr_pos : 0 < r) (hr_small : r ≤ 6⁻¹) (s : S)
+    (hr : 0 ≤ r) (hr_small : r ≤ 6⁻¹) (s : S)
     (hs : ‖noncompactPart ε (j s).1‖ ^ 2 + ‖noncompactPart η (j s).2‖ ^ 2 ≤ r ^ 2) :
     ∃ t : S, l.laplaceIntegrand k j φ s = l.laplaceIntegrand k j φ t ∧
       ‖(subOnePair j t).1‖ ≤ 4 * r ∧
@@ -728,7 +732,7 @@ lemma IsLaplaceDatum.exists_laplaceIntegrand_eq_and_norm_subOnePair_le
       _ ≤ 6 * r ^ 2 := by linarith [hj.norm_intDiagonal_mul_subOnePair_sq_le hB s]
   -- Write `a = k₁ * z₁` with `k₁` unitary and `z₁` within `r` of `1`.
   obtain ⟨k₁, hk₁, z₁, h_polar, hz₁_near⟩ :=
-    exists_unitary_mul_norm_sub_one_le hr_pos hr_small h_gram
+    exists_unitary_mul_norm_sub_one_le hr hr_small h_gram
   have hk₁_inv : k₁ᴴ * k₁ = 1 := mem_unitaryGroup_iff'.1 hk₁
   obtain ⟨t, h_value, h_block, hy, hy'⟩ :
       ∃ t : S, l.laplaceIntegrand k j φ s = l.laplaceIntegrand k j φ t ∧
@@ -741,7 +745,7 @@ lemma IsLaplaceDatum.exists_laplaceIntegrand_eq_and_norm_subOnePair_le
       _ = k₁ᴴ * (k₁ * z₁) - 1 := by rw [h_block, ← h_polar, star_eq_conjTranspose]
       _ = z₁ - 1 := by rw [← mul_assoc, hk₁_inv, one_mul]
   rw [← hy, ← hy'] at hs
-  exact ⟨t, h_value, hj.norm_subOnePair_le_four_mul hB hr_pos.le t hs (by rwa [h_on])⟩
+  exact ⟨t, h_value, hj.norm_subOnePair_le_four_mul hB hr t hs (by rwa [h_on])⟩
 
 end New.DiscreteSeries
 

@@ -4,10 +4,8 @@ import Mathlib.Algebra.Order.Star.Int
 import Mathlib.FieldTheory.Galois.Profinite
 import Mathlib.NumberTheory.DirichletCharacter.Orthogonality
 import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
-import Mathlib.RingTheory.Ideal.Int
 import TauCeti.NumberTheory.EffectiveBounds.ClassNumber.Basic
 import TauCeti.NumberTheory.MulChar.Orthogonality
-import TauCeti.NumberTheory.RamificationInertia.Tower
 import TauCeti.Topology.Algebra.Group.Units
 public import Lib.ClassField.Global.ExistenceTheorem
 public import Lib.Cyclotomic.Voronoi
@@ -97,16 +95,7 @@ open New NumberField Selmer NeZero Nat Function
 
 section DetectingPoints
 
-open IsCyclotomicExtension.Rat Ideal IsDedekindDomain.HeightOneSpectrum
-
-/-- A number field `K` has at most `[K : ℚ]` places above a prime `l`. -/
-lemma New.ncard_placesDividing_le_finrank (K : Type) [Field K] [EmbeddedNumberField K] (l : ℕ)
-    [ThePrime l] : (placesDividing K l).ncard ≤ Module.finrank ℚ K := by
-  have hl : span {(l : ℤ)} ≠ ⊥ := by simp [NeZero.ne l]
-  grw [← RingOfIntegers.rank,
-    ← TauCeti.RamificationInertia.ncard_primesOver_le_finrank (span {(l : ℤ)})]
-  refine (Set.ncard_congr' (.trans (.subtypeEquivRight fun P ↦ ?_) (equivPrimesOver _ hl))).le
-  simp [placesDividing, map_span]
+open IsCyclotomicExtension.Rat
 
 /-- For `K = ℚ(μ_M)`, the class number times the index of the ideles that are `M`-th powers above
 the prime `l` is at most `2 ^ (M³ + 5 M² + M)`. -/
@@ -189,7 +178,7 @@ lemma exists_detecting_points_cocycles :
   have h_fix (g : cycloGalGroup M) : cyclotomicCharMod Ω N (g : Gal(Ω/ℚ)) = 1 :=
     cyclotomicCharMod_eq_one_of_dvd ⟨l ^ 2, hM⟩ g.prop
   let r (g : cycloGalGroup M) : Gal(Ω/E) :=
-    { (g : Gal(Ω/ℚ)) with commutes' := fun x ↦ h_sub x ⟨g, h_fix g⟩ }
+    .ofCommutes (g : Gal(Ω/ℚ)).toRingEquiv fun x ↦ h_sub x ⟨g, h_fix g⟩
   let K : IntermediateField ℚ Ω := cycloField M
   have hM_gt : 2 < M := by nlinarith [pos N, (Fact.out : 1 < l)]
   have hK_complex : IsTotallyComplex K := isTotallyComplex K hM_gt
@@ -478,7 +467,7 @@ lemma New.exists_character_components {N : ℕ} [NeZero N] {E : Type} [Field E] 
   have hι : Topology.IsClosedEmbedding ι :=
     isClosedEmbedding_of_smul_eq_smul (K := ℚ) (L := E) ι fun _ _ ↦ rfl
   have h_lift : ∀ g ∈ cycloGalGroup N, ∃ w : Gal(Ω/E), ι w = g :=
-    fun g hg ↦ ⟨⟨g, g.map_mul', g.map_add', fun x ↦ h_sub x ⟨g, hg⟩⟩, rfl⟩
+    fun g hg ↦ ⟨.ofCommutes g.toRingEquiv fun x ↦ h_sub x ⟨g, hg⟩, rfl⟩
   have h_conj (g : Gal(Ω/E)) : ι (conjGal g) = cmConj * ι g * cmConj := rfl
   have h_cyc : cyclotomicChar Ω l = (cyclotomicChar Ω l).comp ι := rfl
   -- Lifts `σ t` of `t` with `σ 1 = 1`, and lifts `b u g` to `Gal(Ω/E)` of the commutator
@@ -539,7 +528,7 @@ lemma New.exists_character_components {N : ℕ} [NeZero N] {E : Type} [Field E] 
     -- `cmConj` is an involution, so the value of the character there is a sign.
     have h_sign : cyclotomicPowDirichlet l e ψ cmConj = 1 ∨
         cyclotomicPowDirichlet l e ψ cmConj = -1 :=
-      (Units.inv_eq_self_iff _).mp (by grind)
+      (Units.inv_eq_self_iff _).mp (by rw [← map_inv, hc_inv])
     rcases h_sign with h_even_sign | h_odd_sign
     · simp [h_conj, h_mul, h_vanish, h_even_sign]
     · simp [h_odd ψ h_odd_sign]
@@ -647,7 +636,7 @@ lemma New.OddPart.length_shaOdd_le_of_sq_lt {N : ℕ} [NeZero N] {E : Type} [Fie
   -- For each odd `ψ`, points `γ ψ i` with `i ≤ v_l(X)` detect the cocycles in
   -- `component l e ψ n`. The values of `z` at the points `b (σ u) (γ ψ i)` then detect `z`.
   have h_tot : φ N ≤ N := N.totient_le
-  have hl_big : N + e + 3 < l := by nlinarith
+  have hl_big : N + e + 3 < l := by nlinarith only [h_le_y, hl_gt]
   obtain ⟨σ, b, h_split⟩ := exists_character_components h_sub l O he n
   have h_detect_pts : ∀ ψ : DirichletCharacter O N, cyclotomicPowDirichlet l e ψ cmConj = -1 →
       ∃ γ : Fin (X.factorization l + 1) → Gal(Ω/ℚ),
@@ -673,7 +662,7 @@ lemma New.OddPart.length_shaOdd_le_of_sq_lt {N : ℕ} [NeZero N] {E : Type} [Fie
     have h_four : (4 * φ N) • z = 0 :=
       h_kill_of_odd fun ψ hψ ↦ hγ ψ hψ _ (hz_comp ψ) fun i ↦ by simp [h_van']
     have h_pow : l ^ n • z = 0 := funext₂ fun g i ↦ nsmul_quot_eq_zero dvd_rfl (z g i)
-    have h_lt : 4 * φ N < l := by nlinarith
+    have h_lt : 4 * φ N < l := by nlinarith only [h_tot, h_le_y, hl_gt, Nat.pos_of_ne_zero he]
     have h_coprime : (l ^ n).Coprime (4 * φ N) :=
       .pow_left n (coprime_of_lt_prime out h_lt hl_prime.out)
     exact (nsmul_eq_zero_iff_of_coprime h_coprime).mp ⟨h_pow, h_four⟩

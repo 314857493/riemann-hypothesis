@@ -577,14 +577,14 @@ set_option doc.verso.suggestions false in
 /-- A case of the formula of Greenberg and Wiles
 ({cite "darmon-diamond-taylor1995"}[Darmon, Diamond and Taylor, _Fermat's Last Theorem_
 (Theorem 2.19)]), giving only
-a lower bound. Let `K` be totally complex, `M` finite and killed by `ℓ ^ r` with `r ≠ 0`, and let
+a lower bound. Let `K` be totally complex, `M` finite and killed by `ℓ ^ r`, and let
 `σ` fix the `ℓ`-power roots of unity, be central modulo `U` and fix no nonzero element of `M`. If
 `p` can be avoided, there is a finite set `T ⊇ S` of primes not dividing `p` with `#Z(∅) · #M ^
 (#S + r₂) ≤ #(relations off T) · #M · ∏_{v ∈ S} #A_v`, where `A_v` (`localCocycles v`) is the group
 of allowed local cocycles at `v` and `r₂` is the number of infinite places. The factor `#M` comes
 from the `#M` coboundaries, which are the dual cocycles vanishing on `U`. -/
 theorem exists_card_cocycles_le {ℓ r : ℕ} [Fact ℓ.Prime] [IsTotallyComplex K] [Finite M]
-    (D : RelationSetting M (ℓ ^ r)) (hr : r ≠ 0) {σ : Gal(Ω/K)} (hσ_cyc : cyclotomicChar Ω ℓ σ = 1)
+    (D : RelationSetting M (ℓ ^ r)) {σ : Gal(Ω/K)} (hσ_cyc : cyclotomicChar Ω ℓ σ = 1)
     (hσ_comm : ∀ g : Gal(Ω/K), ⁅σ, g⁆ ∈ D.subgroup) (hσ_fix : ∀ a : M, M.ρ σ a = a → a = 0)
     {p : ℕ} [NeZero p] (hp : D.Avoids p) :
     ∃ T : Finset (FinPlace K), D.localPrimes ⊆ T ∧ (∀ v ∈ T, ↑p ∉ v.asIdeal) ∧
@@ -598,7 +598,7 @@ theorem exists_card_cocycles_le {ℓ r : ℕ} [Fact ℓ.Prime] [IsTotallyComplex
   have h_inj : Injective ⇑(M.ρ σ - ((1 : ℕ) : Module.End R M)) :=
     (injective_iff_map_eq_zero _).2 fun a ha ↦ hσ_fix a (by simpa [sub_eq_zero] using ha)
   have h_few : M.HasFewCocycles (PlaceAboveLevel q) I (card ι + 1) :=
-    s.hasFewCocycles_of_central hr ⟨inferInstance, D.nsmul_eq_zero, D.apply_eq_of_mem, h_inj⟩
+    s.hasFewCocycles_of_central ⟨inferInstance, D.nsmul_eq_zero, D.apply_eq_of_mem, h_inj⟩
       hσ_cyc hσ_comm h_detect
   let F : Set (ι → M →+ QZ) := {ν | ∀ z ∈ D.cocycles (Set.range s.v), ∑ i, ν i (z (γ i)) = 0}
   have h_count : Nat.card (D.cocycles ∅) * Nat.card M ^ (#D.localPrimes + card (InfinitePlace K)) ≤

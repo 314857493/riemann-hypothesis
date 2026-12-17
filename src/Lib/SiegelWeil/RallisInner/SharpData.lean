@@ -177,42 +177,42 @@ theorem weilMatrixCoeff_integrated_mul
     weilMatrixCoeff_integrated hF.mem_finitePart γ, hF.weilMatrixCoeff_eq g hg, mul_left_comm,
     mul_assoc]
 
+open scoped Classical in
+/-- Compare the coefficient of `vac ⊗ F` at `k = k * 1 = 1 * k`. The first expression never
+vanishes, so the second forces `k ∈ J`. Cancelling the common factors gives the vacuum identity. -/
+private lemma mem_and_vacuumCoeff_eq {k : Gf E n} (hk : k ∈ stdLevel E n ⊓ Gf.supportedOn n S₀ᶜ) :
+    k ∈ J ∧ vacuumCoeff (card m) b k = vacuumCoeff (card m) b (1 : Gf E n) := by
+  let φ := integrated (S.hom T) vacVector F
+  let r := fockInner (vacVector : PairFock E s t) (realPairWeil 0 γ' (1, 1) vacVector)
+  have h₁ : weilMatrixCoeff b φ φ (1, k * 1) = r * vacuumCoeff (card m) b k *
+      (if (1 : Gf E n) ∈ J ⊓ stdLevel E n then dataInner (S.hom T) F F else 0) :=
+    hF.weilMatrixCoeff_integrated_mul 0 vacVector 1 hk.2 (one_mem _)
+  have h₂ : weilMatrixCoeff b φ φ (1, 1 * k) = r * vacuumCoeff (card m) b (1 : Gf E n) *
+      (if k ∈ J ⊓ stdLevel E n then dataInner (S.hom T) F F else 0) :=
+    hF.weilMatrixCoeff_integrated_mul 0 vacVector 1 (one_mem _) (stdLevel_le_localLevel hk.1)
+  rw [mul_one, ite_eq_left (one_mem _)] at h₁
+  rw [one_mul] at h₂
+  have h : r * vacuumCoeff (card m) b k * dataInner (S.hom T) F F =
+      r * vacuumCoeff (card m) b (1 : Gf E n) *
+        (if k ∈ J ⊓ stdLevel E n then dataInner (S.hom T) F F else 0) := h₁.symm.trans h₂
+  have h_real : r ≠ 0 := by simp [r, Prod.mk_one_one, Fock.realVac]
+  split_ifs at h with hJ
+  · exact ⟨hJ.1, mul_left_cancel₀ h_real (mul_right_cancel₀ hF.self_ne_zero h)⟩
+  · simp [h_real, vacuumCoeff, finMultiplier_ne_zero, hF.self_ne_zero] at h
+
 /-- Let `b` have weight `γ'` and tame part `ψ`, and let `F` be sharp for `J` off `S₀` (see
 `IsSharp`). Then `J` contains every point of `stdLevel E n`, the stabiliser in `G_f` of `Ô ^ n`,
 whose component is 1 at every place outside `S₀ᶜ` and the conjugate places of `S₀ᶜ`. -/
 lemma inf_supportedOn_le :
-    stdLevel E n ⊓ Gf.supportedOn n S₀ᶜ ≤ J := by
-  -- Compute the coefficient of `vac ⊗ F` at `k = k * 1 = 1 * k` in two ways.
-  rintro k ⟨k_int, k_supp⟩
-  by_contra h_not
-  let φ : 𝒮 (S.hom T) := integrated (S.hom T) vacVector F
-  have h_ne : weilMatrixCoeff b φ φ (1, k * 1) ≠ 0 := by
-    rw [hF.weilMatrixCoeff_integrated_mul 0 vacVector 1 k_supp (one_mem _)]
-    simp [Prod.mk_one_one, vacuumCoeff, finMultiplier_ne_zero, hF.self_ne_zero, Fock.realVac]
-  have h_zero : weilMatrixCoeff b φ φ (1, 1 * k) = 0 := by
-    rw [hF.weilMatrixCoeff_integrated_mul 0 vacVector 1 (one_mem _) (stdLevel_le_localLevel k_int)]
-    simp [h_not]
-  exact h_ne (by rw [mul_one, ← h_zero, one_mul])
+    stdLevel E n ⊓ Gf.supportedOn n S₀ᶜ ≤ J :=
+  fun _ hk ↦ (hF.mem_and_vacuumCoeff_eq hk).1
 
 /-- Let `b` have a weight and a tame part. If `F` is sharp, a vacuum off `S₀`, then `b ∘ det` is
 trivial on the integral points supported on the places of `S₀ᶜ` and their conjugates. -/
 lemma isUnramifiedOn :
     IsUnramifiedOn b n S₀ᶜ := by
-  -- Compute the coefficient of `vac ⊗ F` at `k = k * 1 = 1 * k` in two ways.
   intro k hk
-  let φ : 𝒮 (S.hom T) := integrated (S.hom T) vacVector F
-  let realCoeff : ℂ := fockInner (vacVector : PairFock E s t) (realPairWeil 0 γ' (1, 1) vacVector)
-  have h_left : weilMatrixCoeff b φ φ (1, k) =
-      realCoeff * vacuumCoeff (card m) b k * dataInner (S.hom T) F F := by
-    rw [← mul_one k, hF.weilMatrixCoeff_integrated_mul 0 vacVector 1 hk.2 (one_mem _),
-      ite_eq_left (one_mem _), mul_one]
-  have h_right : weilMatrixCoeff b φ φ (1, k) =
-      realCoeff * vacuumCoeff (card m) b (1 : Gf E n) * dataInner (S.hom T) F F := by
-    rw [← one_mul k, hF.weilMatrixCoeff_integrated_mul 0 vacVector 1 (one_mem _)
-      (stdLevel_le_localLevel hk.1), ite_eq_left ⟨hF.inf_supportedOn_le hk, hk.1⟩]
-  have h_real : realCoeff ≠ 0 := by simp [realCoeff, Prod.mk_one_one, Fock.realVac]
-  have h_coeff : vacuumCoeff (card m) b k = vacuumCoeff (card m) b (1 : Gf E n) :=
-    mul_left_cancel₀ h_real (mul_right_cancel₀ hF.self_ne_zero (h_left.symm.trans h_right))
+  have h_coeff := (hF.mem_and_vacuumCoeff_eq hk).2
   simpa [vacuumCoeff, finMultiplier_eq_one_of_mem hk.1, Prod.mk_one_one, ← Circle.coe_inj,
     finMultiplier_eq_one_of_mem (one_mem (stdLevel E n))] using h_coeff
 
@@ -480,7 +480,10 @@ depending only on these real data and the spaces, with the following property. L
 characters of weights `γ`, `γ'`, let the finite datum `F` be sharp for `J`
 off `S₀`, of mass `c` (see `IsSharp`), and let `L` be the lift by `v ⊗ F`. On the forms `y` of type
 `e` fixed by `J` the lift is injective, and `⟨L y', L y⟩` is `C c` times the Petersson product of
-`y'` with the series `rallisSeries` of `y` off `S₀`, for all forms `y'` of type `e`. -/
+`y'` with the series `rallisSeries` of `y` off `S₀`, for all forms `y'` of type `e`.
+
+The proof follows [Rallis, *Injectivity properties of liftings associated to Weil
+representations* (Proposition 1.1, p. 149)][rallis1984b]. -/
 theorem exists_petersson_formLift_eq_rallisSeries {γ : NumberField.InfinitePlace E → ℤ}
     {v : PairFock E s t} {e : GInf E s → ℂ} {e' : GInf E t → ℂ}
     (h_edge : IsEdge (realPairWeil γ γ') e e' v) (h_rank : 2 * card n < card m) :
@@ -809,10 +812,10 @@ lemma glMultiplier_singleGL_uniformizer_zpow (z : ℤ) :
   have h_ord : (-(v y.val.det).log).toNat = (-z).toNat := by cases z <;> simp [y]
   rw [glMultiplier_eq_pow_of_local (by simp +contextual [g]) h_sat, h_ord]
 
-omit [WeilData E] in
 /-- In rank one a point at `w` lies in the integral level `localIntGL Unit w` exactly when its
 determinant has order zero. -/
-lemma mem_localIntGL_unit_iff (g : GL Unit (LocField w)) :
+lemma mem_localIntGL_unit_iff {E : Type} [Field E] [NumberField E] {w : FinPlace E}
+    (g : GL Unit (LocField w)) :
     g ∈ localIntGL Unit w ↔ (v g.val.det).log = 0 := by
   have h_ne : v g.val.det ≠ 0 := by simp [-det_unique, GeneralLinearGroup.det_ne_zero]
   rw [← WithZero.exp_eq_one, WithZero.exp_log h_ne]

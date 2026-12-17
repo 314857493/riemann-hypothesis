@@ -90,7 +90,10 @@ lemma sum_floorDiff (h_cop : m.Coprime r) (x : QZ) {v : ZMod r} (hv : IsUnit v) 
   ring
 
 /-- Kronecker's theorem in `Ω = ℚ̄`: an element of `Ω` that lies in every valuation ring of `Ω` and
-has absolute value one in every complex embedding is a root of unity. -/
+has absolute value one in every complex embedding is a root of unity.
+
+Reference: [Kronecker, *Zwei Sätze über Gleichungen mit ganzzahligen Coefficienten*
+(Satz I, p. 173)][kronecker1857]. -/
 lemma isOfFinOrder_of_norm_eq_one {x : Ω} (h_mem : ∀ A : ClosurePlace, x ∈ A)
     (h_norm : ∀ τ : Ω →+* ℂ, ‖τ x‖ = 1) : IsOfFinOrder x := by
   -- Apply Mathlib's Kronecker theorem to the generator of the number field `ℚ⟮x⟯`.

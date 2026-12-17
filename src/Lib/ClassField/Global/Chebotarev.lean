@@ -52,7 +52,7 @@ private lemma IsFrob.isArithFrobAt_restrictNormal {L : IntermediateField K Ω} [
     IsArithFrobAt (𝓞 K) (τ.restrictNormal L) w.asIdeal := by
   intro x
   have h_mem : τ.restrictNormal L • x - x ^ v.q ∈ w.asIdeal :=
-    w.isPlaceOver_placeOver.sub_pow_mem_asIdeal hτ (by simp [AlgEquiv.restrictNormal_commutes])
+    w.isPlaceOver_placeOver.sub_pow_mem_asIdeal hτ (AlgEquiv.restrictNormal_commutes τ L x).symm
   simpa [← w.asIdeal.over_def v.asIdeal, FinPlace.q, Ideal.absNorm_eq_natCard] using h_mem
 
 /-- Let `U` be an open subgroup of `Gal(Ω/K)` whose fixed field `L = fixedFieldOf U` is normal over
@@ -106,7 +106,11 @@ private lemma exists_mem_frobeniusPrimeSet_and_prime_q (L : IntermediateField K 
 the absolute Galois group `Gal(Ω/K)` of the number field `K`, and `S` a finite set of finite places
 of `K`. Then (a) some place `v ∉ S` has prime norm `v.q` (the size of its residue field), with a
 place `A` of `Ω` over it (a valuation subring, `New.IsPlaceOver`); (b) some arithmetic Frobenius
-at `A` for `v.q` lies in `W`; (c) every arithmetic Frobenius at `A` for `v.q` lies in `W`. -/
+at `A` for `v.q` lies in `W`; (c) every arithmetic Frobenius at `A` for `v.q` lies in `W`.
+
+This is a special case of [Milne, *Class Field Theory*
+(Chapter VIII, Theorem 7.4 (Chebotarev))][milne-cft2020]; [Stevenhagen and Lenstra, *Chebotarëv
+and his density theorem* (Appendix, Chebotarëv's theorem)][stevenhagen-lenstra1996]. -/
 lemma chebotarev {W : Set Gal(Ω/K)} (hW : IsOpen W) (hW_ne : W.Nonempty) {S : Set (FinPlace K)}
     (hS : S.Finite) :
     -- (a)

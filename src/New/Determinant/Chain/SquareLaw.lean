@@ -327,6 +327,12 @@ lemma hasLeftInv_submatrix_invLastRows (k : GL n R) {s : Matrix b n R}
   simpa [P, Matrix.mul_apply, ← e.sum_comp, h_entry, Matrix.one_apply, hf.eq_iff]
     using ext_iff.2 h_inv (f i) (f j)
 
+omit [Fintype R] [Fintype b] [DecidableEq b] [DecidableEq N] [DecidableEq n] in
+/-- Multiply a block row by the two row blocks of `y`. -/
+private lemma fromCols_mul (L : Matrix b N R) (M : Matrix b n R) (y : Matrix (N ⊕ n) b R) :
+    fromCols L M * y = L * y.toRows₁ + M * y.toRows₂ := by
+  simpa using fromCols_mul_fromRows L M y.toRows₁ y.toRows₂
+
 omit [DecidableEq a] in
 /-- Let `e` split the index set `N ⊕ n` into `b` and `a` and let `k` be invertible. Consider the
 columns `b` of `k` (`firstCols e k`) and the rows `a` of `k⁻¹` (`invLastRows e k`). If the rows `N`
@@ -335,19 +341,13 @@ of the former have a left inverse, so have the columns `n` of the latter, and li
 lemma hasLeftInv_toCols_of_hasLeftInv_toRows (e : b ⊕ a ≃ N ⊕ n) (k : GL (N ⊕ n) R) :
     (HasLeftInv (firstCols e k).toRows₁ → HasLeftInv (invLastRows e k).toCols₂) ∧
     (HasLeftInv (firstCols e k).toRows₂ → HasLeftInv (invLastRows e k).toCols₁) := by
-  -- Extend the given left inverse `L` by zero to a left inverse `s` of `firstCols e k`. Stacking
-  -- `s` on `invLastRows e k` gives an invertible matrix with a zero block in the rows `s`, so the
-  -- columns of `invLastRows e k` under this block have a left inverse
-  -- (`hasLeftInv_submatrix_invLastRows`).
+  -- Extend the left inverse by zero. Then `hasLeftInv_submatrix_invLastRows` gives a left
+  -- inverse for the columns of `invLastRows e k` indexed by the zero block.
   refine ⟨fun ⟨L, hL⟩ ↦ ?_, fun ⟨L, hL⟩ ↦ ?_⟩
-  · have h_ext : fromCols L (0 : Matrix b n R) * firstCols e k = 1 := by
-      rw [← fromRows_toRows (firstCols e k), fromCols_mul_fromRows, Matrix.zero_mul, add_zero, hL]
-    have h_zero : (fromCols L (0 : Matrix b n R)).submatrix id Sum.inr = 0 := toCols₂_fromCols L 0
-    exact hasLeftInv_submatrix_invLastRows k h_ext Sum.inr_injective h_zero
-  · have h_ext : fromCols (0 : Matrix b N R) L * firstCols e k = 1 := by
-      rw [← fromRows_toRows (firstCols e k), fromCols_mul_fromRows, Matrix.zero_mul, zero_add, hL]
-    have h_zero : (fromCols (0 : Matrix b N R) L).submatrix id Sum.inl = 0 := toCols₁_fromCols 0 L
-    exact hasLeftInv_submatrix_invLastRows k h_ext Sum.inl_injective h_zero
+  · refine hasLeftInv_submatrix_invLastRows k ?_ Sum.inr_injective (toCols₂_fromCols L 0)
+    simp [fromCols_mul, hL]
+  · refine hasLeftInv_submatrix_invLastRows k ?_ Sum.inl_injective (toCols₁_fromCols 0 L)
+    simp [fromCols_mul, hL]
 
 omit [Fintype R] [Fintype a] [Fintype b] [DecidableEq a] in
 /-- Let any two elements `r`, `s` of `R` be multiples of `(1 - ε) r + ε s` for some idempotent `ε`
@@ -359,8 +359,8 @@ lemma exists_eq_firstCols (hR : IsValuationPair (⊤ : Subring R)) (e : b ⊕ a 
     ∃ γ : GL (N ⊕ n) R, y = firstCols e γ := by
   obtain ⟨M, hM⟩ : HasLeftInv y := by
     obtain ⟨M, hM⟩ | ⟨M, hM⟩ := h_leftInv
-    · exact ⟨fromCols M 0, by simpa [← ext_iff, Matrix.mul_apply] using hM⟩
-    · exact ⟨fromCols 0 M, by simpa [← ext_iff, Matrix.mul_apply] using hM⟩
+    · exact ⟨fromCols M 0, by simp [fromCols_mul, hM]⟩
+    · exact ⟨fromCols 0 M, by simp [fromCols_mul, hM]⟩
   have h_prim : IsPrimitiveMatrix ⊤ y := ⟨fun _ _ ↦ trivial, M, fun _ _ ↦ trivial, hM⟩
   simpa [mem_intGL] using (hR.exists_firstCols_iff e).2 h_prim
 

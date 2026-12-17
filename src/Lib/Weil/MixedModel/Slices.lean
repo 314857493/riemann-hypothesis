@@ -153,7 +153,7 @@ noncomputable def _root_.New.Space.Splitting.IsAdapted.mixedModel (h : D.IsAdapt
     rw [two_nsmul a, add_assoc a a a', ← h_β]
     simpa [← hT, ↓ conjTranspose_nonsing_inv, ↓ integrated_realHeisenbergOp,
       ↓ realVec_realMatrix_mulVec, mulVec_add, ↓ Splitting.slice, ↓ adelicHeisenberg,
-      ↓ star_mulVec_dotProduct] using
+      ↓ Matrix.star_mulVec_dotProduct] using
       D.isMixedLaw_slice (t⁻¹.valᴴ *ᵥ _)
         (D.lAdelic *ᵥ t⁻¹.valᴴ *ᵥ _ + D.iAdelic *ᵥ _ + D.kAdelic *ᵥ t.val *ᵥ _) _
   · -- The vacuum becomes the Gaussian.
@@ -189,7 +189,7 @@ lemma slice_integrated (hD : D.IsAdapted 1 t) (x : p → 𝔸 E) (v : fockSpace 
       V.integrated (realHeisenbergOp a v) (V.ϱ y f) := by
     rw [integrated_realHeisenbergOp, ← V.rho_integrated v f hy_real]
     simp [a, y, xfin, ↓ realVec_realMatrix_mulVec, ← mulVec_add, realVec_realCoord_add, Rep.mul,
-      ↓ star_mulVec_dotProduct, Matrix.mul_assoc, adelicHeisenberg]
+      ↓ Matrix.star_mulVec_dotProduct, Matrix.mul_assoc, adelicHeisenberg]
   have h_proj : V.projReal (V.ϱ y f) = V.ϱ y (V.projReal f) :=
     (V.rho_integrated IsVacuum.vacElem f hy_real).symm
   calc D.slice (t⁻¹.valᴴ *ᵥ x) (V.integrated v f)
@@ -505,16 +505,8 @@ do. -/
 lemma IntegralFrame.isIntMatrix_iff_blocks (A : IntegralFrame F m n b) (z : Matrix a m F) :
     IsIntMatrix O z ↔
       IsIntMatrix O (z * A.K) ∧ IsIntMatrix O (z * A.I) ∧ IsIntMatrix O (z * A.L) := by
-  have h_blocks : A.BlockRelations := A.blockRelations
-  refine ⟨fun hz ↦ ⟨hz.mul h_blocks.isIntMatrix_K, hz.mul h_blocks.isIntMatrix_I,
-    hz.mul h_blocks.isIntMatrix_L⟩, fun ⟨hK, hI, hL⟩ ↦ ?_⟩
-  obtain ⟨-, -, h_inverse, -⟩ := A.isIntMatrix_and_mul_eq_one
-  have h_one : A.K * A.dualK + (A.I * A.dualI + A.L * A.dualL) = 1 := by
-    rwa [fromCols_mul_fromRows, fromCols_mul_fromRows] at h_inverse
-  rw [show z = z * A.K * A.dualK + (z * A.I * A.dualI + z * A.L * A.dualL) by
-    simp only [Matrix.mul_assoc, ← Matrix.mul_add, h_one, Matrix.mul_one]]
-  exact (hK.mul h_blocks.isIntMatrix_dualK).add
-    ((hI.mul h_blocks.isIntMatrix_dualI).add (hL.mul h_blocks.isIntMatrix_dualL))
+  obtain ⟨hP, hQ, hPQ, -⟩ := A.isIntMatrix_and_mul_eq_one
+  simpa [mul_fromCols, IsIntMatrix, forall_and] using (hP.mul_right_iff hQ hPQ z).symm
 
 /-- The matrix with blocks of coordinates `k`, `w`, `l` in the frame `A` has first block `k`. -/
 lemma IntegralFrame.blocks_mul_K (A : IntegralFrame F m n b) (k l : Matrix a b F)

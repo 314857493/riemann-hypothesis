@@ -103,7 +103,10 @@ lemma norm_prod_mul_le_prod_mul {K : Type*} [NormedCommRing K] [NormOneClass K]
   norm_mul_le_of_le ((norm_prod_le univ f).trans (by gcongr with v; exact hf v)) ha
 
 /-- Schur's product theorem for finitely many kernels: the entrywise product of positive
-semidefinite kernels `A v` over `v ∈ s` and `B` is positive semidefinite. -/
+semidefinite kernels `A v` over `v ∈ s` and `B` is positive semidefinite.
+
+This generalizes [Schur, *Bemerkungen zur Theorie der beschränkten Bilinearformen mit unendlich
+vielen Veränderlichen* (§4, Satz VII, p. 14)][schur1911]. -/
 lemma posSemidef_prod_mul {σ κ : Type} {A : σ → κ → κ → ℂ} {B : κ → κ → ℂ}
     (hA : ∀ v : σ, (Matrix.of (A v)).PosSemidef) (hB : (Matrix.of B).PosSemidef) (s : Finset σ) :
     (Matrix.of fun i j : κ ↦ (∏ v ∈ s, A v i j) * B i j).PosSemidef :=

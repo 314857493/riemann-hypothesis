@@ -9,6 +9,7 @@ import Mathlib.LinearAlgebra.Matrix.Permutation
 import Mathlib.RingTheory.PicardGroup
 import Mathlib.Topology.Algebra.Group.Matrix
 import Mathlib.Topology.UniformSpace.Uniformizable
+import TauCeti.Analysis.Fourier.Torus.FiniteCharacter
 public import Lib.DiscreteSeries.Holomorphic.MaximalCompactMinors
 public import Lib.GLn.SchurModule.SchurMatrix
 public import Lib.General.Groups.BesselGroups
@@ -226,7 +227,7 @@ lemma torusEval_rootProd_ne_zero {x : n → Circle} (hx : Injective x) :
 `w` that preserve `ε` and satisfy `ν ∘ w = γ`. -/
 lemma alternant_apply (γ : n → ℤ) :
     (alternant ε ν).coeff γ = ∑ w : Perm n, if ε ∘ w = ε ∧ ν ∘ w = γ then (w.sign : ℂ) else 0 := by
-  simp [alternant, ite_and, Finsupp.single_apply, sum_ite]
+  simp [alternant, ite_and, Finsupp.single_apply, sum_ite, eq_comm]
 
 /-- At a point `x` of the torus, the alternant of `ν` is the determinant of the matrix with
 `(a, b)` entry `x a ^ ν b` if `ε a = ε b` and `0` otherwise. -/
@@ -246,18 +247,21 @@ omit [DecidableEq n]
 
 /-- Evaluation of a Laurent polynomial on the torus is continuous. -/
 @[fun_prop]
-lemma continuous_torusEval : Continuous fun x : n → Circle ↦ torusEval x P := by continuity
+lemma continuous_torusEval : Continuous fun x : n → Circle ↦ torusEval x P := by
+  simp_rw [torusEval_eq_sum]
+  refine continuous_finsetSum _ fun γ _ ↦ continuous_const.mul <|
+    continuous_finsetProd _ fun i _ ↦ ?_
+  exact (continuous_subtypeVal.comp (continuous_apply i)).zpow₀ _
+    fun x ↦ .inl (Circle.coe_ne_zero _)
 
 /-- A Laurent polynomial is determined by its values on the torus. -/
 lemma eq_of_torusEval_eq (h_eval : ∀ x : n → Circle, torusEval x P = torusEval x Q) : P = Q := by
-  -- On the unit torus the monomials are the characters `mFourier`, which are orthonormal in `L²`,
-  -- hence linearly independent.
-  have h_indep : LinearIndependent ℂ (mFourier (d := n)) :=
-    orthonormal_mFourier.linearIndependent.of_comp _
+  -- On the unit torus the monomials are the characters `mFourier`.
   have h_value (R : ℂ[n → ℤ]) (t : UnitAddTorus n) :
-      Finsupp.linearCombination ℂ mFourier R.coeff t = torusEval (fun a ↦ (t a).toCircle) R := by
-    simp [torusEval_eq_sum, Finsupp.sum, Finsupp.linearCombination, mFourier, toCircle_zsmul]
-  exact ext (h_indep (ContinuousMap.ext fun t ↦ by rw [h_value, h_value, h_eval]))
+      (Pi.basisFun ℤ n).torusEval R t = torusEval (fun a ↦ (t a).toCircle) R := by
+    simp [Module.Basis.torusEval_apply, torusEval_eq_sum, mFourier, toCircle_zsmul]
+  exact (Pi.basisFun ℤ n).torusEval_injective Function.injective_id
+    (ContinuousMap.ext fun t ↦ by rw [h_value, h_value, h_eval])
 
 /-- Weierstrass approximation on a torus: Laurent polynomials are uniformly dense in the
 continuous complex functions on (S¹)ⁿ. -/
@@ -302,16 +306,18 @@ lemma torusEval_comp_eq_mul_iff {c : ℂ} :
 
 end
 
-/-- Alternants are antisymmetric under the Weyl group of `K`: the coefficient of `x ^ γ` in
-`alternant ε ν` is antisymmetric as a function of `γ`. -/
-lemma isWeylAntisymm_alternant : IsWeylAntisymm ε (alternant ε ν).coeff := by
-  -- By `torusEval_comp_eq_mul_iff` it is enough to permute `x`. This permutes the rows of the
-  -- determinant in `torusEval_alternant`, which multiplies it by `w.sign`.
-  intro w hw
-  refine (torusEval_comp_eq_mul_iff w).1 fun x ↦ ?_
+/-- On the torus, permuting the coordinates by an element `w` of the Weyl group of `K` multiplies
+the alternant by the sign of `w`, since it permutes the rows of the determinant. -/
+lemma torusEval_alternant_comp (hw : ε ∘ w = ε) (x : n → Circle) :
+    torusEval (x ∘ w) (alternant ε ν) = w.sign * torusEval x (alternant ε ν) := by
   rw [torusEval_alternant, torusEval_alternant, ← det_permute]
   congr with a b
   simp [show ε (w a) = ε a from congrFun hw a]
+
+/-- Alternants are antisymmetric under the Weyl group of `K`: the coefficient of `x ^ γ` in
+`alternant ε ν` is antisymmetric as a function of `γ`. -/
+lemma isWeylAntisymm_alternant : IsWeylAntisymm ε (alternant ε ν).coeff :=
+  fun w hw ↦ (torusEval_comp_eq_mul_iff w).1 (torusEval_alternant_comp w hw)
 
 /-- Let `K = maxCompactU ε`, and let `diagTorusK x` be the diagonal matrix with entries `x`. If `f`
 on the torus and `d` on `K` satisfy `d (y * diagTorusK x * y⁻¹) = f x` for all `y` and `x`, then `f`
@@ -327,7 +333,7 @@ lemma apply_comp_perm_of_conj_invariant {w : Perm n} (x : n → Circle) (hw : ε
   have h_form : (g : Matrix n n ℂ)ᴴ * signMatrix ε * g = signMatrix ε := by
     simp [g, ← Matrix.ext_iff, signMatrix, diagonal, Matrix.mul_apply, sum_ite, hw_apply]
   have h_unitary : (g : Matrix n n ℂ)ᴴ * 1 * g = 1 := by
-    simp [g, ← Matrix.ext_iff, Matrix.mul_apply, sum_ite, Matrix.one_apply]
+    simp [g, ← permMatrix_mul]
   let y : maxCompactU ε :=
     ⟨⟨g, mem_unitaryGroupOf_iff.2 h_form⟩, mem_unitaryGroupOf_iff.2 h_unitary⟩
   have h_conj : y * diagTorusK (x ∘ w) * y⁻¹ = diagTorusK x := by
@@ -386,7 +392,9 @@ lemma alternant_coeff_of_isKDominant {l : HCParam ε} {ν ν' : n → ℤ} (hl :
       (hji : l j < l i) : (μ + δ) j < (μ + δ) i := by
     -- `δ j < δ i`: the indices below `j` are below `i`, and `j` is below `i` but not below itself.
     exact add_lt_add_of_le_of_lt (hμ i j hε (neg_lt_neg hji)) (ofNat_lt.2 (card_lt_card
-      ((ssubset_iff_of_subset (by grind)).2 ⟨j, by simp [hε, hji], by simp⟩)))
+      ((ssubset_iff_of_subset fun b hb ↦ by
+        simp only [mem_filter, mem_univ, true_and] at hb ⊢
+        exact ⟨hε.trans hb.1, hb.2.trans hji⟩).2 ⟨j, by simp [hε, hji], by simp⟩)))
   rw [alternant_apply, sum_eq_single 1 (fun w _ h_ne ↦ ite_eq_right ?_) (by simp)]
   · simp [comm]
   rintro ⟨hw, h_eq⟩
@@ -397,7 +405,9 @@ lemma alternant_coeff_of_isKDominant {l : HCParam ε} {ν ν' : n → ℤ} (hl :
   have hwi_ne : w i ≠ i := Perm.mem_support.1 hi
   have hwi : l (w i) < l i :=
     (h_max (w i) (Perm.apply_mem_support.2 hi)).lt_of_ne (hl.ne hwi_ne)
-  have hji : l j < l i := (h_max j (by grind [Perm.mem_support])).lt_of_ne (hl.ne (by grind))
+  have hj_ne_i : j ≠ i := fun h ↦ hwi_ne (h ▸ hj)
+  have hj_supp : j ∈ w.support := Perm.mem_support.2 fun h ↦ hj_ne_i (h.symm.trans hj)
+  have hji : l j < l i := (h_max j hj_supp).lt_of_ne (hl.ne hj_ne_i)
   apply lt_irrefl ((ν' + δ) i)
   calc (ν' + δ) i = (ν + δ) (w i) := (congrFun h_eq i).symm
     _ < (ν + δ) i := h_strict hν (congrFun hw i).symm hwi
@@ -646,17 +656,41 @@ lemma kTypeChar_diagTorusK_eq_trace_schur {κ : ℤˣ → ℕ → ℕ} {e : ℤ�
     rw [← dotProduct_mulVec, ← prod_weightMinors_toSquareBlock k]
     refine (weylRep_coeff_eq_prod_weightMinors p (blocks k)).trans (prod_congr rfl fun τ _ ↦ ?_)
     exact congrArg₂ weightMinors (funext fun i ↦ (hν τ i).symm) rfl
+  have h_blk_eq (k : maxCompactU ε) (τ : ℤˣ) (i j : m τ) :
+      (blocks k τ : Matrix (m τ) (m τ) ℂ) i j = (k.1 : Matrix n n ℂ) i.1 j.1 := by
+    simp [blocks, toParabolic, blockHom, toSquareBlock_def]
+  have h_blk : Continuous fun k : maxCompactU ε ↦
+      fun τ : ℤˣ ↦ (blocks k τ : Matrix (m τ) (m τ) ℂ) := by
+    refine continuous_pi fun τ ↦ continuous_pi fun i ↦ continuous_pi fun j ↦ ?_
+    simp_rw [h_blk_eq]
+    exact (continuous_apply j.1).comp ((continuous_apply i.1).comp
+      (continuous_U_iff_matrix.1 continuous_subtypeVal))
+  have h_det (τ : ℤˣ) : Continuous fun k : maxCompactU ε ↦
+      ((blocks k τ : Matrix (m τ) (m τ) ℂ).det) ^ e τ :=
+    (Continuous.matrix_det ((continuous_apply τ).comp h_blk)).zpow₀ _
+      fun k ↦ .inl (blocks k τ).det_ne_zero
   have h_cont : Continuous fun k : maxCompactU ε ↦ R k := by
-    simp [R, blocks, toParabolic, weylRep, Units.smul_def, blockHom, toSquareBlock_def]
-    -- `try` is needed as the discharger is run on other side conditions as well
-    fun_prop (disch := try exact fun k ↦ .inl (blocks k _).det_ne_zero)
+    simp only [R, MonoidHom.comp_apply, weylRep, MonoidHom.coe_mk, OneHom.coe_mk,
+      Units.smul_def, Units.coe_prod, Units.val_zpow_eq_zpow_val,
+      GeneralLinearGroup.val_det_apply]
+    exact continuous_smul.comp
+      ((continuous_finsetProd _ fun τ _ ↦ h_det τ).prodMk (continuous_schur.comp h_blk))
   have h_comm (A : Matrix (WeylIndexFamily m κ) (WeylIndexFamily m κ) ℂ)
       (hA : ∀ k : maxCompactU ε, A * R k = R k * A) :
       A ∈ Set.range (scalar (WeylIndexFamily m κ)) :=
     mem_range_scalar_of_commute_schur fun g hg ↦ by
-      obtain ⟨y, -, rfl⟩ := exists_maxCompactU_of_blocks g hg
+      obtain ⟨y, -, hy⟩ := exists_maxCompactU_of_blocks g hg
       -- the two sides differ from those of `A * R y = R y * A` by a nonzero scalar
-      simpa [R, weylRep, Units.smul_def, GeneralLinearGroup.det_ne_zero, zpow_ne_zero] using! hA y
+      have h_blk_y : (fun τ ↦ (blocks y τ : Matrix (m τ) (m τ) ℂ)) = g := by
+        rw [← hy]
+        ext τ i j
+        exact (h_blk_eq y τ i j).trans (by simp [toSquareBlock_def])
+      have h_comm : A * R y = R y * A := hA y
+      dsimp only [R, MonoidHom.comp_apply, weylRep, MonoidHom.coe_mk, OneHom.coe_mk] at h_comm
+      rw [h_blk_y, mul_smul_comm, smul_mul_assoc] at h_comm
+      replace h_comm := congrArg ((∏ τ : ℤˣ, (blocks y τ).det ^ e τ)⁻¹ • ·) h_comm
+      simp only [inv_smul_smul] at h_comm
+      exact h_comm
   have h_trace (k : maxCompactU ε) : ν.kTypeChar k = (R k).trace :=
     kTypeChar_eq_trace_of_coeff R h_cont h_coeff h_comm k
   have h_blocks (τ : ℤˣ) :
@@ -665,7 +699,10 @@ lemma kTypeChar_diagTorusK_eq_trace_schur {κ : ℤˣ → ℕ → ℕ} {e : ℤ�
     simp [m, blocks, toParabolic, blockHom, toSquareBlock_def, diagTorus, diagonal_apply,
       Subtype.val_inj]
   rw [h_trace]
-  simp [R, weylRep, Units.smul_def, GeneralLinearGroup.val_det_apply, h_blocks, m, prod_zpow]
+  dsimp only [R, MonoidHom.comp_apply, weylRep, MonoidHom.coe_mk, OneHom.coe_mk]
+  simp only [Units.smul_def, Units.coe_prod, Units.val_zpow_eq_zpow_val,
+    GeneralLinearGroup.val_det_apply, h_blocks, det_diagonal, trace_smul, smul_eq_mul, prod_zpow]
+  rfl
 
 omit [DecidableEq n] in
 /-- If `q τ` enumerates the block of sign `τ` by increasing `l`, then the indices of this block at
@@ -1034,7 +1071,10 @@ lemma det_zpow_add {K m : Type*} [Field K] [Fintype m] [DecidableEq m]
 sum of the κ v h for k < h < a (`rankAt fun _ ↦ Fin a` gives every block the size a), and λ the
 weight `New.diagramWeight` of κ.
 
-Known result: Weyl's character formula for GL_a. -/
+Known result: Weyl's character formula for GL_a.
+
+This generalizes [Etingof et al., *Introduction to representation theory*
+(Theorem 4.63 (Weyl character formula), p. 67)][etingof-et-al2011]. -/
 lemma trace_weylRep [DecidableEq ι] (κ : ι → ℕ → ℕ) (e : ι → ℤ) {g : ι → GL (Fin a) ℂ}
     {x : ι → Fin a ↪ ℂ} (hg : ∀ (v : ι) (i : Fin a), (g v).val.charpoly.IsRoot (x v i)) :
     (weylRep κ e g).trace * ∏ v : ι, (vandermonde (x v)).det =

@@ -54,16 +54,16 @@ for sources.
 
 open Filter in
 /-- Let `g` be a function between complex normed spaces whose derivative has the derivative `D₂` at
-`w₀`. Suppose that, for all large `k`, the derivative of `g` at `w₀ + k⁻¹ • a` vanishes in the
-direction `u + k⁻¹ • c`. Then the derivative of `g` at `w₀` sends `c` to `-D₂ a u`. -/
-lemma fderiv_apply_eq_neg_of_eventually_eq_zero {F G : Type*} [NormedAddCommGroup F]
+`w₀`. Suppose that, for arbitrarily large `k`, the derivative of `g` at `w₀ + k⁻¹ • a` vanishes
+in the direction `u + k⁻¹ • c`. Then the derivative of `g` at `w₀` sends `c` to `-D₂ a u`. -/
+lemma fderiv_apply_eq_neg_of_frequently_eq_zero {F G : Type*} [NormedAddCommGroup F]
     [NormedSpace ℂ F] [NormedAddCommGroup G] [NormedSpace ℂ G]
     {g : F → G} {D₂ : F →L[ℂ] F →L[ℂ] G} {w₀ a u c : F}
     (hD₂ : HasFDerivAt (fderiv ℂ g) D₂ w₀)
-    (h_zero : ∀ᶠ k : ℕ in atTop, fderiv ℂ g (w₀ + (k : ℂ)⁻¹ • a) (u + (k : ℂ)⁻¹ • c) = 0) :
+    (h_zero : ∃ᶠ k : ℕ in atTop, fderiv ℂ g (w₀ + (k : ℂ)⁻¹ • a) (u + (k : ℂ)⁻¹ • c) = 0) :
     fderiv ℂ g w₀ c = -D₂ a u := by
   -- `δ t` is the derivative of `g` at `w₀ + t • a` in the direction `u + t • c`. It vanishes at
-  -- `t = k⁻¹` for large `k`, so its derivative at `0` is zero.
+  -- `t = k⁻¹` for arbitrarily large `k`, so its derivative at `0` is zero.
   let δ (t : ℂ) : G := fderiv ℂ g (w₀ + t • a) (u + t • c)
   have hδ : HasDerivAt δ (D₂ a u + fderiv ℂ g w₀ c) 0 :=
     ((hD₂.hasLineDerivAt a).clm_apply ((hasFDerivAt_id u).hasLineDerivAt c)).congr_deriv (by simp)
@@ -72,24 +72,26 @@ lemma fderiv_apply_eq_neg_of_eventually_eq_zero {F G : Type*} [NormedAddCommGrou
   have h_ne_seq : ∀ᶠ k : ℕ in atTop, δ (↑k)⁻¹ ≠ 0 :=
     tendsto_natCast_atTop_cobounded
       (tendsto_inv₀_cobounded' (hδ.eventually_ne (by rwa [Ne, add_eq_zero_iff_eq_neg'])))
-  exact h_zero.frequently h_ne_seq
+  exact h_zero h_ne_seq
 
 open Filter Submodule in
-/-- Let `g : F₁ × F₂ → ℂ` be analytic at `(b, 0)` on a product of complex normed spaces, let
-`L ⊆ F₂` span `F₂` over `ℝ`, and let `T' : F₂ →ₗ[ℝ] F₂` be an `ℝ`-linear map. Suppose that for some
-`v : F₁` and every `l ∈ L`, the derivative of `g` at `(b, k⁻¹ • l)` in the direction
-`(v, k⁻¹ • T' l)` vanishes for all large `k : ℕ`. Then for every `y : F₂`, the derivative of `g` at
-`(b, 0)` vanishes on `(0, T' (Complex.I • y) - Complex.I • T' y)`. -/
+/-- Let the derivative of `g : F₁ × F₂ → ℂ` be complex differentiable at `(b, 0)` on a product
+of complex normed spaces. Let `L ⊆ F₂` span `F₂` over `ℝ`, and let `T' : F₂ →ₗ[ℝ] F₂` be an
+`ℝ`-linear map. Suppose that for some `v : F₁` and every `l ∈ L`, the derivative of `g` at
+`(b, k⁻¹ • l)` in the direction `(v, k⁻¹ • T' l)` vanishes for all large `k : ℕ`. Then for every
+`y : F₂`, the derivative of `g` at `(b, 0)` vanishes on
+`(0, T' (Complex.I • y) - Complex.I • T' y)`. -/
 private lemma fderiv_sub_I_smul_eq_zero_of_eventually_eq_zero {F₁ F₂ : Type*}
     [NormedAddCommGroup F₁] [NormedSpace ℂ F₁] [NormedAddCommGroup F₂] [NormedSpace ℂ F₂]
-    {g : F₁ × F₂ → ℂ} {b : F₁} (v : F₁) (h_analytic : AnalyticAt ℂ g (b, 0))
+    {g : F₁ × F₂ → ℂ} {b : F₁} (v : F₁)
+    (h_second : DifferentiableAt ℂ (fderiv ℂ g) (b, 0))
     {L : Set F₂} (hL : span ℝ L = ⊤) (T' : F₂ →ₗ[ℝ] F₂)
     (h_zero : ∀ l ∈ L, ∀ᶠ k : ℕ in atTop,
       fderiv ℂ g (b, (k : ℂ)⁻¹ • l) (v, (k : ℂ)⁻¹ • T' l) = 0)
     (y : F₂) :
     fderiv ℂ g (b, 0) (0, T' (Complex.I • y) - Complex.I • T' y) = 0 := by
   -- `D₂` is the second derivative of `g` at `(b, 0)`.
-  obtain ⟨D₂, hD₂⟩ := h_analytic.fderiv.differentiableAt
+  obtain ⟨D₂, hD₂⟩ := h_second
   set i : F₂ →L[ℂ] F₁ × F₂ := .inr ℂ F₁ F₂
   -- The derivative of `g` along `(0, T' y)` is given by the second derivative `D₂`, linearly in
   -- `y`.
@@ -99,8 +101,8 @@ private lemma fderiv_sub_I_smul_eq_zero_of_eventually_eq_zero {F₁ F₂ : Type*
     have h_span : y ∈ span ℝ L := hL.symm ▸ mem_top
     induction h_span using span_induction with
     | mem l hl =>
-      refine fderiv_apply_eq_neg_of_eventually_eq_zero hD₂ ?_
-      simpa [i] using h_zero l hl
+      refine fderiv_apply_eq_neg_of_frequently_eq_zero hD₂ ?_
+      simpa [i] using (h_zero l hl).frequently
     | zero => simp
     | add y y' _ _ hy hy' =>
       simp only [map_add, add_apply, neg_add, hy, hy']
@@ -120,14 +122,6 @@ variable {E : Type} [Field E] [CMBase E] {D : PEL E}
   {R : Subalgebra (𝓞 E) E} {ν : ℕ} [NeZero ν] {U : UniversalFamily D R} {J : Type} [Finite J]
   {γ : J → nonZeroDivisors (𝓞 E) × GUPlus E D.Index}
 
-/-- Two invertible finite adelic matrices that induce the same map on torsion classes are equal. -/
-lemma eq_of_forall_torsionClass_mulVec_eq {A B : GL D.Index (𝔸f E)}
-    (h_tors : ∀ w : D.Index → 𝔸f E, torsionClass (A.val.mulVec w) = torsionClass (B.val.mulVec w)) :
-    A = B := by
-  refine Units.ext (funext₂ fun k l ↦ sub_eq_zero.mp (eq_zero_of_forall_mul_integral fun a ↦ ?_))
-  -- Compare the classes of the torsion points of `a` times the `l`-th basis vector.
-  simpa [mul_comm, mul_sub] using torsionClass_eq_iff.mp (h_tors (Pi.single l a)) k
-
 omit [NeZero ν] in
 /-- Let `a`, `a'` be points and `g` an element of `GUPlus E D.Index`. Suppose `z` carries the
 reflection of `a` to that of `a'` and the marked points of `a` to those of `a'`, and
@@ -143,6 +137,59 @@ lemma ModuliPoint.isLevelIso_act_of_inv_eq {a a' : ModuliPoint E D.Index ν} {g 
   -- The level part `a'.frame⁻¹ * z * (a.frame * g)` is `g⁻¹ * g = 1`.
   change a'.frame⁻¹ * toFinGL z * (a.frame * g.val) ∈ K
   simp [← mul_assoc, ← h_x]
+
+/-- Parallel transport of a vector `y` in the fibre at `b` along the period maps of an analytic
+family `f`: `f.transportVector b y b' = Q_{b'} Q_b⁻¹ y`. -/
+private noncomputable def AnalyticFamily.transportVector (f : AnalyticFamily D)
+    (b : BallBase D.Index) (y : BallFibre E D.Index) : BallBase D.Index → BallFibre E D.Index :=
+  fun b' ↦ (f.torus b').realEquiv ((f.torus b).realEquiv.symm y)
+
+/-- Along an analytic family of theta tori, if the base map `x` is constant to first order at `b`
+in the direction `v`, then for every lattice vector `l` and every `k ≠ 0`, the `k`-torsion section
+`b' ↦ ψ (b', k⁻¹ • Q_{b'} Q_b⁻¹ l)` is constant to first order at `(b, k⁻¹ • l)` in the direction
+`(v, k⁻¹ • D_b(Q_· Q_b⁻¹ l)(v))`: the period maps carry the lattices onto each other so its `k`-th
+multiple is the zero section over `x b'`, and multiplication by `k` on an abelian scheme is an
+immersion. -/
+private lemma AnalyticFamily.isFirstOrderConst_torsionSection {f : AnalyticFamily D} {Z : Scheme}
+    {τ : Z ⟶ Spec (CommRingCat.of (𝓞 E))}
+    {X : ThetaFamily D Z τ} {x : BallBase D.Index → ThetaObject X (Spec (CommRingCat.of ℂ))}
+    (m : ∀ b : BallBase D.Index, (x b).TorusModel (f.torus b).toPeriodMap) {b v : BallBase D.Index}
+    (hb : b ∈ f.domain)
+    (h_hol : ∀ z : BallFibre E D.Index, HolomorphicAt
+      (fun q : BallBase D.Index × BallFibre E D.Index ↦
+        atGeneric (m q.1).uniformisation.expMap q.2 ≫ (x q.1).toFamily.left) (b, z))
+    (hv : IsFirstOrderConst x b v) {l : BallFibre E D.Index}
+    (hl : l ∈ (m b).uniformisation.lattice) {k : ℕ} (hk : k ≠ 0) :
+    IsFirstOrderConst
+      (fun q : BallBase D.Index × BallFibre E D.Index ↦
+        atGeneric (m q.1).uniformisation.expMap q.2 ≫ (x q.1).toFamily.left)
+      (b, (k : ℂ)⁻¹ • l)
+      (v, (k : ℂ)⁻¹ • fderiv ℂ (f.transportVector b l) b v) := by
+  let ψ (q : BallBase D.Index × BallFibre E D.Index) :=
+    atGeneric (m q.1).uniformisation.expMap q.2 ≫ (x q.1).toFamily.left
+  have h_base : f.transportVector b l b = l := (f.torus b).realEquiv.apply_symm_apply l
+  have h_an : AnalyticAt ℂ (f.transportVector b l) b :=
+    f.analyticAt b hb ((f.torus b).realEquiv.symm l)
+  have h_curve : HasFDerivAt
+      (fun b' : BallBase D.Index ↦ (b', (k : ℂ)⁻¹ • f.transportVector b l b'))
+      ((ContinuousLinearMap.id ℂ (BallBase D.Index)).prod
+        ((k : ℂ)⁻¹ • fderiv ℂ (f.transportVector b l) b)) b :=
+    (hasFDerivAt_id b).prodMk (h_an.differentiableAt.hasFDerivAt.const_smul (k : ℂ)⁻¹)
+  have h_lattice (b' : BallBase D.Index) :
+      f.transportVector b l b' ∈ (m b').uniformisation.lattice := by
+    simp_all [transportVector, TorusModel.lattice_eq, mem_classLattice,
+      (f.torus _).realEquiv.eq_symm_apply]
+  have h_mul_eq (b' : BallBase D.Index) :
+      ψ (b', (k : ℂ)⁻¹ • f.transportVector b l b') ≫ (k • 𝟙 X.total).left =
+        x b' ≫ (X.levelPoints 0).left := by
+    simp_all [← (x _).isGroupBaseChange.nsmul_id_comp, ← comp_left_assoc, ← map_nsmul,
+      ← Nat.cast_smul_eq_nsmul ℂ, ψ, ← (x _).isGroupBaseChange.pullSection_comp, comp_nsmul]
+  have h_still : IsFirstOrderConst
+      (fun b' ↦ ψ (b', (k : ℂ)⁻¹ • f.transportVector b l b') ≫ (k • 𝟙 X.total).left) b v := by
+    simpa only [h_mul_eq, Category.assoc] using hv.comp_hom (X.levelPoints 0).left
+  nth_rw 1 [← h_base]
+  exact (h_hol _).isFirstOrderConst_of_nsmul X.relative_dim hk
+    ((isJet_comp_iff h_curve ((h_hol _).comp_hom _)).mp h_still)
 
 /-- Balls immerse. Let `f` be an analytic family of theta tori over `f.domain`, and `X` a theta
 family (an abelian scheme with `𝓞 E`-action and theta coordinates) over `Z`. Let each `x b'` be a
@@ -164,40 +211,19 @@ lemma AnalyticFamily.isHolomorphicImmersionAt_of_holomorphicAt {f : AnalyticFami
   · -- The point `x b'` of the base is the image of `ψ (b', 0)`.
     simpa [ψ] using ((h_hol 0).comp (g := fun b' ↦ (b', 0)) (by fun_prop)).comp_hom X.total.hom
   -- Let the base point be still in the direction `v`. Follow `y` along the family as
-  -- `T y b' = Q_b' Q_b⁻¹ y`, with derivative `T' y` along `v`. By `f.eq_zero_of_linear` it is
-  -- enough that `T'` commutes with `I`.
-  let T (y : BallFibre E D.Index) (b' : BallBase D.Index) : BallFibre E D.Index :=
-    (f.torus b').realEquiv ((f.torus b).realEquiv.symm y)
+  -- `f.transportVector b y b' = Q_b' Q_b⁻¹ y`, with derivative `T' y` along `v`. By
+  -- `f.eq_zero_of_linear` it is enough that `T'` commutes with `I`.
   have h_an (w : RealVectors E D.Index) : AnalyticAt ℂ (fun b' ↦ (f.torus b').realEquiv w) b :=
     f.analyticAt b hb w
   -- `T'` is additive and real-linear, because the periods are.
   let T' : BallFibre E D.Index →ₗ[ℝ] BallFibre E D.Index :=
-    { toFun y := fderiv ℂ (T y) b v
-      map_add' y y' := by simp (disch := fun_prop) [T, fderiv_fun_add]
-      map_smul' a y := by simp (disch := fun_prop) [T, fderiv_fun_const_smul] }
-  -- The torsion sections `b' ↦ ψ (b', k⁻¹ • T l b')`, `l` in the lattice, are still: their `k`-th
-  -- multiple is the zero section over the base point, and multiplication by `k` is an immersion.
-  have h_torsion (l : BallFibre E D.Index) (hl : l ∈ (m b).uniformisation.lattice) (k : ℕ)
-    (hk : k ≠ 0) :
-      IsFirstOrderConst ψ (b, (k : ℂ)⁻¹ • T l b) (v, (k : ℂ)⁻¹ • T' l) := by
-    have h_curve : HasFDerivAt (fun b' : BallBase D.Index ↦ (b', (k : ℂ)⁻¹ • T l b'))
-        ((ContinuousLinearMap.id ℂ (BallBase D.Index)).prod ((k : ℂ)⁻¹ • fderiv ℂ (T l) b)) b :=
-      (hasFDerivAt_id b).prodMk
-        ((h_an ((f.torus b).realEquiv.symm l)).differentiableAt.hasFDerivAt.const_smul (k : ℂ)⁻¹)
-    -- `T l b'` lies in the lattice of the member `b'`: the period maps carry the lattices onto
-    -- each other.
-    have h_lattice (b' : BallBase D.Index) : T l b' ∈ (m b').uniformisation.lattice := by
-      simp_all [T, TorusModel.lattice_eq, mem_classLattice, (f.torus _).realEquiv.eq_symm_apply]
-    -- So the `k`-th multiple of the section is the zero section over `x b'`.
-    have h_mul_eq (b' : BallBase D.Index) :
-        ψ (b', (k : ℂ)⁻¹ • T l b') ≫ (k • 𝟙 X.total).left = x b' ≫ (X.levelPoints 0).left := by
-      simp_all [← (x _).isGroupBaseChange.nsmul_id_comp, ← comp_left_assoc, ← map_nsmul,
-        ← Nat.cast_smul_eq_nsmul ℂ, ψ, ← (x _).isGroupBaseChange.pullSection_comp, comp_nsmul]
-    have h_still :
-        IsFirstOrderConst (fun b' ↦ ψ (b', (k : ℂ)⁻¹ • T l b') ≫ (k • 𝟙 X.total).left) b v := by
-      simpa only [h_mul_eq, Category.assoc] using hv.comp_hom (X.levelPoints 0).left
-    exact (h_hol _).isFirstOrderConst_of_nsmul X.relative_dim hk
-      ((isJet_comp_iff h_curve ((h_hol _).comp_hom _)).mp h_still)
+    { toFun y := fderiv ℂ (f.transportVector b y) b v
+      map_add' y y' := by
+        unfold AnalyticFamily.transportVector
+        simp (disch := fun_prop) [fderiv_fun_add]
+      map_smul' a y := by
+        unfold AnalyticFamily.transportVector
+        simp (disch := fun_prop) [fderiv_fun_const_smul] }
   -- On the fibre over `b`, `ψ` is a uniformisation, hence an immersion; so it is enough to test
   -- `T' (I • y) - I • T' y` on functions `r` regular near `ψ (b, 0)`.
   obtain ⟨-, h_fibre_still⟩ :=
@@ -209,14 +235,15 @@ lemma AnalyticFamily.isHolomorphicImmersionAt_of_holomorphicAt {f : AnalyticFami
   obtain ⟨h_near, h_analytic⟩ : (∀ᶠ w in nhds (b, 0), LandsIn (ψ w) U) ∧
       AnalyticAt ℂ (fun w ↦ PointFn.ofSection r (CommRingCat.of ℂ) (ψ w)) (b, 0) :=
     h_hol 0 (PointFn.isRegularOn_ofSection r) hU
-  refine fderiv_sub_I_smul_eq_zero_of_eventually_eq_zero v h_analytic
+  refine fderiv_sub_I_smul_eq_zero_of_eventually_eq_zero v h_analytic.fderiv.differentiableAt
     (L := (m b).uniformisation.lattice) (by simp [IsZLattice.span_top]) T' (fun l hl ↦ ?_) y
-  -- By `h_torsion`, the derivative of `r ∘ ψ` at `(b, k⁻¹ • l)` in the direction
-  -- `(v, k⁻¹ • T' l)` vanishes for all large `k`.
-  have h_curve_lim : Tendsto (fun k : ℕ ↦ (b, (k : ℂ)⁻¹ • T l b)) atTop (nhds (b, 0)) :=
+  -- The `k`-torsion section through `l` is still (`isFirstOrderConst_torsionSection`), so the
+  -- derivative of `r ∘ ψ` at `(b, k⁻¹ • l)` in the direction `(v, k⁻¹ • T' l)` vanishes for all
+  -- large `k`.
+  have h_curve_lim : Tendsto (fun k : ℕ ↦ (b, (k : ℂ)⁻¹ • l)) atTop (nhds (b, 0)) :=
     tendsto_const_nhds.prodMk_nhds (tendsto_inv_atTop_nhds_zero_nat.zero_smul_const _)
   filter_upwards [eventually_ne_atTop 0, h_curve_lim.eventually h_near] with k hk h_in
-  simpa [T, T'] using isFirstOrderConst_iff.mp (h_torsion l hl k hk) U r h_in
+  exact isFirstOrderConst_iff.mp (f.isFirstOrderConst_torsionSection m hb h_hol hv hl hk) U r h_in
 
 /-- For `𝔪 ≠ 0` there are finitely many analytic families `f k`, `k : κ`, with this property: every
 point `a : ModuliPoint E D.Index ν` is isomorphic at level `levelGU D.Index 𝔪`, by some
@@ -476,6 +503,76 @@ private lemma eq_inv_mul_toFinGL_mul_of_torsionPoint {Z : Scheme}
   eq_of_forall_torsionClass_mulVec_eq fun w ↦
     m'.fullStructure.injective ((h_tor w).symm.trans (torsionPoint_comp m m' hz_π w))
 
+omit [NeZero ν] in
+/-- The `i`-th components of `t` and of the candidate `C.point (g, ℓ, P ∘ b.markedPoint)` agree.
+Along the arc, an isogeny inducing `(γ i).2⁻¹` on torsion maps `y` to the `i`-th component `y'`.
+Pulled back to the closed point, it is given by a rational matrix `z` between the models `m` and
+`m'` of the pull-backs, and comparing the two descriptions on torsion gives
+`(γ i).2⁻¹ = g'⁻¹ z g`. So `z` identifies the `i`-th component of `t` with the translate of the
+candidate by `(γ i).2`. -/
+private lemma point_comp_proj_eq_of_torusModel (C : U.GraphClosure γ ν)
+    {t : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R ℂ))) ⟶ C.scheme}
+    {V : ValuationSubring ℂ} {α : Spec (CommRingCat.of V) ⟶ C.scheme.left}
+    {b : ModuliPoint E D.Index ν} {φ : ResidueField V →+* ℂ}
+    (h_centre : specMap (φ.comp (residue V)) ≫ α = t.left)
+    {y : ThetaObject U.family (Spec (CommRingCat.of V))} {V_y : Type} [FinComplexSpace V_y]
+    {Y_y : ThetaTori.PeriodMap D b.frame b.reflection V_y} (e : y.TorusModel Y_y)
+    {x_y : ThetaObject U.family (Spec (CommRingCat.of ℂ))}
+    (h_pb : x_y.IsPullbackAlong (specMap (φ.comp (residue V))) y)
+    {g : GL D.Index (𝔸f E)} {ℓ : Matrix D.Index D.Index ℂ} {d : Type} [FinComplexSpace d]
+    {Y : ThetaTori.PeriodMap D g ℓ d} (m : x_y.TorusModel Y)
+    (hm : m.fullStructure.torsionPoint =
+      h_pb.isGroupBaseChange.pullSection ∘ₗ e.fullStructure.torsionPoint)
+    (h_refl : IsReflection ℓ)
+    {P : RealVectors E D.Index → RealVectors E D.Index}
+    (hP : ∀ w : RealVectors E D.Index, m.π (P w) = h_pb.isGroupBaseChange.pullSection (e.π w))
+    (i : J) (h_arc_i : U.family.IsPointOf (γ i).1 (b.act (γ i).2)
+      (α ≫ (ReducedClosure.proj C i).left)) :
+    C.point ⟨g, ℓ, P ∘ b.markedPoint, ⟨_, Y.isSignedFrameFor⟩, h_refl⟩ ≫
+        ReducedClosure.proj C i =
+      t ≫ ReducedClosure.proj C i := by
+  -- `(γ i).2` is a frame for a positive natural scalar `μ`, and `(γ i).2⁻¹` is integral.
+  obtain ⟨μ, hμ_pos, h_scalar⟩ := exists_pos_isScalarFrame_of_mem_GUPlus (γ i).2.prop
+  -- Along the arc an isogeny `χ` inducing `(γ i).2⁻¹` on torsion maps `y` to the component `y'`.
+  -- Its pull-back `ψ` comes from a rational matrix `z` between the models.
+  -- Pull back `y'` and its full level structure to the closed point.
+  obtain @⟨y', V_y', h_V_y', Y_y', e', he'⟩ := h_arc_i
+  obtain ⟨x_y', h_pb'⟩ := exists_isPullbackAlong (X := U.family) (specMap (φ.comp (residue V))) y'
+  obtain ⟨f_y', hf_y'⟩ := FullLevelStructure.exists_pullback h_pb' e'.fullStructure
+  have h_refl_b : ratConj (1 : GL D.Index E) b.reflection = (b.act (γ i).2).reflection := by
+    simp [ratConj, act]
+  have h_level : (b.act (γ i).2).frame⁻¹ * toFinGL 1 * b.frame = (γ i).2.val⁻¹ := by simp [act]
+  obtain ⟨hρ, χ, hχ_isog, hχ_lin, h_cls, h_tor, hχ⟩ :=
+    exists_isogeny (μ := μ) 1 h_refl_b e e' h_level (γ i).2.prop.2 (by simpa using h_scalar)
+  obtain ⟨ψ, hψ_pt, hψ_lin, hψ_sec⟩ :=
+    h_pb.isGroupBaseChange.exists_hom_baseChange h_pb'.isGroupBaseChange (𝟙 _) χ
+  have h_struct' (r : 𝓞 E) : x_y'.baseHom r = Φ v₀ r.val := by
+    simp [h_pb'.baseHom_eq_comp, hρ, ← m.baseHom_eq, h_pb.baseHom_eq_comp]
+  obtain ⟨g', ℓ', d', Y', m', hm', h_refl'⟩ := exists_torusModel f_y' h_struct'
+  -- Over the centre, `ψ` pulls back the Picard class of `x_y'` to `μ` times that of `x_y`.
+  have hψ_cls : x_y'.lineBundle.picClass.pull ψ.left = μ • x_y.lineBundle.picClass :=
+    picClass_pull_of_isPullbackAlong h_pb h_pb'
+      (by simpa [pointEquiv_apply] using congrArg Hom.left (hψ_pt (𝟙 _))) h_cls
+  obtain ⟨z, hz_π, -, hz_ℓ⟩ := exists_matrix_of_hom m m' ψ hμ_pos.ne' hψ_cls
+  -- Both descriptions of `ψ` on torsion agree, and torsion determines an adelic matrix.
+  have h_matrix : (γ i).2.val⁻¹ = g'⁻¹ * toFinGL z * g :=
+    eq_inv_mul_toFinGL_mul_of_torsionPoint m m' hz_π fun w ↦ by
+      simp [hm, hm', hf_y', h_tor, hψ_sec]
+  -- The component `i` of `t` is the point with frame `g'`, reflection `ℓ'` and the images under `z`
+  -- of the marked vectors `P ∘ b.markedPoint`. By `z` it is isomorphic to the translate of our
+  -- candidate by `(γ i).2`.
+  have h_pt :
+      U.family.IsPointOf (γ i).1
+        ⟨g', ℓ', fun j ↦ realVecAction z (P (b.markedPoint j)), ⟨_, Y'.isSignedFrameFor⟩, h_refl'⟩
+        (t ≫ ReducedClosure.proj C i).left := by
+    refine ⟨m', ?_⟩
+    rw [comp_left, ← reassoc_of% h_centre, he']
+    -- `↓`: `hz_π` must rewrite before the other lemmas
+    simp [fibrePower_ext_iff, ← h_pb'.comp_toFamily, ↓← hz_π, pullSection_comp_assoc, act,
+      hm', hf_y', hP, hψ_sec, hχ, h_pb']
+  refine (C.point_comp_proj _ i).trans (ext ((isPointOf_datumPoint.eq_iff h_pt).mpr ⟨z, ?_⟩))
+  exact isLevelIso_act_of_inv_eq _ h_matrix hz_ℓ fun j ↦ rfl
+
 /-- Let `C` be the graph closure for the pairs γ_j = (𝔪_j, g_j) and ν. Here `C.scheme` is the
 reduced closure, in a product of fibre powers of the universal family `U`, of the tuples over j of
 `U.datumPoint 𝔪_j (a.act g_j)`, and `C.point a` is its complex point for a point a = (x, ℓ, P) at
@@ -496,62 +593,25 @@ lemma point_surjective (C : U.GraphClosure γ ν)
   obtain ⟨V, α, b, φ, h_centre, h_arc⟩ := C.exists_arc_centre_eq t
   -- Along the arc `α ≫ c` is the point of an object `y` with a model `e`.
   obtain @⟨y, V_y, h_V_y, Y_y, e, he⟩ := h_arc (hc b)
-  -- Pull objects and full structures back to the centre; there `y` is modelled on some `(g, ℓ)`.
-  choose x h_pb using fun y' : ThetaObject U.family (Spec (CommRingCat.of V)) ↦
-    exists_isPullbackAlong (X := U.family) (specMap (φ.comp (residue V))) y'
-  choose f hf using fun y' e' ↦ FullLevelStructure.exists_pullback (h_pb y') e'
-  -- The structure map of `x y` on `𝓞 E` is that of `R` followed by the embedding `Φ v₀` in `ℂ`.
-  have h_struct (r : 𝓞 E) : (x y).baseHom r = Φ v₀ r.val := by
-    calc (x y).baseHom r = algebraMap R ℂ (algebraMap (𝓞 E) R r) := by
+  -- Pull `y` and its full structure back to the centre; there `x_y` is modelled on some `(g, ℓ)`.
+  obtain ⟨x_y, h_pb⟩ := exists_isPullbackAlong (X := U.family) (specMap (φ.comp (residue V))) y
+  obtain ⟨f_y, hf_y⟩ := FullLevelStructure.exists_pullback h_pb e.fullStructure
+  -- The structure map of `x_y` on `𝓞 E` is that of `R` followed by the embedding `Φ v₀` in `ℂ`.
+  have h_struct (r : 𝓞 E) : x_y.baseHom r = Φ v₀ r.val := by
+    calc x_y.baseHom r = algebraMap R ℂ (algebraMap (𝓞 E) R r) := by
           have h_base : y ≫ U.base.hom = α ≫ C.scheme.hom := by simp [← c.w, reassoc_of% he]
-          simp [baseHom, ← h_pb y, reassoc_of% h_centre, reassoc_of% h_base]
+          simp [baseHom, ← h_pb, reassoc_of% h_centre, reassoc_of% h_base]
       -- The embedding of `R` in `ℂ` is `Φ v₀` by definition.
       _ = Φ v₀ r.val := rfl
-  obtain ⟨g, ℓ, d, Y, m, hm, h_refl⟩ := exists_torusModel (f y e.fullStructure) h_struct
+  obtain ⟨g, ℓ, d, Y, m, hm, h_refl⟩ := exists_torusModel f_y h_struct
   have h_onto : m.π.Surjective := m.uniformisation.surjective.comp Y.realEquiv.surjective
   choose P hP using fun w : RealVectors E D.Index ↦
-    h_onto ((h_pb y).isGroupBaseChange.pullSection (e.π w))
+    h_onto (h_pb.isGroupBaseChange.pullSection (e.π w))
   -- The candidate is `(g, ℓ, P ∘ b.markedPoint)`; compare it with `t` on each component `i`.
-  refine ⟨{ frame := g, reflection := ℓ, markedPoint := P ∘ b.markedPoint,
-            isSignedFrame := ⟨_, Y.isSignedFrameFor⟩, isReflection := h_refl },
-    C.hom_ext fun i ↦ ?_⟩
-  -- `(γ i).2` is a frame for a positive natural scalar `μ`, and `(γ i).2⁻¹` is integral.
-  obtain ⟨μ, hμ_pos, h_scalar⟩ := exists_pos_isScalarFrame_of_mem_GUPlus (γ i).2.prop
-  -- Along the arc an isogeny `χ` inducing `(γ i).2⁻¹` on torsion maps `y` to the component `y'`.
-  -- Its pull-back `ψ` comes from a rational matrix `z` between the models.
-  obtain @⟨y', V_y', h_V_y', Y_y', e', he'⟩ := h_arc (C.point_comp_proj b i)
-  have h_refl_b : ratConj (1 : GL D.Index E) b.reflection = (b.act (γ i).2).reflection := by
-    simp [ratConj, act]
-  have h_level : (b.act (γ i).2).frame⁻¹ * toFinGL 1 * b.frame = (γ i).2.val⁻¹ := by simp [act]
-  obtain ⟨hρ, χ, hχ_isog, hχ_lin, h_cls, h_tor, hχ⟩ :=
-    exists_isogeny (μ := μ) 1 h_refl_b e e' h_level (γ i).2.prop.2 (by simpa using h_scalar)
-  obtain ⟨ψ, hψ_pt, hψ_lin, hψ_sec⟩ :=
-    (h_pb y).isGroupBaseChange.exists_hom_baseChange (h_pb y').isGroupBaseChange (𝟙 _) χ
-  have h_struct' (r : 𝓞 E) : (x y').baseHom r = Φ v₀ r.val := by
-    simp [(h_pb _).baseHom_eq_comp, hρ, ← m.baseHom_eq]
-  obtain ⟨g', ℓ', d', Y', m', hm', h_refl'⟩ := exists_torusModel (f y' e'.fullStructure) h_struct'
-  -- Over the centre, `ψ` pulls back the Picard class of `x y'` to `μ` times that of `x y`.
-  have hψ_cls : (x y').lineBundle.picClass.pull ψ.left = μ • (x y).lineBundle.picClass :=
-    picClass_pull_of_isPullbackAlong (h_pb y) (h_pb y')
-      (by simpa [pointEquiv_apply] using congrArg Hom.left (hψ_pt (𝟙 _))) h_cls
-  obtain ⟨z, hz_π, -, hz_ℓ⟩ := exists_matrix_of_hom m m' ψ hμ_pos.ne' hψ_cls
-  -- Both descriptions of `ψ` on torsion agree, and torsion determines an adelic matrix.
-  have h_matrix : (γ i).2.val⁻¹ = g'⁻¹ * toFinGL z * g :=
-    eq_inv_mul_toFinGL_mul_of_torsionPoint m m' hz_π fun w ↦ by simp [hm, hm', hf, h_tor, hψ_sec]
-  -- The component `i` of `t` is the point with frame `g'`, reflection `ℓ'` and the images under `z`
-  -- of the marked vectors `P ∘ b.markedPoint`. By `z` it is isomorphic to the translate of our
-  -- candidate by `(γ i).2`.
-  have h_pt :
-      U.family.IsPointOf (γ i).1
-        ⟨g', ℓ', fun j ↦ realVecAction z (P (b.markedPoint j)), ⟨_, Y'.isSignedFrameFor⟩, h_refl'⟩
-        (t ≫ ReducedClosure.proj C i).left := by
-    refine ⟨m', ?_⟩
-    rw [comp_left, ← reassoc_of% h_centre, he']
-    -- `↓`: `hz_π` must rewrite before the other lemmas
-    simp [fibrePower_ext_iff, ← (h_pb _).comp_toFamily, ↓← hz_π, pullSection_comp_assoc, act,
-      hm', hf, hP, hψ_sec, hχ, h_pb]
-  refine (C.point_comp_proj _ i).trans (ext ((isPointOf_datumPoint.eq_iff h_pt).mpr ⟨z, ?_⟩))
-  exact isLevelIso_act_of_inv_eq _ h_matrix hz_ℓ fun j ↦ rfl
+  exact ⟨{ frame := g, reflection := ℓ, markedPoint := P ∘ b.markedPoint,
+           isSignedFrame := ⟨_, Y.isSignedFrameFor⟩, isReflection := h_refl },
+    C.hom_ext fun i ↦ point_comp_proj_eq_of_torusModel C h_centre e h_pb m (hm.trans hf_y) h_refl
+      hP i (h_arc (C.point_comp_proj b i))⟩
 
 end UniversalFamily.GraphClosure
 

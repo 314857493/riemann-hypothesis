@@ -166,7 +166,11 @@ residue ring `R = O / ϖ`, and let `ψ` be a continuous additive character of co
 `ψ` is trivial on `t O` exactly when `t ∈ O`. Then there is `γ` such that (a)
 `‖γ‖ ^ 2 = (card R)⁻¹`, and (b) for every `t`, the integral over `O` of the product of
 `invOnUnits χ x` (which is `χ⁻¹` on the units and `0` elsewhere) and `ψ (t x)` equals `γ χ(ϖ t)`
-if `ϖ t` is a unit of `O`, and `0` otherwise. -/
+if `ϖ t` is a unit of `O`, and `0` otherwise.
+
+The proof uses [Conrad, *Gauss and Jacobi sums on finite fields and Z/mZ*
+(§4, Theorem 4.17)][conrad-gauss-jacobi]; [Conrad, *Gauss and Jacobi sums on finite fields and
+Z/mZ* (§4, Lemma 4.16)][conrad-gauss-jacobi]. -/
 lemma exists_local_gauss_sum {χ : MulChar F ℂ} (hχ : TameLocalChar χ) {ψ : AddChar F ℂ}
     (hψ : HasIntegralConductor ψ) :
     ∃ γ : ℂ,
@@ -178,12 +182,9 @@ lemma exists_local_gauss_sum {χ : MulChar F ℂ} (hχ : TameLocalChar χ) {ψ :
           if IsIntegralUnit ((ϖ : Fˣ) * t) then γ * χ ((ϖ : Fˣ) * t) else 0 := by
   have hker : RingHom.ker hχ.reduction = Ideal.span {⟨((ϖ : Fˣ) : F), ϖ_mem⟩} :=
     TameLocalChar.ker_reduction hχ
-  have hη : ∀ a : hχ.ResidueRing, a ≠ 0 →
-      ∃ c : hχ.ResidueRing, IsUnit (1 + c * a) ∧ hχ.resChar (1 + c * a) ≠ 1 := by
-    simpa only [Exchange.IsPrimitiveMulChar, MulChar.apply_ne_zero_iff] using
-      hχ.isPrimitive_resChar_and_invOnUnits_eq.1
   obtain ⟨γ, hγ, h_int⟩ := TauCeti.exists_setIntegral_mul_addChar_eq (μ := volume) isOpen_O volume_O
-    ϖ_mem hχ.reduction_surjective_and_eq_zero_iff.1 hker hη hψ.2
+    ϖ_mem hχ.reduction_surjective_and_eq_zero_iff.1 hker
+    hχ.isPrimitive_resChar_and_invOnUnits_eq.1.exists_unit hψ.2
   refine ⟨γ, by rwa [Nat.card_eq_fintype_card], fun t ↦ ?_⟩
   rw [h_int (invOnUnits χ) hχ.isPrimitive_resChar_and_invOnUnits_eq.2 t]
   by_cases ht : ((ϖ : Fˣ) : F) * t ∈ O
@@ -233,16 +234,14 @@ lemma IntegralFrame.blockRelations (A : IntegralFrame F m n p) : A.BlockRelation
   obtain ⟨hP, hQ, -, hQP⟩ := A.isIntMatrix_and_mul_eq_one
   simp only [IsIntMatrix, Sum.forall, fromCols_apply_inl, fromCols_apply_inr,
     fromRows_apply_inl, fromRows_apply_inr, forall_and] at hP hQ
-  have hQP' (i j : p ⊕ n ⊕ p) :
-      (fromRows A.dualK (fromRows A.dualI A.dualL) * fromCols A.K (fromCols A.I A.L)) i j =
-        (1 : Matrix (p ⊕ n ⊕ p) (p ⊕ n ⊕ p) F) i j := by rw [hQP]
-  simp only [Sum.forall, fromRows_mul, mul_fromCols, fromRows_apply_inl, fromRows_apply_inr,
+  simp only [← Matrix.ext_iff, Sum.forall, fromRows_mul, mul_fromCols,
+    fromRows_apply_inl, fromRows_apply_inr,
     fromCols_apply_inl, fromCols_apply_inr, Matrix.one_apply, Sum.inl.injEq, Sum.inr.injEq,
-    reduceCtorEq, ↓reduceIte, forall_and] at hQP'
+    reduceCtorEq, ↓reduceIte, forall_and] at hQP
   constructor <;>
     first
     | exact fun i j ↦ by simp [hP, hQ]
-    | exact ext fun i j ↦ by simp [Matrix.one_apply, hQP']
+    | exact ext fun i j ↦ by simp [Matrix.one_apply, hQP]
 
 open scoped Classical in
 /-- For an integral frame A with blocks K, I, L and a function G on `a × (p ⊕ n)` matrices, the

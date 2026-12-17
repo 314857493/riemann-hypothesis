@@ -1,5 +1,7 @@
 module
 
+import TauCeti.RingTheory.Valuation.ValuationSubring
+
 import Mathlib.RingTheory.Frobenius
 import Mathlib.Topology.Algebra.Group.Units
 import TauCeti.RepresentationTheory.Subrepresentation
@@ -59,6 +61,10 @@ at the reduction of `g` modulo `w`, and is `0` outside `GL n 𝒪_w`. -/
 noncomputable def inflateConj (χ : GL n (ResField w) → ℂ) (g : GL n (LocField w)) : ℂ :=
   if h : g ∈ intGL n Valued.v.integer then conj (χ (reduceGL ⟨g, h⟩)) else 0
 
+private lemma mem_of_inflateConj_ne {χ : GL n (ResField w) → ℂ} {g}
+    (hg : inflateConj χ g ≠ 0) : g ∈ intGL n Valued.v.integer :=
+  not_not.mp fun h ↦ hg (dite_eq_right h)
+
 /-- A chosen section of reduction `GL n 𝒪_w → GL n (ResField w)`, valued in `GL n (LocField w)`. -/
 private noncomputable def reduceGLLift : GL n (ResField w) → GL n (LocField w) :=
   Subtype.val ∘ surjInv reduceGL_surjective
@@ -103,16 +109,13 @@ private lemma heckeFun_inflateConj_eq_sum {V : Type*} [AddCommGroup V] [Module �
       ∃ x ∈ (⊤ : Finset (GL n (ResField w))),
         (reduceGLLift x : GL n (LocField w) ⧸ localCongruence n w 0) = g := by
     intro g hg
-    have hg_mem : g ∈ intGL n Valued.v.integer := by
-      by_contra h
-      simp [inflateConj, h] at hg
-    refine ⟨reduceGL ⟨g, hg_mem⟩, by simp, ?_⟩
+    have hg_mem : g ∈ intGL n Valued.v.integer := mem_of_inflateConj_ne hg
+    let k : intGL n Valued.v.integer := ⟨g, hg_mem⟩
+    refine ⟨reduceGL k, by simp, ?_⟩
     simp only [QuotientGroup.eq, mem_localCongruence_zero]
     refine ⟨mul_mem (inv_mem (reduceGLLift_mem _)) hg_mem, ?_⟩
-    have : (⟨(reduceGLLift (reduceGL ⟨g, hg_mem⟩))⁻¹ * g,
-        mul_mem (inv_mem (reduceGLLift_mem _)) hg_mem⟩ : intGL n Valued.v.integer) =
-        ⟨reduceGLLift (reduceGL ⟨g, hg_mem⟩), reduceGLLift_mem _⟩⁻¹ * ⟨g, hg_mem⟩ := rfl
-    simp [this, reduceGL_reduceGLLift]
+    change reduceGL ((⟨_, reduceGLLift_mem (reduceGL k)⟩ : intGL n Valued.v.integer)⁻¹ * k) = 1
+    simp [reduceGL_reduceGLLift]
   obtain ⟨-, h_eq⟩ := heckeFun_eq_sum (r := reduceGLLift) (s := ⊤) h_right hv h_inj h_cover
   simpa [inflateConj, reduceGLLift_mem, reduceGL_reduceGLLift] using h_eq
 
@@ -187,8 +190,8 @@ lemma reduceGL_map_locMap [CMType E'] {u : FinPlace E'} {ι : E →+* E'} (he : 
   have h_ψx : ψ (reduceGL ⟨g, (map_locMap_mem_intGL_iff he).1 hg⟩ i j) =
       ↑(RingOfIntegers.mapRingHom ι x : 𝓞 E') := (congrArg ψ hx).symm.trans (hψ x)
   refine (h_ψx.trans ?_).symm
-  have h_val := residue_eq_iff_valuation_sub_lt_one.mp hx
-  apply residue_eq_iff_valuation_sub_lt_one.mpr
+  have h_val := (Valuation.residue_eq_residue_iff_sub_lt_one _).mp hx
+  apply (Valuation.residue_eq_residue_iff_sub_lt_one _).mpr
   simpa using! ((isEquiv_comap_locMap ι he).lt_one_iff_lt_one (x := (x : E) - _)).2 h_val
 
 variable [Algebra E E'] [CMTypeOver E E'] {u : FinPlace E'}
@@ -350,9 +353,7 @@ private lemma isMatchingPairAbove_inflateConj {σ : Gal(E'/E)} {φ : Gal(ResFiel
         simp [h_int, ha, h_value, -SemidirectProduct.mk_eq_inl_mul_inr, inflateConj]
       · simp [h_int, ha, inflateConj]
     · obtain ⟨-, h_coset⟩ := h_root γ a hγ h_rt
-      have hδ_int : Gf.atPlace u δ ∈ intGL n Valued.v.integer := by
-        by_contra h_not
-        simp [h_not, inflateConj] at h_ne
+      have hδ_int : Gf.atPlace u δ ∈ intGL n Valued.v.integer := mem_of_inflateConj_ne h_ne
       exact h_coset δ hδ (by simpa [K] using hδ_int)
 
 /-- Let `E'/E` be a step with `μ` (`New.IsStep`) and let `w` be split with `μ` trivial on its
@@ -404,7 +405,7 @@ lemma isLocalMatching_shintani {S : GalSemidirect (ResField w) (ResField u) n �
     -- `inflateConj` vanishes off the integral matrices.
     constructor <;>
       exact ⟨((isCompact_localIntGL _).finite_image_mk ⟨_, isOpen_localCongruence⟩).subset
-        fun q hq ↦ ⟨_, by by_contra h; exact hq (dite_eq_right h), q.out_eq⟩,
+        fun q hq ↦ ⟨_, mem_of_inflateConj_ne hq, q.out_eq⟩,
         by simp +contextual [mem_localCongruence_zero, inflateConj,
           mul_mem_cancel_right, ← MulMemClass.mk_mul_mk, mul_mem_cancel_left]⟩
   · -- The principal level at `u` is stable under `σ`,

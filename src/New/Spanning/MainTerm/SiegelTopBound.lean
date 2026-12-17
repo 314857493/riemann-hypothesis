@@ -116,17 +116,18 @@ lemma sub_adelicFrequency_mul_adeleOfLocal (z : selfAdjoint (𝔸f E)) (a : LocP
 variable [P : IntegralPlace (LocProd T)]
 
 /-- Let `b` be skew in `LocProd T`, let `b̃ = S.adelicFrequency T b` be `-ϖ⁻¹ b` extended by zero,
-and let `y` be a self-adjoint finite adele. Then `ψf E (b̃ y / 2) = P.ψ (τ b y_T)`, where `y_T` is
-the part of `y` at `T` and `τ = P.element` has `τ + τ̄ = 1`. `P` is a place structure on `LocProd T`
-whose character `P.ψ` is `x ↦ ψf E (-x / ϖ)` (`S.charOnPlaces T`). -/
+and let `y` be a finite adele whose part `y_T` at `T` is self-adjoint. Then
+`ψf E (b̃ y / 2) = P.ψ (τ b y_T)`, where `τ = P.element` has `τ + τ̄ = 1`.
+`P` is a place structure on `LocProd T` with character `P.ψ` given by `x ↦ ψf E (-x / ϖ)`
+(`S.charOnPlaces T`). -/
 lemma ψf_adelicFrequency_mul (hψ : P.ψ = S.charOnPlaces T) (b : skewAdjoint (LocProd T)) {y : 𝔸f E}
-    (hy : star y = y) :
+    (hy : star (evalPlaces T y) = evalPlaces T y) :
     (ψf E ((2⁻¹ : E) * (S.adelicFrequency T b * y)) : ℂ) = P.ψ
       (P.element * b * evalPlaces T y) := by
   let x : 𝔸f E := (-S.deltaE.val⁻¹ : E) * adeleOfLocal T (P.element * b * evalPlaces T y)
   have h_local : P.element * b * evalPlaces T y - star (P.element * b * evalPlaces T y) =
       evalPlaces T y * b := by
-    rw [star_mul', star_mul', star_evalPlaces, hy, skewAdjoint.star_val_eq]
+    rw [star_mul', star_mul', hy, skewAdjoint.star_val_eq]
     linear_combination (evalPlaces T y * b) * P.element_add_star
   have h_trace : x + star x = S.adelicFrequency T b * y := by
     rw [star_mul', star_neg_inv_deltaE, ← adeleOfLocal_star, neg_mul, ← sub_eq_add_neg, ← mul_sub,
@@ -135,12 +136,14 @@ lemma ψf_adelicFrequency_mul (hψ : P.ψ = S.charOnPlaces T) (b : skewAdjoint (
 
 /-- The phase `ψf E (ζ (x* x - β) / 2)` that detects the quadric `x* x = β` is a product of a phase
 off `T` and a phase at `T`. The frequency `ζ` is the sum of `S.adelicFrequency T b` and of a
-self-adjoint adele `z` for which `S.localFrequency T z` is integral. The vector `x` is the sum of a
-vector `y` at `T`, extended by zero (`adeleOfLocal`), and of an adelic vector `w` integral at `T`.
+self-adjoint adele `z` for which `S.localFrequency T z` is integral. Assume `β` is self-adjoint at
+`T`. The vector `x` is the sum of `y` at `T` extended by zero (`adeleOfLocal`) and an adelic
+vector `w` integral at `T`.
 `P` is a place structure on `LocProd T` whose character `P.ψ` is `x ↦ ψf E (-x / ϖ)`
 (`S.charOnPlaces T`). -/
 lemma ψf_quadric_eq_mul (hψ : P.ψ = S.charOnPlaces T) {κ : Type} [Fintype κ] {β : 𝔸f E}
-    (hβ : star β = β) (b : skewAdjoint (LocProd T)) {z : selfAdjoint (𝔸f E)}
+    (hβ : star (evalPlaces T β) = evalPlaces T β) (b : skewAdjoint (LocProd T))
+    {z : selfAdjoint (𝔸f E)}
     (hz : (S.localFrequency T z : LocProd T) ∈ P.integers) (y : κ → LocProd T) {w : κ → 𝔸f E}
     (hw : evalPlaces T ∘ w ∈ intVectors P.integers κ) :
     let x : κ → 𝔸f E := adeleOfLocal T ∘ y + w
@@ -151,7 +154,7 @@ lemma ψf_quadric_eq_mul (hψ : P.ψ = S.charOnPlaces T) {κ : Type} [Fintype κ
   intro x y'
   set β' : 𝔸f E := β - adeleOfLocal T (evalPlaces T β)
   set b' : skewAdjoint (LocProd T) := S.localFrequency T z
-  have hβ' : star β' = β' := by simp [β', ← adeleOfLocal_star, hβ]
+  have hβ' : evalPlaces T β' = 0 := by simp [β']
   have norm_star (v : κ → 𝔸f E) : star (star v ⬝ᵥ v) = star v ⬝ᵥ v := (star_dotProduct v v).symm
   have eval_x : evalPlaces T (star x ⬝ᵥ x - β) = star y' ⬝ᵥ y' - evalPlaces T β := by
     simp [x, y', dotProduct, ← star_evalPlaces]
@@ -175,22 +178,25 @@ lemma ψf_quadric_eq_mul (hψ : P.ψ = S.charOnPlaces T) {κ : Type} [Fintype κ
     obtain ⟨tau_mem : P.element ∈ P.integers, -⟩ := P.data_normalised
     exact (P.self_dual _).2 h_norm _ (mul_mem tau_mem hz)
   rw [h_arg, mul_sub, mul_add, AddChar.map_sub_eq_div, AddChar.map_add_eq_mul, Circle.coe_div,
-    Circle.coe_mul, ψf_adelicFrequency_mul hψ _ (by simp [norm_star, hβ]),
-    ψf_adelicFrequency_mul hψ _ (by simp [norm_star, hβ']), h_int, div_one, eval_x]
+    Circle.coe_mul,
+    ψf_adelicFrequency_mul hψ _ (by rw [map_sub, star_sub, star_evalPlaces, norm_star, hβ]),
+    ψf_adelicFrequency_mul hψ _ (by rw [map_sub, hβ', sub_zero, star_evalPlaces, norm_star]),
+    h_int, div_one, eval_x]
 
-/-- Let `f` be the function on adelic vectors that is `Ψ` at `T` times the indicator of the vectors
-integral off `T`, and let `β` be hermitian. The density `normDensity f β = ∫ z, ∫ x, f x * ψf E (z
-(x* x - β) / 2)` is a product of two factors. The first is the integral of the Gauss sums of the
-standard lattice over the self-adjoint `z` for which `S.localFrequency T z`, the part of `-ϖ z` at
-`T`, is integral. The second is the density of `Ψ` at `T`, with `P.skewMeasure` the measure on skew
-elements and `P.element` of trace `1`. `P` is a place structure on `LocProd T` whose character `P.ψ`
-is `x ↦ ψf E (-x / ϖ)` (`S.charOnPlaces T`).
+/-- Let `Ψ` be measurable and `β` hermitian at `T`. Let `f` be the function on adelic
+vectors that is `Ψ` at `T` times the indicator of the vectors integral off `T`. The density
+`normDensity f β = ∫ z, ∫ x, f x * ψf E (z (x* x - β) / 2)` is a product of two factors.
+The first is the integral of the Gauss sums of the standard lattice over self-adjoint `z` for which
+`S.localFrequency T z`, the part of `-ϖ z` at `T`, is integral. The second is the density of `Ψ` at
+`T`, with `P.skewMeasure` the measure on skew elements and `P.element` of trace `1`. `P` is a place
+structure on `LocProd T` whose character `P.ψ` is `x ↦ ψf E (-x / ϖ)` (`S.charOnPlaces T`).
 
 This is a two-factor form of the factorization of the finite adelic density into local densities,
 as in Siegel–Weil theory: the density at `T` and one integral of Gauss sums, not split over the
 remaining places. -/
 lemma normDensity_indicator_eq_mul (hψ : P.ψ = S.charOnPlaces T) {κ : Type} [Fintype κ]
-    {Ψ : (κ → LocProd T) → ℝ≥0} (hΨ : Continuous Ψ) {β : 𝔸f E} (hβ : star β = β) :
+    {Ψ : (κ → LocProd T) → ℝ≥0} (hΨ : Measurable Ψ) {β : 𝔸f E}
+    (hβ : star (evalPlaces T β) = evalPlaces T β) :
     normDensity ((intVectors (integralOff T) κ : Set (κ → 𝔸f E)).indicator
         fun x : κ → 𝔸f E ↦ Ψ (evalPlaces T ∘ x)) β =
       (∫ z : selfAdjoint (𝔸f E) in
@@ -350,27 +356,26 @@ lemma siegel_constant_eq (hT_N : (S.N : E)⁻¹ ∈ ratIntegralOff T)
   simp [siegelConst, β, mul_conj', sq, div_pow, ← h_rank, mul_add, Finset.prod_pow]
   field
 
-/-- Let `Ψ` be a function of compact support on the vectors of the whole space over the product
-`LocProd T` of the completions at `T`. For `x` in the definite part `X₀` (basis `𝔰.κ`) let
-`vectorOfLastEntry π τ x` be `x - (π π̄)⁻¹ τ z` in the basis `besselLatticeBasis 𝔰 π`, with `z` the
-last frame vector. Then the function on adelic vectors `y` of `X₀` that is
-`Ψ (vectorOfLastEntry π τ y_T)`, with `y_T` the part of `y` at `T`, times the indicator of the
-vectors integral off `T` has compact support. -/
+/-- Let `Ψ` be a function on vectors of the whole space over the product `LocProd T` of the
+completions at `T`. For `x` in the definite part `X₀` (basis `𝔰.κ`), `vectorOfLastEntry π τ x`
+expresses `x - (π π̄)⁻¹ τ z` in the basis `besselLatticeBasis 𝔰 π`, where `z` is the last frame
+vector. If `Ψ ∘ vectorOfLastEntry π τ` has compact support, then so does the function on adelic
+vectors `y` of `X₀` given by `Ψ (vectorOfLastEntry π τ y_T)` times the indicator of vectors integral
+off `T`. Here `y_T` is the part of `y` at `T`. -/
 lemma hasCompactSupport_testFunction {Ψ : (𝔰.BesselIndex → LocProd T) → ℝ≥0}
-    (hΨ : HasCompactSupport Ψ) (π : (LocProd T)ˣ) (τ : LocProd T) :
+    (π : (LocProd T)ˣ) (τ : LocProd T)
+    (hΨ : HasCompactSupport (Ψ ∘ vectorOfLastEntry π τ)) :
     HasCompactSupport ((intVectors (integralOff T) 𝔰.κ : Set (𝔰.κ → 𝔸f E)).indicator
       fun y : 𝔰.κ → 𝔸f E ↦ Ψ (vectorOfLastEntry π τ (evalPlaces T ∘ y))) := by
-  -- A vector in the support is an integral vector plus the extension by zero of its part at
-  -- `T`, and that part is read off a point of the support of `Ψ`.
-  let part (e : 𝔰.BesselIndex → LocProd T) (i : 𝔰.κ) : 𝔸f E :=
-    adeleOfLocal T (((besselLatticeBasis 𝔰 π).val *ᵥ e) (𝔰.indexX₀ i))
+  -- Subtracting the extension of the components at `T` leaves an integral vector everywhere.
+  let part (e : 𝔰.κ → LocProd T) (i : 𝔰.κ) : 𝔸f E := adeleOfLocal T (e i)
   refine .of_support_subset_isCompact
     ((hΨ.image (f := part) (by fun_prop)).add stdLattice.isCompact_stdLattice) ?_
   rw [support_indicator]
   rintro y ⟨hy_int, hy_supp⟩
-  let e : 𝔰.BesselIndex → LocProd T := vectorOfLastEntry π τ (evalPlaces T ∘ y)
+  let e : 𝔰.κ → LocProd T := evalPlaces T ∘ y
   have h_int : ∀ i : 𝔰.κ, (y - part e) i ∈ Ô E := fun i ↦ by
-    simpa [e, part, vectorOfLastEntry, sub_adeleOfLocal_mem_iff] using hy_int i
+    simpa [e, part, sub_adeleOfLocal_mem_iff] using hy_int i
   exact ⟨part e, ⟨e, subset_closure hy_supp, rfl⟩, y - part e, h_int, add_sub_cancel ..⟩
 
 section Level
@@ -417,7 +422,7 @@ lemma IsFillingData.testFunction_mulVec [ok : S.IsAdmissible] [Fact (↑S.ideleM
 /-- Let `M = S.ideleM` be the level, and let `F` be a filling datum at `T`: a large lattice datum of
 modulus `M` for the place structure `P`, whose character is that of `S`. Let `Ψ ≥ 0` be continuous
 of compact support on the vectors of rank `k = card 𝔰.κ` over the product `LocProd T` of the
-completions at `T`, and let `β` be hermitian. Let `f` be `Ψ` at `T` times the indicator of the
+completions at `T`. Let `f` be `Ψ` at `T` times the indicator of the
 vectors integral off `T`. The density `normDensity f β = ∫ z, ∫ x, f x * ψf E (z (x* x - β) / 2)`
 has norm at most `1 + S.b⁻⁶` times the volume `volÔ E ^ k` of the standard lattice times the
 integral of `Ψ` over the sphere `y* y = β` at `T`. The sphere carries the fiber measure
@@ -428,7 +433,7 @@ factor at `T` is kept, and the remaining factor is only bounded, by `(1 + S.b⁻
 lemma IsFillingData.enorm_normDensity_le_mul_lintegral_normFiberMeasure
     (hF : S.IsFillingData T F)
     {Ψ : (𝔰.κ → LocProd T) → ℝ≥0} (hΨ : Continuous Ψ) (h_supp : HasCompactSupport Ψ) {β : 𝔸f E}
-    (hβ : star β = β) {δβ : skewAdjoint (LocProd T)}
+    {δβ : skewAdjoint (LocProd T)}
     (hδβ : P.skewUnit⁻¹.val * δβ = evalPlaces T β) :
     ‖normDensity ((intVectors (integralOff T) 𝔰.κ : Set (𝔰.κ → 𝔸f E)).indicator
         fun x : 𝔰.κ → 𝔸f E ↦ Ψ (evalPlaces T ∘ x)) β‖ₑ ≤
@@ -443,7 +448,9 @@ lemma IsFillingData.enorm_normDensity_le_mul_lintegral_normFiberMeasure
     simpa using idealZeta_intAdeles_pow_le 𝔰.ϱ h_degree
   have h_card : 2 * (𝔰.ϱ + 2 * 𝔰.ϱ + 4 + 1) ≤ card 𝔰.κ := by
     simpa using show 2 * (𝔰.ϱ + 2 * 𝔰.ϱ + 4 + 1) ≤ 𝔰.k by omega
-  rw [normDensity_indicator_eq_mul hF.psi_eq hΨ hβ, eNorm_mul]
+  have hβ : star (evalPlaces T β) = evalPlaces T β := by
+    rw [← hδβ, star_mul', P.star_skewUnit_inv, skewAdjoint.star_val_eq, neg_mul_neg, mul_comm]
+  rw [normDensity_indicator_eq_mul hF.psi_eq hΨ.measurable hβ, eNorm_mul]
   gcongr
   · -- the integral of Gauss sums off `T`
     grw [eNorm_integral_le_lintegral_eNorm, setLIntegral_le_lintegral, ← h_zeta]
@@ -494,8 +501,8 @@ lemma IsFillingData.classes_eq_and_eq_of_inv_mul_mem_congruenceSubgroup [S.IsAdm
   have same_z : FloorGroups.orbitPoint 𝔰.top γ₁⁻¹ = FloorGroups.orbitPoint 𝔰.top γ₂⁻¹ := by
     simpa [funext_iff, Unique.forall_iff, FloorGroups.orbitPoint,
       apply_eq_one_apply_of_mem_floorGroup hγ₁,
-      apply_eq_one_apply_of_mem_floorGroup hγ₂, h_col, frameGram, splitGram, Matrix.mul_apply,
-      middleGram, Nat.Prime.ne_zero] using h_tail
+      apply_eq_one_apply_of_mem_floorGroup hγ₂, h_col, frameProducts_top_apply,
+      Nat.Prime.ne_zero] using h_tail
   have fixes : γ₁⁻¹ * γ₂ ∈ floorGroup 𝔰.n :=
     partialUnitriangularGroup_inf_floorGroup_last.le (inv_mul_mem_of_orbitPoint_eq hγ₁ hγ₂ same_z)
   have level : S.translateByClassReps c₁' c₂' (γ₁⁻¹ * γ₂) ∈ S.principalLevel := by
@@ -830,7 +837,8 @@ theorem IsFillingData.siegel_sum_le_lintegral_sphere [S.IsAdmissible]
         ℝ≥0) : ℝ) : ℝ) : ℂ) = C * normDensity f β)⟩ :=
     classSum_eq_mul_normDensity (by lia) S.sourceLevel f
       (fun k hk ↦ hF.testFunction_mulVec Ψ_inv t hk)
-      (hasCompactSupport_testFunction Ψ_supp π t') hβ hβ_pos
+      (hasCompactSupport_testFunction π t'
+        (Ψ_supp.comp_isClosedEmbedding isClosedEmbedding_vectorOfLastEntry)) hβ hβ_pos
   set I : ℝ≥0∞ := ∫⁻ y, (Ψ (vectorOfLastEntry π (ratToPlaces T t) y) : ℝ≥0∞)
     ∂P.normFiberMeasure 𝔰.κ (lastEntrySphereIndex π (ratToPlaces T t))
   calc
@@ -844,8 +852,7 @@ theorem IsFillingData.siegel_sum_le_lintegral_sphere [S.IsAdmissible]
       gcongr
       exact hF.enorm_normDensity_le_mul_lintegral_normFiberMeasure
         (Ψ_lc.continuous.comp isClosedEmbedding_vectorOfLastEntry.continuous)
-        (Ψ_supp.comp_isClosedEmbedding isClosedEmbedding_vectorOfLastEntry)
-        (by rw [star_algebraMap_finAdele, hβ]) h_level
+        (Ψ_supp.comp_isClosedEmbedding isClosedEmbedding_vectorOfLastEntry) h_level
     _ = ‖C‖ₑ * (.ofReal (1 + S.b⁻¹ ^ 6) * volÔ E ^ 𝔰.k) * P.modulus π * ((P.modulus π)⁻¹ * I) := by
       rw [mul_assoc _ (P.modulus π), ENNReal.mul_inv_cancel_left (by simp) (by simp), ← mul_assoc]
     _ = _ := by rw [siegel_constant_eq hT_N piNAt_mul_star hβ_pos (C := C) rfl]
@@ -893,9 +900,10 @@ semidefinite and let `ρ p` times the head density be `r * √G`. Let `Ψ` be, o
 `∑ p q, R p q * F.fiberPairing Z (ω p) (ω q)`, where `ω p` is `a p` read at `T`, and let
 `Z.massRatio ≤ μ_H K(M) * (μ K(M) ^ 2 * card Z.Cosets) * D`, as in
 `IsFillingData.exists_scaledSiegelConst_eq_and_massRatio_le`. A term `i` gives the point of Siegel's
-sum made of the class `c i` and the `X₀`-part of `γ i z`. Then `G * (Z.massRatio / D)` times the
-sum, over the terms with the same point as `i₀`, of the squared norms of the sums over `p` of
-`S.cosetAmplitude` at `w_p γ i`, times `r ^ 2`, is at most the value of `Ψ` at
+sum made of the class `c i` and the `X₀`-part of `γ i z`. Then
+`ENNReal.ofReal G * (Z.massRatio / D)` times the sum over the terms with the same point as `i₀`
+of the squared norms of the sums over `p` of `S.cosetAmplitude` at `w_p γ i`, times `r ^ 2`,
+is at most the value of `Ψ` at
 `vectorOfLastEntry S.piN t x`. Here `x` is the `X₀`-part of `γ i₀ z`, moved by the inverse of the
 representative of `c i₀`. -/
 lemma IsFillingData.mul_sum_norm_sum_cosetAmplitude_sq_le_step [S.IsAdmissible]
@@ -912,7 +920,7 @@ lemma IsFillingData.mul_sum_norm_sum_cosetAmplitude_sq_le_step [S.IsAdmissible]
     {a : J → ℕ → Eˣ}
     (h_head : ∀ p : J, ∀ l < 𝔰.ϱ,
       (a p l : E) ∈ ratIntegralOff T ∧ ((a p l)⁻¹ : Eˣ).val ∈ ratIntegralOff T)
-    {R : Matrix J J ℂ} (R_psd : R.PosSemidef) {ρ : J → ℝ} {r G : ℝ} (hG : 0 ≤ G)
+    {R : Matrix J J ℂ} (R_psd : R.PosSemidef) {ρ : J → ℝ} {r G : ℝ}
     (hR : ∀ i : j, R = .gram ℂ fun p : J ↦ ρ p • besselOrbitalIntegral volume
       (fun g : InfinitePlace E → 𝔰.G₁ ↦ .toLp 2 (S.besselFn side g))
       (S.ratToInf (weylElem 𝔰.ϱ (a p) * γ i)))
@@ -932,6 +940,8 @@ lemma IsFillingData.mul_sum_norm_sum_cosetAmplitude_sq_le_step [S.IsAdmissible]
       (Ψ (evalPlaces T ∘ vectorOfLastEntry S.piN t.val
         ((c i₀).out⁻¹.val.val *ᵥ algebraMap E (𝔸f E) ∘ fun l ↦ (γ i₀).val.val (𝔰.indexX₀ l) 𝔰.z)) :
           ℝ≥0∞) := by
+  by_cases! hG : G < 0
+  · simp [ENNReal.ofReal_eq_zero.mpr hG.le]
   let g (i : j) : S.Classes × (𝔰.κ → E) := siegelPoint (c i) (γ i)
   let y (i : j) : ℝ := r ^ 2 * ‖∑ p : J, S.cosetAmplitude side (c i) (S.reduction (n i)) (c' i)
     (weylElem 𝔰.ϱ (a p) * γ i)‖ ^ 2
@@ -1110,7 +1120,6 @@ theorem IsFillingData.sum_mul_norm_sum_cosetAmplitude_sq_le_lastEntryDensity [S.
     (weylElem 𝔰.ϱ (a p) * γ i)‖ ^ 2
   let g (i : j) : S.Classes × (𝔰.κ → E) := siegelPoint (c i) (γ i)
   have R_psd : R.PosSemidef := by simpa only [hR i₀] using posSemidef_gram ℂ _
-  have G_pos : 0 < siegelSphereFactor S t.val := siegelSphereFactor_pos ht
   -- The translate of a term by the class representatives moves `z` to the vector with last entry
   -- `t` over `g i`, which has norm `(t t̄ - N²) / N` and is integral off `T`.
   have norm_eq (i : j) : S.N * star (g i).2 ⬝ᵥ (g i).2 = t.val * star t.val - S.N ^ 2 := by
@@ -1131,7 +1140,7 @@ theorem IsFillingData.sum_mul_norm_sum_cosetAmplitude_sq_le_lastEntryDensity [S.
       .ofReal (siegelSphereFactor S t.val) * (Z.massRatio / .ofReal D) *
           ∑ k with g k = g k₀, .ofReal (y k) ≤
         (Ψ (evalPlaces T ∘ vectorOfLastEntry S.piN t.val (siegelCoord (g k₀))) : ℝ≥0∞) :=
-    hF.mul_sum_norm_sum_cosetAmplitude_sq_le_step h_inj hγ h_tail hn h_off h_head R_psd G_pos.le
+    hF.mul_sum_norm_sum_cosetAmplitude_sq_le_step h_inj hγ h_tail hn h_off h_head R_psd
       hR h_weight Ψ_eq h_unit k₀
   exact hF.sum_le_lastEntryDensity_of_fiber_le hT_N ht (fun p ↦ by simp [ω, h_last]) R_psd
     Ψ_supp Ψ_unif Ψ_inv Ψ_eq hD h_const (fun _ ↦ by positivity) norm_eq x_int le_Ψ

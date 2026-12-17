@@ -1,5 +1,6 @@
 module
 
+public import TauCeti.Analysis.HeisenbergModel.Fock.Basic
 import TauCeti.Analysis.HeisenbergModel.Fock.PolynomialVector
 import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
 public import Mathlib.RingTheory.MvPolynomial.IrreducibleQuadratic
@@ -182,8 +183,9 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] {ε : ι → ℤˣ} (u : USi
 attribute [simp] conjTranspose_signMatrix
 
 omit [Fintype ι] in
+/-- Both sides are diagonal matrices with `+1` where `ε i = 1` and `-1` where `ε i = -1`, splitting
+the sign matrix into its positive and negative orthogonal projections. -/
 theorem signMatrix_eq_posProj_sub : signMatrix ε = posProj ε - (1 - posProj ε) := by
-  -- Both sides are diagonal; compare the entries where εᵢ = 1 and where εᵢ = -1.
   rw [signMatrix, posProj, ← diagonal_one, diagonal_sub, diagonal_sub]
   congr 1
   funext i
@@ -196,27 +198,30 @@ theorem principalMinor_sign_eq_det (u : Matrix ι ι ℂ) :
   -- The minor is `det (1 - D * (1 - u))`, with `D` the projection on the negative indices;
   -- since `D = 1 - P₊`, this matrix is `P₊ + (1 - P₊) * u`.
   have h_neg_proj : diagonal (fun i : ι ↦ if ε i = -1 then (1 : ℂ) else 0) = 1 - posProj ε := by
-    ext i j
-    rcases Int.units_eq_one_or (ε i) with h_sign | h_sign <;>
-      simp [posProj, diagonal_apply, Matrix.one_apply, h_sign]
-  rw [principalMinor_eq_det, h_neg_proj]
-  congr 1
-  noncomm_ring
+    simp [posProj, ← diagonal_one, diagonal_sub, ← Int.units_ne_iff_eq_neg, ite_not, apply_ite]
+  simp [principalMinor_eq_det, h_neg_proj, mul_sub, ← sub_add]
 
 /-- For u in the unitary group U(ε), the complex conjugate of the determinant of the block of u on
 the indices of sign −1. -/
 noncomputable def realMultiplier : ℂ := starRingEnd ℂ (principalMinor u (ε · = -1))
 
+/-- The matrix of `u` in Tau Ceti's unitary group for the signs `ε`. -/
+def toTauCetiUnitary : TauCeti.Fock.unitaryGroup ε :=
+  ⟨u.val, by
+    rw [TauCeti.Fock.unitaryGroup, TauCeti.Fock.signMatrix_eq_diagonal]
+    exact u.prop⟩
+
+/-- Tau Ceti's negative block of `x` is the submatrix of `x` on the indices of sign −1, so its
+determinant is the principal minor of `x` on these indices. -/
+private theorem det_negBlock (x : Matrix ι ι ℂ) :
+    (TauCeti.Fock.negBlock ε x).det = principalMinor x (ε · = -1) :=
+  congrArg det (Matrix.ext fun i j ↦ TauCeti.Fock.negBlock_apply x i j)
+
 /-- For u in the unitary group U(ε), the multiplier `realMultiplier u` has modulus at most
 ‖u‖^{|ι|}, where ‖u‖ is the operator norm of the matrix of u. -/
 theorem norm_realMultiplier_le : ‖realMultiplier u‖ ≤ ‖u.val.val‖ ^ card ι := by
-  have h_minor : ‖realMultiplier u‖ ≤ ‖u.val.val‖ ^ card {i // ε i = -1} := by
-    simpa only [realMultiplier, RCLike.norm_conj] using norm_principalMinor_le_pow
-  -- the exponent may be raised, since `1 ≤ ‖u‖` when `ι` is nonempty
-  refine h_minor.trans ?_
-  cases isEmpty_or_nonempty ι
-  · simp
-  · exact pow_le_pow_right₀ (U.one_le_norm u) (card_subtype_le _)
+  simpa only [TauCeti.Fock.multiplier_apply, det_negBlock, realMultiplier, toTauCetiUnitary] using
+    TauCeti.Fock.norm_multiplier_le (toTauCetiUnitary u)
 
 end New.Fock
 
@@ -239,7 +244,7 @@ namespace New.Fock
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {ε : ι → ℤˣ}
 
 omit [DecidableEq ι] in
-private theorem gaussian_eq_realVac : TauCeti.Fock.gaussian ι = realVac :=
+theorem gaussian_eq_realVac : TauCeti.Fock.gaussian ι = realVac :=
   funext fun x ↦ TauCeti.Fock.gaussian_eq_exp_star_dotProduct x
 
 private theorem heisenbergDatum_apply_eq_beta (x y : ι → ℂ) :
@@ -247,16 +252,24 @@ private theorem heisenbergDatum_apply_eq_beta (x y : ι → ℂ) :
   simp only [TauCeti.Fock.heisenbergDatum_apply, TauCeti.Fock.signMatrix_eq_diagonal,
     realHeisenberg, signMatrix]
 
+/-- Our continuous ℝ-linear map and Tau Ceti's formula conjugate just the entries with `ε i = 1`. -/
+lemma tauCeti_holomorphicCoord (ε : ι → ℤˣ) (x : ι → ℂ) :
+    TauCeti.Fock.holomorphicCoord ε x = holomorphicCoord ε x := by
+  funext i
+  simp [holomorphicCoord_eq, TauCeti.Fock.holomorphicCoord_apply, Complex.star_def]
+
 /-- For the Gaussian e and the real bicharacter β of signs ε, β(y,x) e(x − y) = e(x) e(y)
 exp(conj ζ(y) · ζ(x)), with ζ = `New.Fock.holomorphicCoord` ε the holomorphic coordinates. -/
 lemma beta_mul_realVac (x y : ι → ℂ) :
     (realHeisenberg ε).β y x * realVac (x - y) =
       realVac x * realVac y * exp (star (holomorphicCoord ε y) ⬝ᵥ holomorphicCoord ε x) := by
-  simpa only [heisenbergDatum_apply_eq_beta, gaussian_eq_realVac, holomorphicCoord_eq,
-    TauCeti.Fock.holomorphicCoord_apply, dotProduct, Pi.star_apply, Complex.star_def] using
+  simpa only [heisenbergDatum_apply_eq_beta, gaussian_eq_realVac, tauCeti_holomorphicCoord,
+    dotProduct, Pi.star_apply, Complex.star_def] using
     TauCeti.Fock.heisenbergDatum_mul_gaussian (ε := ε) x y
 
-private theorem measure_eq_normalizedVolume (ι : Type*) [Fintype ι] :
+/-- Both Fock models divide Lebesgue measure by `π ^ card ι`, so changing models introduces
+no extra factor in the integral. -/
+theorem measure_eq_normalizedVolume (ι : Type*) [Fintype ι] :
     TauCeti.Fock.measure ι = normalizedVolume ι := by
   rw [TauCeti.Fock.measure_def, normalizedVolume, ← Measure.coe_nnreal_smul,
     ← ENNReal.ofReal_coe_nnreal]
@@ -357,21 +370,11 @@ lemma realMultiplier_mul_integral_eq_one {ε : ι → ℤˣ} (g h : USign ε) :
     realMultiplier g * realMultiplier h * realMultiplier (g * h)⁻¹ *
       ∫ x : ι → ℂ, ∫ y : ι → ℂ, realVac (h • x) * realVac ((g * h) • y) * (realHeisenberg ε).β x y *
         realVac (x + y) ∂normalizedVolume ι ∂normalizedVolume ι = 1 := by
-  have h_block (x : Matrix ι ι ℂ) :
-      (TauCeti.Fock.negBlock ε x).det = principalMinor x (ε · = -1) := by
-    congr 1
-    ext i j
-    exact TauCeti.Fock.negBlock_apply (ε := ε) x i j
-  let lift (u : USign ε) : TauCeti.Fock.unitaryGroup ε :=
-    ⟨u.val, by
-      change u.val ∈ Matrix.unitaryGroupOf (TauCeti.Fock.signMatrix ε)
-      rw [TauCeti.Fock.signMatrix_eq_diagonal]
-      exact u.property⟩
   simpa only [TauCeti.HeisenbergDatum.Multiplier.cocycle_def, TauCeti.Fock.multiplier_apply,
-    h_block, gaussian_eq_realVac, TauCeti.Fock.smul_def, heisenbergDatum_apply_eq_beta,
+    det_negBlock, gaussian_eq_realVac, TauCeti.Fock.smul_def, heisenbergDatum_apply_eq_beta,
     measure_eq_normalizedVolume, unitary_smul_eq_mulVec, realMultiplier, Subgroup.coe_mul,
-    Subgroup.coe_inv, lift] using
-    TauCeti.Fock.cocycle_multiplier (ε := ε) (lift g) (lift h)
+    Subgroup.coe_inv, toTauCetiUnitary] using
+    TauCeti.Fock.cocycle_multiplier (ε := ε) (toTauCetiUnitary g) (toTauCetiUnitary h)
 
 /-- The linear action of the unitary group `U(ε)` on `ℂ^ι` preserves the bicharacter of
 `New.Fock.realHeisenberg ε` and the measure. Its multiplier is `New.Fock.realMultiplier g`, the
@@ -617,24 +620,15 @@ def polyVector (ε : ι → ℤˣ) : MvPolynomial ι ℂ →ₗ[ℂ] fockSpace �
   LinearMap.codRestrict (modelSubmodule (realHeisenberg ε))
     (LinearMap.pi fun x ↦ (aeval (holomorphicCoord ε x)).toLinearMap.smulRight (realVac x))
     fun P ↦ by
-      induction P using induction_on with
-      | C c =>
-        convert (c • vacVector).property
-        ext
-        simp
-      | add => aesop
-      | mul_X P i hP =>
-        -- The derivative along `holomorphicCoord ε (Pi.single i c)` is the vector of the polynomial
-        -- `conj c • X i * P - c • pderiv i P`, for either sign of `i`. Multiply by `c / 2` and add
-        -- the cases `c = 1` and `c = I`: the terms `pderiv i P` cancel.
-        have h_deriv (c : ℂ) : (c / 2) • ((fun x : ι → ℂ ↦ eval (holomorphicCoord ε x)
-            (heisenbergDeriv ε (holomorphicCoord ε (Pi.single i c)) P)) * realVac) ∈
-              modelSubmodule (realHeisenberg ε) :=
-          (modelSubmodule _).smul_mem _ (exists_hasDerivAt_realHeisenbergOp _ hP).1
-        convert add_mem (h_deriv 1) (h_deriv I)
-        ext
-        simp_all [heisenbergDeriv, holomorphicCoord_eq, sum_eq_single i]
-        split <;> simp_all [units_ne_iff_eq_neg, raiseOp, lowerOp] <;> grind [I_sq]
+      -- Tau Ceti's polynomial vector satisfies the same reproducing identity.
+      let v := TauCeti.Fock.polyVector ε P
+      change (fun x ↦ eval (holomorphicCoord ε x) P * realVac x) ∈ modelSubmodule (realHeisenberg ε)
+      have h_poly (x : ι → ℂ) : v x = eval (holomorphicCoord ε x) P * realVac x := by
+        simp only [v, TauCeti.Fock.polyVector_apply, tauCeti_holomorphicCoord, gaussian_eq_realVac]
+      rw [← funext h_poly]
+      exact ⟨by simpa only [measure_eq_normalizedVolume] using v.integrable, fun x ↦ by
+        simpa only [measure_eq_normalizedVolume, gaussian_eq_realVac, heisenbergDatum_apply_eq_beta]
+          using v.integral_mul_kernel x⟩
 
 instance : Coe (MvPolynomial ι ℂ) (fockSpace ε) := ⟨polyVector ε⟩
 

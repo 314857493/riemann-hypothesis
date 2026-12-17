@@ -176,19 +176,6 @@ lemma ratShift_comm (γ γ' : n → E) :
 
 variable [DecidableEq n]
 
-/-- For rational vectors `γ, γ'` with finite images `x, x'`, the adelic Heisenberg cocycle, which is
-the product of the real cocycle `β` of `realHeisenberg` at the real images (which is
-`exp (-π i ratRiemannForm γ γ')`; see `exp_ratRiemannForm`) and of the finite character
-`ψ₀ (x'* x / 2)`, is `1`. -/
-lemma realHeisenberg_beta_mul_selfDualAddChar_eq_one (γ γ' : n → E) :
-    (Fock.realHeisenberg fun _ : InfinitePlace E × n ↦ 1).β (realImage γ) (realImage γ') *
-      selfDualAddChar E (half * star (finiteImage γ') ⬝ᵥ finiteImage γ) = 1 := by
-  have h_adelic : (adelicHeisenberg E (1 : n → ℤˣ)).β ((stdSpace E n).vecAtPoint γ)
-      ((stdSpace E n).vecAtPoint γ') = 1 :=
-    beta_vecAtPoint_eq_one (stdSpace E n) γ γ'
-  simp only [vecAtPoint_eq_adelicSum, Heisenberg.OrthogonalSum.beta_equiv] at h_adelic
-  exact h_adelic
-
 /-- The product formula for the Heisenberg cocycle: for rational vectors `γ, γ'` with finite
 images `x, x'`, the value `exp (π i {γ, γ'})`, which is inverse to the real cocycle, equals
 `ψ₀ (x'* x / 2)`. Here `{γ, γ'}` is `ratRiemannForm γ γ'` and `half` is the adelic `1/2`. -/
@@ -475,11 +462,10 @@ lemma mem_thetaSpace_iff_isThetaFunction
         (fockForm (InfinitePlace E × n)) ↔
       IsThetaFunction (idealLattice E n) G := by
   rw [mem_thetaSpace_iff_normalizedShift]
-  refine ⟨fun ⟨hG, h_fix⟩ ↦ ⟨hG, fun γ hγ ↦ ?_⟩, fun ⟨hG, h_fix⟩ ↦ ⟨hG, fun l hl ↦ ?_⟩⟩
-  · simpa only [normalizedShift_realImage hb] using
-      h_fix (realImage γ) (mem_realLattice.2 ⟨γ, hγ, rfl⟩)
-  · obtain ⟨γ, hγ, rfl⟩ := mem_realLattice.1 hl
-    simpa only [normalizedShift_realImage hb] using h_fix γ hγ
+  change _ ∧ (∀ l ∈ realImage '' (↑(idealLattice E n) : Set (n → E)),
+    normalizedShift (fockForm (InfinitePlace E × n)) b l G = G) ↔ _
+  simp only [Set.forall_mem_image, normalizedShift_realImage hb]
+  exact ⟨fun h ↦ ⟨h.1, h.2⟩, fun h ↦ ⟨h.differentiable, h.signedShift_eq⟩⟩
 
 omit [DecidableEq n] in
 /-- Suppose that the linear map `b` multiplies the coordinates at the place `w` by
@@ -533,7 +519,10 @@ omit [DecidableEq n] in
 /-- Suppose that the linear map `b` multiplies the coordinates at the place `w` by
 `conj (Φ w traceOne)`, where `traceOne` is `c₀ : E` with `c₀ + c̄₀ = 1`. The theta functions for
 the image `realLattice E n` of `𝔞₀ⁿ` in `ℂ^(Φ × n)`, the standard Hermitian form and the canonical
-multiplier of `b` form a space of dimension `1`, as this lattice is unimodular. -/
+multiplier of `b` form a space of dimension `1`, as this lattice is unimodular.
+
+This is a special case of [Beauville, *Theta functions, old and new*
+(§3.4, Theorem 3.5, p. 112)][beauville2013]. -/
 lemma finrank_thetaSpace_realLattice
     {b : (InfinitePlace E × n → ℂ) →L[ℂ] InfinitePlace E × n → ℂ}
     (hb : ∀ (u : InfinitePlace E × n → ℂ) (x : InfinitePlace E × n),
@@ -554,7 +543,11 @@ lemma finrank_thetaSpace_realLattice
 /-- Let `V` be a standard space over the CM field `E` (all signs `+1`, point the identity matrix).
 A function `F` on `ℂ^(Φ × n)` is a theta function for the lattice `𝔞₀ⁿ` of `Eⁿ`, that is, entire
 and fixed by its signed translations, exactly when it is a multiple of the theta function of the
-vacuum vector of `V`. -/
+vacuum vector of `V`.
+
+This is a special case of [Beauville, *Theta functions, old and new*
+(§3.5 (Comments), p. 114)][beauville2013]. The proof uses [Beauville, *Theta functions, old and
+new* (§3.4, Theorem 3.5, p. 112)][beauville2013]. -/
 theorem Space.isThetaFunction_iff_exists_smul_entireTheta :
     IsThetaFunction (idealLattice E n) F ↔ ∃ c : ℂ, c • entireTheta V.vacElem = F := by
   -- The theta functions are those of the Hermitian form `B` on `ℂ^(Φ × n)` for the image of `𝔞₀ⁿ`.

@@ -2,7 +2,7 @@ module
 
 import Mathlib.Topology.LocallyConstant.Algebra
 public import Lib.Weil.Construction.FiniteMultiplier
-import Lib.General.Measure.HaarNormalisation
+import TauCeti.Algebra.Group.AddChar.Quotient
 import TauCeti.Topology.Algebra.AddChar
 
 /-!
@@ -242,18 +242,18 @@ local notation "facIdele" K:arg i:arg =>
 
 /-- Suppose the projection to `T` of the support of `Φ` lies in a compact set, and `Φ` is
 constant on sufficiently small factorial classes about each point. If a subspace contains
-the indicators of sufficiently small classes centred on the support, it contains `Φ`. -/
+indicators of arbitrarily small classes centred on each point of the support, it contains `Φ`. -/
 lemma mem_of_factorial_cosets_on_support {K ι : Type*} [Field K] [NumberField K]
     [Fintype ι] {T : Set (FinPlace K)} {Φ : (ι → 𝔸f K) → ℂ} (P : Submodule ℂ ((ι → 𝔸f K) → ℂ))
     (h_compact : ∃ C : Set (ι → 𝔸f K), IsCompact C ∧ ∀ y, Φ y ≠ 0 → idem T • y ∈ C)
     (h_const : ∀ x, ∀ᶠ i : ℕ in atTop,
       ∀ y, y - x ∈ scaledIntegralBox ι T (facIdele K i) → Φ y = Φ x)
-    (h_small : ∀ x, Φ x ≠ 0 → ∀ᶠ i : ℕ in atTop, cosetIndicator T (facIdele K i) x ∈ P) :
+    (h_small : ∀ x, Φ x ≠ 0 → ∃ᶠ i : ℕ in atTop, cosetIndicator T (facIdele K i) x ∈ P) :
     Φ ∈ P := by
   classical
   have h_level (x : ι → 𝔸f K) : ∃ i : ℕ, (Φ x ≠ 0 → cosetIndicator T (facIdele K i) x ∈ P) ∧
       ∀ y : ι → 𝔸f K, y - x ∈ scaledIntegralBox ι T (facIdele K i) → Φ y = Φ x :=
-    ((eventually_imp_distrib_left.mpr (h_small x)).and (h_const x)).exists
+    ((frequently_imp_distrib_left.mpr (h_small x)).and_eventually (h_const x)).exists
   choose i h_mem h_eq using h_level
   obtain ⟨C, hC, h_supp⟩ := h_compact
   -- The projected support has a finite cover by classes on which `Φ` is constant.
@@ -324,11 +324,10 @@ instance isSchwartzBruhat_boxIndicator : IsSchwartzBruhat S (boxIndicator n S) w
 
 namespace IsSchwartzBruhat
 
-/-- Let `Ψ` be Schwartz–Bruhat above `S` (instance `hΨ`), `A` a matrix with a left inverse `B`
-(`B A y = y` for all `y`), and `y` a vector. Then `x ↦ Ψ (A x + y)` is
-Schwartz–Bruhat above `S`. -/
+/-- If `Ψ` is Schwartz–Bruhat above `S` and `B A` fixes every vector projected to `S`,
+then `x ↦ Ψ (A x + y)` is Schwartz–Bruhat above `S` for every `y`. -/
 lemma comp {m : Type*} [Fintype m] {A : Matrix n m (𝔸f E)} (B : Matrix m n (𝔸f E))
-    (h_left_inv : ∀ y : m → 𝔸f E, B *ᵥ A *ᵥ y = y) (y : n → 𝔸f E) :
+    (h_left_inv : ∀ x : m → 𝔸f E, B *ᵥ A *ᵥ (idem S • x) = idem S • x) (y : n → 𝔸f E) :
     IsSchwartzBruhat S fun x : m → 𝔸f E ↦ Ψ (A *ᵥ x + y) := by
   obtain ⟨C, hC, h_supp⟩ := hΨ.compact_support
   refine ⟨fun x ↦ ?_, hΨ.locally_constant.comp_continuous (by fun_prop),
@@ -350,18 +349,18 @@ instance comp_mulVec (g : GL n (𝔸f E)) :
   simpa using comp g.inv (by simp) 0
 
 open scoped Pointwise in
-/-- For `Ψ` Schwartz–Bruhat above `S` (instance `hΨ`) and a continuous `F`, the product `F Ψ` is
-integrable on the vectors integral off `S`, for the measure `New.latticeMeasure` that gives `Ô^n`
-mass one. -/
-lemma integrableOn_mul {F : (n → 𝔸f E) → ℂ} (hF : Continuous F) :
+/-- If `Ψ` is Schwartz–Bruhat above `S` and `F` is locally integrable for `latticeMeasure`,
+the measure giving `Ô^n` mass one, then their product is integrable on the vectors
+integral off `S`. -/
+lemma integrableOn_mul {F : (n → 𝔸f E) → ℂ} (hF : LocallyIntegrable F (latticeMeasure E n)) :
     IntegrableOn (fun x : n → 𝔸f E ↦ F x * Ψ x) (integralBox n Sᶜ) (latticeMeasure E n) := by
-  -- On `integralBox n Sᶜ` the support of `F Ψ` lies in the compact set `C + stdLattice E n`, on
-  -- which the continuous function `F Ψ` is integrable.
+  -- On `integralBox n Sᶜ` the support of `F Ψ` lies in the compact set `C + stdLattice E n`.
   obtain ⟨C, hC, h_supp⟩ : ∃ C : Set (n → 𝔸f E), IsCompact C ∧
       ∀ x : n → 𝔸f E, Ψ x ≠ 0 → idem S • x ∈ C := hΨ.compact_support
+  have hK := hC.add isCompact_stdLattice
   have h_int : IntegrableOn (fun x : n → 𝔸f E ↦ F x * Ψ x) (C + (stdLattice E n : Set (n → 𝔸f E)))
       (latticeMeasure E n) :=
-    (hC.add isCompact_stdLattice).integrableOn _ (hF.mul hΨ.locally_constant.continuous)
+    (hF.integrableOn_isCompact hK).mul_continuousOn hΨ.locally_constant.continuous.continuousOn hK
   have h_subset : (integralBox n Sᶜ : Set (n → 𝔸f E)) ∩ Function.support (fun x ↦ F x * Ψ x) ⊆
       C + (stdLattice E n : Set (n → 𝔸f E)) := by
     rintro x ⟨hx_box, hx⟩
@@ -382,6 +381,7 @@ lemma mem_of_cosets (P : Submodule ℂ ((n → 𝔸f E) → ℂ))
   refine mem_of_factorial_cosets_on_support P hΨ.compact_support
     (eventually_eq_on_factorial_coset (S := S) (Ψ := Ψ)) fun x hx ↦ ?_
   obtain ⟨U, hU, h_mem⟩ := h_small (idem S • x) (by simpa only [hΨ.idem_smul] using hx)
+  apply Filter.Eventually.frequently
   filter_upwards [eventually_projected_factorial_coset x hU] with i hi
   exact h_mem _ x (by change (i.factorial : 𝔸f E) ∈ Ô E; simp) hi
 
@@ -560,20 +560,16 @@ Then a vector supported on the conjugate of `S` acts on `Ψ` by multiplication w
 lemma schrodingerAct_star_idem_smul (y : n → 𝔸f E) :
     schrodingerAct S (star (idem S) • y) Ψ =
       fun x : n → 𝔸f E ↦ selfDualAddChar E (star y ⬝ᵥ idem S • x) * Ψ x := by
-  -- The exponent is `half * idem S * (2 y* x + star (idem S) y* y)`, that is `idem S * y* x`, as
-  -- `2 * half = 1` and `idem S * star (idem S) = 0`; `Ψ` does not see `star (idem S) • y`.
-  have h_exp (x : n → 𝔸f E) :
-      half * star (star (idem S) • y) ⬝ᵥ idem S • (x + (x + star (idem S) • y)) =
-        star y ⬝ᵥ idem S • x := by
-    simp only [star_smul, star_star, smul_dotProduct, dotProduct_smul, dotProduct_add, smul_eq_mul]
-    linear_combination
-      (half * 2 * (star y ⬝ᵥ x) + half * star (idem S) * (star y ⬝ᵥ y)) * idem_mul_self S +
-        (half * (star y ⬝ᵥ y)) * idem_mul_star hS + (idem S * (star y ⬝ᵥ x)) * two_mul_half (E := E)
-  have h_part (x : n → 𝔸f E) : Ψ (x + star (idem S) • y) = Ψ x := by
-    rw [← hΨ.idem_smul (x + star (idem S) • y), ← hΨ.idem_smul x, smul_add, smul_smul,
-      idem_mul_star hS, zero_smul, add_zero]
+  -- The shift disappears on S, both in the argument of Ψ and in the phase.
   funext x
-  rw [schrodingerAct_apply, h_exp x, h_part x]
+  have h_cut : idem S • (x + star (idem S) • y) = idem S • x := by
+    rw [smul_add, smul_smul, idem_mul_star hS, zero_smul, add_zero]
+  have h_part : Ψ (x + star (idem S) • y) = Ψ x := by
+    rw [← hΨ.idem_smul (x + star (idem S) • y), h_cut, hΨ.idem_smul]
+  have h_pair : star (star (idem S) • y) ⬝ᵥ idem S • x = star y ⬝ᵥ idem S • x := by
+    rw [star_smul, star_star, smul_dotProduct, ← dotProduct_smul, smul_smul, idem_mul_self]
+  rw [schrodingerAct_apply, h_part, smul_add, h_cut, dotProduct_add, h_pair,
+    ← two_mul, ← mul_assoc, mul_comm half, two_mul_half, one_mul]
 
 variable [DecidableEq n]
 
@@ -600,6 +596,26 @@ instance (y : n → 𝔸f E) : IsSchwartzBruhat S (schrodingerAct S y Ψ) := by
 /-! ### Translates of the box function span -/
 
 omit [DecidableEq n] in
+open scoped Classical in
+/-- Averaging a pairing character over a finite quotient of the standard lattice detects
+integrality of the paired vector if the character is trivial on the subgroup. -/
+private lemma average_selfDualAddChar_quotient (a : n → 𝔸f E) (H : AddSubgroup (stdLattice E n))
+    [Fintype (stdLattice E n ⧸ H)]
+    (hH : ∀ u ∈ H, selfDualAddChar E (star a ⬝ᵥ (u : n → 𝔸f E)) = 1) :
+    (Fintype.card (stdLattice E n ⧸ H) : ℂ)⁻¹ *
+        ∑ q : stdLattice E n ⧸ H, selfDualAddChar E (star a ⬝ᵥ (q.out : n → 𝔸f E)) =
+      if a ∈ stdLattice E n then 1 else 0 := by
+  let χ : AddChar (stdLattice E n) ℂ := (selfDualAddChar E).compAddMonoidHom
+    ((dotProductBilin (𝔸f E) (𝔸f E) (star a)).toAddMonoidHom.comp (stdLattice E n).subtype)
+  have hχ (u : stdLattice E n) : χ u = selfDualAddChar E (star a ⬝ᵥ (u : n → 𝔸f E)) := rfl
+  have h_triv : χ = 0 ↔ a ∈ stdLattice E n := by
+    simp [AddChar.eq_zero_iff, hχ, Subtype.forall, star_dotProduct a, selfDualAddChar_star,
+      map_neg_eq_inv, ← mem_stdLattice_iff_selfDualAddChar]
+  simp_rw [← hχ]
+  simp only [χ.sum_quotient_out_eq_ite H hH, h_triv]
+  split <;> simp
+
+omit [DecidableEq n] in
 /-- Let `E` be a CM number field with Weil data (instances `CMType E`, `WeilData E`; they fix the
 character in `schrodingerAct`), `n` a finite index type and `S` a set of finite places of `E`
 disjoint from its complex conjugate. Let `Φ` be a function on finite adelic `n`-vectors that is
@@ -612,9 +628,9 @@ lemma _root_.New.Space.mem_range_schrodingerCombination {S : Set (FinPlace E)}
     (hS : S.IsConjDisjoint) {Φ : (n → 𝔸f E) → ℂ} (hΦ : IsSchwartzBruhat S Φ) :
     ∃ c : (n → 𝔸f E) →₀ ℂ, schrodingerCombination S c = Φ := by
   classical
-  -- It suffices to treat a coset function. By Fourier inversion on the finite group
+  -- It suffices to treat a coset function. By character orthogonality on the finite group
   -- `stdLattice / (B ∩ stdLattice)`, with `B` equal to `star t` times the lattice, the coset
-  -- function is a multiple of a sum over the classes `q`. Each term is the box function, twisted by
+  -- function is the average over the classes `q`. Each term is the box function, twisted by
   -- the character of `q` and moved to `z`.
   suffices h_coset : ∀ (t : (𝔸f E)ˣ) (z : n → 𝔸f E), t.val ∈ Ô E →
       cosetIndicator S t z ∈ (schrodingerCombination S).range by
@@ -624,13 +640,12 @@ lemma _root_.New.Space.mem_range_schrodingerCombination {S : Set (FinPlace E)}
   let B : OpenAddSubgroup (n → 𝔸f E) :=
     comap (smulAddHom (𝔸f E) (n → 𝔸f E) (star t⁻¹.val)) (continuous_const_smul _)
       ⟨stdLattice E n, isOpen_stdLattice⟩
-  let h_fintype : Fintype (stdLattice E n ⧸ B.toAddSubgroup.addSubgroupOf (stdLattice E n)) :=
-    fintypeOfIndexNeZero (isCompact_stdLattice.relIndex_ne_zero_add B.isOpen)
-  let f (q : stdLattice E n ⧸ B.toAddSubgroup.addSubgroupOf (stdLattice E n)) : (n → 𝔸f E) → ℂ :=
+  let Q := stdLattice E n ⧸ B.toAddSubgroup.addSubgroupOf (stdLattice E n)
+  let _ : Fintype Q := fintypeOfIndexNeZero (isCompact_stdLattice.relIndex_ne_zero_add B.isOpen)
+  let f (q : Q) : (n → 𝔸f E) → ℂ :=
     schrodingerAct S (idem S • -z)
       (schrodingerAct S (star (idem S) • -(star t⁻¹.val • (q.out : n → 𝔸f E))) (boxIndicator n S))
-  suffices h_eq : cosetIndicator S t z =
-      ((latticeMeasure E n).real (B ∩ stdLattice E n) : ℂ) • ∑ q, f q by
+  suffices h_eq : cosetIndicator S t z = (Fintype.card Q : ℂ)⁻¹ • ∑ q, f q by
     -- By the Heisenberg law each `f q` is a multiple of a translate of the box function.
     have h_translate (y : n → 𝔸f E) :
         schrodingerAct S y (boxIndicator n S) ∈ (schrodingerCombination S).range :=
@@ -642,7 +657,7 @@ lemma _root_.New.Space.mem_range_schrodingerCombination {S : Set (FinPlace E)}
   -- Evaluate at `x + z`; the two operators in `f q` are a translation and a character.
   funext w
   obtain ⟨x, rfl⟩ : ∃ x : n → 𝔸f E, x + z = w := ⟨w - z, sub_add_cancel w z⟩
-  have h_term (q : stdLattice E n ⧸ B.toAddSubgroup.addSubgroupOf (stdLattice E n)) :
+  have h_term (q : Q) :
       f q (x + z) = selfDualAddChar E (star (idem S • t⁻¹.val • x) ⬝ᵥ (q.out : n → 𝔸f E)) *
         boxIndicator n S x := by
     have h_arg (u : n → 𝔸f E) : star (-(star t⁻¹.val • u)) ⬝ᵥ idem S • x =
@@ -653,36 +668,16 @@ lemma _root_.New.Space.mem_range_schrodingerCombination {S : Set (FinPlace E)}
     rw [schrodingerAct_idem hS, schrodingerAct_star_idem_smul hS]
     simp only [add_neg_cancel_right, h_arg, selfDualAddChar_star, neg_neg]
   by_cases hx : x ∈ integralBox n S
-  · -- Compute the integral of the character of `t⁻¹ • x` over the lattice in two ways: as a sum
-    -- over the cosets of `B`, on which it is constant, and as `1` or `0` by self-duality.
-    have h_const : ∀ y₁ y₂ : stdLattice E n, -(y₁ : n → 𝔸f E) + y₂ ∈ B →
-        selfDualAddChar E (star (idem S • t⁻¹.val • x) ⬝ᵥ (y₂ : n → 𝔸f E)) =
-          selfDualAddChar E (star (idem S • t⁻¹.val • x) ⬝ᵥ (y₁ : n → 𝔸f E)) := by
-      -- Two points of one coset differ by a vector pairing integrally with `idem S • t⁻¹ • x`.
-      intro y₁ y₂ h_diff
-      have h_int : star (idem S • x) ⬝ᵥ star t⁻¹.val • (-(y₁ : n → 𝔸f E) + y₂) ∈ Ô E :=
-        star_dotProduct_mem h_diff hx
-      have h_split : star (idem S • t⁻¹.val • x) ⬝ᵥ (y₂ : n → 𝔸f E) =
-          star (idem S • t⁻¹.val • x) ⬝ᵥ (y₁ : n → 𝔸f E) +
-            star (idem S • x) ⬝ᵥ star t⁻¹.val • (-(y₁ : n → 𝔸f E) + y₂) := by
-        simp only [star_smul, smul_dotProduct, dotProduct_smul, dotProduct_add, dotProduct_neg,
-          smul_eq_mul]
-        ring
-      rw [h_split, map_add_eq_mul, selfDualAddChar_eq_one_of_mem h_int, mul_one]
-    have h_integral_eq_sum : ∫ y in (stdLattice E n : Set (n → 𝔸f E)),
-          selfDualAddChar E (star (idem S • t⁻¹.val • x) ⬝ᵥ y) ∂latticeMeasure E n =
-        (latticeMeasure E n).real (B ∩ stdLattice E n) •
-          ∑ᶠ q : stdLattice E n ⧸ B.toAddSubgroup.addSubgroupOf (stdLattice E n),
-            selfDualAddChar E (star (idem S • t⁻¹.val • x) ⬝ᵥ (q.out : n → 𝔸f E)) :=
-      setIntegral_eq_finsum (ν := latticeMeasure E n) isCompact_stdLattice B.isOpen
-        (F := fun y ↦ selfDualAddChar E (star (idem S • t⁻¹.val • x) ⬝ᵥ y)) h_const
-    rw [integral_selfDualAddChar_stdLattice, finsum_eq_sum_of_fintype] at h_integral_eq_sum
-    have h_lhs : cosetIndicator S t z (x + z) =
-        if idem S • t⁻¹.val • x ∈ stdLattice E n then 1 else 0 := by
-      simp [cosetIndicator, integralBox]
-    have h_box : boxIndicator n S x = 1 := by simp [hx]
-    simp only [h_lhs, h_integral_eq_sum, Pi.smul_apply, Finset.sum_apply, h_term, h_box, mul_one,
-      Complex.real_smul, smul_eq_mul]
+  · -- The average of the quotient character is the indicator of the smaller box.
+    simp only [Pi.smul_apply, Finset.sum_apply, h_term, boxIndicator_apply, ite_eq_left hx,
+      mul_one, add_sub_cancel_right]
+    apply (average_selfDualAddChar_quotient (idem S • t⁻¹.val • x)
+      (B.toAddSubgroup.addSubgroupOf (stdLattice E n)) ?_).symm
+    intro u hu
+    apply selfDualAddChar_eq_one_of_mem
+    have h_int : star (idem S • x) ⬝ᵥ star t⁻¹.val • (u : n → 𝔸f E) ∈ Ô E :=
+      star_dotProduct_mem (AddSubgroup.mem_addSubgroupOf.1 hu) hx
+    simpa [star_smul, smul_dotProduct, dotProduct_smul, mul_left_comm] using h_int
   · -- Off the box both sides vanish, because `t` is integral.
     have h_not : t⁻¹.val • x ∉ integralBox n S := by
       refine fun h_mem ↦ hx ?_

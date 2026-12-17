@@ -305,22 +305,18 @@ lemma v_star_alpha_apply (w : FinPlace (P.E s)) :
 lemma v_alpha_mul_star_mul_relDifferentGen (w : FinPlace (P.E s)) :
     Valued.v ((P.α s * star (P.α s).val * (P.relDifferentGen s).val) w) = 1 := by
   classical
-  set t : WithZero (Multiplicative ℤ) := w.valuation (P.E s) (P.relDifferentGen s).val with ht
-  have ht_ne : t ≠ 0 := by simp [ht]
-  suffices h_cases : (if P.betaKInE s ∈ w.asIdeal then t⁻¹ else 1) *
-      (if star (P.betaKInE s) ∈ w.asIdeal then t⁻¹ else 1) * t = 1 by
-    rw [FiniteAdeleRing.mul_apply, FiniteAdeleRing.mul_apply, map_mul, map_mul, v_alpha_apply,
-      v_star_alpha_apply]
-    simpa [ht] using h_cases
+  rw [FiniteAdeleRing.mul_apply, FiniteAdeleRing.mul_apply, map_mul, map_mul, v_alpha_apply,
+    v_star_alpha_apply]
   -- No place divides both `betaKInE` and its conjugate `1 - betaKInE`. At a place dividing one of
   -- them, one of `α`, `star α` cancels `relDifferentGen`; elsewhere `relDifferentGen` is a unit.
   split_ifs with h_mem h_star h_star
   · rw [star_betaKInE, w.asIdeal.sub_mem_iff_left h_mem] at h_star
     exact absurd h_star w.isPrime.one_notMem
-  · rw [mul_one, inv_mul_cancel₀ ht_ne]
-  · rw [one_mul, inv_mul_cancel₀ ht_ne]
+  · simp [field]
+  · simp [field]
   · rw [one_mul, one_mul]
-    exact (valuation_eq_one_iff_notMem w).2 fun h ↦ (betaKInE_mem_or_star_mem h).elim h_mem h_star
+    simpa using (valuation_eq_one_iff_notMem (K := P.E s) w).2 fun h ↦
+      (betaKInE_mem_or_star_mem h).elim h_mem h_star
 
 /-- Let `α = P.α s` be the finite idele of `E` whose component is `1 / P'(ζ)` at the places dividing
 `betaKInE = (1 + √-d) / 2` and `1` elsewhere. The order `q₁` of `ζ` is a denominator of `α`: the

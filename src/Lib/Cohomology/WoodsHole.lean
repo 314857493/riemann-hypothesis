@@ -176,7 +176,7 @@ private lemma New.Variety.exists_polynomial_scaledGraph_cross {p d h : ℕ} {I :
   let v (i : b.support) (j : ℕ) := hodgeTateMap j (HodgeH.map (freeAbMap (f i)) x.baseChange)
   refine ⟨∑ j ∈ range (d + 1), monomial j (M j (∑ i : b.support, b i • v i j)), ?_, fun t ↦ ?_⟩
   · rw [finsetSum_coeff]
-    simp only [coeff_monomial, Finsupp.single_apply, sum_ite_eq', mem_range, Nat.lt_succ_iff]
+    simp only [coeff_monomial, Finsupp.single_apply, sum_ite_eq, mem_range, Nat.lt_succ_iff]
     split_ifs with hd
     · rw [show (∑ i : b.support, b i • v i h) = 0 from h_wt hd, map_zero]
     · rfl

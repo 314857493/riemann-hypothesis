@@ -8,9 +8,9 @@ import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.RingTheory.SimpleRing.Principal
 public import TauCeti.AlgebraicGeometry.Frobenius.Iterate
 import TauCeti.CategoryTheory.Limits.MorphismProperty
-import TauCeti.RingTheory.MvPolynomial.Homogeneous
-public import Lib.Shimura.ThetaGroup
-public import Lib.Shimura.ThetaNormality.NormalGeneration
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
+public import Lib.General.Geometry.ProjectiveSpace
+import Lib.Shimura.AbelianScheme.Basic
 public import Lib.General.Algebra.AbsIntegrallyClosed
 import Lib.General.Algebra.MultivariatePolynomials
 
@@ -354,7 +354,7 @@ private lemma eventually_span_coordSection_of_dominant {k ι : Type} [CommRing k
     exact ⟨1, by simp [x, h_zero]⟩
   -- Otherwise `x j` is a unit, so `ξ` lies in the chart `j` as well.
   have hj : LandsIn ξ (L.opens j) :=
-    ((hL.isLinearSystem.isHomogeneousCoords_transition hi).landsIn_iff_isUnit j).mpr hx_unit
+    (hL.isLinearSystem.landsIn_iff_isUnit_transition hi j).mpr hx_unit
   exact exists_mul_pow_mem_formSpan_of_isSection hL ht rfl hi hj
 
 /-- Pulling back a quasi-compact scheme-theoretically dominant point `ζ : Spec K ⟶ A.left` along a

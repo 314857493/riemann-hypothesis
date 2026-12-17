@@ -131,12 +131,11 @@ lemma map_eq_one_iff_pos {M : Type*} [Monoid M] (F : ℚˣ →* M)
         .mk0 x.val.num.natAbs (Nat.cast_ne_zero.mpr (Int.natAbs_ne_zero.mpr
           (Rat.num_ne_zero.mpr x.ne_zero))) := by
     apply Units.ext
-    rw [Units.val_mul, Units.val_mk0, Rat.mul_den_eq_num, Units.val_mul, Units.val_mk0]
+    rw [Units.val_mul, Units.val_mk0, Rat.mul_den_eq_num, Units.val_mul, Units.val_mk0,
+      Nat.cast_natAbs]
     split_ifs with hx
-    · rw [Units.val_one, one_mul, ← Int.cast_natCast,
-        Int.natAbs_of_nonneg (Rat.num_pos.mpr hx).le]
-    · rw [Units.val_neg, Units.val_one, neg_one_mul, ← Int.cast_natCast, ← Int.cast_neg,
-        Int.ofNat_natAbs_of_nonpos (Rat.num_nonpos.mpr (le_of_not_gt hx)), neg_neg]
+    · simp [abs_of_nonneg (Rat.num_pos.mpr hx).le]
+    · simp [abs_of_nonpos (Rat.num_nonpos.mpr (le_of_not_gt hx))]
   have h_val : F x = F (if 0 < x.val then 1 else -1) := by
     simpa only [F.map_mul, h_nat, mul_one] using congrArg F h_sign
   simp [h_val, apply_ite F, h_neg]
@@ -594,7 +593,10 @@ lemma artin_reciprocity {ξ : QZChar Γ} {x : Kˣ} (U : OpenSubgroup Γ)
     _ = 1 := h_law y
 
 /-- Artin reciprocity: if χ kills all complex conjugations, then χ kills the Artin image of the
-principal finite idele of every x ∈ K^×, whatever the signs of x at the real places. -/
+principal finite idele of every x ∈ K^×, whatever the signs of x at the real places.
+
+This is a special case of [Milne, *Class Field Theory*
+(Chapter VII, Theorem 8.1(a))][milne-cft2020]. -/
 lemma abelianLift_artinMap_principalIdele_eq_one (χ : ↥(QZChar Γ)) (x : Kˣ)
     (h : ∀ c : Γ, IsComplexConj c → χ.val c = 0) :
     abelianLift χ (artinMap Γ (principalIdele x)) = 1 :=
@@ -605,7 +607,10 @@ lemma abelianLift_artinMap_principalIdele_eq_one (χ : ↥(QZChar Γ)) (x : Kˣ)
 idele is trivial.
 
 This is a case of Artin's global reciprocity law (triviality on principal ideles), for totally
-positive elements and the map on finite ideles. -/
+positive elements and the map on finite ideles.
+
+This is a special case of [Milne, *Class Field Theory*
+(Chapter VII, Theorem 8.1(a))][milne-cft2020]. -/
 lemma artinMap_principalIdele_eq_one_of_isTotallyPositive {x : Kˣ} (h : IsTotallyPositive x.val) :
     artinMap Γ (principalIdele x) = 1 := by
   refine abelianization_ext fun χ ↦ ?_

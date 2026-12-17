@@ -235,7 +235,10 @@ multiplicatively), with open kernel and killed by `p`; it need not be trivial on
 continuous character `χ` of the absolute Galois group, killed by `p`, has `χ ∘ Art = ψ` on the
 ideles `New.locIdele u x` with single component `x` at `u`. This holds for all `x` if `u ∈ S`, and
 for local units `x` (`v x = 1`) if the norm `u.q` of `u` (the size of its residue field) is not
-prime. -/
+prime.
+
+This is a special case of [Milne, *Class Field Theory*
+(Chapter VIII, Theorem 2.4 (Grunwald-Wang))][milne-cft2020]. -/
 lemma grunwald [IsTotallyComplex E] {p : ℕ} {S : Set (FinPlace E)} (hp : p.Prime)
     (hS : Set.Finite S) (ψ : (𝔸f E)ˣ →* Multiplicative QZ) (hψ_open : ψ.ker.IsOpen)
     (hψ_pow : ∀ a : (𝔸f E)ˣ, ψ a ^ p = 1) :
@@ -357,12 +360,10 @@ instance : IsCMField (stepField χ) := by
   have h_fix (c : Gal(Ω/ℚ)) (hc : c ∈ complexConjugations Ω)
       (y : stepField χ) : c (cmConj (y : Ω)) = y := by
     let g : Gal(Ω/E) :=
-      { c * cmConj with
-        commutes' e := by
-          change c (cmConj (algebraMap E Ω e)) = algebraMap E Ω e
-          rw [cmConj_algebraMap,
-            apply_eq_complexConj_of_isCMField hc (algebraMap E Ω)]
-          exact congrArg (algebraMap E Ω) (star_star e) }
+      .ofCommutes (c * cmConj).toRingEquiv fun e ↦ by
+        change c (cmConj (algebraMap E Ω e)) = algebraMap E Ω e
+        rw [cmConj_algebraMap, apply_eq_complexConj_of_isCMField hc (algebraMap E Ω)]
+        exact congrArg (algebraMap E Ω) (star_star e)
     have h_inv : conjGal g * g = 1 := by
       ext z
       change cmConj (c (cmConj (cmConj (c (cmConj z))))) = z
@@ -553,7 +554,8 @@ lemma New.prod_Φ_eq_Φ_norm {E L : Type} [Field E] [CMType E] [Field L] [Algebr
     rw [eq_comm, h.eq_chosen_iff]
     simp [algebraMap_toAlgebra]
   -- the bijection sends `u` to `Φ u` as an `E`-embedding, and an `E`-embedding `σ` to its place
-  refine prod_bij' (fun u _ ↦ ⟨Φ u, fun r ↦ ?_⟩) (fun σ _ ↦ .mk σ) ?_ ?_ ?_
+  refine prod_bij' (fun u _ ↦ { toRingHom := Φ u, commutes' := fun r ↦ ?_ })
+    (fun σ _ ↦ .mk σ) ?_ ?_ ?_
     (fun σ _ ↦ AlgHom.toRingHom_injective (h_chosen σ)) ?_
   · simp_all [algebraMap_toAlgebra, Φ_algebraMap_eq_Φ_comap] -- `Φ u` extends `Φ w`
   · simp

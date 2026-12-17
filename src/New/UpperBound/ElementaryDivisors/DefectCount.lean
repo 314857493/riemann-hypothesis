@@ -6,15 +6,17 @@ import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.BoxIntegral.UnitPartition
 import Mathlib.Analysis.Convex.Measure
 import Mathlib.RingTheory.Etale.Weakly
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block.Basic
 import TauCeti.MeasureTheory.Measure.Lebesgue.Weighted.Orthant
 import TauCeti.RingTheory.MvPolynomial.Rescale
 import Std.Tactic.BVDecide.Normalize.Bool
 public import TauCeti.MeasureTheory.Measure.Lebesgue.PieriCone
 import TauCeti.MeasureTheory.Constructions.Pi
+import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
 public import New.UpperBound.ElementaryDivisors.RootLemma
 import Lib.General.Measure.IntegralOperators
 import Lib.LocalGL.Green.CuspidalFunctions
+public import Mathlib.GroupTheory.Complement
 
 /-!
 # The dimension of the forms of bounded defect
@@ -222,11 +224,10 @@ lemma FrobeniusCycle.sum_eq_of_coeff_polyAction_monomial
   have h_linear (x : Fin k × ZMod N) : IsWeightedHomogeneous c (T.polyAction g (X x)) (c x) := by
     rw [polyAction_X]
     exact .sum _ _ _ fun b _ ↦ (isWeightedHomogeneous_X K c (b, x.2)).C_mul _
-  have h_homogeneous : IsWeightedHomogeneous c (T.polyAction g (monomial γ 1))
-      (∑ x : Fin k × ZMod N, γ x • c x) := by
-    simpa [monomial_eq, Finsupp.prod_pow] using
-      IsWeightedHomogeneous.prod univ _ _ fun x _ ↦ (h_linear x).pow (γ x)
-  simpa [c, weight_eq_sum, sum_prod_type] using h_homogeneous hε
+  have h_deg : weight c ε = weight c γ := by
+    rw [aeval_unique (T.polyAction g)] at hε
+    exact IsWeightedHomogeneous.aeval (isWeightedHomogeneous_monomial c γ 1 rfl) h_linear hε
+  simpa [c, weight_eq_sum, sum_prod_type] using h_deg
 
 /-! ### Powers -/
 
@@ -291,10 +292,10 @@ lemma coeff_powerPacking {n m : ℕ} {a : Fin k}
     (u : Fin k × ZMod N → Fin m) (β : Exponents N k n) :
     (powerPacking a n m F).coeff (m • exponentOf β + residueExponent a u) = F u β := by
   have h_class (v : Fin k × ZMod N → Fin m) (δ : Exponents N k n)
-      (h_eq : m • exponentOf δ + residueExponent a v = m • exponentOf β + residueExponent a u) :
+      (h_eq : m • exponentOf β + residueExponent a u = m • exponentOf δ + residueExponent a v) :
       v = u := by
     ext x
-    simpa [Nat.mul_add_mod, residueExponent_mod] using congrArg (· x % m) h_eq
+    simpa [Nat.mul_add_mod, residueExponent_mod] using congrArg (· x % m) h_eq.symm
   simp only [powerPacking_apply, expand_polyOfCoeffs, Finset.sum_mul, monomial_mul_monomial,
     mul_one, coeff_sum, coeff_monomial]
   rw [Fintype.sum_eq_single u fun v hv ↦
@@ -346,11 +347,9 @@ lemma FrobeniusCycle.exists_eq_add_of_coeff_polyAction_powerPacking
         T.polyAction g (monomial (residueExponent a u) 1)).coeff α ≠ 0 := by
     by_contra! h_zero
     simp [T.polyAction_powerPacking hm, h_zero] at hα
-  obtain ⟨ε, rfl⟩ : ∃ ε, α = m • exponentOf δ + ε := le_iff_exists_add.1 <| by
-    by_contra h_not_le
-    simp [coeff_monomial_mul', h_not_le] at hδ
-  rw [coeff_monomial_mul] at hδ
-  refine ⟨u, δ, ε, rfl, left_ne_zero_of_mul hδ, fun s ↦ ?_⟩
+  rw [coeff_monomial_mul', ite_ne_right_iff] at hδ
+  obtain ⟨h_le, hδ⟩ := hδ
+  refine ⟨u, δ, _, (add_tsub_cancel_of_le h_le).symm, left_ne_zero_of_mul hδ, fun s ↦ ?_⟩
   rw [T.sum_eq_of_coeff_polyAction_monomial (right_ne_zero_of_mul hδ) s]
   exact sum_residueExponent_mem_Icc a u s
 

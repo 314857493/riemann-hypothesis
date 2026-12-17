@@ -269,7 +269,10 @@ be discrete Γ-modules (`New.DiscreteModule`: a discrete module `V` with a conti
 `x` and `y` be continuous 1-cocycles (`New.Z1`) with values in `M` and `N`. The cup product
 `New.cupProduct W M N b h_equivariant x y` is the class in `H²(Γ, W)` of the 2-cocycle
 `(g, h) ↦ b (x g) (g (y h))`. The flipped pairing `b.flip : (n, m) ↦ b m n` is equivariant too,
-and the cup product of `y` and `x` for `b.flip` is minus the cup product of `x` and `y` for `b`. -/
+and the cup product of `y` and `x` for `b.flip` is minus the cup product of `x` and `y` for `b`.
+
+This is a special case of [Neukirch, Schmidt and Wingberg, *Cohomology of Number Fields*
+(Chapter I, §4, Proposition (1.4.4))][neukirch-schmidt-wingberg2008]. -/
 lemma cupProduct_flip {R R' S Γ : Type} [CommRing R] [CommRing R'] [CommRing S] [Group Γ]
     [TopologicalSpace Γ] {W : DiscreteModule S Γ} {M : DiscreteModule R Γ}
     {N : DiscreteModule R' Γ} (b : M →+ N →+ W)
@@ -422,7 +425,10 @@ include K
 
 /-- Hilbert's Theorem 90. Let `Γ` act on `Ω` as the Galois group of `Ω / K` (`New.IsProGalois`).
 Every continuous 1-cocycle `f` of `Γ` with values in `Ωˣ` is a coboundary: `f g = g m / m` for some
-`m`, written additively as `unitsRep g m - m`. -/
+`m`, written additively as `unitsRep g m - m`.
+
+Reference: [Neukirch, Schmidt and Wingberg, *Cohomology of Number Fields*
+(Chapter VI, §2, Theorem (6.2.1) (Hilbert's Satz 90))][neukirch-schmidt-wingberg2008]. -/
 lemma hilbert90_unitsRep : ∃ m : DiscreteUnits Ω, ∀ g : Γ, f.val g = unitsRep g m - m := by
   let e := proGaloisEquiv (K := K) (Ω := Ω) Γ
   -- Transport the cocycle to the automorphism group, with coefficients written multiplicatively.
@@ -722,7 +728,10 @@ lemma QZChar.exists_corestrictH0_eq_of_cyclicClass_eq_zero (χ : ↥(QZChar Γ))
 /-- Let `χ : Γ → ℚ/ℤ` be a continuous character and `U` its kernel, an open subgroup of `Γ`. A class
 in `H²(Γ, Ωˣ)` dies on `U` exactly when it is a symbol `(χ, w)` with `w` in `Kˣ`; and for a
 `Γ`-invariant `w` in `Ωˣ` the symbol `(χ, w)` is zero exactly when `w` is a norm
-`New.DiscreteModule.corestrictH0 U y` of a `U`-invariant `y`. -/
+`New.DiscreteModule.corestrictH0 U y` of a `U`-invariant `y`.
+
+Reference: [Neukirch, Schmidt and Wingberg, *Cohomology of Number Fields*
+(Chapter VI, §3, Exercise 4)][neukirch-schmidt-wingberg2008]. -/
 lemma QZChar.cyclicClass_spec (χ : ↥(QZChar Γ)) :
     let U := OpenSubgroup.mk (ker χ) (isOpen_ker χ)
     -- (a) the classes that die on `U` are the symbols of `χ` with elements of `Kˣ`
@@ -780,7 +789,10 @@ lemma corestrictH0_ofBase_eq_norm (U : OpenSubgroup Γ) [IsProGalois U.toSubgrou
 
 /-- If the kernel of the character `χ : Γ → ℚ/ℤ` is the Galois group of `Ω / L` (`J`), with `L / K`
 finite separable and `Ω` algebraically closed, then the symbol `(χ, x)` (`New.cyclicClass`) of `x`
-in `Kˣ` vanishes exactly when `x` is the norm of a unit of `L`. -/
+in `Kˣ` vanishes exactly when `x` is the norm of a unit of `L`.
+
+This is a special case of [Neukirch, Schmidt and Wingberg, *Cohomology of Number Fields*
+(Chapter VI, §3, Exercise 4)][neukirch-schmidt-wingberg2008]. -/
 lemma cyclicClass_eq_zero_iff_norm {χ : QZChar Γ} [J : IsProGalois (ker χ) L Ω] (x : Kˣ) :
     cyclicClass unitsRep χ (DiscreteUnits.ofBase Γ Ω (Additive.ofMul x)) = 0 ↔
       ∃ z : Lˣ, z.map (Algebra.norm K) = x := by

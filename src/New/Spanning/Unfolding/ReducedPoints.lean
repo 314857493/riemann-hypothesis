@@ -61,15 +61,16 @@ open Matrix Floors NumberField Set
 variable {E : Type} [Field E] [CMType E] {𝔰 : Shape} {S : Filling E 𝔰}
 
 /-- Eichler maps are isometries. Let `J` be hermitian, let the columns of `x` be isotropic and
-orthogonal to each other and to those of `u`, let `s` be skew-hermitian, and let `g = star g` and
+orthogonal to each other and to those of `u`, let `s` be skew-hermitian, and suppose
 `τ + star τ = g`. Then `1 + g (x uᴴ J - (u + x (τ uᴴ J u - s)) xᴴ J)` preserves `J`. -/
 lemma conjTranspose_eichler_mul_mul {n m : Type} [Fintype n] [DecidableEq n] [Fintype m]
     {J : Matrix n n E} (hJ : Jᴴ = J) {x u : Matrix n m E} {s : Matrix m m E} {g τ : E}
-    (hxu : xᴴ * J * u = 0) (hxx : xᴴ * J * x = 0) (h_skew : sᴴ = -s) (hg : star g = g)
+    (hxu : xᴴ * J * u = 0) (hxx : xᴴ * J * x = 0) (h_skew : sᴴ = -s)
     (hτ : τ + star τ = g) :
     (1 + g • (x * (uᴴ * J) - (u + x * (τ • (uᴴ * J * u) - s)) * (xᴴ * J)))ᴴ * J *
       (1 + g • (x * (uᴴ * J) - (u + x * (τ • (uᴴ * J * u) - s)) * (xᴴ * J))) = J := by
   -- Expand: the products through `xᴴ J u`, `xᴴ J x`, `uᴴ J x` vanish, and the rest cancels.
+  have hg : star g = g := by rw [← hτ, star_add, star_star, add_comm]
   have hux : uᴴ * J * x = 0 := orthogonal_symm hJ hxu
   have h_zero (v : Matrix m n E) : xᴴ * (J * (u * v)) = 0 ∧ xᴴ * (J * (x * v)) = 0 ∧
       uᴴ * (J * (x * v)) = 0 := by
@@ -90,8 +91,10 @@ lemma eichler_apply_eq_zero_of_level_le {m : Type} [Fintype m] {p : m → Fin �
     ∀ i j : 𝔰.BesselIndex, BesselIndex.level j ≤ BesselIndex.level i →
       (x * (uᴴ * S.ratGram) - (u + x * (τ • (uᴴ * S.ratGram * u) - s)) * (xᴴ * S.ratGram)) i j =
         0 := by
-  simp [← hx, splitGram, BesselIndex.level, inclMatrix, Matrix.mul_sub,
-    Matrix.add_mul, Matrix.sub_mul, Matrix.one_apply, Matrix.mul_apply, sub_eq_zero]
+  -- The quadratic term `τ • (uᴴ * S.ratGram * u) - s` plays no role in unitriangularity.
+  generalize τ • (uᴴ * S.ratGram * u) - s = W
+  simp [← hx, splitGram, BesselIndex.level, inclMatrix,
+    Matrix.add_mul, Matrix.one_apply, Matrix.mul_apply, sub_eq_zero]
   grind [Finset.sum_eq_zero, star_zero]
 
 /-- Eichler maps have level `M = S.M`. Let `J = S.ratGram` be the Gram matrix. Let the columns of
@@ -173,12 +176,10 @@ lemma exists_mem_classUnipotent_eq_one_add_smul [HasEnoughRootsOfUnity E 5040] (
   let A : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E :=
     x * (uᴴ * S.ratGram) - (u + x * ((S.M * τ₀ : E) • (uᴴ * S.ratGram * u) - s)) * (xᴴ * S.ratGram)
   have h_unitary : (1 + (S.M : E) • A)ᴴ * S.ratGram * (1 + (S.M : E) • A) = S.ratGram := by
-    have h_star : star (S.M : E) = S.M := star_natCast _
     have h_trace : (S.M * τ₀ : E) + star (S.M * τ₀ : E) = S.M := by
       simp [← coe_star_ringOfIntegers, eq_sub_of_add_eq' hτ₀]
       ring
-    exact conjTranspose_eichler_mul_mul IsHermitianUnit.conjTranspose_eq hxu hxx h_skew h_star
-      h_trace
+    exact conjTranspose_eichler_mul_mul IsHermitianUnit.conjTranspose_eq hxu hxx h_skew h_trace
   let γ : S.G E := U.of IsHermitianUnit.isUnit _ h_unitary
   have hγ : γ ∈ S.classUnipotent c := by
     -- `γ` is unitriangular, and it has level `S.M` since `(S.M)⁻¹ (γ - 1) = A` is integral in the
@@ -365,8 +366,7 @@ lemma exists_frameMatrix_classUnipotent_eq_mul (c : S.Classes) (u : S.classUnipo
     (mem_unitaryLevel_def.1 (S.principalLevel_eq_unitaryLevel.le hu_level)).2
   have h_entry : (S.translateByClassReps c c u).val.val (.inl a) (𝔰.besselFrame b) =
       algebraMap E (𝔸f E) (frameMatrix u.val a.castSucc b) := by
-    simpa [classCoord_eq_fromBlocks, frameMatrix, Matrix.mul_apply, Matrix.one_apply] using
-      congrFun₂ (frameImage_translateByClassReps (c := c) (c' := c) (γ := u)) (.inl a) b
+    simpa [frameMatrix] using translateByClassReps_inl_besselFrame (c := c) (c' := c) (γ := u) a b
   have h_ne : (Sum.inl a : 𝔰.BesselIndex) ≠ 𝔰.besselFrame b := by
     rw [← besselFrame_castSucc]
     exact besselFrame_injective.ne hab.ne
@@ -441,11 +441,13 @@ lemma submoduleIndex_smul_intVectors (hc : ↑c ∈ Ô E) :
   simpa [colLattice, c.smul_def] using!
     submoduleIndex_colLattice_intVectors (n := ι) (M := c • 1) (.smul hc .one)
 
-/-- For a unit `c` of the finite adeles that lies in `Ô`, the index of `c Ô^ι` in `Ô^ι` is not
-zero. -/
-lemma submoduleIndex_smul_ne_zero (hc : (c : 𝔸f E) ∈ Ô E) :
-    submoduleIndex (c • intVectors (Ô E) ι) (intVectors (Ô E) ι) ≠ 0 :=
-  mod_cast (submoduleIndex_smul_intVectors hc).trans_ne (pow_pos (genIndex_pos c) _).ne'
+omit [IsCMField E] [HasEnoughRootsOfUnity E 5040] in
+/-- The relative index of a unit multiple of the integral lattice in the integral lattice is
+nonzero, since the former is open and the latter is compact. -/
+lemma submoduleIndex_smul_ne_zero :
+    submoduleIndex (c • intVectors (Ô E) ι) (intVectors (Ô E) ι) ≠ 0 := by
+  exact (isCompact_pi_infinite fun _ : ι ↦ isCompact_Ô).relIndex_ne_zero_add
+    ((isOpen_intVectors isOpen_Ô).smul c)
 
 end ColouringCounts
 
@@ -535,11 +537,8 @@ lemma existsUnique_mul_unitriangular_mem {R : Type*} [CommRing R] {n : ℕ}
       (∀ q : {p : Fin n × Fin n // p.1 < p.2}, deg q < deg p → entry γ q = entry 1 q) →
         ∀ g : unitriangular (id : Fin n → Fin n) R, entry (g * γ) p = entry γ p + entry g p := by
     rintro γ ⟨⟨a, b⟩, hab⟩ h_low g
-    exact mul_apply_eq_add_of_unitriangular (a := a) (b := b) g γ hab fun l _ hlb ↦ by
-      have h_degree : b.val - l.val < b.val - a.val := by omega
-      have h_entry : (γ : GL (Fin n) R) l b = (1 : Matrix (Fin n) (Fin n) R) l b :=
-        h_low ⟨(l, b), hlb⟩ h_degree
-      exact h_entry
+    exact mul_apply_eq_add_of_unitriangular (a := a) (b := b) g γ hab fun l hal hlb ↦
+      h_low ⟨(l, b), hlb⟩ (Nat.sub_lt_sub_left hab hal)
   have h_box (γ : Γ) : entry (x * γ) ∈ univ.pi (fun _ ↦ D) ↔
       ∀ a b : Fin n, a < b → (x * γ : GL (Fin n) R) a b ∈ D :=
     ⟨fun h a b hab ↦ h ⟨(a, b), hab⟩ trivial, fun h p _ ↦ h p.val.1 p.val.2 p.property⟩

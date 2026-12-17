@@ -1,5 +1,7 @@
 module
 
+import TauCeti.RingTheory.Valuation.ValuationSubring
+
 import Mathlib.Data.Rat.Cast.OfScientific
 public import New.Congruences.GaloisRepresentations.LocalData
 public import New.Congruences.Selmer.AuxiliaryPrimes
@@ -273,7 +275,7 @@ private lemma mul_detKernel_mem_integralAway {c : D.Φ → ℕ} {χ : AutChar D.
   refine ker_int.norm_le_one hχ hχ D.normQ_mul_M_pow_mem_modulus
     (by simp [ite_mem, Pi.single_apply]) h_homog hl (by simp) hr
     ⟨∏ τ, det (of (.X ⟨τ, ·, ·⟩)) ^ c τ, ?_⟩
-  simp [variableMinor, det_apply]
+  simp [variableMinor, det_apply, -Valuation.valuationSubring_comap]
 
 /-- For a critical pair `p = (ν, z)` with `ν = p.character` of weight `-c` and `υ = upsilonU1`,
 there is `N ≠ 0` such that `F ϑ' = ‖D.chosenGroupOrder * N * Λ ϑ'‖ ^ 2` is an integral measure at
@@ -488,7 +490,8 @@ lemma exists_tameChar_invAvatar_eq {I : Finset (FinPlace D.E)} (hI : IsAuxiliary
   have int_le : integralU1 I ≤ η'.ker := fun u ⟨hu, hu_red⟩ ↦
     η_int _ (idelesUnitOff_mono bot_le (idelesUnitOff_empty.ge ⟨hu, star_mem_Ô hu⟩))
       fun w hw ↦
-        (residue_eq_iff_valuation_sub_lt_one (a := ⟨_, mem_Ô.1 hu w⟩) (b := 1)).1 (hu_red w hw.1)
+        (Valuation.residue_eq_residue_iff_sub_lt_one _ (x := ⟨_, mem_Ô.1 hu w⟩) (y := 1)).1
+          (hu_red w hw.1)
   obtain ⟨μ, hμ⟩ := AutChar.exists_mem_tameChars
     (MonoidHom.comp ιℓ.symm (QuotientGroup.lift _ η' (sup_le rat_le int_le)))
   refine ⟨tameCharOfAuxiliary I hI μ⁻¹, rfl, MonoidHom.ext fun g ↦ ?_⟩

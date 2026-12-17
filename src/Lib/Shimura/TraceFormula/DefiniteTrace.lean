@@ -133,7 +133,7 @@ private lemma New.trace_mul_comp_proj_comp_eq_finsum_cosetFn {A G Γ W M : Type*
       ← mul_assoc r⁻¹]
   have h_coset (q : G ⧸ K) :
       cosetFn K a q = ∑ g ∈ a.coeff.support, if (g : G ⧸ K) = q then a.coeff g else 0 := by
-    simp [cosetFn, asAlgebraHom_eq_sum_support, Finsupp.single_apply]
+    simp [cosetFn, asAlgebraHom_eq_sum_support, Finsupp.single_apply, eq_comm]
   calc
     trace A M ((T ∘ₗ J) ∘ₗ proj r ∘ₗ ι) = trace A W ((proj r ∘ₗ ι) ∘ₗ T ∘ₗ J) :=
       trace_comp_comm' _ _
@@ -199,7 +199,10 @@ private lemma New.exists_sum_smul_comp_eq_self {A G Γ W M I : Type*} [Field A] 
 `K`-invariant; `T` sends `F` to the right translate of `s ∘ F ∘ σ⁻¹` by `a`, and `σ` preserves `K`.
 For points `r i` of `G` and weights `w i` such that `S i g = {γ | e γ * r i ∈ g K}` is empty on `D`
 and `∑ i, w i * #(S i g) = 1` off `D`, `M` is finite-dimensional and `tr T` is the sum over `i` of
-`w i * ∑ᶠ γ, cosetFn K a ((r i)⁻¹ * σ (e γ) * σ (r i)) * tr (s * ρ γ)`; `cosetFn` = `∑ a_g [gK]`. -/
+`w i * ∑ᶠ γ, cosetFn K a ((r i)⁻¹ * σ (e γ) * σ (r i)) * tr (s * ρ γ)`; `cosetFn` = `∑ a_g [gK]`.
+
+This generalizes [Dummigan, *A Simple Trace Formula for Algebraic Modular Forms*
+(Theorem 1.1)][dummigan2013]. -/
 lemma New.trace_eq_weighted_sum {A G Γ W M I : Type*} [Field A] [Group G] [Group Γ]
     [AddCommGroup W] [Module A W] [Module.Finite A W] [AddCommGroup M] [Module A M] [Fintype I]
     {e : Γ →* G} {ρ : Representation A Γ W} {K : Subgroup G} {D : Set G}
@@ -323,7 +326,6 @@ private lemma New.Variety.exists_isCompact_gram_mkAdelicGL_mem (E n : Type) [Fie
   -- At infinity the Gram matrices are unitary; at finite places they are integral unit scalars.
   have : CompactSpace (unitary (Matrix n n ℂ)) :=
     isCompact_iff_compactSpace.mp (TauCeti.Matrix.isCompact_unitaryGroup (n := n) (𝕜 := ℂ))
-  have : CompactSpace (Ô ℚ) := isCompact_iff_compactSpace.mp isCompact_Ô
   refine ⟨Set.range (unitaryScalarGL E n), isCompact_range (continuous_unitaryScalarGL E n),
     fun J x h_frame ↦ ?_⟩
   have h_unitary (w : NumberField.InfinitePlace E) :
@@ -559,18 +561,17 @@ lemma eq_and_eq_of_coset_eq (hN : IsNeat n 𝔑) {i j : DefiniteClass n 𝔑} {y
 lemma isSignedFrame_one_iff (g : GL n (𝔸f E)) :
     IsSignedFrame g 1 ↔
       ∃ (j : DefiniteClass n 𝔑) (y : GL n E), j.coset y = QuotientGroup.mk g := by
+  -- Rational conjugation fixes `1`.
+  have h_mul (y : GL n E) (x : GL n (𝔸f E)) {k} (hk : k ∈ levelGU n 𝔑) :
+      IsSignedFrame (toFinGL y * x * k) 1 ↔ IsSignedFrame x 1 := by
+    rw [isSignedFrame_mul_iff y⁻¹ (mem_GU_of_mem_levelGU hk), ratConj, smul_one, map_inv,
+      inv_mul_cancel_left]
   refine ⟨fun hg ↦ ?_, ?_⟩
   · obtain ⟨c, y, k, rfl⟩ := exists_eq_map_mul_rep_mul toFinGL (levelGU n 𝔑) out_eq g
-    -- Here `g = y x k` with `x = c.out`; moving it by `y⁻¹` and `k⁻¹` gives `x`.
-    have hc : IsSignedFrame c.out 1 := by
-      simpa only [ratConj, smul_one, map_inv, mul_assoc, mul_inv_cancel, mul_one,
-        inv_mul_cancel_left] using hg.mul y⁻¹ (inv_mem (mem_GU_of_mem_levelGU k.prop))
-    exact ⟨⟨c, hc⟩, y, (QuotientGroup.mk_mul_of_mem _ k.prop).symm⟩
+    exact ⟨⟨c, (h_mul y c.out k.prop).mp hg⟩, y, (QuotientGroup.mk_mul_of_mem _ k.prop).symm⟩
   · rintro ⟨j, y, h_coset⟩
-    -- `g = y x_j k⁻¹` with `k = g⁻¹ y x_j` in the level.
-    have h_mem : g⁻¹ * (toFinGL y * j.frame) ∈ levelGU n 𝔑 := coset_eq_mk_iff.mp h_coset
-    simpa only [ratConj, smul_one, mul_inv_rev, inv_inv, mul_assoc, mul_inv_cancel_left] using
-      j.isSignedFrame_frame.mul y (inv_mem (mem_GU_of_mem_levelGU h_mem))
+    have h_mem : (toFinGL y * j.frame)⁻¹ * g ∈ levelGU n 𝔑 := QuotientGroup.eq.mp h_coset
+    simpa only [mul_inv_cancel_left] using (h_mul y j.frame h_mem).mpr j.isSignedFrame_frame
 
 /-- The orbit under `GL n E` of the marked triple `(x_j K, y⁻¹, μ)`. A triple is a coset of
 `levelGU n 𝔑`, an element of `GL n E` and an index in `n`; `γ` sends `(x K, z, μ)` to
@@ -629,10 +630,8 @@ lemma finite_support_countTerm_definite (a : heckeAlgebra n ℂ 𝔑)
   have h_fibre (j : DefiniteClass n 𝔑) :
       {y : GL n E | heckeCosetFn a (j.frame⁻¹ * toFinGL y * j.frame) ≠ 0}.Finite := by
     refine (heckeCosetFn a).hasFiniteSupport.preimage fun y _ z _ hyz ↦ ?_
-    have h_coset : j.coset y = j.coset z := QuotientGroup.eq.mpr <| by
-      have h_mem := QuotientGroup.eq.mp hyz
-      rwa [mul_inv_rev, mul_inv_rev, inv_inv, mul_assoc, mul_assoc (toFinGL y)⁻¹,
-        mul_assoc j.frame⁻¹, mul_inv_cancel_left, ← mul_assoc, ← mul_inv_rev] at h_mem
+    rw [mul_assoc, mul_assoc] at hyz
+    have h_coset : j.coset y = j.coset z := MulAction.injective j.frame⁻¹ hyz
     exact (eq_and_eq_of_coset_eq hN h_coset).right
   have h_triples : (orbit ⁻¹' (countTerm False a w).support).Finite := by
     refine (finite_iUnion fun j ↦ ((h_fibre j).prod finite_univ).image (Prod.mk j)).subset ?_

@@ -29,10 +29,11 @@ is small deep in a cusp.
   p = -p̄ with im (Φ w p) in (0, A'] where A' ≥ 1. At every peak g of F the first minimum is at
   least (A A')^(-1/2).
 
-A short lattice vector v is isotropic, and the transvection 1 - p v v^* J fixes F(g ·). Completing
-squares writes the points n(z) = 1 - p z v v^* J of its one-parameter group, for im z > -1, as h b
-with h real and b triangular (`New.Rows.exists_unitary_mul_triangular_of_pos`). The factor b^u is
-bounded and tends to 0 as im z → ∞ (`New.Rows.exists_unitary_mul_triangular`). So z ↦ F(g n(z))
+A short lattice vector v is isotropic, and the transvection 1 - p v v^* J fixes F(g ·).
+For im z > -1, the transvection n(z) = 1 - p z v v^* J factors as h b, with h preserving J and
+b triangular.
+The factorization also bounds b^u and shows that it tends to 0 as im z → ∞
+(`New.Rows.exists_unitary_mul_triangular_upperHalfPlane`). So z ↦ F(g n(z))
 extends to a bounded holomorphic function of period 1 on im z > -1 that vanishes at i∞, and the
 Schwarz lemma makes F(g) too small for a peak (`New.Rows.norm_le_of_transvection_invariant`). The
 parameter is shifted by i, so that the half plane im z > -1 becomes the upper half plane and z = 0
@@ -71,39 +72,14 @@ open NumberField Matrix Real Finset UpperHalfPlane Function Prod ComplexConjugat
 
 namespace New.Rows
 
-/-- Completing squares. Let `o` be injective, `v` isotropic for `J = diag s`, put
-`x k = s k |v k|²`, and suppose that the numbers `p a = 1 - 2 re t ∑ (x l, o l < a)` are positive.
-Then `1 - t v v^* J = h b` with `h` in `USign s` (preserving `diag s`) and `b` invertible and
-triangular for `o` (`IsBorelMatrix`), with diagonal entries `√(p (o k + 1) / p (o k))`. -/
-lemma exists_unitary_mul_triangular_of_pos {n : Type} [Fintype n] [DecidableEq n]
-    {s : n → ℤˣ} {o : n → ℤ} {v : n → ℂ} {t : ℂ} {x : n → ℝ} {p : ℤ → ℝ} (o_inj : Injective o)
-    (hv : star v ⬝ᵥ signMatrix s *ᵥ v = 0)
-    (hx : ∀ k : n, (x k : ℂ) = conj (v k) * (s k * v k))
-    (hp : ∀ a : ℤ, p a = 1 - 2 * t.re * ∑ l : n with o l < a, x l) (p_pos : ∀ a : ℤ, 0 < p a) :
-    ∃ (h : USign s) (b : Matrix n n ℂ), IsBorelMatrix o b ∧
-      1 - t • vecMulVec v (star v) * signMatrix s = h * b ∧
-      ∀ k : n, b k k = Real.exp (((p (o k + 1)).log - (p (o k)).log) / 2) := by
-  let d : n → ℝ := fun i ↦ s i
-  have hd (i : n) : d i ≠ 0 := Int.cast_ne_zero.mpr (Units.ne_zero (s i))
-  have hd_coe : (fun i ↦ (d i : ℂ)) = fun i ↦ (s i : ℂ) := by ext; simp [d]
-  have hx' (i : n) : x i = d i * ‖v i‖ ^ 2 := by
-    apply Complex.ofReal_injective
-    rw [hx, Complex.ofReal_mul, ← Complex.normSq_eq_norm_sq, Complex.normSq_eq_conj_mul_self]
-    simp [d, mul_left_comm]
-  -- The weak cut at `o k` is the strict cut at the next integer.
-  have hp_le (k : n) :
-      0 < 1 - 2 * t.re * ∑ i : n with o i ≤ o k, d i * ‖v i‖ ^ 2 := by
-    simpa only [hp, Int.lt_add_one_iff, hx'] using p_pos (o k + 1)
-  obtain ⟨h, b, hb, hdet, heq, hdiag⟩ :=
-    TauCeti.exists_unitaryTransvection_eq_unitaryGroupOf_mul_blockTriangular hd o_inj
-      (by rwa [hd_coe]) hp_le
-  refine ⟨⟨h.val, by simpa only [hd_coe, USign, U, signMatrix] using h.property⟩,
-    b, ⟨hb, hdet⟩, ?_, ?_⟩
-  · have h_star : starRingEnd ℂ ∘ v = star v :=
-      funext fun i ↦ (congrFun Complex.star_def (v i)).symm
-    simpa [signMatrix, hd_coe, unitaryTransvection_def, h_star, vecMulVec_mul,
-      sub_eq_add_neg, smul_mul_assoc] using heq
-  · simpa only [hp, Int.lt_add_one_iff, hx'] using hdiag
+/-- The complex unitary transvection with parameter `-t` is the identity minus the rank-one term
+`t • v v^* Q`. -/
+private lemma unitaryTransvection_neg_eq_sub_rankOne {n : Type} [Fintype n] [DecidableEq n]
+    (Q : Matrix n n ℂ) (v : n → ℂ) (t : ℂ) :
+    Q.unitaryTransvection (starRingEnd ℂ) v (-t) = 1 - t • vecMulVec v (star v) * Q := by
+  have h_star : starRingEnd ℂ ∘ v = star v :=
+    funext fun i ↦ (congrFun Complex.star_def (v i)).symm
+  simp [unitaryTransvection_def, h_star, vecMulVec_mul, sub_eq_add_neg]
 
 /-- Let `o` be injective and put the signs `1` of `J = diag s` first, let the weight `u` have gap
 `1` (`u i + 1 ≤ u j` whenever `s i = 1` and `s j = -1`) and size at most `B ≥ 2`, and let `v` be
@@ -126,10 +102,7 @@ lemma exists_unitary_mul_triangular {n : Type} [Fintype n] [DecidableEq n]
     TauCeti.exists_unitaryTransvection_eq_unitaryGroupOf_mul_blockTriangular_norm_prod_zpow_le
       ho.1 ho.2 (fun i j hi hj ↦ by simpa using hu i j hi hj) hB (by linarith) hv ht hy.le hη.le hη'
   refine ⟨h, b, ⟨hb_tri, hb_det⟩, ?_, h_norm⟩
-  have h_star : starRingEnd ℂ ∘ v = star v :=
-    funext fun i ↦ (congrFun Complex.star_def (v i)).symm
-  simpa [signMatrix, unitaryTransvection_def, h_star, vecMulVec_mul, sub_eq_add_neg,
-    smul_mul_assoc] using h_eq
+  simpa only [unitaryTransvection_neg_eq_sub_rankOne, signMatrix] using h_eq
 
 /-- Two transvections `1 - a y y^* J`, `1 - c y y^* J` along one vector `y` isotropic for
 `J = diag s` (`signMatrix s`) multiply by adding their parameters. -/
@@ -137,8 +110,8 @@ lemma transvection_mul {n : Type} [Fintype n] [DecidableEq n] {s : n → ℤˣ} 
     (a c : ℂ) (iso : star y ⬝ᵥ signMatrix s *ᵥ y = 0) :
     (1 - a • vecMulVec y (star y) * signMatrix s) * (1 - c • vecMulVec y (star y) * signMatrix s) =
       1 - (a + c) • vecMulVec y (star y) * signMatrix s := by
-  simp [iso, mul_sub, vecMulVec_mul, sub_mul, mul_vecMulVec, vecMulVec_mulVec, ← dotProduct_mulVec]
-  module
+  simpa only [← neg_add, unitaryTransvection_neg_eq_sub_rankOne] using
+    unitaryTransvection_mul_unitaryTransvection (σ := starRingEnd ℂ) iso (-a) (-c)
 
 /-- The factorisation `exists_unitary_mul_triangular` along the upper half plane. Let the signs `1`
 of `J = diag s` come first in `o`, let the weight `u` have gap `1` and size at most `B ≥ 2` and let
@@ -221,26 +194,22 @@ lemma tendsto_prod_div_sqrt_atImInfty {ι : Type} [Fintype ι] [Nonempty ι] {η
       (Filter.tendsto_comap.atTop_mul_const (hη i))).const_div_atTop _
   simpa [-prod_div_distrib] using tendsto_finsetProd univ fun i _ ↦ h_tendsto i
 
-/-- Along the complexified one-parameter transvection `x ζ = 1 - a (ζ - i) y y^* J`, a
-weight-`u` holomorphic function `F` invariant under the real transvection `t = x (1 + i)` extends
-to a `1`-periodic holomorphic function `φ ∘ x` on the upper half plane. -/
-private lemma periodic_and_mdifferentiable_transvection {u : InfinitePlace E → n → ℤ}
-    {F : GInf E s → ℂ} {φ : (InfinitePlace E → Matrix n n ℂ) → ℂ}
+/-- Along the complexified transvection `x ζ = 1 - a (ζ - i) y y^* J`, suppose `φ` is analytic
+at `x z = h z * b z` and its value is unchanged when `h z` is replaced by `t * h z`.
+Then `φ ∘ x` is holomorphic and `1`-periodic on the upper half plane. -/
+private lemma periodic_and_mdifferentiable_transvection
+    {φ : (InfinitePlace E → Matrix n n ℂ) → ℂ}
     {a : InfinitePlace E → ℂ} {y : InfinitePlace E → n → ℂ} {t : GInf E s}
     (iso : ∀ w : InfinitePlace E, star (y w) ⬝ᵥ signMatrix s *ᵥ y w = 0)
     (t_eq : ∀ w : InfinitePlace E,
       ((t w : USign s) : Matrix n n ℂ) =
         1 - a w • vecMulVec (y w) (star (y w)) * signMatrix s)
-    (t_fix : ∀ h : GInf E s, F (t * h) = F h)
     (h : ℍ → InfinitePlace E → USign s) (b : ℍ → InfinitePlace E → Matrix n n ℂ)
     (x_eq : ∀ (z : ℍ) w, 1 - (a w * ((z : ℂ) - .I)) • vecMulVec (y w) (star (y w)) *
       signMatrix s = h z w * b z w)
     (φ_shift_eq : ∀ z : ℍ,
       φ (fun w ↦ ((t * h z) w : USign s) * b z w) =
-        (∏ w, diagChar (u w) (b z w)) * F (t * h z))
-    (f_eq : ∀ z : ℍ,
-      φ (fun w ↦ 1 - (a w * ((z : ℂ) - .I)) • vecMulVec (y w) (star (y w)) * signMatrix s) =
-        (∏ w, diagChar (u w) (b z w)) * F (h z))
+        φ (fun w ↦ (h z w : Matrix n n ℂ) * b z w))
     (φ_an : ∀ z : ℍ, AnalyticAt ℂ φ (fun w ↦ (h z w : Matrix n n ℂ) * b z w)) :
     let x (ζ : ℂ) (w : InfinitePlace E) : Matrix n n ℂ :=
       1 - (a w * (ζ - .I)) • vecMulVec (y w) (star (y w)) * signMatrix s
@@ -252,13 +221,13 @@ private lemma periodic_and_mdifferentiable_transvection {u : InfinitePlace E →
     simp only [t_eq, x, transvection_mul _ _ (iso w)]
     ring_nf
   refine ⟨UpperHalfPlane.periodic_comp_ofComplex (h := 1) ?_, fun z ↦ ?_⟩
-  · -- periodicity: `x (z + 1) = t * x z`, and `t` leaves `F` unchanged
+  · -- The factorizations of `x (z + 1) = t * x z` and `x z` give the same value of `φ`.
     intro z
     have x_shift : x ((z : ℂ) + 1) = fun w ↦ ((t * h z) w : USign s) * b z w := funext fun w ↦ by
       rw [← x_add, show x z w = (h z w : Matrix n n ℂ) * b z w from x_eq z w]
       simp [mul_assoc]
     simpa only [UpperHalfPlane.coe_vadd, Complex.ofReal_one, add_comm (1 : ℂ), x_shift,
-      φ_shift_eq, t_fix] using (f_eq z).symm
+      φ_shift_eq] using (congrArg φ (funext (x_eq z))).symm
   · have φ_analytic : AnalyticAt ℂ φ (x z) := by
       rw [show x z = fun w ↦ (h z w : Matrix n n ℂ) * b z w from funext (x_eq z)]
       exact φ_an z
@@ -291,7 +260,10 @@ transvection `1 - a y y^* J` along an isotropic vector `y`, with `a` purely imag
 
 The bound is that of Schwarz's lemma for the extension of `F` along the complexified transvections
 `1 - a (z - i) y y^* J`, `im z > 0`. As a function of `q = exp (2 π i z)` on the unit disc it is
-bounded by `C exp 2`, vanishes at `0` and takes the value `F 1` at `q = exp (-2 π)`. -/
+bounded by `C exp 2`, vanishes at `0` and takes the value `F 1` at `q = exp (-2 π)`.
+
+The proof follows [Poor and Yuen, *Linear dependence among Siegel modular forms*
+(Theorem 1.2 (Semihull Theorem))][poor-yuen2000]. -/
 lemma norm_le_of_transvection_invariant {o : n → ℤ} {u : InfinitePlace E → n → ℤ}
     {F : GInf E s → ℂ} {A C : ℝ} {a : InfinitePlace E → ℂ} {y : InfinitePlace E → n → ℂ}
     {t : GInf E s} (ho : IsPosFirstOrder s o)
@@ -340,9 +312,8 @@ lemma norm_le_of_transvection_invariant {o : n → ℤ} {u : InfinitePlace E →
     bounded_and_isZeroAtImInfty_of_prod_div_sqrt_le C_pos η_pos η_sum f_le
   -- periodicity and holomorphy along the complexified transvection
   obtain ⟨f_per, f_hol⟩ :=
-    periodic_and_mdifferentiable_transvection iso t_eq t_fix h b x_eq
-      (fun z ↦ φ_eq _ _ (b_tri z))
-      (fun z ↦ (congr_arg φ (funext (x_eq z))).trans (φ_eq _ _ (b_tri z)))
+    periodic_and_mdifferentiable_transvection iso t_eq h b x_eq
+      (fun z ↦ by rw [φ_eq _ _ (b_tri z), φ_eq _ _ (b_tri z), t_fix])
       fun z ↦ (hφ _ _ (b_tri z) (by simp)).1
   -- the Schwarz lemma with the bound `C * e ^ 2`
   rw [← f_I, exp_add, ← mul_assoc]
@@ -478,7 +449,10 @@ invariant under the principal level `p`, where `p = -p̄` and `im (Φ w p) ∈ (
 embedding `Φ w` at each infinite place `w`, `A' ≥ 1`. Then at a peak `g` of `F` (where `|F g|`
 exceeds half the supremum of `|F|`), the first minimum of the moved space `V.move g` is at least
 `(A A')^(-1/2)`. This first minimum is the length, in the norm of `archCoords`, of the shortest
-nonzero vector of `baseLattice`, cut off at `1`. -/
+nonzero vector of `baseLattice`, cut off at `1`.
+
+The proof follows [Poor and Yuen, *Linear dependence among Siegel modular forms*
+(Theorem 1.3 (Main Result))][poor-yuen2000]. -/
 theorem New.Rows.IsPeak.le_firstMinimum {E n : Type} [Field E] [CMType E] [Fintype n]
     [DecidableEq n] {s : n → ℤˣ} {V : Space E n s} {o : n → ℤ}
     {u : InfinitePlace E → n → ℤ} {F : G E s → ℂ} {g : G E s} (hg : IsPeak F g) (A A' : ℝ)

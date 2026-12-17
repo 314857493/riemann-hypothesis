@@ -9,6 +9,7 @@ import Mathlib.Topology.Algebra.Group.Units
 import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
 import TauCeti.Analysis.Normed.Ring.CompactMonoid
+import TauCeti.LinearAlgebra.Eigenspace.Eventual
 public import Lib.ClassField.Avatar.HeckeBaseChange
 public import Lib.GaloisRep.Main.AttachedRepresentations
 public import Lib.GaloisRep.Pseudocharacter.SemisimpleRepresentations
@@ -332,7 +333,7 @@ lemma New.GaloisRep.Attached.exists_attached_of_mul_prod {ℓ : ℕ} {E n m T : 
     (hρ i).tendsto_trace_sub hcard (hψ i) hP_monic (hψ_val.mono fun _ hy_val ↦ hy_val i) g
   obtain ⟨r₀, hnd, hr₀⟩ : ∃ r₀ : GalRep ℓ E n, IsTraceNondeg r₀ ∧
       ∀ g : Gal(Ω/E), (ρ 0 g).val.trace - ∑ l : T, (ψ 0 l g).val = (r₀ g).val.trace :=
-    IsTraceNondeg.exists_cancel_chars hcard (fun i ↦ (hρ i).isTraceNondeg) hne
+    IsTraceNondeg.exists_cancel_chars hcard hne
       fun i g ↦ eq_add_of_sub_eq (tendsto_nhds_unique (htrace g i) (htrace g 0))
   refine ⟨⟨r₀, (hρ 0).of_trace_sub (hψ 0) hnd hr₀ ?_⟩, fun r hr i g ↦ ?_⟩
   · filter_upwards [hψ_val] with y hy_val
@@ -803,32 +804,19 @@ by a system of Hecke eigenvalues at all finite places: it consists of the forms 
 with those eigenvalues at all but finitely many places. Then these subspaces are independent, so
 their sum is direct. -/
 lemma iSupIndep_val {s : Set (Isotypic V κ)} : iSupIndep fun x : s ↦ x.val.val := by
-  -- Let a finite sum of forms `φ x ∈ x` vanish. At almost all places every `φ x` is an eigenform
-  -- with the eigenvalues chosen for `x`. The joint eigenspaces of the Hecke operators at these
-  -- places are independent, and the eigenvalues at these places determine `x`.
-  refine (iSupIndep_iff_finsetSum_eq_zero_imp_eq_zero _).mpr fun s' φ hφ_mem ↦ ?_
-  let Good (w : FinPlace E) : Prop :=
-    ∀ x ∈ s', φ x ∈ eigenformsAt V κ w (x.val.heckeEigenvalues w)
-  have good_ev : ∀ᶠ w in cofinite, Good w :=
-    s'.eventually_all.mpr fun x hx ↦ mem_iff_eventually.mp (hφ_mem x hx)
-  -- `W`: the split places where every `φ x` lies in the chosen eigenspaces of `x`
-  let W : Type := {w : FinPlace E // star w ≠ w ∧ Good w}
-  let T (w : W) (j : ℕ) : Module.End ℂ (V.forms κ) :=
-    heckeSplit (V.formTranslation κ) w.prop.left j
-  have joint_indep : iSupIndep fun t : W → ℕ → ℂ ↦ ⨅ w, ⨅ j, (T w j).eigenspace (t w j) :=
-    .iInf (fun (w : W) (t : ℕ → ℂ) ↦ ⨅ j, (T w j).eigenspace (t j)) fun w ↦
-      .iInf (fun j ↦ (T w j).eigenspace) fun j ↦ (T w j).eigenspaces_iSupIndep
-  let eigenvalues (x : s) (w : W) : ℕ → ℂ := x.val.heckeEigenvalues w.val
-  -- the eigenvalues at the places of `W`, that is at almost all split places, determine `x`
-  have h_inj : eigenvalues.Injective := fun x y hxy ↦ Subtype.ext <|
-    eq_of_eventually_heckeEigenvalues_eq <| good_ev.mono fun w hw hw_split ↦
-      congrFun hxy ⟨w, hw_split, hw⟩
-  refine (iSupIndep_iff_finsetSum_eq_zero_imp_eq_zero _).mp (joint_indep.comp h_inj) s' φ ?_
-  -- each `φ x` lies in the joint eigenspace of the `T_{w,j}` for the eigenvalues of `x`
-  intro x hx
-  simp only [Submodule.mem_iInf, Module.End.mem_eigenspace_iff, Function.comp_apply]
-  rintro ⟨w, hw_split, hw_good⟩
-  exact (mem_eigenformsAt_iff.mp (hw_good x hx) hw_split).right
+  let W := {w : FinPlace E // star w ≠ w}
+  let L : Filter W := cofinite.comap Subtype.val
+  let T (w : W) (j : ℕ) : Module.End ℂ (V.forms κ) := heckeSplit (V.formTranslation κ) w.prop j
+  -- The eventual Hecke eigenspaces are independent once the eigenvalue systems differ at
+  -- infinitely many split places, since eigenvalues at almost all places determine `x`.
+  refine (Filter.iSupIndep_eventualEigenspace (L := L) (T := T)
+      (χ := fun x : s ↦ (x.val.heckeEigenvalues ·.val)) fun x y hxy h ↦ ?_).mono fun x f hf ↦ ?_
+  · exact hxy <| Subtype.ext <| eq_of_eventually_heckeEigenvalues_eq <|
+      (eventually_comap.mp h).mono fun w hw hw_split ↦
+        funext fun j ↦ by_contra fun hj ↦ hw ⟨w, hw_split⟩ rfl ⟨j, hj⟩
+  · exact Filter.mem_eventualEigenspace.mpr <| eventually_comap.mpr <|
+      (mem_iff_eventually.mp hf).mono fun w hw (b : W) hb ↦ by
+        cases hb; exact (mem_eigenformsAt_iff.mp hw b.prop).right
 
 /-- If some representation is attached to the Hecke polynomials of the isotypic space `x`, then
 the chosen `x.galRep` is attached to them. -/

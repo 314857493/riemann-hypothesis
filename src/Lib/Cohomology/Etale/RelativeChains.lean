@@ -75,6 +75,7 @@ lemma relFreeAb.isCohomEquiv_iff_subsingleton_rel (U : Subfunctor V) :
 
 variable (v : V'' ⟶ V') (u : V' ⟶ V) (h : U'' ≤ U'.preimage v) (h' : U' ≤ U.preimage u)
 
+/-- The quotient generator `mk U x` vanishes when `x ∈ U A`. -/
 lemma relFreeAb.mk_eq_zero {A : C} {x : V.obj A} (hx : x ∈ U A) : mk U x = 0 :=
   (eq_zero_iff _).2 ⟨of ⟨x, hx⟩, rfl⟩
 
@@ -418,11 +419,9 @@ private lemma relFreeAb.pull_hom_contravariant_id {S S' : ShortComplex (AbFuncto
     (τ₁ : S'.X₁ ⟶ S.X₁) (τ₂ : S'.X₂ ⟶ S.X₂) (τ₃ : S'.X₃ ⟶ S.X₃)
     (comm₁₂ : τ₁ ≫ S.f = S'.f ≫ τ₂) (comm₂₃ : τ₂ ≫ S.g = S'.g ≫ τ₃) :
     (contravariant hS F).Hom (contravariant hS' F)
-      (H.map F τ₃) (H.map F τ₂) (H.map F τ₁) :=
-  have h := pull_hom_contravariant hS hS' (.id F) ⟨τ₁, τ₂, τ₃, comm₁₂, comm₂₃⟩
-  ⟨fun n x ↦ by simpa only [id_pull] using h.comm_f n x,
-   fun n x ↦ by simpa only [id_pull] using h.comm_g n x,
-   fun n x ↦ by simpa only [id_pull] using h.comm_delta n x⟩
+      (H.map F τ₃) (H.map F τ₂) (H.map F τ₁) := by
+  simpa only [id_pull] using
+    pull_hom_contravariant hS hS' (.id F) ⟨τ₁, τ₂, τ₃, comm₁₂, comm₂₃⟩
 
 /-- Diagram chase on a morphism `(τ₁, τ₂, τ₃) : S' ⟶ S` of short exact sequences: if `τ₃` is a
 cohomology equivalence and `S'.X₁` has trivial cohomology below degree `d`, then a class on `S.X₂`

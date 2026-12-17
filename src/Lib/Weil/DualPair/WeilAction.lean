@@ -8,7 +8,7 @@ public import Lib.Weil.Fock.OscillatorPair
 public import Lib.Weil.Periods.Grading
 import Lib.Adelic.Unitary.RationalPoints
 import Lib.Adelic.Unitary.WeakApproximation
-import Lib.DiscreteSeries.FlenstedJensen.SquareIntegrability
+import Lib.DiscreteSeries.FlenstedJensen.CoefficientDecay
 import Lib.DiscreteSeries.Haar.TotalMass
 import Lib.DiscreteSeries.Holomorphic.MaximalCompactMinors
 import Lib.Weil.MixedModel.ThetaInvariance
@@ -269,13 +269,14 @@ of indices, on which `x ↦ h⁻¹ x g` is multiplication by the Kronecker produ
 lemma pairWeil_of_mem_Gamma {g : G E s} {h : G E s'} (hg : g ∈ S.Γ) (hh : h ∈ T.Γ)
     (f : 𝒮 (S.hom T)) (x : n' × n → 𝔸 E) :
     pairWeil S T a b (g, h) f x = f (h⁻¹.adeleMatrix ⊗ₖ g.adeleMatrixᵀ *ᵥ x) := by
-  -- The point `onHom (g, h)` is rational, so it acts by substitution.
-  obtain ⟨u, rfl⟩ := hg
-  obtain ⟨v, rfl⟩ := hh
-  obtain ⟨γ, hγ⟩ : G.onHom (S.ratEmbed u, T.ratEmbed v) ∈ (S.hom T).Γ :=
-    onHom_mem_Gamma S T ⟨u, rfl⟩ ⟨v, rfl⟩
-  rw [pairWeil_apply, Space.smul_apply, ← hγ, omega_ratEmbed_apply, hγ, ← map_inv]
-  -- the character `pairChar` is trivial at rational points
+  -- The character is trivial on rational pairs.
+  have h_char : pairChar a b (g, h) = 1 := by
+    obtain ⟨u, rfl⟩ := hg
+    obtain ⟨v, rfl⟩ := hh
+    simp
+  -- The rational point `onHom (g, h)` acts by substitution.
+  obtain ⟨γ, hγ⟩ : G.onHom (g, h) ∈ (S.hom T).Γ := onHom_mem_Gamma S T hg hh
+  rw [pairWeil_apply, h_char, one_smul, ← hγ, omega_ratEmbed_apply, hγ, ← map_inv]
   simp
 
 /-- The translation law of the theta kernel: translating the point by `q` on the right is acting
@@ -407,7 +408,10 @@ positive and `z` on the negative coordinates. The real Weil representation of `u
 vector `polyVector ε P` of a polynomial `P` by `det z⁻¹` times the substitution
 `X i ↦ ∑ j, γ j i • X j` on the positive and `X i ↦ ∑ j, z⁻¹ i j • X j` on the negative variables.
 This is the standard action of the maximal compact subgroup of `U(p, q)` in the Fock model (Folland,
-*Harmonic Analysis in Phase Space*). -/
+*Harmonic Analysis in Phase Space*).
+
+This is a special case of [Davidson, *The harmonic representation of U(p,q) and its connection
+with the generalized unit disk* ((1.9b), p. 39)][davidson1987]. -/
 lemma realWeil_polyVector_of_mem_blockDiagAlg (P : MvPolynomial ι ℂ) :
     realWeil u (polyVector ε P) =
       (principalMinor (u : Matrix ι ι ℂ) fun i : ι ↦ ε i = -1)⁻¹ •

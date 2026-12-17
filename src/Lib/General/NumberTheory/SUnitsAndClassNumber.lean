@@ -49,7 +49,7 @@ open NumberField
 lemma New.exists_ideal_pow_eq_span_singleton {F : Type*} [Field F] [NumberField F]
     (I : Ideal (𝓞 F)) : ∃ n ≠ (0 : ℕ), ∃ y : 𝓞 F, I ^ n = Ideal.span {y} :=
   ⟨Nat.card (ClassGroup (𝓞 F)), Nat.card_pos.ne',
-    I.isPrincipal_pow_natCard_classGroup.principal⟩
+    (ClassGroup.isPrincipal_pow_card I).principal⟩
 
 /-! ## Generators of ideal powers large at every complex embedding -/
 
@@ -80,6 +80,7 @@ membership in `quadInt d`, d is assumed to be a prime ≡ 7 mod 8 (`New.PrimeSev
 
 namespace New
 
+/-- Complex conjugation sends `quadGen d` to `1 - quadGen d`. -/
 lemma conj_quadGen {d : ℕ} : starRingEnd ℂ (quadGen d) = 1 - quadGen d := by
   simp [quadGen, map_ofNat]
   ring

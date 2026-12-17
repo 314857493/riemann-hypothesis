@@ -61,6 +61,11 @@ Hasse-Minkowski. Source: W.
 Landherr, Äquivalenz Hermitescher Formen über einem beliebigen algebraischen Zahlkörper, Abh. Math.
 Sem. Hamburg 11 (1936) 245-248; M. Kneser, Lectures on Galois cohomology of classical groups, TIFR
 47 (1969), §5.5.
+
+## References
+
+* [Kneser, *Lectures on Galois Cohomology of Classical Groups*
+  (§5.5, Landherr's theorem (Form I), pp. 76-77)][kneser1969]
 -/
 
 @[expose] public section
@@ -314,10 +319,12 @@ private lemma Core.conjTranspose_one_add_mul_mul_self {R : Type*} [CommRing R] [
 orthogonal complement of `w`. For a matrix `A` there is `A'`, namely `A` with its columns projected
 to that complement and `w` added to column `j`, with `A'ᴴ J A' = Aᴴ J' A + c eⱼ eⱼᵀ`. -/
 private lemma Core.exists_gram_eq_gram_compl_add_single {J : Matrix n n E} (hJ : Jᴴ = J) {c : E}
-    (hc_star : star c = c) (hc : c * c = 1) {w : Matrix n Unit E} (hw : wᴴ * (c • J) * w = 1)
+    (hc : c * c = 1) {w : Matrix n Unit E} (hw : wᴴ * (c • J) * w = 1)
     (A : Matrix n n E) (j : n) :
     ∃ A' : Matrix n n E,
       A'ᴴ * J * A' = Aᴴ * (J - c • J * w * wᴴ * J) * A + Matrix.single j j c := by
+  have hc_star : star c = c := by
+    rcases mul_self_eq_one_iff.mp hc with rfl | rfl <;> simp
   let J' : Matrix n n E := J - c • J * w * wᴴ * J
   let β : Matrix Unit n E := -c • wᴴ * J * A + Matrix.single () j 1
   have hw_norm : wᴴ * J * w = c • 1 := by simp [← hw, smul_smul, hc]
@@ -413,13 +420,16 @@ lemma Core.exists_rat_frame_of_adelic (t : Finset n) {J : Matrix n n E} {X : Mat
     obtain ⟨A, hA⟩ := ih (by simp [hJ, Matrix.mul_assoc]) h_frame
     -- Project the columns of `A` to the orthogonal complement of `w` and add `w` to column `j`.
     rw [Finset.sum_insert hj, add_comm, ← hA]
-    exact exists_gram_eq_gram_compl_add_single hJ (by simp) (by simp [← Int.cast_mul]) hw A j
+    exact exists_gram_eq_gram_compl_add_single hJ (by simp [← Int.cast_mul]) hw A j
 
 /-- A case of Landherr's theorem. Let `E` be a CM field containing a primitive root of unity of
 order `5040`, and let a `Space E n s` be a Hermitian matrix `J` over `E` together with an adelic
 `x : GL n (𝔸 E)` such that `xᴴ J x` is `diag(s)` at the infinite places and `1` at the finite
 places. Then any two such spaces `V`, `W` with the same signs `s` are equivalent over `E`: there is
-`a : GL n E` with `aᴴ V.J a = W.J`. -/
+`a : GL n E` with `aᴴ V.J a = W.J`.
+
+This is a special case of [Kneser, *Lectures on Galois Cohomology of Classical Groups*
+(§5.5, Landherr's theorem (2nd formulation), p. 77)][kneser1969]. -/
 lemma Space.landherr (V W : Space E n s) : ∃ a : GL n E, a.valᴴ * V.J * a = W.J := by
   -- The matrix of a space with signs `s` is adelically, so rationally, equivalent to `diag(s)`.
   have h_diag (Y : Space E n s) : ∃ a : GL n E, a.valᴴ * Y.J * a = (signedSpace E s).J := by

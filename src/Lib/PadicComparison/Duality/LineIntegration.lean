@@ -218,6 +218,84 @@ lemma isZariskiLocallyTop_preimage_topLocus_inf_sup
   · obtain ⟨a, ha, h_top⟩ := J.exists_notMem_eq_top hJ
     exact ⟨a, ha, fun B f hf ↦ ⟨Subtype.prop _, .inr (h_top B f hf)⟩⟩
 
+/-- The diagonal map from `ℤ[pt]/ℤ[U' ∩ (U ∪ V)]` to `ℤ[pt]/ℤ[U ∩ U'] ⊗ ℤ[pt]/ℤ[V]`: a point
+where `U'` holds together with `U` or `V` maps to `(U ∩ U') × pt` or `pt × V`. -/
+private abbrev moveKernelDiag {U U' V : Subfunctor (onePointFunctor C)} :
+    relFreeAb (U' ⊓ (U ⊔ V)) ⟶
+      abTensor.obj (relFreeAb (U.preimage (𝟙 _) ⊓ U')) (relFreeAb V) :=
+  relFreeAb.map {app _ := ↾Function.diag} (by
+      rintro c y ⟨hy_L', hy_L | hy_J⟩
+      · exact .inl ⟨hy_L, hy_L'⟩
+      · exact .inr hy_J) ≫
+    relFreeAb.prod _ V
+
+seal TorsionCoeff.mulClass Abelian.Ext Abelian.Ext.instAddCommGroup in
+/-- Transport of a moved kernel class along a restriction `φ : C' ⥤ C` and class `T` into a
+theory `Θ`. Write `L r` for the family `I` at the section `r` of `X`. Suppose `s` and `s'`
+agree where the ideal family `J` vanishes (`hs_eq`), `ξ` is a class supported on `J = 0` whose
+image without support is `η` pulled back along `b` (`hξ`), and `δ'` restricts on the
+Zariski-dense locus `(L s').topLocus ⊓ ((L s).topLocus ⊔ J.topLocus)` to the diagonal pull-back
+of `δ · ξ` (`hδ'`). Then whenever `δ · T` is the pull-back of `v` along `I.atSection s`, `δ' · T`
+is the pull-back of `v · η(b)` along `I.atSection s'`: Zariski descent for `Θ` reduces the
+equality to the dense locus, where `mulClass_congr_of_eq_on_zeros` replaces `s` by `s'` in the
+product with `ξ` and `mulClass_eq_comp_etaAt` turns the product with `ξ` into `η(b)`. -/
+private lemma mapThenComp_of_pullbackAlong_mulClass (K : TorsionCoeff g)
+    (J : IdealFamily (ringOf g)) (ξ : H (relFreeAb J.topLocus) (tateModule g) 2)
+    {b : freeAb (onePointFunctor C) ⟶ freeAb (projLineAlong g)}
+    (hξ : pullbackAlong (relFreeAb.π J.topLocus) ξ.toTotalH =
+      pullbackAlong b (etaClass g).toTotalH)
+    {s s' : (g ⋙ X).sections} (hs_eq : ∀ c : C, J.ideal c = ⊥ → s.val c = s'.val c)
+    (h_loc : IsZariskiLocallyTop (ringOf g)
+      (((I.whisker (sectionLift g s')).topLocus ⊓
+        ((I.whisker (sectionLift g s)).topLocus ⊔ J.topLocus)).preimage
+        (I.whisker (sectionLift g s')).topLocus.ι))
+    {δ : TotalH (relFreeAb (I.whisker (sectionLift g s)).topLocus) K.functor}
+    {δ' : TotalH (relFreeAb (I.whisker (sectionLift g s')).topLocus) K.functor}
+    (hδ' : pullbackAlong (relFreeAb.map (𝟙 _)
+        (inf_le_left : (I.whisker (sectionLift g s')).topLocus ⊓
+          ((I.whisker (sectionLift g s)).topLocus ⊔ J.topLocus) ≤ _)) δ' =
+      pullbackAlong (moveKernelDiag (U := (I.whisker (sectionLift g s)).topLocus)
+          (U' := (I.whisker (sectionLift g s')).topLocus) (V := J.topLocus))
+        (K.mulClass ξ.toTotalH
+          (pullbackAlong
+            (relFreeAb.map (𝟙 _) (inf_le_left (b := (I.whisker (sectionLift g s')).topLocus)))
+            δ)))
+    {C' : Type 1} [Category C'] (φ : C' ⥤ C) (Θ : Theory (φ ⋙ g))
+    (T : TotalH ((restrictAlong φ).obj K.functor) Θ.functor)
+    (v : TotalH (φ ⋙ g ⋙ relFreeAb I.topPoints) Θ.functor)
+    (hv : mapThenComp (restrictAlong φ) T δ = pullbackAlong (φ.whiskerLeft (I.atSection s)) v) :
+    mapThenComp (restrictAlong φ) T δ' =
+      pullbackAlong (φ.whiskerLeft (I.atSection s'))
+        (comp.flip (Θ.etaAt (φ.whiskerLeft b)).toTotalH v) := by
+  let L (r : (g ⋙ X).sections) : IdealFamily (ringOf g) := I.whisker (sectionLift g r)
+  -- The same restriction is injective for Θ, so the claim may be checked after it.
+  apply (relFreeAb.isCohomEquiv_of_le (U := (L s').topLocus.whisker φ) (U' := .whisker (_ ⊓ _) φ)
+    (fun c y hy ↦ hy.1) (Θ.zariski_descent (h_loc.whisker φ))).bijective_pullbackAlong.injective
+  -- Restrict the defining equations of δ' and ξ along φ. (`↓`: `map_restrictAlong_etaClass`
+  -- must rewrite η before `map_of` unfolds it.)
+  replace hδ' := congrArg (mapThenComp (restrictAlong φ) T) hδ'
+  replace hξ := congrArg (TotalH.map (restrictAlong φ)) hξ
+  simp only [map_pullbackAlong, map_of, mapThenComp_pullbackAlong,
+    ↓map_restrictAlong_etaClass, K.mulClass_naturality] at hδ' hξ ⊢
+  -- After `hδ'` and `hv`: in the product with ξ the section s may be replaced by s'
+  -- (`mulClass_congr_of_eq_on_zeros`), and the product with ξ, its support forgotten, is the
+  -- operator of η(b) (`mulClass_eq_comp_etaAt`).
+  -- (erw: the restricted functors agree with the rewritten ones only up to definitional equality)
+  erw [hδ', hv, pullbackAlong_pullbackAlong,
+    Θ.mulClass_congr_of_eq_on_zeros (J.whisker φ) _
+      (a' := φ.whiskerLeft (relFreeAb.map (𝟙 _) inf_le_right ≫ I.atSection _)),
+    ← Θ.mulClass_eq_comp_etaAt _ (relFreeAb.π _), pullbackAlong_pullbackAlong,
+    pullbackAlong_pullbackAlong, pullbackAlong_pullbackAlong]
+  · -- Both sides are pulled back along maps that agree on generators. (`congr(…)`: `congrArg`
+    -- elaborates the equation of maps without its expected type, and fails.)
+    exact congr(pullbackAlong
+      $(relFreeAb.hom_ext fun _ _ ↦ .refl (relFreeAb.mk I.topPoints _ ⊗ₜ _)) _)
+  · exact hξ
+  · -- the two points agree where J is zero
+    intro c hc
+    exact AddCommGrpCat.ext <| relFreeAb.mem_of_mk_mem (A := φ.obj c)
+      (AddMonoidHom.eqLocus _ _) fun _ ↦ congrArg (relFreeAb.mk _) (hs_eq _ hc)
+
 seal TorsionCoeff.mulClass Abelian.Ext Abelian.Ext.instAddCommGroup in
 /-- The one-coordinate case of `exists_move_kernel`. Let `K` be an `ℓ`-torsion coefficient along
 `g`, and let the sections `s` and `s'` of `X` agree wherever the sections `x` and `x'` of `ℙ¹` do.
@@ -264,46 +342,15 @@ lemma exists_move_kernel_of_eq_imp_eq (K : TorsionCoeff g)
   -- come from classes relative to `(L s').topLocus`. Let δ' be the class that restricts to the
   -- product of δ and ξ, pulled back along the diagonal: a point where `L s'` is the unit ideal,
   -- and `L s` or `J` is, lies in `((L s).topLocus ⊓ (L s').topLocus) × pt` or in `pt × J.topLocus`.
-  -- (inline: as a separate `have`, the diagonal map no longer matches the `simp only` below)
   obtain ⟨δ', hδ'⟩ :=
     (relFreeAb.isCohomEquiv_of_le inf_le_left
       (K.zariski_descent h_loc)).bijective_pullbackAlong.surjective
       (pullbackAlong
-        (relFreeAb.map {app _ := ↾Function.diag} (by
-            rintro c y ⟨hy_L', hy_L | hy_J⟩
-            · exact .inl ⟨hy_L, hy_L'⟩
-            · exact .inr hy_J) ≫
-          relFreeAb.prod _ J.topLocus)
+        (moveKernelDiag (U := (L s).topLocus) (U' := (L s').topLocus) (V := J.topLocus))
         (K.mulClass ξ.toTotalH
           (pullbackAlong (relFreeAb.map (𝟙 _) (inf_le_left (b := (L s').topLocus))) δ)))
-  refine ⟨δ', fun C' _ φ Θ T v hv ↦ ?_⟩
-  -- The same restriction is injective for Θ, so the claim may be checked after it.
-  apply (relFreeAb.isCohomEquiv_of_le (U := (L s').topLocus.whisker φ) (U' := .whisker (_ ⊓ _) φ)
-    (fun c y hy ↦ hy.1) (Θ.zariski_descent (h_loc.whisker φ))).bijective_pullbackAlong.injective
-  -- Restrict the defining equations of δ' and ξ along φ. (`↓`: `map_restrictAlong_etaClass`
-  -- must rewrite η before `map_of` unfolds it.)
-  replace hδ' := congrArg (mapThenComp (restrictAlong φ) T) hδ'
-  replace hξ := congrArg (TotalH.map (restrictAlong φ)) hξ
-  simp only [map_pullbackAlong, map_of, mapThenComp_pullbackAlong,
-    ↓map_restrictAlong_etaClass, K.mulClass_naturality] at hδ' hξ ⊢
-  -- After `hδ'` and `hv`: in the product with ξ the section s may be replaced by s'
-  -- (`mulClass_congr_of_eq_on_zeros`), and the product with ξ, its support forgotten, is the
-  -- operator of η(x) + η(x') (`mulClass_eq_comp_etaAt`).
-  -- (erw: the restricted functors agree with the rewritten ones only up to definitional equality)
-  erw [hδ', hv, pullbackAlong_pullbackAlong,
-    Θ.mulClass_congr_of_eq_on_zeros (J.whisker φ) _
-      (a' := φ.whiskerLeft (relFreeAb.map (𝟙 _) inf_le_right ≫ I.atSection _)),
-    ← Θ.mulClass_eq_comp_etaAt _ (relFreeAb.π _), pullbackAlong_pullbackAlong,
-    pullbackAlong_pullbackAlong, pullbackAlong_pullbackAlong]
-  · -- Both sides are pulled back along maps that agree on generators. (`congr(…)`: `congrArg`
-    -- elaborates the equation of maps without its expected type, and fails.)
-    exact congr(pullbackAlong
-      $(relFreeAb.hom_ext fun _ _ ↦ .refl (relFreeAb.mk I.topPoints _ ⊗ₜ _)) _)
-  · exact hξ
-  · -- the two points agree where J is zero
-    intro c hc
-    exact AddCommGrpCat.ext <| relFreeAb.mem_of_mk_mem (A := φ.obj c)
-      (AddMonoidHom.eqLocus _ _) fun _ ↦ congrArg (relFreeAb.mk _) (hs_eq _ hc)
+  exact ⟨δ', fun _ _ φ Θ T v hv ↦
+    I.mapThenComp_of_pullbackAlong_mulClass K J ξ hξ hs_eq h_loc hδ' φ Θ T v hv⟩
 
 /-- Let `K` be a torsion coefficient along `g`. Suppose every maximal ideal of each ring `g c` is
 the kernel of the ring map along some `c ⟶ c'` (`h_max`). Let `t` send `d` sections of `ℙ¹` to a
@@ -428,26 +475,21 @@ lemma lineBasis_naturality (T : TotalH ((restrictAlong φ).obj M.functor) M'.fun
         (map (restrictAlong π') T)
   rw [map_comp_assoc, map_comp_assoc, map_restrictAlong_restrictAlong,
     map_restrictAlong_restrictAlong]
+  refine congrArg (comp (map (restrictAlong (π' ⋙ φ)) x)) ?_
   cases i
   · -- `T` commutes with the class η by naturality of `TorsionCoeff.etaAt`.
     rw [TorsionCoeff.lineBasis_false, TorsionCoeff.lineBasis_false]
-    refine congrArg (comp (map (restrictAlong (elementsProj (projLineAlong (φ ⋙ g)) ⋙ φ)) x)) ?_
-    exact (M.onElements.etaAt_naturality (precomp φ (projLineAlong g)) M'.onElements
-      (map (restrictAlong (elementsProj (projLineAlong (φ ⋙ g)))) T)
+    exact (M.onElements.etaAt_naturality ψ M'.onElements (map (restrictAlong π') T)
       (freeAb.map (tautologicalSection (X := projLineAlong g)))).symm
   · -- the class `1` is the identity, so the products with it drop out
     have h_id : (M.lineBasis true).toTotalH =
-        homClass (𝟙 (elementsProj (projLineAlong g) ⋙ M.functor)) := rfl
+        homClass (𝟙 (π ⋙ M.functor)) := rfl
     have h_id' : (M'.lineBasis true).toTotalH =
-        homClass (𝟙 (elementsProj (projLineAlong (φ ⋙ g)) ⋙ M'.functor)) := rfl
+        homClass (𝟙 (π' ⋙ M'.functor)) := rfl
     rw [h_id, h_id', map_homClass]
-    have h_map := (restrictAlong (precomp φ (projLineAlong g))).map_id
-      (elementsProj (projLineAlong g) ⋙ M.functor)
+    have h_map := (restrictAlong ψ).map_id (π ⋙ M.functor)
     rw [h_map]
-    exact (congrArg (comp (map (restrictAlong (elementsProj (projLineAlong (φ ⋙ g)) ⋙ φ)) x))
-      comp_id).trans
-      (congrArg (comp (map (restrictAlong (precomp φ (projLineAlong g) ⋙
-        elementsProj (projLineAlong g))) x)) pullbackAlong_id).symm
+    exact comp_id.trans pullbackAlong_id.symm
 
 namespace TorsionCoeff.HasLineFormula
 
@@ -484,7 +526,7 @@ sending a class a + ηb over the points of P¹ to b. -/
 def integrate :
     TotalH (elementsProj (projLineAlong g) ⋙ S) (elementsProj (projLineAlong g) ⋙ M.functor) →+
       TotalH S M.functor :=
-  (applyAddHom false).comp
+  (FunLike.evalAddMonoidHom (Bool →₀ TotalH S M.functor) false).comp
     (LinearEquiv.ofBijective (lerayHirsch M.lineBasis S) (h S)).symm.toAddMonoidHom
 
 /-- If additive maps `f` on the base and `f'` over the points of the line are compatible with the
@@ -623,14 +665,14 @@ def NaturalOp.integrate (r : NaturalOp (d + 1) N N') : NaturalOp d N N' where
     -- This is `lineBasis_naturality` for the class `1`, which is the identity.
     exact (congrArg _ comp_id).symm.trans ((lineBasis_naturality b true x).symm.trans comp_id)
 
-/-- If `K → I → P` is exact at `I`, with `f` any map and `g` additive, and `K` and `P` are finite,
+/-- If `f : K → I` and the additive map `g : I → P` are exact at `I` and both images are finite,
 then `I` is finite. -/
 lemma finite_of_exact {K I P : Type*} [AddGroup I] [AddGroup P] {f : K → I} {g : I →+ P}
-    (h : Exact f g) [Finite K] [Finite P] :
+    (h : Exact f g) [Finite (Set.range f)] [Finite (Set.range g)] :
     Finite I := by
-  -- The kernel of `g` lies in the finite image of `f`, and its range lies in `P`.
-  refine g.finite_iff_finite_ker_range.mpr ⟨?_, inferInstance⟩
-  exact (Set.finite_range f).subset fun x hx ↦ (h x).mp hx
+  -- The kernel of `g` lies in the finite image of `f`.
+  refine g.finite_iff_finite_ker_range.mpr ⟨?_, inferInstanceAs (Finite (Set.range g))⟩
+  exact (Set.toFinite (Set.range f)).subset fun x hx ↦ (h x).mp hx
 
 namespace ComparedTheory
 

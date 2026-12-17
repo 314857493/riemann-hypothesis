@@ -9,7 +9,7 @@ import Mathlib.Algebra.Module.StablyFree.Basic
 import Mathlib.LinearAlgebra.Eigenspace.Zero
 import TauCeti.LinearAlgebra.Charpoly.Aeval.Comp
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Card
-import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Torus
+import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Torus.Basic
 import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Semisimple
 import Mathlib.RingTheory.Artinian.Instances
 import Mathlib.RingTheory.Coalgebra.CoassocSimps
@@ -74,7 +74,10 @@ variable {k V K : Type*} [Field k] [Finite k] [AddCommGroup V] [Module k V] [Mod
 /-! ### The inverse of the constant function -/
 
 /-- `μ` is inverse to `New.Hall.constOne`; at `g` this reads: the sum of `μ (g|W)` over the stable
-subspaces `W` is `1` in dimension `0` and `0` otherwise. -/
+subspaces `W` is `1` in dimension `0` and `0` otherwise.
+
+Reference: [Krasula, *Möbius function and modules with finitely many submodules*
+(Definition 20)][krasula2024]. -/
 lemma moebius_mul_constOne : moebius * constOne = (1 : Hall k) := by grind [isUnit_constOne]
 
 private lemma hallEquiv_moebius :
@@ -90,7 +93,10 @@ private lemma hallEquiv_mulMoebius :
   rw [← hallEquiv_moebius]
   rfl
 
-/-- An endomorphism at whose class `μ` does not vanish is semisimple. -/
+/-- An endomorphism at whose class `μ` does not vanish is semisimple.
+
+Reference: [Krasula, *Möbius function and modules with finitely many submodules*
+(Lemma 23)][krasula2024]. -/
 lemma isSemisimple_of_moebius_ne_zero (h_mu_ne : moebius (simClassOf g) ≠ 0) : g.IsSemisimple := by
   apply Module.End.isSemisimple_of_moebius_ne_zero g
   rwa [← hallEquiv_moebius, hallEquiv_apply, simClassEquiv_symm_ofEnd]
@@ -134,7 +140,10 @@ lemma rankInner_mulMoebius_left (m : ℕ) (F H : Hall k) :
 
 /-! ### The cuspidal function attached to `η` -/
 
-private lemma hallEquiv_greenCuspidal :
+/-- The Hall equivalence sends Green's cuspidal function to its Tau Ceti counterpart.
+In both algebras one weights the eigenvalue sum of `η` by the Möbius function and then takes the
+induction product with the constant function `1`. The equivalence preserves each factor. -/
+lemma hallEquiv_greenCuspidal :
     hallEquiv (greenCuspidal k η) = TauCeti.HallAlgebra.greenCuspidal K η := by
   have hβ : hallEquiv (brauerLift k η) = TauCeti.HallAlgebra.eigenvalueSum K η :=
     TauCeti.HallAlgebra.ext_ofEnd fun _ _ ↦ by simp
@@ -142,8 +151,21 @@ private lemma hallEquiv_greenCuspidal :
   exact (TauCeti.HallAlgebra.greenCuspidal_eq_mul_constOne K η fun _ ↦ by
     simp [mulMoebius, ← hβ, ← hallEquiv_moebius]).symm
 
+/-- The Hall equivalence matches similarity classes of the same dimension and identifies the two
+cuspidal functions. Restricting to rank `n` therefore commutes with the equivalence, so rank-wise
+identities for Tau Ceti's cuspidal function apply to ours. -/
+lemma hallEquiv_rankPart_greenCuspidal (n : ℕ) :
+    hallEquiv ((greenCuspidal k η).rankPart n) =
+      TauCeti.HallAlgebra.rankPart n (TauCeti.HallAlgebra.greenCuspidal K η) := by
+  funext c
+  obtain ⟨c, rfl⟩ := simClassEquiv.surjective c
+  simp [TauCeti.HallAlgebra.rankPart_apply, ← hallEquiv_greenCuspidal]
+
 /-- The induction product of `New.Hall.greenCuspidal k η` with the constant function
-`New.Hall.constOne` is minus the eigenvalue sum `New.Hall.brauerLift k η`. -/
+`New.Hall.constOne` is minus the eigenvalue sum `New.Hall.brauerLift k η`.
+
+Reference: [Springer, *Relèvement de Brauer et représentations paraboliques de GL_n(𝔽_q) (d'après
+G. Lusztig)* (1.6 Théorème, formula (2), p. 92)][springer1975]. -/
 @[simp]
 lemma greenCuspidal_mul_constOne : greenCuspidal k η * constOne = -brauerLift k η := by
   refine hallEquiv.injective ?_
@@ -229,9 +251,7 @@ over 0 ≤ i < n, as an identity in any commutative ring. -/
 lemma card_GL_eq_prod {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R] :
     Nat.card (GL n k) =
       ∏ i ∈ range (Fintype.card n), (Nat.card k ^ i * (Nat.card k ^ (i + 1) - 1) : R) := by
-  have h_card : Nat.card (GL n k) = Nat.card (GL (Fin (card n)) k) :=
-    Nat.card_congr (Units.mapEquiv (reindexRingEquiv k (equivFin n)).toMulEquiv).toEquiv
-  rw [h_card, TauCeti.natCard_GL_fin k]
+  rw [TauCeti.natCard_GL k]
   push_cast [Nat.cast_sub (Nat.one_le_pow _ _ (Nat.card_pos (α := k)))]
   rw [prod_mul_distrib, prod_pow_eq_pow_sum, sum_range_id, Nat.choose_two_right]
 
@@ -258,7 +278,10 @@ lemma moebius_and_greenCuspidal_lsmul (η : K → ℂ) :
     simpa [← Hall.hallEquiv_greenCuspidal] using h
 
 /-- Let F = k[z] have Q elements and let V be an F-space of dimension d. At multiplication by z
-on V, μ = 𝟙⁻¹ takes the value N(0), where N = ∏_{0≤i<d} (X − Q^i). -/
+on V, μ = 𝟙⁻¹ takes the value N(0), where N = ∏_{0≤i<d} (X − Q^i).
+
+This is a special case of [Krasula, *Möbius function and modules with finitely many submodules*
+(Lemma 27)][krasula2024]. -/
 lemma moebius_simClassOf_lsmul :
     moebius (simClassOf (lsmul k k V z.gen)) =
       (nodal (range (finrank F V)) fun i : ℕ ↦ ((Nat.card F ^ i : ℕ) : ℂ)).eval 0 :=
@@ -313,11 +336,9 @@ lemma rankInner_greenCuspidal_mulMoebius {L : Type*} [Field L] [Finite L] [Algeb
   let := Classical.decEq k; let := Fintype.ofFinite k
   have h := TauCeti.HallAlgebra.rankInner_greenCuspidal_fun_mul_moebius η φ (hallEquiv B)
   rw [Hall.rankInner_eq_tauCeti, Hall.hallEquiv_greenCuspidal]
-  rw [Hall.hallEquiv_mulMoebius, h, finMean_eq, Fintype.expect_eq_sum_div_card]
-  refine congrArg₂ (· / ·)
-    (Finset.sum_congr (congrArg (@Finset.univ Lˣ) (Subsingleton.elim _ _)) fun z _ ↦ ?_)
-    (congrArg Nat.cast (Fintype.card_congr (.refl _)))
-  rw [hallEquiv_apply, simClassEquiv_symm_ofEnd,
+  rw [Hall.hallEquiv_mulMoebius, h, finMean_eq, ← Fintype.expect_eq_sum_div_card]
+  refine Fintype.expect_equiv (.refl Lˣ) _ _ fun z ↦ ?_
+  rw [Equiv.refl_apply, hallEquiv_apply, simClassEquiv_symm_ofEnd,
     show Algebra.lmul k L z.val = mulLeft k z.val from LinearMap.ext fun _ ↦ rfl]
 
 /-- The characteristic of a finite field is prime. -/

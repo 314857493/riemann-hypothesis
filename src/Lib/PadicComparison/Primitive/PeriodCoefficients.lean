@@ -128,8 +128,8 @@ lemma exists_isReductionMod_wittOfMaxIdeal {p : ℕ} [ThePrime p] :
   let c : wittOfMaxIdeal →ₗ[Ainf] MaxIdealFlat := (Algebra.linearMap Ainf OFlat).restrict
     (q := (IsLocalRing.maximalIdeal OFlat).restrictScalars Ainf) fun _ hx ↦
       mem_wittOfMaxIdeal.mp hx 0
-  obtain ⟨(h_mod : IsReductionMod p (constantCoeff : Ainf →+* OFlat)), -⟩ :=
-    isReductionMod_constantCoeff_and_isCompleteTorsionFree OFlat OFlat
+  have h_mod : IsReductionMod p (constantCoeff : Ainf →+* OFlat) :=
+    isReductionMod_constantCoeff OFlat OFlat
   refine ⟨c, ?_, ?_⟩
   · -- Onto: `y ∈ 𝔪` is the zeroth coordinate of its Teichmüller lift `[y] ∈ W(𝔪)`.
     exact fun y ↦ ⟨⟨teichmuller p (y : OFlat), teichmuller_mem_wittOfMaxIdeal y.prop⟩, rfl⟩
@@ -187,9 +187,9 @@ private lemma exists_isReductionMod_tensor_wittOfMaxIdeal {p : ℕ} [ThePrime p]
         (red b').comp ((tensorWittOfMaxIdeal p S).map f).hom.toAddMonoidHom =
           ((almostCoeff (OFlat ⊗[Ainf] S)).map f).hom.toAddMonoidHom.comp (red b)) ∧
       ∀ (b : CommAlg OFlat) [PerfectRing b p], IsReductionMod p (red b) := by
-  obtain ⟨(h_modW : IsReductionMod p (constantCoeff : Ainf →+* OFlat)),
-    (h_witt : IsCompleteTorsionFree Ainf), -⟩ :=
-      isReductionMod_constantCoeff_and_isCompleteTorsionFree OFlat OFlat
+  have h_modW : IsReductionMod p (constantCoeff : Ainf →+* OFlat) :=
+    isReductionMod_constantCoeff OFlat OFlat
+  have h_witt : IsCompleteTorsionFree Ainf := isCompleteTorsionFree_wittVector OFlat OFlat
   obtain ⟨c, hc⟩ : ∃ c : wittOfMaxIdeal →ₗ[Ainf] MaxIdealFlat, IsReductionMod p c :=
     exists_isReductionMod_wittOfMaxIdeal
   -- `red b` takes zeroth coordinates, applies `c`, then rearranges the factors.
@@ -225,7 +225,7 @@ private lemma exists_isReductionMod_tensor_wittOfMaxIdeal {p : ℕ} [ThePrime p]
       (rearrange b).bijective.comp
         ((hc.lTensor _).bijective_rTensor _ (by simp [natCast_eq_zero_of_algebra_oFlat]))
     have h_mod : IsReductionMod p ((wittConstCoeff b).lTensor (S ⊗[Ainf] wittOfMaxIdeal)) :=
-      (isReductionMod_constantCoeff_and_isCompleteTorsionFree OFlat b).left.lTensor _
+      (isReductionMod_constantCoeff OFlat b).lTensor _
     exact ⟨h_bij.surjective.comp h_mod.left,
       fun x ↦ (map_eq_zero_iff _ h_bij.injective).trans (h_mod.right x)⟩
   exact ⟨isSMulRegular_tensor_of_flat_mod c h_modW hc
@@ -523,7 +523,7 @@ variable {p : ℕ} [ThePrime p] (c : PadicTest) (I : Ideal c.GenericRing)
 for every map of tests `g` that makes `1 - a` a unit, `g♭` the map of tilts: the near-zero
 elements (`PadicTest.nearZeros`) for the kernels of the maps of tilts. -/
 def PadicTest.tiltNearZeros : Ideal (TiltRing c) :=
-  c.nearZeros I fun g ↦ ker (tilt.map g).hom
+  c.nearZeros I fun g ↦ ker (tilt.map g).hom.toRingHom
 
 /-- Naturality of the ring homomorphism reading locally constant `𝔽_p`-valued functions on
 `Spec R` as elements of `R`: if a ring map `ρ : R₁ →+* R₂` between `𝔽_p`-algebras pulls back
@@ -637,7 +637,8 @@ Suppose the map of tilts `f♭` kills the ideal `PadicTest.tiltNearZeros c I`, w
 elements `y` of the tilt `R♭` for which some `a ∈ I` has `g♭ y = 0` for every map of tests `g` out
 of `c` that makes `1 - a` a unit. Then the induced map `mapGeneric f` of generic rings kills `I`. -/
 lemma PadicTest.le_ker_of_tiltNearZeros_le_ker {d : PadicTest} (f : c ⟶ d)
-    (hf : c.tiltNearZeros I ≤ ker (tilt.map f).hom) : I ≤ ker (mapGeneric f) := by
+    (hf : c.tiltNearZeros I ≤ ker (tilt.map f).hom.toRingHom) :
+    I ≤ ker (mapGeneric f).toRingHom := by
   -- Up to a unit `a` comes from some `r` in `c.ProdRing`, and it is enough that every `p ^ n`
   -- divides `f r`. An idempotent `e` with `r ∣ e * p ^ n` and `p ^ n ∣ (1 - e) * r` lies in `I`;
   -- its constant sequence lies in `c.tiltNearZeros I`, so `f e` vanishes modulo `p`, `1 - f e` is
@@ -646,7 +647,9 @@ lemma PadicTest.le_ker_of_tiltNearZeros_le_ker {d : PadicTest} (f : c ⟶ d)
   let ι : c.ProdRing →+* c.GenericRing := algebraMap c.ProdRing c.GenericRing
   obtain ⟨r, hr⟩ : ∃ r : c.ProdRing, Associated (ι r) a := exists_associated_localization a
   suffices h_zero : f.toRingHom r = 0 from
-    mem_of_dvd _ hr.dvd (by rw [mem_ker, mapGeneric_algebraMap, h_zero, map_zero])
+    mem_of_dvd _ hr.dvd (by
+      rw [mem_ker, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, mapGeneric_algebraMap, h_zero,
+        map_zero])
   refine eq_of_forall_pow_dvd_sub (p : d.ProdRing) fun n ↦ ?_
   obtain ⟨e, he, h_dvd, h_dvd'⟩ :
       ∃ e : c.ProdRing, IsIdempotentElem e ∧ r ∣ e * p ^ n ∧ (p : c.ProdRing) ^ n ∣ (1 - e) * r :=
@@ -714,7 +717,7 @@ lemma tiltTheory_supp {p : ℕ} (Ω : Type) [CommRing Ω] [InvertsPrime Ω p]
     [Algebra Ω ℂ_[p]] (M : ModuleCat OFlat)
     (ac : IsAcyclicOnPerfect (moduleCoeff (tensorCoeff M))) (c : PadicTest)
     (I : Ideal c.GenericRing) :
-    let J : Ideal (TiltRing c) := c.nearZeros I fun f ↦ ker (tilt.map f).hom
+    let J : Ideal (TiltRing c) := c.nearZeros I fun f ↦ ker (tilt.map f).hom.toRingHom
     let q : tilt.obj c ⟶ CommAlgCat.of OFlat (c.TiltRing ⧸ J) := CommAlgCat.ofHom (mkₐ OFlat J)
     (Function.Surjective ((moduleCoeff (tensorCoeff M)).map q) → ∀ n : ℕ,
       Function.Surjective (H.map (tilt ⋙ moduleCoeff (tensorCoeff M))
@@ -734,7 +737,7 @@ lemma tiltTheory_supp {p : ℕ} (Ω : Type) [CommRing Ω] [InvertsPrime Ω p]
       exact ConcreteCategory.congr_hom hg y)
     (fun f g hg ↦ (map_eq_bot_iff_le_ker _).2 <| c.le_ker_of_tiltNearZeros_le_ker I f fun y hy ↦
       RingHom.mem_ker.mpr <| (ConcreteCategory.congr_hom hg y).symm.trans
-        (mk_ker.ge.trans (ker_le_comap (K := ker g.hom) _) hy))
+        (mk_ker.ge.trans (ker_le_comap (K := ker g.hom.toRingHom) _) hy))
     (@ac (CommAlgCat.of OFlat (c.TiltRing ⧸ J)) (c.perfectRing_quotient_tiltNearZeros I))
 
 /-- The theory (`New.Variety.Theory`, for the prime `ℓ = p`) on `p`-adic tests along `R ↦ R[1/p]`

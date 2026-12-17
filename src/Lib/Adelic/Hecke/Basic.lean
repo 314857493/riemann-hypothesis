@@ -3,7 +3,7 @@ module
 import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.RepresentationTheory.HeckeOperator
-import TauCeti.RepresentationTheory.Induction.Mackey.Subgroup
+public import TauCeti.RepresentationTheory.Induction.Mackey.Subgroup
 import TauCeti.Topology.Algebra.Group.DoubleCoset
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 public import TauCeti.GroupTheory.DoubleCoset.Basic
@@ -116,6 +116,10 @@ lemma map_mem_levelSpace_of_commute {χ : K →* A} {v : W} {a : W →ₗ[A] W}
 @[simp]
 lemma mem_classAut {g γ : G} : γ ∈ classAut Γ K g ↔ γ ∈ Γ ∧ g⁻¹ * γ * g ∈ K := by simp [classAut]
 
+/-- The stabiliser of the coset `gK` in `Γ` is the Mackey subgroup. -/
+lemma classAut_eq_mackeySubgroup {G : Type*} [Group G] (Γ K : Subgroup G) (g : G) :
+    classAut Γ K g = TauCeti.mackeySubgroup g K Γ := Subgroup.ext (by simp)
+
 /-- If `r` is a system of representatives of the double cosets `e(Δ) \ G / K`, every `g` is
 `e γ * r c * k` with `γ ∈ Δ`, `c` a double coset and `k ∈ K`. -/
 lemma exists_eq_map_mul_rep_mul (e : Δ →* G) (K : Subgroup G)
@@ -152,34 +156,36 @@ def classSum [Module ℚ W] (Γ K : Subgroup G) (f : G → W) : W :=
 /-- The order of the stabiliser Γ ∩ gKg⁻¹ depends only on the double coset ΓgK. -/
 lemma card_classAut_mul_mul {γ k : G} (hγ : γ ∈ Γ) (hk : k ∈ K) (g : G) :
     Nat.card (classAut Γ K (γ * g * k)) = Nat.card (classAut Γ K g) := by
-  have hAut (x : G) : classAut Γ K x = TauCeti.mackeySubgroup x K Γ := by
-    ext δ
-    simp [mem_classAut]
-  rw [hAut, hAut]
+  simp only [classAut_eq_mackeySubgroup]
   exact Nat.card_congr (TauCeti.mackeySubgroupCongr hγ hk g).symm.toEquiv
 
 variable [TopologicalSpace G] [IsTopologicalGroup G]
 
 /-! ### Open and compact subgroups of a topological group -/
 
-/-- A function on a topological group that is invariant under right translation by all elements
-of a neighbourhood of 1 is locally constant. -/
+omit [IsTopologicalGroup G] in
+/-- In a group with separately continuous multiplication, a function invariant under right
+translation by all elements of a neighbourhood of `1` is locally constant. -/
 @[to_additive]
-lemma isLocallyConstant_of_eventually_mul {X : Type*} {f : G → X}
+lemma isLocallyConstant_of_eventually_mul [SeparatelyContinuousMul G] {X : Type*} {f : G → X}
     (h_fix : ∀ᶠ k : G in nhds 1, ∀ x : G, f (x * k) = f x) :
     IsLocallyConstant f :=
   -- The neighbourhoods of `x` are the left translates by `x` of those of `1`.
   (iff_eventually_eq f).2 fun x ↦ by
-    rw [← map_mul_left_nhds_one x, Filter.eventually_map]
+    have h_translate : Filter.map (x * ·) (nhds 1) = nhds x := by
+      simpa only [Homeomorph.coe_mulLeft, mul_one] using (Homeomorph.mulLeft x).map_nhds_eq (1 : G)
+    rw [← h_translate, Filter.eventually_map]
     filter_upwards [h_fix] with k hk using hk x
 
-/-- For a compact subgroup `K` and an open subgroup `H` of a topological group, the index
-`[K : H ∩ K]` is finite, so it is nonzero as a natural number. -/
+omit [IsTopologicalGroup G] in
+/-- For a compact subgroup `K` and an open subgroup `H` of a group with separately continuous
+multiplication, the index `[K : H ∩ K]` is finite, so it is nonzero as a natural number. -/
 @[to_additive relIndex_ne_zero_add]
-lemma _root_.IsCompact.relIndex_ne_zero (hK : IsCompact (K : Set G))
+lemma _root_.IsCompact.relIndex_ne_zero [SeparatelyContinuousMul G] (hK : IsCompact (K : Set G))
     (hH : IsOpen (H : Set G)) : H.relIndex K ≠ 0 := by
   -- An open subgroup of a compact group has finite index.
   have : CompactSpace K := isCompact_iff_compactSpace.1 hK
+  have : SeparatelyContinuousMul K := K.toSubmonoid.separatelyContinuousMul
   exact (quotient_finite_of_isOpen (H.subgroupOf K) hH.preimage_val).card_pos.ne'
 
 /-- For an additive compact subgroup `K`, an open subgroup `H` and an invariant measure `μ`,
@@ -255,6 +261,7 @@ lemma map_heckeFun (L : W →ₗ[A] W') (h : HasFiniteCosets K f)
     {π' : Representation A G W'} (hL : ∀ g : G, L (π g v) = π' g (L v)) :
     L (heckeFun π K f v) = heckeFun π' K f (L v) := by simp [heckeFun_eq_sum_toFinset h, hL]
 
+/-- Fixed-vector subspaces `levelSpace π` are antitone in the level (`K ≤ K'`). -/
 lemma levelSpace_anti (hK : K ≤ K') : levelSpace π K' ≤ levelSpace π K :=
   fun v hv k ↦ by simpa using hv ⟨k, hK k.property⟩
 
@@ -360,11 +367,11 @@ lemma HasFiniteCosets.comp_inv_mul (hf_fin : HasFiniteCosets K f)
 /-- Let `f (g * k) = f g` for `k ∈ K`, let `f` live on finitely many cosets, and let `v` be fixed by
 `K`. The operator of the left translate `g ↦ f (x⁻¹ * g)` sends `v` to `π x` of the image of `v`
 under the operator of `f`. -/
-lemma heckeFun_comp_inv_mul (hf_fin : HasFiniteCosets K f)
+lemma heckeFun_comp_inv_mul (_hf_fin : HasFiniteCosets K f)
     (hf : ∀ (g : G) (k : K), f (g * k) = f g) (hv : v ∈ levelSpace (A := A) π K) (x : G) :
     heckeFun π K (fun g : G ↦ f (x⁻¹ * g)) v = π x (heckeFun π K f v) := by
   simp only [heckeFun_eq_heckeOperator]
-  exact π.heckeOperator_apply_comp_inv_mul (fun g k hk ↦ hf g ⟨k, hk⟩) hf_fin
+  exact π.heckeOperator_apply_comp_inv_mul (fun g k hk ↦ hf g ⟨k, hk⟩)
     (Representation.mem_weightSpace.2 hv) x
 
 /-- Let `f` and `f'` live on finitely many cosets `g K`, let `f` be right `K`-invariant, and let `v`
@@ -382,14 +389,14 @@ lemma heckeFun_heckeFun (hf_fin : HasFiniteCosets K f) (hf : ∀ (g : G) (k : K)
 /-- Let `f` live on finitely many cosets `g K` with `f (g * k) = f g` for `k ∈ K` and
 `χ' k * f (k * g) = f g` for `k ∈ K'`. The operator of `f` sends a vector fixed by `K` into the
 level space of `(K', χ')`, where each `k ∈ K'` acts as the scalar `χ' k`. -/
-lemma heckeFun_mem_levelSpace (hf_fin : HasFiniteCosets K f)
+lemma heckeFun_mem_levelSpace (_hf_fin : HasFiniteCosets K f)
     (hf : ∀ (g : G) (k : K), f (g * k) = f g)
     (hf_left : ∀ (g : G) (k : K'), χ' k * f (k * g) = f g)
     (hv : v ∈ levelSpace (A := A) π K) :
     heckeFun π K f v ∈ levelSpace π K' χ' := by
   rw [heckeFun_eq_heckeOperator]
   exact Representation.mem_weightSpace.1 <|
-    π.heckeOperator_apply_mem_weightSpace (fun g k hk ↦ hf g ⟨k, hk⟩) hf_fin
+    π.heckeOperator_apply_mem_weightSpace (fun g k hk ↦ hf g ⟨k, hk⟩)
       (fun k g ↦ hf_left g k) (Representation.mem_weightSpace.2 hv)
 
 /-- The operator of a `K`-bi-invariant function on finitely many cosets preserves the space of

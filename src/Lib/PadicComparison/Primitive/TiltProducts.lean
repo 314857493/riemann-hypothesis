@@ -1,7 +1,7 @@
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Biproducts
-public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.ZariskiDescent
+public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Zariski.Descent
 public import Lib.PadicComparison.Completion
 public import Lib.PadicComparison.Descent.TestCovers
 
@@ -99,10 +99,10 @@ private lemma bijective_prod_witt {p : ℕ} [ThePrime p] {A B₁ B₂ : PadicTes
     Bijective fun x : (asModules (tilt ⋙ wittFunctor)).obj A ↦
       ((asModules (tilt ⋙ wittFunctor)).map f x, (asModules (tilt ⋙ wittFunctor)).map g x) := by
   -- Tilting keeps the product, and so do Witt vectors, which are sequences of coordinates.
-  let e {R : Type} : WittVector p R ≃ (ℕ → R) := mk WittVector.coeff (.mk p)
+  let e {R : Type} [CommRing R] : WittVector p R ≃ (ℕ → R) := mk WittVector.coeff (.mk p)
   exact ((arrowProdEquivProdArrow ℕ (fun _ ↦ tilt.obj B₁) (fun _ ↦ tilt.obj B₂)).trans
     (e.prodCongr e).symm).bijective.comp
-    ((bijective_prod_tilt f g hfg).comp_left.comp e.bijective)
+    ((bijective_prod_tilt f g hfg).comp_left.comp (e (R := tilt.obj A)).bijective)
 
 end TiltProducts
 

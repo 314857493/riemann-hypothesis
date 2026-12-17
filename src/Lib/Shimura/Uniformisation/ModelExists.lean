@@ -85,8 +85,8 @@ lemma exists_fourierChar_riemannForm_eq_ψf_xiForm {V : Type} [FinComplexSpace V
   -- the classes of `m y'` and `m z'`.
   obtain ⟨N, hN, h_int⟩ := exists_forall_mul_mem_Ô (m *ᵥ frameCoords 1 y ⊕ᵥ m *ᵥ frameCoords 1 z)
   have hN_int : (N : ℤ) ≠ 0 := Nat.cast_ne_zero.mpr hN
-  obtain ⟨y', rfl⟩ := DivisibleBy.surjective_smul (D.Index → E) ℤ hN_int y
-  obtain ⟨z', rfl⟩ := DivisibleBy.surjective_smul (D.Index → E) ℤ hN_int z
+  obtain ⟨y', rfl⟩ := IsDivisibleBy.surjective_smul (D.Index → E) ℤ hN_int y
+  obtain ⟨z', rfl⟩ := IsDivisibleBy.surjective_smul (D.Index → E) ℤ hN_int z
   obtain ⟨hy', hz'⟩ :
       (N * N) • torsionClass (m *ᵥ frameCoords 1 y') = 0 ∧
       (N * N) • torsionClass (m *ᵥ frameCoords 1 z') = 0 := by
@@ -112,7 +112,7 @@ lemma exists_fourierChar_riemannForm_eq_ψf_xiForm {V : Type} [FinComplexSpace V
     _ = ψf E (finAdeleIncl ℚ E ε * ((N * N : ℕ) *
           xiForm D.ξ (m *ᵥ frameCoords 1 y') (m *ᵥ frameCoords 1 z'))) := Circle.ext h_phase.symm
     _ = _ := by
-        simp [star_trivial, xiForm, star_mulVec_dotProduct, ← nsmul_eq_mul, mul_left_comm,
+        simp [star_trivial, xiForm, Matrix.star_mulVec_dotProduct, ← nsmul_eq_mul, mul_left_comm,
           mulVec_smul, smul_mulVec]
 
 /-- Let `R` be a real bilinear form on `(E ⊗ ℝ)ⁿ` and `M` an `n × n` matrix of finite adeles such
@@ -131,7 +131,9 @@ lemma exists_map_eq_and_eq_polarisationForm_of_fourierChar_eq
   have h_rat (z y : D.Index → E) : ∃ q : ℚ, q = R (toRealVectors y) (toRealVectors z) := by
     obtain ⟨a, j, hj⟩ : ∃ (a : ℚ) (j : ℤ), R (toRealVectors y) (toRealVectors z) - a = j := by
       simp only [← Real.fourierChar_eq_one_iff, AddChar.map_sub_eq_div, div_eq_one]
-      exact ⟨_, h_weil y z⟩
+      obtain ⟨q, hq⟩ := exists_ψf_eq_fourierChar (xiForm D.ξ (M *ᵥ frameCoords 1 y)
+        (frameCoords 1 z))
+      exact ⟨q, (h_weil y z).trans hq⟩
     exact ⟨j + a, mod_cast (eq_add_of_sub_eq hj).symm⟩
   choose r hr using h_rat
   -- Trace duality: the `ℚ`-linear form `t ↦ R (ξ⁻¹ t e_j, e_i)` is `t ↦ tr (β i j * t)`.

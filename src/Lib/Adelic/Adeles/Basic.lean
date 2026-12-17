@@ -13,6 +13,7 @@ import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
 import Mathlib.Topology.Algebra.Group.SubmonoidClosure
 import Mathlib.Topology.Algebra.Valued.LocallyCompact
 import Mathlib.Topology.UniformSpace.Uniformizable
+import TauCeti.NumberTheory.NumberField.CMField.Basic
 import TauCeti.NumberTheory.NumberField.Countable
 import TauCeti.NumberTheory.NumberField.Global.Adeles.FiniteBaseChange
 import TauCeti.RingTheory.DedekindDomain.AdicCompletionExtension
@@ -20,6 +21,7 @@ import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField
 import TauCeti.RingTheory.DedekindDomain.HeightOneSpectrumAction
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.BorelSpace
 import TauCeti.RingTheory.Ideal.Norm.AbsNorm
+import TauCeti.RingTheory.Valuation.ValuationSubring
 import TauCeti.Topology.Algebra.Module.ModuleTopology
 public import Lib.Speed
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CompletedIdeal
@@ -351,8 +353,8 @@ lemma exists_v_locMap_eq_pow (hw : w.comap f = u) :
   have : w.asIdeal.LiesOver u.asIdeal := .mk (congrArg HeightOneSpectrum.asIdeal hw).symm
   -- Take for `e` the ramification index of `w` over `u` in Tau Ceti's valuation formula
   -- (`valued_adicCompletionExtension`), which is nonzero since `w` lies over the prime `u`.
-  exact ⟨u.asIdeal.ramificationIdx' w.asIdeal,
-    IsDedekindDomain.ramificationIdx'_ne_zero_of_liesOver w.asIdeal u.ne_bot,
+  exact ⟨w.asIdeal.ramificationIdx (𝓞 K),
+    (Ideal.ramificationIdx_pos_of_isDedekindDomain' w.asIdeal u.ne_bot).ne',
     u.valued_adicCompletionExtension K L w⟩
 
 attribute [irreducible] locMap
@@ -438,9 +440,8 @@ conjugate of φ x. -/
 
 /-- An embedding f : K → L of CM fields commutes with complex conjugation. -/
 lemma map_star_CM [IsCMField K] [IsCMField L] (x : K) : f (star x) = star (f x) := by
-  -- apply a complex embedding `φ` of `L`; `map_star_complex` holds for `φ ∘ f` and for `φ`
-  let φ : L →+* ℂ := Φ Classical.ofNonempty
-  exact φ.injective ((map_star_complex (φ.comp f) x).trans (map_star_complex φ (f x)).symm)
+  let : Algebra K L := f.toAlgebra
+  exact (complexConj_algebraMap K L x).symm
 
 instance : InvolutiveStar (FinPlace E) where
   star := comap (starRingEnd (𝓞 E)) star_involutive.surjective
@@ -482,11 +483,8 @@ A place over `2` divides exactly one of `ω`, `ω̄`, so it is not fixed by conj
 number field `E`. -/
 lemma star_mul_self_of_isPrimitiveRoot {n : ℕ} {y : 𝓞 E} (hn : n ≠ 0)
     (hy : IsPrimitiveRoot y n) : star y * y = 1 := by
-  let u : (𝓞 E)ˣ := (hy.isUnit hn).unit
-  have hu : IsOfFinOrder u := (hy.isUnit_unit hn).isOfFinOrder hn
-  have h_conj : unitsComplexConj E u = u⁻¹ := unitsComplexConj_torsion E ⟨u, hu⟩
-  calc star y * y = (unitsComplexConj E u * u : (𝓞 E)ˣ) := rfl
-    _ = 1 := by rw [h_conj, inv_mul_cancel, Units.val_one]
+  exact (mul_comm (star y) y).trans
+    (mul_ringOfIntegersComplexConj_eq_one_of_pow_eq_one hn hy.pow_eq_one)
 
 omit [NumberField E] [IsCMField E] in
 /-- If the field `E` contains a primitive 5040-th root of unity, then its integers contain a
@@ -588,19 +586,12 @@ open NumberField IsDedekindDomain HeightOneSpectrum WithZero WithZeroTopology Is
 
 variable {E : Type*} [Field E] [NumberField E] (w : FinPlace E)
 
-/-- Two elements of the valuation ring of v have the same residue exactly when the valuation of
-their difference is less than 1. -/
-lemma residue_eq_iff_valuation_sub_lt_one {F Γ : Type*} [Field F] [LinearOrderedCommGroupWithZero Γ]
-    {v : Valuation F Γ} {a b : v.valuationSubring} :
-    residue v.valuationSubring a = residue v.valuationSubring b ↔ v (a - b) < 1 :=
-  Ideal.Quotient.eq.trans v.mem_maximalIdeal_iff
-
 /-! ### The completions at finite places -/
 
 /-- An algebraic integer x maps to 0 in the residue field at w exactly when x lies in w. -/
 @[simp] lemma algebraMap_ResField_eq_zero {w : FinPlace E} {x : 𝓞 E} :
     algebraMap (𝓞 E) (ResField w) x = 0 ↔ x ∈ w.asIdeal :=
-  residue_eq_iff_valuation_sub_lt_one.trans (by simp [valuation_lt_one_iff_mem])
+  (Valuation.residue_eq_residue_iff_sub_lt_one _).trans (by simp [valuation_lt_one_iff_mem])
 
 lemma isOpen_v_lt (γ : WithZero (Multiplicative ℤ)) : IsOpen {x : LocField w | v x < γ} :=
   isOpen_lt continuous_v (by fun_prop)
@@ -638,6 +629,8 @@ deriving instance PolishSpace for LocField
 lemma isCompact_Ô : IsCompact (Ô E : Set (𝔸f E)) :=
   FiniteAdeleRing.isCompact_integralAdeles (R := 𝓞 E) (K := E)
 
+instance compactSpace_Ô : CompactSpace (Ô E) := isCompact_iff_compactSpace.mp isCompact_Ô
+
 lemma isOpen_Ô : IsOpen (Ô E : Set (𝔸f E)) := FiniteAdeleRing.isOpen_integralAdeles (𝓞 E) E
 
 @[fun_prop]
@@ -671,7 +664,6 @@ lemma exists_natCast_smul_mem_of_isCompact {M : Type*} [AddCommMonoid M] [Module
     (hU : U ∈ nhds 0) : ∃ N : ℕ, N ≠ 0 ∧ ∀ x ∈ K, (N : 𝔸f E) • x ∈ U := by
   -- Small elements `a` of `Ô E` satisfy `a • K ⊆ U`, and in the compact group `Ô E` the multiples
   -- `N • 1` come close to `0` for arbitrarily large `N`.
-  have : CompactSpace (Ô E) := isCompact_iff_compactSpace.1 isCompact_Ô
   have h_cont : Continuous fun p : Ô E × M ↦ (p.1 : 𝔸f E) • p.2 := by fun_prop
   have h_small : ∀ᶠ a : Ô E in nhds 0, ∀ x ∈ K, a.val • x ∈ U :=
     hK.eventually_forall_of_forall_eventually fun x _ ↦ h_cont.tendsto' (0, x) 0 (by simp) hU
@@ -696,12 +688,16 @@ lemma exists_forall_mul_mem_Ô {ι : Sort*} [Finite ι] (x : ι → 𝔸f E) :
   simpa using exists_natCast_smul_mem_of_isCompact E (finite_range x).isCompact
     (isOpen_Ô.mem_nhds (zero_mem _))
 
-/-- Let `c ≠ 0` be a natural number. Every finite adele `y₀` of a number field `E` has a
+/-- For a natural number `c`, every finite adele `y₀` of a number field `E` has a
 neighbourhood `U` such that `(x - x') / c` is integral for any two elements `x`, `x'` of `E` whose
 images lie in `U`. -/
-lemma exists_mem_nhds_isIntegral_sub_div (y₀ : 𝔸f E) {c : ℕ} (hc : c ≠ 0) :
+lemma exists_mem_nhds_isIntegral_sub_div (y₀ : 𝔸f E) {c : ℕ} :
     ∃ U ∈ nhds y₀, ∀ x x' : E, algebraMap E (𝔸f E) x ∈ U → algebraMap E (𝔸f E) x' ∈ U →
       IsIntegral ℤ ((x - x') / c) := by
+  by_cases hc : c = 0
+  · subst c
+    refine ⟨univ, Filter.univ_mem, fun x x' _ _ ↦ ?_⟩
+    simpa only [Nat.cast_zero, div_zero] using (isIntegral_zero : IsIntegral ℤ (0 : E))
   -- Take for `U` the adeles `y₀ + c z` with `z` integral.
   let U : Set (𝔸f E) := {y | ∃ z ∈ Ô E, y - y₀ = c * z}
   have h_zero : {y : 𝔸f E | ∃ z ∈ Ô E, y = c * z} ∈ nhds 0 :=
@@ -795,11 +791,9 @@ norm of (a). -/
 lemma card_Ô_quot_span (ha_ne : a ≠ 0) :
     Nat.card (Ô E ⧸ span {algebraMap (𝓞 E) (Ô E) a}) = absNorm (span {a}) := by
   have hI : span ({a} : Set (𝓞 E)) ≠ ⊥ := span_singleton_eq_bot.not.mpr ha_ne
-  rw [Ideal.absNorm_eq_natCard]
-  have e := FiniteAdeleRing.quotientEquivQuotientCompletedIdeal (K := E) hI
-  have h := Nat.card_congr e.toEquiv.symm
+  have h := FiniteAdeleRing.cardQuot_completedIdeal E hI
   simp only [FiniteAdeleRing.completedIdeal_def, map_span, Set.image_singleton] at h
-  exact h
+  exact h.trans (absNorm_apply _).symm
 
 end IdealQuotients
 
@@ -951,10 +945,10 @@ lemma idem_mul_mem_Ô : idem S * x ∈ Ô E ↔ ∀ w ∈ S, v (x w) ≤ 1 := by
 has valuation less than 1. -/
 @[simp]
 lemma reduceAt_eq_zero {x : Ô E} : reduceAt w x = 0 ↔ v (x.val w) < 1 := by
-  -- Unfolding `reduceAt` first lets `residue_eq_iff_valuation_sub_lt_one` match directly.
+  -- Unfolding `reduceAt` identifies the reduction with the residue map.
   have h_residue : reduceAt w x = reduceAt w 0 ↔ v (x.val w - (0 : Ô E).val w) < 1 := by
     rw [reduceAt, RingHom.comp_apply, RingHom.comp_apply]
-    exact residue_eq_iff_valuation_sub_lt_one
+    exact Valuation.residue_eq_residue_iff_sub_lt_one _
   simpa using h_residue
 
 /-- An element `x` of `Ô E`, the ring of finite adeles integral at every finite place, is a unit of
@@ -1106,7 +1100,7 @@ lemma below_star [Algebra K L] (u : FinPlace L) : (star u).below K = star (u.bel
 /-- For CM fields, the map of finite adeles induced by an embedding commutes with complex
 conjugation. -/
 lemma adeleMap_star : ∀ x : 𝔸f K, adeleMap f (star x) = star (adeleMap f x) :=
-  denseRange_algebraMap_finAdele.eq (by simp [map_star_CM])
+  denseRange_algebraMap_finAdele.eq (by simp [map_star_CM, -IsCMField.star_eq_complexConj])
 
 end New
 

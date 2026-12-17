@@ -115,10 +115,13 @@ section Nullstellensatz
 open Algebra Ideal Quotient
 
 /-- Nullstellensatz: in an algebra `A` of finite type over an algebraically closed field `k`,
-every proper ideal lies in the kernel of some `k`-algebra homomorphism `A → k`. -/
+every proper ideal lies in the kernel of some `k`-algebra homomorphism `A → k`.
+
+The proof uses
+[Stacks Project, Theorem 10.34.1 (1) (Tag 00FV)](https://stacks.math.columbia.edu/tag/00FV). -/
 lemma New.nullstellensatz_exists_le_ker {k A : Type*} [Field k] [IsAlgClosed k] [CommRing A]
     [Algebra k A] [FiniteType k A] {J : Ideal A} (hJ : J ≠ ⊤) :
-    ∃ φ : A →ₐ[k] k, J ≤ RingHom.ker φ := by
+    ∃ φ : A →ₐ[k] k, J ≤ RingHom.ker (φ : A →+* k) := by
   -- The quotient by a maximal ideal `m ⊇ J` is a field, finite over `k` (Zariski's lemma), so it
   -- embeds into the algebraically closed field `k`.
   obtain ⟨m, hm : m.IsMaximal, hJm : J ≤ m⟩ := J.exists_le_maximal hJ
@@ -141,10 +144,11 @@ vector along the fibre kills `I`), then `I` generates `ker x` near `o`: some `b`
 has `b * ker x ⊆ I`. -/
 lemma New.exists_mem_colon_of_tangent {V S k : Type*} [CommRing V] [CommRing S] [Algebra V S]
     [FiniteType V S] [Field k] [Algebra V k] {x : S →ₐ[V] V} {o : S →ₐ[V] k}
-    (ho : (ofId V k).comp x = o) {I : Ideal S} (hI : I ≤ ker x)
-    (h_tan : ∀ w : S →ₐ[V] k[ε], (∀ s : S, (w s).fst = o s) → I ≤ ker w → ∀ s : S, (w s).snd = 0) :
-    ∃ b ∈ I.colon (ker x), o b ≠ 0 :=
-  TauCeti.exists_mem_colon_and_apply_ne_zero_of_tangent_of_finiteType ho (ker_isPrime o) hI h_tan
+    (ho : (ofId V k).comp x = o) {I : Ideal S} (hI : I ≤ ker (x : S →+* V))
+    (h_tan : ∀ w : S →ₐ[V] k[ε], (∀ s : S, (w s).fst = o s) → I ≤ ker (w : S →+* k[ε]) →
+      ∀ s : S, (w s).snd = 0) :
+    ∃ b ∈ I.colon (ker (x : S →+* V)), o b ≠ 0 :=
+  TauCeti.exists_mem_colon_and_apply_ne_zero_of_tangent_of_finiteType ho (ker_isPrime _) hI h_tan
 
 end TangentNakayama
 
@@ -156,7 +160,10 @@ open IsLocalization.Away IsLocalRing MvPolynomial Algebra Localization PreSubmer
 
 /-- Hensel's lemma in several variables. Over a Henselian local ring `A`, if the polynomials
 `p i` in finitely many variables have all their coefficients in the maximal ideal, the system
-`x i = p i (x)` has a solution. -/
+`x i = p i (x)` has a solution.
+
+The proof uses
+[Stacks Project, Lemma 10.153.3 (7) (Tag 04GG)](https://stacks.math.columbia.edu/tag/04GG). -/
 lemma New.Variety.multivariate_hensel {A : Type*} [CommRing A] [HenselianLocalRing A]
     {ι : Type} [Fintype ι] {p : ι → MvPolynomial ι A}
     (hp : ∀ (i : ι) (m : ι →₀ ℕ), (p i).coeff m ∈ maximalIdeal A) :
@@ -175,7 +182,8 @@ lemma New.Variety.multivariate_hensel {A : Type*} [CommRing A] [HenselianLocalRi
   let origin : MvPolynomial ι A →ₐ[A] ResidueField A := aeval 0
   have origin_eq_zero {q : MvPolynomial ι A} (hq : q.coeff 0 ∈ maximalIdeal A) : origin q = 0 := by
     simpa [origin, constantCoeff_eq] using hq
-  have hker : Ideal.span (Set.range (X - p)) ≤ RingHom.ker origin :=
+  have hker :
+      Ideal.span (Set.range (X - p)) ≤ RingHom.ker (origin : MvPolynomial ι A →+* ResidueField A) :=
     Ideal.span_le.2 (Set.range_subset_iff.2 fun i ↦ origin_eq_zero (by simpa using hp i 0))
   have hjac : origin.mapMatrix Z.jacobiMatrix = 1 := by
     ext i j

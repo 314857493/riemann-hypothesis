@@ -390,10 +390,9 @@ lemma exists_bicommutant_mul_phi_E_eq_one : ∃ u ∈ c.bicommutant, u * ainfToB
   -- `φ E` is associated to `φ ξ`, hence to `p` in `Amax`, and `p` is a unit of `BPlus`.
   have h_assoc : Associated (p : Amax) (algebraMap Ainf Amax (frobEnd c.E.val)) :=
     associated_p_frobEnd_xi.trans ((c.associated_E_xi.map frobEnd).map (algebraMap Ainf Amax)).symm
-  have h_unit : IsUnit (ainfToBPlus (c.φ c.E)) := by
-    -- `ainfToBPlus` is the composite of the maps `Ainf → Amax → BPlus`.
-    change IsUnit (algebraMap Amax BPlus (algebraMap Ainf Amax (frobEnd c.E.val)))
-    exact (h_assoc.map (algebraMap Amax BPlus)).isUnit (by rw [map_natCast]; exact isUnit_p)
+  -- In `BPlus = Amax[1/p]`, every divisor of `p` is a unit.
+  have h_unit : IsUnit (ainfToBPlus (c.φ c.E)) :=
+    IsLocalization.Away.isUnit_of_dvd (p : Amax) h_assoc.symm.dvd
   exact c.exists_bicommutant_mul_eq_one (ainfToBPlus_mem_bicommutant (c.φ c.E)) h_unit
 
 /-- Let `ν` in `c.S` have `ξ ∈ (p, ν)` in A_inf, and let `b` be in A_max. For every `M`, the
@@ -470,16 +469,16 @@ lemma eq_zero_of_z_pow_dvd {y : BPlus} (h_dvd : ∀ n : ℕ, ainfToBPlus c.z ^ n
   simp_all (maxDischargeDepth := 4) [← hu, add_mul, ← pow_mul, mul_pow, IsUnit.map, z, IsUnit.pow,
     -isUnit_map_iff]
 
-/-- A_inf ∩ y B^+[1/E] = y A_inf, where `E = c.E` is ξ times a unit. Let `y` in A_inf not be
-divisible by `p`, let ξ lie in the ideal `(p, y)`, and let `θ y ≠ 0`. If `a` is in A_inf and `y`
-divides `E ^ k * a` in B^+, then `y` divides `a` in A_inf. -/
-lemma dvd_of_dvd_E_pow_mul {y a : Ainf} {k : ℕ} (hy_p : ¬(p : Ainf) ∣ y)
+/-- A_inf ∩ y B^+[1/E] = y A_inf, where `E = c.E` is ξ times a unit. Suppose ξ lies in the ideal
+`(p, y)` of A_inf and `θ y ≠ 0`. If `y` divides `E ^ k * a` in B^+,
+then `y` divides `a` in A_inf. -/
+lemma dvd_of_dvd_E_pow_mul {y a : Ainf} {k : ℕ}
     (hy_xi : ∃ b : Ainf, y ∣ xi - p * b) (hy_theta : theta y ≠ 0)
     (h_dvd : ainfToBPlus y ∣ ainfToBPlus (c.E ^ k * a)) : y ∣ a := by
   have h_bplus : ainfToBPlus y ∣ ainfToBPlus (xi ^ k * a) := by
     grw [c.associated_E_xi.dvd] at h_dvd
     exact h_dvd
-  have h_ainf : y ∣ xi ^ k * a := dvd_of_algebraMap_BPlus_dvd hy_p hy_xi h_bplus
+  have h_ainf : y ∣ xi ^ k * a := dvd_of_algebraMap_BPlus_dvd hy_xi h_bplus
   -- The prime ξ does not divide `y`, since `θ y ≠ 0`.
   have hxi_y : ¬xi ∣ y := mt theta_eq_zero_iff_xi_dvd.mpr hy_theta
   exact dvd_of_dvd_prime_pow_mul Ainf.prime_xi hxi_y h_ainf
@@ -490,7 +489,7 @@ image of `E ^ k * a` in B^+, then `z` divides `a` in A_inf. -/
 lemma z_dvd_of_dvd_E_pow_mul {k : ℕ} {a : Ainf}
     (h : ainfToBPlus c.z ∣ ainfToBPlus (c.E ^ k * a)) :
     c.z.val ∣ a :=
-  c.dvd_of_dvd_E_pow_mul c.not_p_dvd_z c.exists_z_dvd_xi_sub_p_mul c.theta_z_ne_zero h
+  c.dvd_of_dvd_E_pow_mul c.exists_z_dvd_xi_sub_p_mul c.theta_z_ne_zero h
 
 end Chart
 

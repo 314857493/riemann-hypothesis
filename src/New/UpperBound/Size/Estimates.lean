@@ -5,7 +5,6 @@ public import New.UpperBound.Objects.Columns
 public import New.UpperBound.Size.PrimeMeasures
 import New.UpperBound.Size.ClassCount
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.AllowedLoss
-import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.LocalPrimeSum
 
 /-!
 # Numerical inequalities between the parameters of the data
@@ -58,15 +57,6 @@ variable {P : Parameters} (D : Data P)
 /-- The set of primes `p < x₁` with Legendre symbol `(p / d) ≠ 1`, that is the primes below `x₁`
 that do not split in `K = ℚ(√-d)`. -/
 abbrev smallNonsplitPrimes : Finset ℕ := {p ∈ range ⌈D.x₁⌉₊ | Nat.Prime p ∧ chiK P.d p ≠ 1}
-
-/-- The local prime sum is Tau Ceti's Legendre-weighted sum for the positive-part kernel. -/
-private lemma localPrimeSum_eq_legendreSum (p : ℕ) (y : ℝ) (σ : D.Φ) :
-    D.localPrimeSum p y σ = TauCeti.OneSidedBound.localPrimeSum P.d p
-      (fun n ↦ (y / n - D.weight (D.placeOfInt (-n) * σ))⁺) := by
-  classical
-  simp [localPrimeSum, TauCeti.OneSidedBound.localPrimeSum_eq_mul_tsum_indicator,
-    TauCeti.ComplexMultiplication.piPrimeValuation_def, piPrimeValuation, Set.indicator_apply,
-    mem_positivePartnerExponents, mem_partnerExponents, chiK_eq_legendreSym, and_comm]
 
 /-- For a natural number `p ≥ x₁` and `y ≤ a` the local term `D.localPrimeSum p y σ` vanishes,
 since every weight is at least `a / x₁`. -/
@@ -234,8 +224,8 @@ lemma card_stdClasses_le_exp_mul_log {n : Type} [Fintype n] [DecidableEq n]
   -- then insert the principal-level index and class-number bounds and take logarithms.
   grw [card_le_card_of_surjective _ (surjective_doubleCoset_mk_mul _ (stdLevel D.E n) K),
     card_prod, ← index, ← relIndex, relIndex_le_of_le_left hK h_index_ne,
-    relIndex_principalLevel_le NeZero.out, Ideal.absNorm_span_natCast, RingOfIntegers.rank,
-    finrank_eq_two_mul_card_infinitePlace, card_stdClasses_le P.conductor_mem_differentIdeal,
+    relIndex_principalLevel_le NeZero.out, absNorm_span_natCast_eq_pow_numInfPlaces,
+    card_stdClasses_le P.conductor_mem_differentIdeal,
     shortBasisConst, hn, hn, ← le_exp_of_log_le] <;>
     simp only [← mul_assoc, cast_mul, cast_pow, ne_eq, ne, not_false_eq_true, log_mul,
       Real.log_pow, mul_add, mul_one, NeZero.pos]
@@ -275,6 +265,7 @@ def allowedLoss (p : ℕ) : ℝ :=
   if p ∈ D.smallNonsplitPrimes then 2 * D.loss p else if p = D.N then (2 * D.m * D.f * D.b : ℝ) else
     0
 
+/-- The allowed loss `D.allowedLoss p` is nonnegative. -/
 lemma allowedLoss_nonneg (p : ℕ) : 0 ≤ D.allowedLoss p := by
   unfold allowedLoss loss
   positivity
@@ -285,15 +276,13 @@ private lemma allowedLoss_eq_tauceti (p : ℕ) :
   have h_small : p ∈ D.smallNonsplitPrimes ↔
       p.Prime ∧ p < D.natX₁ ∧ legendreSym P.d p ≠ 1 := by
     simp [smallNonsplitPrimes, x₁, D.exp_logX₁, chiK_eq_legendreSym, and_left_comm]
-  have h_level : (p = D.N ∧ p.Prime) ↔ p = D.N := by
-    constructor
-    · exact And.left
-    · rintro rfl
-      exact ⟨rfl, D.N_prime⟩
+  have h_level : (p = D.N ∧ p.Prime) ↔ p = D.N :=
+    and_iff_left_of_imp fun h ↦ h.symm ▸ D.N_prime
   have h_loss : D.loss p = TauCeti.OneSidedBound.primeLoss D.m D.f D.a D.natB p := by
-    rw [loss, TauCeti.OneSidedBound.primeLoss_def, ← D.exp_logB, log_exp]
-    by_cases h : D.m ∣ p - 1 ∨ D.m ∣ p + 1 <;>
-      simp [IsPlusMinusOneModLifts, h] <;> ring
+    rw [loss, TauCeti.OneSidedBound.primeLoss_def, ← D.exp_logB, log_exp,
+      apply_ite (Nat.cast : ℕ → ℝ), Nat.cast_one, IsPlusMinusOneModLifts]
+    simp only [div_eq_mul_inv]
+    ac_rfl
   simp only [allowedLoss, TauCeti.OneSidedBound.allowedLoss_def, h_small, h_level, h_loss,
     D.cast_natB]
 

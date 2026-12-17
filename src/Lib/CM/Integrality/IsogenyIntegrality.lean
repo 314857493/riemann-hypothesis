@@ -46,35 +46,36 @@ variable {d : ℕ} [PrimeSevenModEight d] (C : CMLattice d) {p : ℕ} [Fact p.Pr
   {C' : CMLattice d} {a : ℂ}
 
 /-- Let multiplication by `a` be an isogeny of degree `N` from the lattice `Λ` of `C` to the lattice
-`Λ'` of `C'`, and let `G` be a section of degree `n` for `C'` (a theta function of that degree)
-with `‖ιₚ (G w)‖ ≤ h'(w) ^ n` for all `w`, where `h'` is the naive height of `C'`. Then the series
-of `G(a z)` (Taylor series at `0`, mapped to `ℂ_[p]` by `ιₚ`) is the `N n`-th power of that of
-`θ_Λ = C.θ` times an element of `C.integralSeriesRing`, the ring of integral power series in the
-series of `y_Λ = C.translatedY`. -/
+`Λ'` of `C'`, and let `G` be a section of degree `n` for `C'` (a theta function of that degree) that
+is bounded by the `n`-th power of the naive height of `C'`. Then the series of `G(a z)` (Taylor
+series at `0`, mapped to `ℂ_[p]` by `ιₚ`) is the `N n`-th power of that of `θ_Λ = C.θ` times an
+element of `C.integralSeriesRing`, the ring of integral power series in the series of
+`y_Λ = C.translatedY`. -/
 lemma exists_rescale_eq_theta_pow_mul {N n : ℕ} {G : ℂ → ℂ}
     (h_isog : C.IsIsogeny C'.periodPair a N) (hG_mem : G ∈ C'.sections n)
-    (hG_le : ∀ w : ℂ, ‖ιₚ (G w)‖ ≤ C'.naiveHeight w ^ n) :
+    (hG_le : C'.IsHeightBounded n G) :
     ∃ u ∈ C.integralSeriesRing, (taylorVia ιₚ G).rescale (ιₚ a) = (taylorVia ιₚ C.θ ^ N) ^ n *
       u := by
   -- The pull-back `G(a z)` is a section of degree `n N`; the height comparison bounds it by
   -- `h ^ (n N)`.
-  have h_le (z : ℂ) : ‖ιₚ (G (a * z))‖ ≤ C.naiveHeight z ^ (n * N) :=
-    C.norm_comp_mul_le_naiveHeight_pow h_isog hG_le z
-  simpa only [taylorVia, taylorAtZero_comp_mul, rescale_map, pow_mul'] using
+  have h_le : C.IsHeightBounded (n * N) fun z : ℂ ↦ G (a * z) := hG_le.comp_mul h_isog
+  simpa only [taylorVia_comp_mul_rescale (p := p) G a, pow_mul'] using
     C.exists_taylorVia_eq_theta_pow_mul (C.comp_mul_mem_sections h_isog hG_mem) h_le
 
 /-- Let multiplication by `a` be an isogeny of degree `N` from the lattice `Λ` of `C` to the lattice
 `Λ'` of `C'`, and let `θ` be the normalised theta function of degree one. Then the series of
 `θ_Λ'(a z)` (Taylor series at `0`, mapped to `ℂ_[p]` by `ιₚ`) is the `N`-th power of that of `θ_Λ`
-times an element of `C.integralSeriesRing`. That ring consists of the integral power series in the
-series of `y_Λ = C.translatedY`, where `y(z) = ½(℘′(z + t) − a₁ x(z))`, `x(z) = ℘(z + t) − ℘(t)` and
-`t` is the chosen point of order two. -/
+times an element of `C.integralSeriesRing` with constant term one. That ring consists of integral
+power series in the series of `y_Λ = C.translatedY`, where `y(z) = ½(℘′(z + t) − a₁ x(z))`,
+`x(z) = ℘(z + t) − ℘(t)` and `t` is the chosen point of order two. -/
 lemma exists_rescale_theta_eq_theta_pow_mul {N : ℕ}
     (h_isog : C.IsIsogeny C'.periodPair a N) :
-    ∃ v ∈ C.integralSeriesRing, (taylorVia ιₚ C'.θ).rescale (ιₚ a) = taylorVia ιₚ C.θ ^ N * v := by
-  simpa only [pow_one] using
-    C.exists_rescale_eq_theta_pow_mul h_isog C'.theta_mem fun w ↦ by
-      simpa only [pow_one] using C'.norm_theta_le_naiveHeight w
+    ∃ v ∈ C.integralSeriesRing, constantCoeff v = 1 ∧
+      (taylorVia ιₚ C'.θ).rescale (ιₚ a) = taylorVia ιₚ C.θ ^ N * v := by
+  refine (C.exists_rescale_eq_theta_pow_mul (p := p) h_isog C'.theta_mem
+    C'.isHeightBounded_theta).imp fun v hv ↦ ?_
+  rw [pow_one] at hv
+  exact ⟨hv.1, by simpa using (congrArg constantCoeff hv.2).symm, hv.2⟩
 
 omit [PrimeSevenModEight d] [Fact p.Prime] [PadicPlace p] in
 /-- The entire extension `C.translatedYThetaCube` of `y θ³` is a section of degree `3`. -/
@@ -101,13 +102,12 @@ lemma rescale_translatedY_mem_integralSeriesRing {N : ℕ}
     (taylorVia ιₚ C'.translatedY).rescale (ιₚ a) ∈ C.integralSeriesRing := by
   -- The series of `θ_Λ'(a z)` is `θ_Λ ^ N R₁` and that of `(y θ³)_Λ'(a z)` is `θ_Λ ^ (3 N) R₃`,
   -- with `R₁`, `R₃` in `𝒪[[y_Λ]]` and `R₁(0) = 1`. So the series of `y_Λ'(a z)` is `R₃ / R₁ ^ 3`.
-  obtain ⟨R₁, hR₁, hθ⟩ := C.exists_rescale_theta_eq_theta_pow_mul (p := p) h_isog
+  obtain ⟨R₁, hR₁, h_const, hθ⟩ := C.exists_rescale_theta_eq_theta_pow_mul (p := p) h_isog
   obtain ⟨R₃, hR₃, h_cube⟩ : ∃ R₃ ∈ C.integralSeriesRing,
       (taylorVia ιₚ C'.translatedYThetaCube).rescale (ιₚ a) = (taylorVia ιₚ C.θ ^ N) ^ 3 * R₃ :=
     C.exists_rescale_eq_theta_pow_mul h_isog C'.translatedYThetaCube_mem_sections
-      C'.norm_translatedYThetaCube_le
+      C'.isHeightBounded_translatedYThetaCube
   -- Both theta series have constant term `1`, so `R₁` is a unit of `𝒪[[y]]`, with inverse `S`.
-  have h_const : constantCoeff R₁ = 1 := by simpa using (congrArg constantCoeff hθ).symm
   obtain ⟨S, hS, h_inv⟩ : ∃ S ∈ C.integralSeriesRing, R₁ * S = 1 :=
     C.isSeriesGenerator_translatedY.exists_mul_eq_one hR₁ (by rw [h_const, norm_one])
   have hθ_ne : (taylorVia ιₚ C.θ ^ N) ^ 3 ≠ 0 :=
@@ -148,11 +148,10 @@ lemma exists_rescale_twistedTranslate_eq_theta_pow_mul {δ v : ℂ} {N : ℕ}
   -- torsion point, so the height comparison bounds it by `h ^ N`.
   have h_torsion : C.IsTorsion v :=
     C.isTorsion_of_isTorsion_mul h_isog hδ₀ ⟨1, one_ne_zero, by simpa using hv⟩
-  have h_le (z : ℂ) : ‖ιₚ (C.twistedTranslate 1 v C.θ (conj δ * z))‖ ≤ C.naiveHeight z ^ N := by
-    simpa only [one_mul] using C.norm_twistedTranslate_mul_le (m := 1) h_isog h_torsion
-      (fun w ↦ by simpa only [pow_one] using C.norm_theta_le_naiveHeight w) z
-  -- The Taylor series of `z ↦ f (c z)` is that of `f` rescaled by `c`.
-  simpa only [taylorVia, taylorAtZero_comp_mul, rescale_map] using
+  have h_le : C.IsHeightBounded N fun z : ℂ ↦ C.twistedTranslate 1 v C.θ (conj δ * z) := by
+    simpa only [one_mul] using
+      C.isHeightBounded_theta.twistedTranslate_comp_mul h_isog h_torsion
+  simpa only [taylorVia_comp_mul_rescale (p := p) (C.twistedTranslate 1 v C.θ) (conj δ)] using
     C.exists_taylorVia_eq_theta_pow_mul (C.twistedTranslate_comp_mem h_isog hv) h_le
 
 end New.CMLattice

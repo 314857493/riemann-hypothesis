@@ -63,7 +63,9 @@ lemma New.Rows.variableMinor_ne_zero (τ : Φ) (i : l → n') (j : l → n) (hi 
   let f : l × l → Φ × n' × n := fun x ↦ (τ, x.map i j)
   have hf : f.Injective := (Prod.mk_right_injective τ).comp (hi.prodMap hj)
   have h_rename : variableMinor τ i j = rename f (mvPolynomialX l l ℂ).det := by
-    simp [det_apply, variableMinor, f]
+    rw [(rename f).map_det]
+    apply congrArg Matrix.det
+    exact Matrix.ext fun a b ↦ (rename_X f (a, b)).symm
   rw [h_rename, map_ne_zero_iff _ (rename_injective f hf)]
   exact det_mvPolynomialX_ne_zero l ℂ
 

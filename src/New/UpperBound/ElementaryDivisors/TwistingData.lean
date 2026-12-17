@@ -2,6 +2,7 @@ module
 
 import Mathlib.Algebra.Order.Star.Int
 public import TauCeti.NumberTheory.ThetaLift.FrobeniusCycle.Forms
+import TauCeti.NumberTheory.ThetaLift.FrobeniusCycle.Parahoric
 public import Lib.GLn.SchurModule.Basic
 public import Lib.General.Groups.BesselGroups
 
@@ -244,38 +245,44 @@ lemma p_dvd_embedding_of_mem_maximalIdeal {y : W} (hy_mem : y ∈ maximalIdeal W
   let _ := ‹NeZero N›
   exact T.toTauCeti.dvd_ι_of_mem_maximalIdeal hy_mem s
 
+omit [NeZero N] in
+/-- The two descriptions of the letter matrix agree on both parities. -/
+private lemma letterMatrix_toTauCeti (g : GL (Fin k) W) :
+    T.toTauCeti.letterMatrix s g = T.letterMatrix s g := by
+  cases hs : T.isEven s <;> simp [toTauCeti, hs, letterMatrix_apply]
+
 section
 
 variable {τ : Fin k → ℕ} {g : GL (Fin k) W} (hg : g ∈ parahoric W τ)
 include hg
-
-/-- An entry forced into the maximal ideal by the parahoric condition has image divisible by `p`. -/
-private lemma p_dvd_embedding_of_mem_parahoric {i j : Fin k} (hij : τ i < τ j) :
-    (T.p : R) ∣ T.embedding s (g i j) :=
-  T.p_dvd_embedding_of_mem_maximalIdeal s ((residue_eq_zero_iff _).1 (hg hij))
-
-/-- The predicate `T.isEven` marks neighbouring letters differently. At an even letter,
-`letterMatrix` embeds `g` entrywise. If `τ i < τ j` and `g` is parahoric, then `p` divides the
-entry `(i, j)`. -/
-lemma p_dvd_letterMatrix_of_mem_parahoric_of_isEven (hs : T.isEven s = true) {i j : Fin k}
-    (hij : τ i < τ j) : (T.p : R) ∣ T.letterMatrix s g i j := by
-  simpa [letterMatrix_apply, hs] using T.p_dvd_embedding_of_mem_parahoric s hg hij
-
-/-- The predicate `T.isEven` marks neighbouring letters differently. At an odd letter,
-`letterMatrix` embeds the transpose of `g⁻¹`. If `τ j < τ i` and `g` is parahoric, then `p` divides
-the entry `(i, j)`. -/
-lemma p_dvd_letterMatrix_of_mem_parahoric_of_not_isEven (hs : T.isEven s = false) {i j : Fin k}
-    (hji : τ j < τ i) : (T.p : R) ∣ T.letterMatrix s g i j := by
-  -- The entry comes from `(j, i)` of `g⁻¹`, which is parahoric too.
-  simpa [letterMatrix_apply, hs] using T.p_dvd_embedding_of_mem_parahoric s (inv_mem hg) hji
+omit [NeZero N]
 
 /-- Let `g` lie in the parahoric subgroup of `τ`. Suppose that `τ i < τ j` if `s` is even, and
 `τ j < τ i` if it is odd. Then `p` divides the entry `(i, j)` of `T.letterMatrix s g`. -/
 lemma p_dvd_letterMatrix_of_mem_parahoric (i j : Fin k) (h_even : T.isEven s = true → τ i < τ j)
     (h_odd : T.isEven s = false → τ j < τ i) : (T.p : R) ∣ T.letterMatrix s g i j := by
+  have h_parahoric : g ∈ TauCeti.parahoricSubgroup τ (maximalIdeal W) :=
+    (TauCeti.mem_parahoricSubgroup τ _).2 fun i j hij ↦ (residue_eq_zero_iff _).1 (hg hij)
+  rw [← T.letterMatrix_toTauCeti s g]
+  refine T.toTauCeti.p_dvd_letterMatrix_of_mem_parahoricSubgroup h_parahoric ?_
+  change T.isEven s = true ∧ τ i < τ j ∨ T.isEven s = false ∧ τ j < τ i
   cases hs : T.isEven s with
-  | true => exact T.p_dvd_letterMatrix_of_mem_parahoric_of_isEven s hg hs (h_even hs)
-  | false => exact T.p_dvd_letterMatrix_of_mem_parahoric_of_not_isEven s hg hs (h_odd hs)
+  | true => exact .inl ⟨rfl, h_even hs⟩
+  | false => exact .inr ⟨rfl, h_odd hs⟩
+
+/-- The predicate `T.isEven` marks neighbouring letters differently. At an even letter,
+`letterMatrix` embeds `g` entrywise. If `τ i < τ j` and `g` is parahoric, then `p` divides the
+entry `(i, j)`. -/
+lemma p_dvd_letterMatrix_of_mem_parahoric_of_isEven (hs : T.isEven s = true) {i j : Fin k}
+    (hij : τ i < τ j) : (T.p : R) ∣ T.letterMatrix s g i j :=
+  T.p_dvd_letterMatrix_of_mem_parahoric s hg i j (fun _ ↦ hij) (by simp [hs])
+
+/-- The predicate `T.isEven` marks neighbouring letters differently. At an odd letter,
+`letterMatrix` embeds the transpose of `g⁻¹`. If `τ j < τ i` and `g` is parahoric, then `p` divides
+the entry `(i, j)`. -/
+lemma p_dvd_letterMatrix_of_mem_parahoric_of_not_isEven (hs : T.isEven s = false) {i j : Fin k}
+    (hji : τ j < τ i) : (T.p : R) ∣ T.letterMatrix s g i j :=
+  T.p_dvd_letterMatrix_of_mem_parahoric s hg i j (by simp [hs]) (fun _ ↦ hji)
 
 end
 
@@ -299,8 +306,7 @@ lemma twistedAction_toTauCeti (T : FrobeniusCycle N W R)
     (g : GL (Fin k) W) : T.toTauCeti.twistedAction g = T.polyAction g :=
   MvPolynomial.algHom_ext fun ⟨c, s⟩ ↦ by
     rw [T.toTauCeti.twistedAction_X, T.polyAction_X]
-    refine Finset.sum_congr rfl fun b _ ↦ ?_
-    cases h : T.isEven s <;> simp [FrobeniusCycle.toTauCeti, h, smul_eq_C_mul, letterMatrix_apply]
+    simp only [T.letterMatrix_toTauCeti, smul_eq_C_mul]
 
 /-- Fix a threshold `r`. The variable `(b, s)` is deep if `s` is even and `r ≤ b`, or `s` is odd and
 `b < r`; the number `T.deepIndicator r (b, s)` is `1` on deep variables and `0` on the others.

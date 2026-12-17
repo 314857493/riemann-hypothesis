@@ -132,15 +132,11 @@ lemma mem_U_one_iff_gram_eq {y : GL n (𝔸f E)} {z : GL n E} {β : Matrix n n E
   have h_map : (z.valᴴ * V.J * z.val).map (algebraMap E (𝔸f E)) =
       (toFinGL z).valᴴ * V.J.map (algebraMap E (𝔸f E)) * (toFinGL z).val :=
     map_conjTranspose_mul_mul _ (by simp) _ _
-  refine ⟨fun hz ↦ map_injective (algebraMap E (𝔸f E)).injective (h_map.trans ?_), fun hz ↦ ?_⟩
-  · -- The three factors of `toFinGL z = V.xFin * (V.xFin⁻¹ * toFinGL z * y) * y⁻¹` carry `V.J` to
-    -- `1`, `1` to `1`, and `1` to `β`.
-    simpa [mul_assoc] using
-      gram_mul_of_gram_eq (gram_mul_of_gram_eq V.gram_xFin (mem_unitaryGroupOf_iff.1 hz))
-          (gram_inv_of_gram_eq hy)
-  · -- The factors of `V.xFin⁻¹ * toFinGL z * y` carry `1` to `V.J`, to `β`, then to `1`.
-    exact mem_unitaryGroupOf_iff.2 <| gram_mul_of_gram_eq
-      (gram_mul_of_gram_eq (gram_inv_of_gram_eq V.gram_xFin) (by rw [← h_map, hz])) hy
+  -- Compare both forms in the frame `y`, then cancel the change of basis.
+  simp only [mem_unitaryGroupOf_iff, Units.val_mul, star_eq_conjTranspose, gram_mul,
+    gram_inv_of_gram_eq V.gram_xFin, ← h_map]
+  rw [← hy, y.mul_left_inj, ((isUnit_conjTranspose _).mpr y.isUnit).mul_right_inj]
+  exact (map_injective (algebraMap E (𝔸f E)).injective).eq_iff
 
 /-- For a space `V = (J, x)`, let `V.xFin` be the finite part of `x`. Pairs of a finite adelic frame
 and a rational matrix are identified under `(x, y) ~ (z x, z y z⁻¹)` for rational `z`, with frames
@@ -336,13 +332,11 @@ lemma lintegral_tsum_polyTerm_lt_top [Nonempty n] (hB : 13 * card n ^ 3 ≤ B)
     ∫⁻ x : G E s, ∑' γ : U V.J, ‖V.polyTerm k φ {R} γ x‖ₑ ∂V.quotMeasure < ∞ := by
   -- The sum over the `γ` with irreducible polynomial is bounded, and `[G]` has finite volume.
   obtain ⟨C, hC⟩ := V.exists_tsum_enorm_irreducibleTerm_le hB φ hk
-  have h_le (γ : U V.J) (x : G E s) :
-      ‖V.polyTerm k φ {R} γ x‖ₑ ≤ ‖V.irreducibleTerm k φ γ x‖ₑ := by
-    by_cases hγ : (γ : Matrix n n E).charpoly = R
-    · simp [kernelTerm, hγ, hR]
-    · simp [kernelTerm, hγ]
+  have h_le (x : G E s) (γ : U V.J) : ‖V.polyTerm k φ {R} γ x‖ₑ ≤ ‖V.irreducibleTerm k φ γ x‖ₑ := by
+    simp only [kernelTerm, eNorm_mul]
+    exact mul_le_mul_left (eNorm_indicator_le_of_subset (Set.singleton_subset_iff.2 hR) _ _) _
   calc _ ≤ ∫⁻ _ : G E s, ENNReal.ofReal C ∂V.quotMeasure :=
-        lintegral_mono fun x ↦ (tsum_le_tsum fun γ ↦ h_le γ x).trans (hC x)
+        lintegral_mono fun x ↦ (tsum_le_tsum (h_le x)).trans (hC x)
     _ < ∞ := lintegral_const_lt_top ofReal_ne_top
 
 /-- Let `φ` be a test function on `G_f`, let `k` be measurable on `G_∞` with
@@ -377,15 +371,12 @@ theorem orbitalIntegral_unfold (hB : 13 * card n ^ 3 ≤ B) (φ : TestFunction (
       V.orbitalIntegral k φ γ := by
   have : Nonempty n := Matrix.nonempty_of_irreducible_charpoly hγ
   -- The fibre of `frameClass` through `γ` is its conjugacy class, an orbit of `ConjAct`.
-  have h_equivariant (t : ConjAct (U V.J)) (δ : U V.J) (x : G E s) :
-      V.polyTerm k φ {γ.val.val.charpoly} (t • δ) (V.ratEmbed (ofConjAct t) * x) =
-        V.polyTerm k φ {γ.val.val.charpoly} δ x := by
-    simp [kernelTerm, ConjAct.smul_def, mul_assoc, charpoly_mul_comm _ (_ * _⁻¹)]
   obtain ⟨h_int, -, h_sum⟩ := integral_tsum_orbit_of_lt_top_or_integrable
     (i := V.ratEmbed.comp ofConjAct.toMonoidHom)
     (Γ := V.Γ) (μ := volume) (S := (centralizer {γ}).map V.ratEmbed)
     (D := {δ : U V.J | frameClass (V.xFin, δ.val) = frameClass (V.xFin, γ.val)})
-    (k := V.polyTerm k φ {γ.val.val.charpoly}) V.ratEmbed_injective rfl (by fun_prop) h_equivariant
+    (k := V.polyTerm k φ {γ.val.val.charpoly}) V.ratEmbed_injective rfl (by fun_prop)
+    (fun t ↦ V.polyTerm_conj_ratEmbed_mul φ _ (ofConjAct t))
     (congrArg _ (stabilizer_eq_centralizer γ)) (V.frameClass_eq_iff_mem_orbit γ)
     (.inl (V.lintegral_tsum_polyTerm_lt_top hB φ hk hγ))
   rw [polyTerm_charpoly] at h_int
@@ -409,10 +400,8 @@ lemma row_mul_eq_smul_of_commute {A t : Matrix n n ℂ} {k : (Matrix n n ℂ)ˣ}
   have h_comm : Commute M (diagonal d) := (hk.mul_left ht).mul_left hk.units_inv_symm_left
   have h_diag := (TauCeti.isDiag_of_commute_diagonal d.injective h_comm.symm).diagonal_diag
   have h_row : diagonal (Pi.single i 1) * M = M i i • diagonal (Pi.single i 1) := by
-    rw [← h_diag, diagonal_mul_diagonal, ← diagonal_smul]
-    congr 1
-    ext j
-    by_cases hji : j = i <;> simp [hji]
+    rw [← h_diag, diagonal_single]
+    simp [TauCeti.single_mul_diagonal, Matrix.smul_single, smul_eq_mul]
   calc diagonal (Pi.single i 1) * k.val * t = diagonal (Pi.single i 1) * M * k.val := by
         simp only [M, mul_assoc, Units.inv_mul, mul_one]
     _ = M i i • (diagonal (Pi.single i 1) * k.val) := by rw [h_row, smul_mul_assoc]

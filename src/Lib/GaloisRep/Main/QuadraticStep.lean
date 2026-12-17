@@ -189,14 +189,17 @@ open scoped Classical
 
 variable {E : Type} [Field E] [EmbeddedNumberField E] {b c : Ω} {x : E}
 
+private lemma sqrtSign_spec (hc : c ^ 2 = algebraMap E Ω x) (g : Gal(Ω/E)) :
+    (((if g c = c then 1 else -1 : ℤˣ) : ℤ) : Ω) * c = g c := by
+  split_ifs with h
+  · simp [h]
+  · simp [(apply_sqrt_eq_or_eq_neg g hc).resolve_left h]
+
 /-- The Kummer sign homomorphism `Gal(Ω/E) →* ℤˣ` (`{±1}`) sending `g` to `g c / c`. -/
 private noncomputable def sqrtSign (hc : c ^ 2 = algebraMap E Ω x) (hc_ne : c ≠ 0) :
     Gal(Ω/E) →* ℤˣ :=
   let ε (g : Gal(Ω/E)) : ℤˣ := if g c = c then 1 else -1
-  have hε (g : Gal(Ω/E)) : ((ε g : ℤ) : Ω) * c = g c := by
-    by_cases h : g c = c
-    · simp [ε, h]
-    · dsimp only [ε]; rw [ite_eq_right h]; simp [(apply_sqrt_eq_or_eq_neg g hc).resolve_left h]
+  have hε (g : Gal(Ω/E)) : ((ε g : ℤ) : Ω) * c = g c := sqrtSign_spec hc g
   MonoidHom.mk' ε fun g h ↦
       Units.ext <| Int.cast_injective (α := Ω) <| mul_right_cancel₀ hc_ne <| by
     calc ((ε (g * h) : ℤ) : Ω) * c = g (h c) := hε (g * h)
@@ -205,12 +208,11 @@ private noncomputable def sqrtSign (hc : c ^ 2 = algebraMap E Ω x) (hc_ne : c �
       _ = ((↑(ε g * ε h) : ℤ) : Ω) * c := by push_cast; ring
 
 private lemma sqrtSign_mul_self (hc : c ^ 2 = algebraMap E Ω x) (hc_ne : c ≠ 0) (g : Gal(Ω/E)) :
-    ((sqrtSign hc hc_ne g : ℤ) : Ω) * c = g c := by
-  by_cases h : g c = c
-  · simp [sqrtSign, h]
-  · rw [sqrtSign, MonoidHom.mk'_apply, ite_eq_right h]
-    simp [(apply_sqrt_eq_or_eq_neg g hc).resolve_left h]
+    ((sqrtSign hc hc_ne g : ℤ) : Ω) * c = g c := sqrtSign_spec hc g
 
+/-- Let `b ≠ 0` be a square root of `x` such that `cmConj b` is a square root of `star x`. Since
+`conjGal g` is `g` conjugated by `cmConj`, it sends `b` to `cmConj (g (cmConj b))`, so the Kummer
+sign of `conjGal g` on `b` is the sign of `g` on `cmConj b`. -/
 private lemma sqrtSign_conjGal [IsCMField E] (hb : b ^ 2 = algebraMap E Ω x)
     (hb_conj : cmConj b ^ 2 = algebraMap E Ω (star x)) (hb_ne : b ≠ 0) (g : Gal(Ω/E)) :
     sqrtSign hb hb_ne (conjGal g) = sqrtSign hb_conj (by simpa using hb_ne) g :=
@@ -290,16 +292,12 @@ private lemma exists_mul_mem_ker_symmetrise_inf_ker [IsCMField E] (hb : b ^ 2 = 
   have hσ_ne : s σ ≠ s (conjGal σ) := fun h_eq ↦
     hσ_sym ((symmetrise_sqrtChar_eq_zero_iff hb hb_ne σ).mpr (by rw [h_eq, Int.units_mul_self]))
   have ⟨he₁, he₂⟩ : ((-1, 1) : ℤˣ × ℤˣ) ∈ H.map Ψ ∧ ((1, -1) : ℤˣ × ℤˣ) ∈ H.map Ψ := by
-    by_cases h_one : s σ = 1
-    · have h_neg := (Int.units_eq_one_or (s (conjGal σ))).resolve_left (h_one ▸ hσ_ne.symm)
-      constructor
-      · exact ⟨conjGal σ, hσH', by simp [Ψ, h_one, h_neg]⟩
-      · exact ⟨σ, hσH, Prod.ext h_one h_neg⟩
-    · have h_neg := (Int.units_eq_one_or (s σ)).resolve_left h_one
-      have h_one' := (Int.units_eq_one_or (s (conjGal σ))).resolve_right (h_neg ▸ hσ_ne.symm)
-      constructor
-      · exact ⟨σ, hσH, Prod.ext h_neg h_one'⟩
-      · exact ⟨conjGal σ, hσH', by simp [Ψ, h_one', h_neg]⟩
+    have h_neg := Int.units_ne_iff_eq_neg.mp hσ_ne.symm
+    have h_pair : (s σ, -s σ) ∈ H.map Ψ ∧ (-s σ, s σ) ∈ H.map Ψ :=
+      ⟨⟨σ, hσH, Prod.ext rfl h_neg⟩, ⟨conjGal σ, hσH', by simp [Ψ, h_neg]⟩⟩
+    rcases Int.units_eq_one_or (s σ) with h | h
+    · simpa only [h] using h_pair.symm
+    · simpa only [h, neg_neg] using h_pair
   have h_surj : H.map Ψ = ⊤ := eq_top_iff.mpr fun ⟨u, v⟩ _ ↦ by
     have hu : (u, (1 : ℤˣ)) ∈ H.map Ψ := by
       rcases Int.units_eq_one_or u with rfl | rfl <;> [exact one_mem _; exact he₁]
@@ -484,7 +482,7 @@ lemma exists_isQuadraticStep (E : Type) [Field E] [EmbeddedNumberField E] [IsCMF
   obtain ⟨σ, hσ_inertia, hσ⟩ := h_local.exists_inertia_smul_eq_of_pow_eq
     (h_unif (π := .mk0 ((-D : 𝓞 E) : E) (by simp [NeZero.ne]))
       (P.isPlaceOver_placeOver.isUniformizer_iff.mpr hP))
-    two_pos hy (neg_sq y)
+    hy (neg_sq y)
   have hσ_sym : (symmetrize χ).val σ ≠ 0 :=
     mt (h_sym σ).mp (hσ.trans_ne (by simpa [neg_eq_self] using hy_ne))
   have h_sym_ne : symmetrize χ ≠ 0 := fun h_zero ↦ hσ_sym (by simp [h_zero])

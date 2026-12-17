@@ -3,6 +3,7 @@ module
 import Mathlib.Algebra.Order.Star.Int
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Algebra.Ring.IsFormallyReal
+import TauCeti.Data.Finsupp.Weight
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 public import New.UpperBound.ElementaryDivisors.RootLemma
 
@@ -728,19 +729,17 @@ private lemma mul_defect_sub_copyWeight_le (ha : (a : ℕ) + 1 = (a' : ℕ)) (i 
   -- The coefficient is divisible by `w ^ ⌈ε (E - D) - L⌉₊`, where `E = (1 - 1 / q) Δ`, `D` is the
   -- weight of `ν`, and `L = N n k (ℓ + 2) / (2 P ^ ℓ)`. Since `w ^ c` does not divide it, this
   -- exponent is at most `c`.
-  set Δ : ℝ := weight (T.defectWeight (i + ℓ) a a') (exponentOf β) with hΔ
-  let E : ℝ := (1 - 1 / T.q) * Δ
-  set D : ℝ := T.copyWeight ℓ a a' i ν with hD
+  let E := (1 - 1 / T.q) * weight (T.defectWeight (i + ℓ) a a') (exponentOf β)
+  let D := T.copyWeight ℓ a a' i ν
   let L : ℝ := N * n * k * (ℓ + 2) / (2 * T.P ^ ℓ)
   have h_defect :
       weight ((ε * (1 - 1 / T.q)) • T.defectWeight (i + ℓ) a a') (exponentOf β) = ε * E := by
-    simp [E, hΔ, weight_eq_sum, Finset.mul_sum, mul_left_comm, mul_assoc]
+    rw [weight_smul_left, smul_eq_mul, mul_assoc]
   have h_weight : weight (ε • T.entryWeight ℓ a a' i) ν = ε * D := by
-    simp [hD, ← T.weight_entryWeight, weight_eq_sum, Finset.mul_sum, mul_left_comm]
+    rw [weight_smul_left, smul_eq_mul, T.weight_entryWeight]
   have h_dvd : T.sqrtPrime ^ ⌈ε * E - L - ε * D⌉₊ ∣
       (T.substitutionOperator a' ℓ n (T.conjFrobGenericMatrix h) β γ).coeff ν := by
-    rw [← h_defect, ← h_weight]
-    exact mem_gaussFiltration_adicFiltration_iff.1
+    simpa only [h_defect, h_weight] using mem_gaussFiltration_adicFiltration_iff.1
       (T.substitutionOperator_conj_mem_gaussFiltration ha i hℓ_le h hε β γ) ν
   by_contra! h_large
   exact h_coeff ((pow_dvd_pow _ (lt_ceil.2 (by linarith)).le).trans h_dvd)

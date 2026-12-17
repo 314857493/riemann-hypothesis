@@ -83,6 +83,12 @@ lemma exists_algHom_lift [Algebra.IsAlgebraic ℤ_[p] R] :
   exact ⟨e.symm.toAlgHom.comp (γ.codRestrict _ h_range),
     fun r ↦ (congrArg Subtype.val (e.apply_symm_apply ⟨γ r, h_range r⟩)).symm⟩
 
+/-- Tau Ceti’s twist is the `k`-th power of the cyclotomic character in `ℂ_[p]`. -/
+lemma twist_eq_algebraMap_chi (k : ℤ) (g : Gp p) :
+    PadicComplex.twist k g.toRingEquiv = algebraMap ℤ_[p] ℂ_[p] (cyclotomicGp g ^ k).val := by
+  rw [PadicComplex.twist_def]
+  rfl
+
 /-- The local weight space uses the same cyclotomic twist as Tau Ceti, written as scalar
 multiplication over `ℤ_[p]`. -/
 lemma hodgeTateMaps_eq_tauceti (u : ℤ) :
@@ -90,7 +96,7 @@ lemma hodgeTateMaps_eq_tauceti (u : ℤ) :
   ext f
   rw [PadicComplex.mem_hodgeTateMaps]
   change (∀ x, ∀ᶠ g : Γ in nearOne Γ, f (ρ g x) = (χ g ^ (-u)).val • toGp g • f x) ↔ _
-  simp only [nearOne, PadicComplex.twist_def, Algebra.smul_def]
+  simp only [twist_eq_algebraMap_chi, ← Algebra.smul_def]
   rfl
 
 /-- Let R be algebraic over Z_p and let the s_i, for i in an index type ι, span T over R. If a
@@ -107,8 +113,7 @@ lemma mem_hodgeTateMaps_of_span [Algebra.IsAlgebraic ℤ_[p] R] {ι : Sort*} {s 
   · filter_upwards [eventually_nearOne_apply_eq Γ (δ r)] with g hg
     simp [hδ, hg]
   · rintro _ ⟨i, rfl⟩
-    simpa only [nearOne, PadicComplex.twist_def, Algebra.smul_def,
-      IsScalarTower.algebraMap_apply ℤ_[p] ℚ_[p] ℂ_[p]] using! h_gen i
+    simpa only [nearOne, twist_eq_algebraMap_chi, Algebra.smul_def] using! h_gen i
 
 /-- Let `toGp` have open image (as the instance `OverGp Γ p` gives). Here
 `hodgeTateMaps ρ γ k` is the Q̄_p-space of γ-semilinear maps f : T → ℂ_p with f(ρ g x) = χ(g)^(−k) •
@@ -123,16 +128,6 @@ lemma hodgeTateMaps.mem_span_same_weight {k : ι → ℤ} {f : ι → T →ₛ�
     (OverGp.isOpen_range (Γ := Γ) (p := p)).out.mem_nhds (one_mem (MonoidHom.range toGp))
   simp only [hodgeTateMaps_eq_tauceti] at hf hφ
   exact PadicComplex.mem_span_image_of_mem_hodgeTateMaps h_range hf hφ hφ_span
-
-/-- If a family of Hodge–Tate forms spans every form of weight `u` over `ℂ_[p]`, then its
-members of weight `u` span the weight space over `PadicAlgCl p`. -/
-lemma hodgeTateMaps.eq_span_same_weight {k : ι → ℤ} {f : ι → T →ₛₗ[toRingHom γ] ℂ_[p]}
-    (hf : ∀ i, f i ∈ hodgeTateMaps ρ γ (k i)) {u : ℤ}
-    (hs : ∀ φ ∈ hodgeTateMaps ρ γ u, φ ∈ span ℂ_[p] (Set.range f)) :
-    hodgeTateMaps ρ γ u = span (PadicAlgCl p) (f '' {i | k i = u}) := by
-  refine le_antisymm (fun φ hφ ↦ mem_span_same_weight hf hφ (hs φ hφ)) (span_le.mpr ?_)
-  rintro _ ⟨i, hi, rfl⟩
-  exact hi ▸ hf i
 
 variable [F : Module.Finite R T]
 

@@ -107,12 +107,10 @@ def twiceBlockEntry (n p : ℕ) : ℤ := n - 1 - 2 * p
 
 /-- The entries of the block `[n]` have sum `0`. -/
 lemma sum_twiceBlockEntry (n : ℕ) : ∑ p ∈ range n, twiceBlockEntry n p = 0 := by
-  have h_gauss : (∑ p ∈ range n, (p : ℤ)) * 2 = n * (n - 1) := by
-    induction n with
-    | zero => simp
-    | succ n ih => grind [sum_range_succ]
-  simp only [twiceBlockEntry, sum_sub_distrib, sum_const, card_range, ← mul_sum, nsmul_eq_mul]
-  linarith
+  obtain _ | n := n
+  · simp
+  simpa [twiceBlockEntry, sum_sub_distrib, ← sum_mul, sub_eq_zero, mul_comm (2 : ℤ)] using
+    congrArg (Nat.cast : ℕ → ℤ) (sum_range_id_mul_two (n + 1)).symm
 
 namespace Data
 
@@ -385,17 +383,14 @@ lemma weightX_eq (j : ℕ) (τ : D.Φ) {p : ℕ} (hp : p < D.n j) :
 `κ_{j+1} = D.liftWeight (j + 1) τ` is the weight of the character of lift `j + 1`. -/
 lemma lastEntry_eq (j : ℕ) (τ : D.Φ) :
     D.lastEntry j τ = D.n (j + 1) / 2 - D.liftWeight (j + 1) τ + D.columnCount τ (D.n j) := by
-  have h_last : D.n j - 1 < D.n j := Nat.sub_one_lt (D.n_pos j).ne'
-  have h_empty : Ioo (D.n j - 1) (D.n j) = ∅ := by
-    grind
-  -- The last row of the lift diagram has one box for each column of height `n_j`.
-  have h_row : D.liftDiagram j τ (D.n j - 1) = D.columnCount τ (D.n j) := by
-    simp [liftDiagram_eq_sum_columnCount, D.sum_columnCount_Ioo_succ j τ h_last, h_empty]
-  have h_entry : D.weightX j τ (D.n j - 1) = D.lastEntry j τ := by
-    simp [D.weightX_eq j τ h_last, h_empty]
-  have h_diagram : D.liftDiagram j τ (D.n j - 1) =
-      D.lastEntry j τ + D.liftWeight (j + 1) τ - D.n (j + 1) / 2 := by
-    rw [liftDiagram, ite_eq_left h_last, h_entry]
+  -- Count the first row of the lift diagram in two ways. The columns of height below
+  -- `n_j` cancel, leaving one box for each column of full height.
+  have h_row : D.lastEntry j τ + (∑ u ∈ Ioo 0 (D.n j), D.columnCount τ u : ℕ) +
+      D.liftWeight (j + 1) τ - D.n (j + 1) / 2 =
+        (∑ u ∈ Ioo 0 (D.n j), D.columnCount τ u : ℕ) + D.columnCount τ (D.n j) := by
+    have h := D.liftDiagram_eq_sum_columnCount j τ 0
+    rwa [liftDiagram, ite_eq_left (D.n_pos j), D.weightX_eq j τ (D.n_pos j),
+      D.sum_columnCount_Ioo_succ j τ (D.n_pos j), Nat.cast_add] at h
   omega
 
 /-! ### The parameter and the weight of `Y_m` -/
@@ -568,6 +563,12 @@ lemma columnsY_le (τ : D.Φ) {u : ℕ} (hu : D.k ≤ u) : D.columnsY τ u ≤ D
 def branchExponent (τ : D.Φ) : ℤ :=
   ∑ p ∈ range (D.n D.m), D.weightX D.m τ p - ∑ p ∈ range (D.n D.m - 1), D.weightY τ p
 
+private lemma sum_shiftedBlock {n : ℕ} {w : ℤ} {f : ℕ → ℤ}
+    (h : ∀ {b}, b < n → f b = twiceBlockEntry n b - 2 * w) :
+    ∑ b ∈ range n, f b = -2 * n * w := by
+  rw [sum_congr rfl fun b hb ↦ h (mem_range.1 hb)]
+  simp [sum_sub_distrib, sum_twiceBlockEntry, mul_assoc, mul_left_comm]
+
 /-- The first `n_j = D.n j` entries of `D.paramX τ` are twice the Harish-Chandra parameter of `X_j`
 at `τ`. Their sum is twice `a_τ - (t + 1) (κ_1 + ⋯ + κ_j)`. -/
 lemma sum_paramX (j : ℕ) (τ : D.Φ) :
@@ -578,8 +579,7 @@ lemma sum_paramX (j : ℕ) (τ : D.Φ) :
     simp [n_zero, paramX, sum_congr rfl fun p hp ↦ ite_eq_left (mem_range.1 hp),
       sum_add_distrib, sum_twiceBlockEntry, D.k_pos]
   | succ j ih =>
-    rw [n_succ, sum_range_add, ih, sum_congr rfl fun b hb ↦ D.paramX_block j τ (mem_range.1 hb),
-      sum_sub_distrib, sum_twiceBlockEntry, sum_const, card_range, nsmul_eq_mul, sum_range_succ]
+    rw [n_succ, sum_range_add, ih, sum_shiftedBlock (D.paramX_block j τ), sum_range_succ]
     grind
 
 /-- The first `n_m - 1` entries of `D.sortedParamY τ` are twice the Harish-Chandra parameter of the
@@ -602,13 +602,8 @@ lemma sum_sortedParamY (j : ℕ) (τ : D.Φ) :
     have h_first : ∑ p ∈ range (D.n j), D.sortedParamY τ p =
         ∑ p ∈ range (D.n j - 1), D.sortedParamY τ p + D.sortedParamY τ (D.n j - 1) := by
       rw [← sum_range_succ, Nat.sub_add_cancel (D.n_pos j)]
-    have h_block : ∑ b ∈ range D.t, D.sortedParamY τ (D.n j + b) =
-        -2 * D.t * D.liftWeight (j + 1) τ := by
-      rw [sum_congr rfl fun b hb ↦ D.sortedParamY_block j τ (mem_range.1 hb), sum_sub_distrib,
-        sum_twiceBlockEntry, sum_const, card_range, nsmul_eq_mul]
-      ring
     rw [h_rank, sum_range_add, h_first, ih, sortedParamY_n_sub_one, targetParameter_sub_one_add,
-      h_block, sum_range_succ, sum_range_succ]
+      sum_shiftedBlock (D.sortedParamY_block j τ), sum_range_succ, sum_range_succ]
     ring
 
 /-- The exponent `n_τ = |μ(X_m)_τ| - |μ(Y_m)_τ|`, where `|μ|` is the sum of the entries of the

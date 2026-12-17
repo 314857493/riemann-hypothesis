@@ -120,18 +120,19 @@ lemma BPlus.isUnit_p : IsUnit (p : BPlus) := mod_cast algebraMap_isUnit (p : Ama
 /-- For a commutative Z_p-algebra R and a ring homomorphism f: R → O_C, the composite of f with
 the inclusion O_C ⊂ C_p, as a Z_p-algebra homomorphism R → C_p. -/
 abbrev OC.toPadicIntAlgHom [Algebra ℤ_[p] R] (f : R →+* OC) : R →ₐ[ℤ_[p]] ℂ_[p] :=
-  ⟨(valRingCp p).subtype.comp f, fun a ↦ by
-    -- The canonical map `ℤ_[p] → ℂ_[p]` has values of norm at most one, so it lands in `OC`.
-    have h_mem (b : ℤ_[p]) : algebraMap ℤ_[p] ℂ_[p] b ∈ valRingCp p := by
-      have h_norm : ‖algebraMap ℤ_[p] ℂ_[p] b‖ ≤ 1 :=
-        (norm_algebraMap' ℂ_[p] (b : ℚ_[p])).trans_le b.property
-      exact mem_valRingCp.mpr h_norm
-    -- It agrees with `f` on the natural numbers, which approximate any `b` modulo `p ^ n`.
-    have h_eq :
-        f.comp (algebraMap ℤ_[p] R) =
-          RingHom.codRestrict (algebraMap ℤ_[p] ℂ_[p]) (valRingCp p) h_mem :=
-      ringHom_ext_of_approx fun b n ↦ ⟨b.appr n, by simp, mem_span_singleton.1 (b.appr_spec n)⟩
-    exact congr(($h_eq a).val)⟩
+  { toRingHom := (valRingCp p).subtype.comp f
+    commutes' a := by
+      -- The canonical map `ℤ_[p] → ℂ_[p]` has values of norm at most one, so it lands in `OC`.
+      have h_mem (b : ℤ_[p]) : algebraMap ℤ_[p] ℂ_[p] b ∈ valRingCp p := by
+        have h_norm : ‖algebraMap ℤ_[p] ℂ_[p] b‖ ≤ 1 :=
+          (norm_algebraMap' ℂ_[p] (b : ℚ_[p])).trans_le b.property
+        exact mem_valRingCp.mpr h_norm
+      -- It agrees with `f` on the natural numbers, which approximate any `b` modulo `p ^ n`.
+      have h_eq :
+          f.comp (algebraMap ℤ_[p] R) =
+            RingHom.codRestrict (algebraMap ℤ_[p] ℂ_[p]) (valRingCp p) h_mem :=
+        ringHom_ext_of_approx fun b n ↦ ⟨b.appr n, by simp, mem_span_singleton.1 (b.appr_spec n)⟩
+      exact congr(($h_eq a).val) }
 
 @[simp ←]
 lemma p_mul_X : p * Amax.xiDivP = xi :=
@@ -148,8 +149,8 @@ lemma Amax.p_mem_nonZeroDivisors : ↑p ∈ Amax⁰ := by
     simpa only [IsSMulRegular, Algebra.smul_def, map_natCast, ← nsmul_eq_mul] using
       h_pair.isSMulRegular_adjoinRoot_C_mul_X_sub_C
   -- Regularity of `p` passes to the `p`-adic completion.
-  refine mem_nonZeroDivisors_iff_left.mpr fun x hx ↦ ?_
-  exact (isSMulRegular_completion h_reg).right_eq_zero_of_smul ((nsmul_eq_mul p x).trans hx)
+  exact isRegular_iff_mem_nonZeroDivisors.mp
+    (isRegular_natCast.mpr (isSMulRegular_completion h_reg))
 
 /-- The universal property of `A`: a ring map `f` from `A_inf` to a `p`-adically complete ring, with
 an `x` such that `p x = f ξ`, extends to `A` with `X ↦ x`. -/
@@ -248,7 +249,7 @@ instance : Algebra ℚ_[p] BPlus :=
     simp [IsUnit.map, IsUnit.pow]).toAlgebra
 
 /-- The `ℤ_p`-algebra structure of B⁺ factors through `ℚ_p`. -/
-instance : IsScalarTower ℤ_[p] ℚ_[p] BPlus := of_algHom ⟨_, lift_eq _⟩
+instance : IsScalarTower ℤ_[p] ℚ_[p] BPlus := of_algHom { toRingHom := _, commutes' := lift_eq _ }
 
 open TauCeti.Perfectoid.IsIntegralPerfectoid in
 /-- The image of φ(ξ) in the period ring A equals p up to a unit of A. -/
@@ -343,17 +344,14 @@ lemma thetaBPlus_ainf : thetaBPlus a = (theta a).val :=
 /-- The map `thetaBPlus` : B⁺ → ℂ_p is onto. It is Fontaine's θ on the period ring B⁺ = A[1/p],
 where A is `Amax`, and it extends θ on `Amax`. -/
 lemma thetaBPlus_surjective : Surjective thetaBPlus := by
-  -- Write `x = a / p ^ n` with `a` in `OC` and lift `a` to `b` along `theta`; then `b / p ^ n` maps
-  -- to `x`.
-  refine (lift_surjective_iff _).2 fun x ↦ ?_
-  obtain ⟨n, a, ha⟩ : ∃ (n : ℕ) (a : OC),
-      x * algebraMap OC ℂ_[p] (p : OC) ^ n = algebraMap OC ℂ_[p] a :=
-    surj (p : OC) x
-  obtain ⟨b, rfl⟩ : ∃ b : Ainf, theta b = a := theta_surjective a
-  let d : Submonoid.powers (p : Amax) := ⟨p ^ n, n, rfl⟩
-  have h_frac : x * OC.toPadicIntAlgHom thetaAmax d = OC.toPadicIntAlgHom thetaAmax b := by
-    simpa [d] using ha
-  exact ⟨((b : Amax), d), h_frac⟩
+  -- Surjectivity of Fontaine's θ extends to A, then passes to the localizations at p.
+  have h_onto : Surjective thetaAmax := fun a ↦ by
+    obtain ⟨b, rfl⟩ : ∃ b : Ainf, theta b = a := theta_surjective a
+    exact ⟨b, thetaAmax_algebraMap b⟩
+  have : IsLocalization.Away (thetaAmax (p : Amax)) ℂ_[p] := by
+    rw [map_natCast]
+    infer_instance
+  exact map_surjective_of_surjective (.powers (p : Amax)) BPlus ℂ_[p] h_onto
 
 end New.Period
 
@@ -542,13 +540,14 @@ lemma BPlus.exists_p_pow_mul_eq_amax : ∃ (m : ℕ) (b : Amax), p ^ m * y = (b 
   rw [mul_comm, ← map_natCast (algebraMap Amax BPlus) p]
   exact hb
 
-/-- `τ = [ε^(1/p)] - 1` divides `ξ - p`: each of the `p` terms `[ε^(1/p)] ^ i` of `ξ` is congruent
-to `1` modulo `τ`. -/
+/-- Each power of `x` contributes `1` modulo `x - 1`. -/
+lemma sub_one_dvd_geom_sum_sub (x : Ainf) (m : ℕ) : x - 1 ∣ ∑ i ∈ Finset.range m, x ^ i - m := by
+  simpa using (Finset.range m).dvd_sum fun i _ ↦ sub_one_dvd_pow_sub_one x i
+
+/-- The geometric sum for `ξ` gives `ξ ≡ p` modulo `τ = [ε^(1/p)] - 1`. -/
 lemma tau_dvd_xi_sub_p : tau ∣ xi - p := by
-  have h_sum : xi - p = ∑ i ∈ Finset.range p, (WittVector.teichmuller p epsRoot ^ i - 1) := by
-    simp [xi_eq_sum]
-  rw [h_sum, tau]
-  exact Finset.dvd_sum fun i _ ↦ sub_one_dvd_pow_sub_one _ i
+  rw [xi_eq_sum, tau]
+  exact sub_one_dvd_geom_sum_sub _ _
 
 /-- `τ` divides `ξ - p * b` for some `b` in `A_inf` (namely `b = 1`): `ξ` lies in the ideal
 `(p, τ)`. -/
@@ -590,10 +589,17 @@ lemma dvd_of_dvd_prime_pow_mul {q y a : Ainf} {k : ℕ} (hq : Prime q) (hy : ¬q
     rw [pow_succ', mul_assoc] at h_dvd
     exact ih ((hq.left_dvd_or_dvd_right_of_dvd_mul h_dvd).resolve_left hy)
 
-/-- `A_inf ∩ y Amax = y A_inf`. Let `y` in `A_inf` not be divisible by `p`, and let `ξ` lie in the
-ideal `(p, y)`, that is, `y ∣ ξ - p b` for some `b`. If `a` is in `A_inf` and `y` divides `a` in
+/-- A divisor of `ξ - p * b` cannot be divisible by `p`, since then `p` would divide `ξ`. -/
+private lemma not_p_dvd_of_dvd_xi_sub {y b : Ainf} (hb : y ∣ xi - (p : Ainf) * b) :
+    ¬(p : Ainf) ∣ y := by
+  intro hy
+  have h := dvd_add (hy.trans hb) (dvd_mul_right (p : Ainf) b)
+  exact not_p_dvd_xi (by simpa only [sub_add_cancel] using h)
+
+/-- `A_inf ∩ y Amax = y A_inf`. Let `ξ` lie in the ideal `(p, y)`, so `y ∣ ξ - p b` for some `b`.
+If `a` is in `A_inf` and `y` divides `a` in
 `Amax`, then `y` divides `a` in `A_inf`. -/
-private lemma dvd_of_algebraMap_Amax_dvd {y a : Ainf} (hy_p : ¬(p : Ainf) ∣ y)
+private lemma dvd_of_algebraMap_Amax_dvd {y a : Ainf}
     (hy_xi : ∃ b : Ainf, y ∣ xi - p * b)
     (h_amax : algebraMap Ainf Amax y ∣ algebraMap Ainf Amax a) : y ∣ a := by
   -- Reduce through `Amax` modulo `(y, p ^ n)`: there `y` vanishes, hence so does `a`.
@@ -617,13 +623,13 @@ private lemma dvd_of_algebraMap_Amax_dvd {y a : Ainf} (hy_p : ¬(p : Ainf) ∣ y
     refine ⟨u, ?_⟩
     rw [Set.pair_eq_singleton, span_singleton_pow, Ideal.mem_span_singleton]
     exact ⟨u', h_eq⟩
-  exact dvd_of_forall_exists_sub_mem_span_pow Ainf.prime_p.not_isUnit Ainf.prime_p.not_isUnit hy_p
-    h_approx
+  exact dvd_of_forall_exists_sub_mem_span_pow Ainf.prime_p.not_isUnit Ainf.prime_p.not_isUnit
+    (not_p_dvd_of_dvd_xi_sub hb) h_approx
 
-/-- `A_inf ∩ y B⁺ = y A_inf`. Let `y` in `A_inf` not be divisible by `p`, and let `ξ` lie in the
-ideal `(p, y)`, that is, `y ∣ ξ - p b` for some `b`. If `a` is in `A_inf` and `y` divides `a` in
+/-- `A_inf ∩ y B⁺ = y A_inf`. Let `ξ` lie in the ideal `(p, y)`, so `y ∣ ξ - p b` for some `b`.
+If `a` is in `A_inf` and `y` divides `a` in
 `B⁺ = Amax[1/p]`, then `y` divides `a` in `A_inf`. -/
-lemma dvd_of_algebraMap_BPlus_dvd {y a : Ainf} (hy_p : ¬(p : Ainf) ∣ y)
+lemma dvd_of_algebraMap_BPlus_dvd {y a : Ainf}
     (hy_xi : ∃ b : Ainf, y ∣ xi - p * b)
     (h_dvd : algebraMap Ainf BPlus y ∣ algebraMap Ainf BPlus a) : y ∣ a := by
   -- Clear the denominator: `p ^ k * a = y * w` in the period ring `Amax`.
@@ -638,8 +644,9 @@ lemma dvd_of_algebraMap_BPlus_dvd {y a : Ainf} (hy_p : ¬(p : Ainf) ∣ y)
   have h_amax : algebraMap Ainf Amax ((p : Ainf) ^ k * a) = algebraMap Ainf Amax y * w :=
     injective_Amax_BPlus h_bplus
   -- `y` divides `p ^ k * a` in `Amax`, hence in `A_inf`, and `p ^ k` cancels.
-  have h_dvd_pow : y ∣ (p : Ainf) ^ k * a := dvd_of_algebraMap_Amax_dvd hy_p hy_xi ⟨w, h_amax⟩
-  exact dvd_of_dvd_prime_pow_mul Ainf.prime_p hy_p h_dvd_pow
+  have h_dvd_pow : y ∣ (p : Ainf) ^ k * a := dvd_of_algebraMap_Amax_dvd hy_xi ⟨w, h_amax⟩
+  obtain ⟨b, hb⟩ := hy_xi
+  exact dvd_of_dvd_prime_pow_mul Ainf.prime_p (not_p_dvd_of_dvd_xi_sub hb) h_dvd_pow
 
 /-! ### Approximation by `A_inf` and the kernel of `θ` on `B⁺` -/
 
@@ -727,10 +734,9 @@ lemma BPlus.exists_Ainf_approx (y : BPlus) (k n : ℕ) :
 of `a` in the period ring `B⁺ = Amax[1/p]` gives the image of `φ^j a`. Here `Amax` is Colmez's
 `A_max`, the p-adic completion of `A_inf[X]/(pX − ξ)`, and `A_inf` maps to `B⁺` through `Amax`. -/
 @[simp]
-lemma BPlus.iterate_frobEnd_algebraMap (j : ℕ) : frobEnd^[j] (a : BPlus) = frobEnd^[j] a := by
-  induction j generalizing a with
-  | zero => simp
-  | succ j ih => rw [iterate_succ_apply, iterate_succ_apply, frobEnd_algebraMap, ih]
+lemma BPlus.iterate_frobEnd_algebraMap (j : ℕ) : frobEnd^[j] (a : BPlus) = frobEnd^[j] a :=
+  (Function.Semiconj.iterate_right (f := algebraMap Ainf BPlus)
+    (fun x ↦ (frobEnd_algebraMap x).symm) j a).symm
 
 /-- Let `ν` be in `A_inf` and `s : ℕ → ℕ`, and suppose `ν` divides every `a` in `A_inf` with
 `θ (φ^[s j] a) = 0` for all `j`, where `φ` is the Frobenius. Then `ν` divides in `B⁺` every `y`
@@ -830,14 +836,15 @@ map `θ : B⁺ → ℂ_p`, whose kernel is generated by `ξ`. -/
 def thetaEquiv :=
   (quotientEquivAlgOfEq ℚ_[p] (show span {(xi : BPlus)} = _ from by
     ext y
-    rw [mem_span_singleton, RingHom.mem_ker, thetaBPlus_eq_zero_iff])).trans
+    rw [mem_span_singleton, RingHom.mem_ker, AlgHom.coe_toRingHom, thetaBPlus_eq_zero_iff])).trans
     (quotientKerAlgEquivOfSurjective thetaBPlus_surjective)
 
 /-- The ring homomorphism `θ` from `B_dR⁺` to `ℂ_p`: the projection to `B⁺ / ξ B⁺` followed by
 the isomorphism `thetaEquiv` of that quotient with `ℂ_p`. -/
 def thetaBdR : BdRPlus →ₐ[ℚ_[p]] ℂ_[p] :=
-  AlgHom.comp thetaEquiv ⟨(AdicCompletion.evalOneₐ (span {(algebraMap Ainf BPlus) xi})).toRingHom,
-    by tauto⟩
+  AlgHom.comp thetaEquiv
+    { toRingHom := (AdicCompletion.evalOneₐ (span {(algebraMap Ainf BPlus) xi})).toRingHom
+      commutes' := by tauto }
 
 /-- On `B⁺`, `θ` of `B_dR⁺` is `θ` of `B⁺`. -/
 @[simp]

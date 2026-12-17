@@ -182,34 +182,13 @@ lemma shortExact_extension : D.extension.ShortExact := by
 computed with the objectwise product of abelian groups. -/
 private lemma extClass_toFunctorCocycle :
     TauCeti.FunctorCocycle.extClass D = D.shortExact_extension.extClass := by
-  let E : TauCeti.FunctorCocycle F G := D
-  let ι : G ⟶ D.extension.X₂ := D.extension.f
-  let π : D.extension.X₂ ⟶ F := D.extension.g
   let σ (c : C) : F.obj c ⟶ D.extension.X₂.obj c := ofHom (AddMonoidHom.inr ..)
-  have hσ {c d : C} (f : c ⟶ d) :
-      σ c ≫ D.extension.X₂.map f = E.component f ≫ ι.app d + F.map f ≫ σ d := by
-    ext x
-    change (G.map f 0 + D.component f x, F.map f x) = (D.component f x + 0, 0 + F.map f x)
-    simp
-  -- The inclusion and the objectwise section give the map between the two middle terms.
-  let τ := E.extensionDesc ι σ hσ
-  have h_left : 𝟙 G ≫ ι = E.extensionInl ≫ τ := by
-    rw [Category.id_comp, E.extensionInl_comp_extensionDesc]
-  have h_right : τ ≫ π = E.extensionSnd ≫ 𝟙 F := by
-    apply E.extensionFunctor_hom_ext
-    · have h_zero : ι ≫ π = 0 := D.extension.zero
-      rw [← Category.assoc, ← h_left, Category.id_comp, h_zero,
-        Category.comp_id, E.extensionInl_comp_extensionSnd]
-    · intro c
-      rw [NatTrans.comp_app, NatTrans.comp_app, NatTrans.id_app, Category.comp_id,
-        E.extensionInr_comp_extensionSnd, ← Category.assoc, E.extensionInr_comp_extensionDesc]
-      rfl
-  have h : E.shortExact_extension.extClass.comp (mk₀ (𝟙 G)) (add_zero 1) =
-      (mk₀ (𝟙 F)).comp D.shortExact_extension.extClass (zero_add 1) :=
-    E.shortExact_extension.extClass_naturality D.shortExact_extension
-      ⟨𝟙 G, τ, 𝟙 F, h_left, h_right⟩
-  rw [TauCeti.FunctorCocycle.extClass_def]
-  exact (comp_mk₀_id E.shortExact_extension.extClass).symm.trans
+  have h := TauCeti.FunctorCocycle.extClass_comp_mk₀ D D.shortExact_extension (𝟙 F) (𝟙 G) σ
+    (fun _ ↦ by ext x; rfl) fun {c d} f ↦ by
+      ext x
+      change (G.map f 0 + D.component f x, F.map f x) = (D.component f x + 0, 0 + F.map f x)
+      simp
+  exact (comp_mk₀_id (TauCeti.FunctorCocycle.extClass D)).symm.trans
     (h.trans (mk₀_id_comp D.shortExact_extension.extClass))
 
 /-- For a cocycle D from F to G, the class in Ext^1(F,G) of its extension G → E → F, viewed in

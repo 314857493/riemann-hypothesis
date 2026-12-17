@@ -50,11 +50,24 @@ genus of the standard hermitian lattice over a stably unramified CM field
 cut out by lattice vectors; a power of the product of their norms is bounded by an explicit
 constant, depending on the degree, the codimension and the root discriminant, times its
 discriminant. Source: E. Bombieri, J. Vaaler, On Siegel's lemma, Invent. Math. 73 (1983).
+
+## References
+
+* [Bombieri and Vaaler, *On Siegel's Lemma* (Theorem 9, p. 27)][bombieri-vaaler1983]
 -/
 
 @[expose] public section
 
 noncomputable section
+
+open Matrix Sum in
+/-- The columns of two matrices set side by side span the sum of the two column spaces. -/
+lemma New.colSpan_fromCols {K m n₁ n₂ : Type*} [CommRing K] [Fintype n₁] [Fintype n₂]
+    (A : Matrix m n₁ K) (B : Matrix m n₂ K) : colSpan (A.fromCols B) = colSpan A ⊔ colSpan B := by
+  ext v
+  simp only [Submodule.mem_sup, LinearMap.mem_range, mulVecLin_apply, exists_exists_eq_and]
+  exact ⟨fun ⟨c, hc⟩ ↦ ⟨c ∘ inl, c ∘ inr, by rw [← hc, fromCols_mulVec]⟩,
+    fun ⟨a, b, hab⟩ ↦ ⟨a ⊕ᵥ b, (fromCols_mulVec_sumElim A B a b).trans hab⟩⟩
 
 namespace New.Filling
 
@@ -70,6 +83,8 @@ variable {E P σ τ m n k : Type} [Field E] [NumberField E] [IsCMField E] [Finty
 entry. -/
 abbrev finAdeleMatrix (M : Matrix m n E) : Matrix m n (𝔸f E) := M.map ((↑) : E → 𝔸f E)
 
+/-- `finAdeleMatrix` commutes with conjugate transpose (`finAdeleMatrix Mᴴ = (finAdeleMatrix M)ᴴ`).
+-/
 lemma finAdeleMatrix_conjTranspose (M : Matrix m n E) :
     finAdeleMatrix Mᴴ = (finAdeleMatrix M)ᴴ := by aesop
 
@@ -130,18 +145,14 @@ lemma exists_isKernelExtension {A : Matrix σ P k} {x : Matrix P σ k} (h_det : 
   have hCy : C * y = 0 := by simp [C, Matrix.mul_assoc, hAy]
   refine ⟨_, y, {
     hasLeftInv := ⟨_, fromRows_mul_fromCols_eq_one hCx hCy hl⟩
-    colSpan_fromCols := le_antisymm ?_ fun v hv ↦ ?_
+    colSpan_fromCols := (colSpan_fromCols x y).trans (le_antisymm (sup_le hL hyL) fun v hv ↦ ?_)
     colSpan_le := hyL
     mul_eq_zero := hAy
     eq_zero_of_mulVec_mem := ?_ }⟩
-  · rintro _ ⟨c, rfl⟩
-    rw [mulVecLin_apply, fromCols_mulVec]
-    exact add_mem (hL ⟨c ∘ Sum.inl, rfl⟩) (hyL ⟨c ∘ Sum.inr, rfl⟩)
   · have h_ker : A *ᵥ (v - x *ᵥ C *ᵥ v) = 0 := by simp [C, mulVec_sub, ← A.mul_assoc, h_det]
-    obtain ⟨d, hd⟩ : v - x *ᵥ C *ᵥ v ∈ colSpan y :=
+    have h_rest : v - x *ᵥ C *ᵥ v ∈ colSpan y :=
       hy.ge ⟨sub_mem hv (hL ⟨C *ᵥ v, rfl⟩), h_ker⟩
-    have h_sum : x *ᵥ C *ᵥ v + y *ᵥ d = v := add_eq_of_eq_sub' hd
-    exact ⟨C *ᵥ v ⊕ᵥ d, by rw [mulVecLin_apply, fromCols_mulVec_sumElim, h_sum]⟩
+    exact Submodule.mem_sup.mpr ⟨_, ⟨C *ᵥ v, rfl⟩, _, h_rest, by simp⟩
   · rintro t ⟨r, hr : x *ᵥ r = y *ᵥ t⟩
     have hr0 : r = 0 := by simpa [mulVec_mulVec, hCx, hCy] using congrArg (C *ᵥ ·) hr
     simpa [hr0, mulVec_mulVec, hl] using congrArg (l *ᵥ ·) hr.symm
@@ -161,12 +172,11 @@ lemma exists_isPrimitiveMatrix_mul_finAdeleMatrix (hLH : L * H = 1) (V : Submodu
       HasLeftInv y ∧ colSpan y = V ∧ IsPrimitiveMatrix (Ô E) (H * (finAdeleMatrix y * a.val)) := by
   classical
   subst hs
-  obtain ⟨y, ⟨l, hl⟩, hy⟩ := exists_hasLeftInv_colSpan_eq V
-  have h_left : finAdeleMatrix l * L * (H * finAdeleMatrix y) = 1 := by
-    simp [← L.mul_assoc, hLH, hl, ← Matrix.map_mul, Matrix.mul_assoc]
-  obtain ⟨a, -, ha⟩ := isValuationPair_Ô.exists_isPrimitiveMatrix_mul
-    ⟨finAdeleMatrix l * L, h_left⟩
-  exact ⟨y, a, ⟨l, hl⟩, hy, by rwa [← H.mul_assoc]⟩
+  obtain ⟨y, hY, hy⟩ := exists_hasLeftInv_colSpan_eq V
+  have h_left : HasLeftInv (H * finAdeleMatrix y) :=
+    HasLeftInv.mul ⟨L, hLH⟩ (hY.map (algebraMap E (𝔸f E)))
+  obtain ⟨a, -, ha⟩ := isValuationPair_Ô.exists_isPrimitiveMatrix_mul h_left
+  exact ⟨y, a, hY, hy, by rwa [← H.mul_assoc]⟩
 
 open scoped Classical in
 /-- Let `H` have a left inverse `L`. This is a chosen matrix `m = y a`, with the columns of `y` a
@@ -213,12 +223,8 @@ lemma det_gram_ne_zero {x : Matrix κ (Fin r) E} (hx : HasLeftInv x) : (xᴴ * x
   exact NumberField.IsCMField.det_transpose_map_complexConj_mul_ne_zero
     (Matrix.mulVec_injective_iff.1 hx.injective_mulVec)
 
-section
-
-variable [HasEnoughRootsOfUnity E 5040]
-
-/-- Let `E` be a CM field with a primitive 5040th root of unity. The generalised index of the Gram
-determinant of the adelic basis `finAdeleMatrix x * a.val` is positive when the columns of `x` are
+/-- The generalised index of the Gram determinant of the adelic basis
+`finAdeleMatrix x * a.val` is positive when the columns of `x` are
 independent and `a` is invertible. -/
 lemma genIndex_det_gram_finAdeleMatrix_mul_pos {x : Matrix κ (Fin r) E} (hx : HasLeftInv x)
     (a : GL (Fin r) (𝔸f E)) :
@@ -226,8 +232,8 @@ lemma genIndex_det_gram_finAdeleMatrix_mul_pos {x : Matrix κ (Fin r) E} (hx : H
   have h_unit : IsUnit (finAdeleMatrix (xᴴ * x)).det := by
     simpa only [RingHom.map_det, RingHom.mapMatrix_apply] using
       (det_gram_ne_zero hx).isUnit.map (algebraMap E (𝔸f E))
-  rw [gram_finAdeleMatrix_mul_self, genIndex_det_conj]
-  exact mul_pos (genIndex_pos h_unit.unit) (pow_pos (genIndex_pos a.det) 2)
+  rw [gram_finAdeleMatrix_mul_self, det_mul, det_mul, det_conjTranspose]
+  exact genIndex_pos ((a.det.isUnit.star.mul h_unit).mul a.det.isUnit).unit
 
 /-- The discriminant of the lattice of integral adelic points of a subspace is positive. -/
 lemma sublatticeDiscriminant_pos (hLH : L * H = 1) (V : Submodule E (σ → E)) :
@@ -235,8 +241,6 @@ lemma sublatticeDiscriminant_pos (hLH : L * H = 1) (V : Submodule E (σ → E)) 
   obtain ⟨y, a, hy, -, hm⟩ := exists_sublatticeBasis_eq_finAdeleMatrix_mul hLH V
   rw [sublatticeDiscriminant, hm]
   exact Real.sqrt_pos.2 (genIndex_det_gram_finAdeleMatrix_mul_pos hy a)
-
-end
 
 omit [IsCMField E] in
 /-- The index of `K ∩ M` in `M` (`0` if infinite), where `M` is the `Ô`-span of the columns of
@@ -386,10 +390,9 @@ transpose for its complex conjugation. If `x` is a left invertible `κ × t` mat
 `t + s = #κ`, the hermitian orthogonal `ker xᴴ` of its columns has dimension `s`. -/
 lemma finrank_ker_conjTranspose {t s : ℕ} (hts : t + s = Fintype.card κ) {x : Matrix κ (Fin t) E}
     (hx : HasLeftInv x) : Module.finrank E xᴴ.mulVecLin.ker = s := by
-  have h := xᴴ.mulVecLin.finrank_range_add_finrank_ker
-  rw [finrank_range_mulVecLin, rank_conjTranspose_of_field, ← finrank_range_mulVecLin,
-    ← colSpan, ← hx.card_eq_finrank_colSpan, Fintype.card_fin, Module.finrank_pi] at h
-  exact Nat.add_left_cancel (h.trans hts.symm)
+  rw [Matrix.finrank_ker_mulVecLin, rank_conjTranspose_of_field,
+    (x.rank_eq_card_iff_mulVec_injective).2 hx.injective_mulVec, Fintype.card_fin, ← hts,
+    Nat.add_sub_cancel_left]
 
 variable [DecidableEq κ]
 
@@ -406,12 +409,12 @@ lemma ker_conjTranspose_mul_transpose {t s : ℕ} {x : Matrix κ (Fin t) E} {y :
   refine (Submodule.eq_of_le_of_finrank_eq ?_ ?_).symm
   · simp [IsConcreteLE.le_iff, hyx, Matrix.mul_assoc]
   -- Both spaces have codimension equal to the rank of y.
-  have hx := xᴴ.mulVecLin.finrank_range_add_finrank_ker
-  rw [← hy, add_comm] at hx
+  have h_rank : finrank E (colSpan y) = finrank E xᴴ.mulVecLin.ker :=
+    congrArg (fun V : Submodule E (κ → E) ↦ finrank E V) hy
   have hB' : IsUnit Bᵀ.det := by simpa using hB
-  simpa only [colSpan, finrank_range_mulVecLin, rank_conjTranspose_of_field,
-    rank_mul_eq_left_of_isUnit_det _ _ hB', Nat.add_left_cancel_iff] using
-    hx.trans (y * Bᵀ)ᴴ.mulVecLin.finrank_range_add_finrank_ker.symm
+  simp only [colSpan, finrank_range_mulVecLin, Matrix.finrank_ker_mulVecLin,
+    rank_conjTranspose_of_field] at h_rank ⊢
+  rw [rank_mul_eq_left_of_isUnit_det _ _ hB', h_rank, Nat.sub_sub_self (rank_le_card_height x)]
 
 /-- In a finite adelic unitary translate of the standard lattice, complementary orthogonal
 subspaces cut out saturated lattices of equal discriminant. -/
@@ -571,10 +574,13 @@ end Steps
 variable {E : Type} [Field E] [CMType E] [HasEnoughRootsOfUnity E 5040] {κ : Type} [Fintype κ]
   [DecidableEq κ]
 
-/-- A form of Siegel's lemma (compare Bombieri–Vaaler). A subspace `T` of `E^κ` of codimension `s`
+/-- A form of Siegel's lemma. A subspace `T` of `E^κ` of codimension `s`
 is (a) the hermitian orthogonal of `s` vectors `X i` that are (b) nonzero and in `E^κ ∩ u Ô^κ`, with
 (c) `(∏ ‖X i‖) ^ (2 f) ≤ (8 f s rd) ^ (f s) * d`. The length is Euclidean over all `f` infinite
-places together and `rd` is the root discriminant. -/
+places together and `rd` is the root discriminant.
+
+The proof follows [Bombieri and Vaaler, *On Siegel's Lemma*
+(Theorem 8, p. 26)][bombieri-vaaler1983]. -/
 lemma siegel_lemma (u : Gf E κ) {T : Submodule E (κ → E)} {s : ℕ}
     (hs : Module.finrank E T + s = Fintype.card κ) :
     ∃ X : Matrix (Fin s) κ E,
@@ -673,9 +679,8 @@ lemma exists_inv_sublatticeDiscriminant_pow_le_prod (u : Gf E κ) {T : Submodule
         rw [hC, hn, mul_pow, ← pow_mul, ← pow_mul, mul_right_comm _ s]
   calc
     _ ≤ C ^ s / P ^ (2 * n) := by
-      rw [inv_eq_one_div]
-      exact div_le_of_le_mul₀ (by positivity) (by positivity)
-        (by rwa [div_mul_eq_mul_div, one_le_div (by positivity)])
+      rw [le_div_iff₀' (by positivity)]
+      exact mul_inv_le_of_le_mul₀ (by positivity) (by positivity) h_pow
     _ = _ := by simp [P, field, prod_pow, prod_mul_distrib]
 
 omit [HasEnoughRootsOfUnity E 5040] in

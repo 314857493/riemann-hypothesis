@@ -95,19 +95,16 @@ lemma Parameters.exists_isSparse (P : Parameters) {s n L : ℕ} {W : ℝ} (hn : 
     (P.placeMulEquiv s).trans (Units.mapEquiv (ZMod.ringEquivCongr hq.symm).toMulEquiv)
   refine ⟨S.map e.symm.toEquiv.toEmbedding, ?_, by simpa using h_card, ?_⟩
   · intro σ hσ
-    obtain ⟨a, ha, rfl⟩ := Finset.mem_map.1 hσ
     apply Units.ext
     have h := unitsMap_congr_val hq.symm (rfl : P.q₀ = P.q₀)
-      (P.q₀.dvd_mul_right (towerDeg s)) (P.placeMulEquiv s (e.symm a))
-    change (ZMod.unitsMap (Q.q₀_dvd_q₁ s) (e (e.symm a)) : ZMod Q.q₀) = _ at h
-    rw [e.apply_symm_apply, h_class a ha, ZMod.ringEquivCongr_refl_apply] at h
+      (P.q₀.dvd_mul_right (towerDeg s)) (P.placeMulEquiv s σ)
+    change (ZMod.unitsMap (Q.q₀_dvd_q₁ s) (e σ) : ZMod Q.q₀) = _ at h
+    rw [h_class (e σ) (Finset.mem_map_equiv.1 hσ), ZMod.ringEquivCongr_refl_apply] at h
     exact h.symm
   · intro p hp hpL i j hi hij hj
     dsimp only
     rintro ⟨σ, hσ, τ, hτ, ρ, hρ, ε, ε', hτ_ratio, hρ_ratio⟩
-    have label_mem {ν : P.Φ s} (hν : ν ∈ S.map e.symm.toEquiv.toEmbedding) : e ν ∈ S := by
-      obtain ⟨a, ha, rfl⟩ := Finset.mem_map.1 hν
-      exact (e.apply_symm_apply a).symm ▸ ha
+    simp only [Finset.mem_map_equiv] at hσ hτ hρ
     let d := Nat.ordCompl_dvd (P.q₁ s) p
     let d' := Nat.ordCompl_dvd (Q.q₁ s) p
     let hm : ordCompl[p] (P.q₁ s) = ordCompl[p] (Q.q₁ s) :=
@@ -125,7 +122,7 @@ lemma Parameters.exists_isSparse (P : Parameters) {s n L : ℕ} {W : ℝ} (hn : 
         rw [← h, ← Units.val_mul, ← map_mul, div_mul_cancel]
       rw [h_label, h_label, h_mul, map_mul, map_mul, map_pow, map_intCast, map_natCast]
     exact (TauCeti.OneSidedBound.Parameters.isSparse_iff.1 h_sparse) hp hpL hi hij hj
-      (e σ) (label_mem hσ) (e τ) (label_mem hτ) (e ρ) (label_mem hρ)
+      (e σ) hσ (e τ) hτ (e ρ) hρ
       ⟨ε, ε', h_return hτ_ratio, h_return hρ_ratio⟩
 
 /-- The conditions on each of the two primes `p₀`, `p₁` of admissible data, whose product
@@ -168,16 +165,8 @@ lemma exists_prime_pair_norm :
       P.IsPrincipalLevelPrime s L p₀ ∧
       P.IsPrincipalLevelPrime s L p₁ ∧
       α * star α = p₀ * p₁ := by
-  have hdiscr : (discr P.K).natAbs = P.d := by
-    have h : ((discr P.K).natAbs : 𝓞 P.K) = P.d := by
-      rw [← absNorm_differentIdeal P.K (𝓞 P.K), (different_eq_span_and_adjoin_betaK P.d).1,
-        absNorm_span_eq_mul_star]
-      have hsq := sqrtNegDInt_sq P.d
-      simp only [sqrtNegDInt, star_sub, star_mul, star_ofNat, star_betaK, star_one] at hsq ⊢
-      linear_combination -hsq
-    exact Nat.cast_injective h
   have hQ : (discr P.K).natAbs ∣ P.q₂ s ^ 2 := by
-    rw [hdiscr]
+    rw [P.natAbs_discr_K]
     exact (dvd_mul_left P.d (P.q₁ s)).trans (P.q₁_mul_d_dvd_q₂.trans (dvd_pow_self _ two_ne_zero))
   obtain ⟨p₀, p₁, hne, hp₀, hp₁, hmod₀, hmod₁, hlog₀, hlog₁, α, hα⟩ :=
     TauCeti.OneSidedBound.exists_prime_pair_log_mem_Icc_mul_complexConj_eq P.K hQ
@@ -211,32 +200,33 @@ lemma Parameters.exists_mul_star_eq_prime (P : Parameters) (s : ℕ) {N : ℕ} (
 `q ^ e < z`. -/
 lemma exists_isLeast_pow {q : ℕ} {z : ℝ} (hq : 1 < q) (hz : 1 < z) :
     ∃ e : ℕ, IsLeast {n : ℕ | (∃ j : ℕ, n = q ^ j) ∧ z ≤ n} (q ^ (e + 1)) ∧ (q : ℝ) ^ e < z := by
-  have h_exists : ∃ j : ℕ, z ≤ (q : ℝ) ^ j :=
-    (pow_unbounded_of_one_lt z (mod_cast hq)).imp fun _ ↦ le_of_lt
-  obtain ⟨e, he⟩ := Nat.exists_eq_succ_of_ne_zero (n := Nat.find h_exists) (by simpa using hz)
-  have h_le : z ≤ (q : ℝ) ^ (e + 1) := by simpa [he] using Nat.find_spec h_exists
-  refine ⟨e, ⟨⟨⟨_, rfl⟩, mod_cast h_le⟩, ?_⟩, not_le.1 (Nat.find_min h_exists (by omega))⟩
-  rintro _ ⟨⟨j, rfl⟩, hj⟩
-  exact Nat.pow_le_pow_right hq.le (he.ge.trans (Nat.find_min' h_exists (mod_cast hj)))
+  have hz' : 1 < ⌈z⌉₊ := Nat.lt_ceil.mpr (by simpa using hz)
+  obtain ⟨e, he⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.clog_pos hq hz').ne'
+  refine ⟨e, ⟨⟨⟨_, rfl⟩, Nat.ceil_le.mp ((Nat.clog_le_iff_le_pow hq).mp he.le)⟩, ?_⟩, ?_⟩
+  · rintro _ ⟨⟨j, rfl⟩, hj⟩
+    exact Nat.pow_le_pow_right hq.le (he.ge.trans (Nat.clog_le_of_le_pow (Nat.ceil_le.mpr hj)))
+  · rw [← Nat.cast_pow, ← Nat.lt_ceil, ← Nat.lt_clog_iff_pow_lt hq, he]; omega
 
 /-- The ranks at `x = exp y`, `y ≥ 2`. The least power `m` of `2` with `m ≥ √x` is at most `2 √x`,
 and the least power `r` of `3` with `r ≥ x⁵` is at most `3 x⁵`. Both have a positive exponent, and
-for `m = 2 ^ (e + 1)` the exponent `s = 22 (e + 1)` is at most `32 log x`. -/
+for `m = 2 ^ (e + 1)` the exponent `s = 22 (e + 1)` satisfies
+`2 ^ s = m ^ 22` and `s ≤ 32 log x`. -/
 lemma exists_isLeast_two_pow_three_pow {y : ℝ} (hy : 2 ≤ y) :
     ∃ m r s : ℕ,
       IsLeast {n : ℕ | (∃ j : ℕ, n = 2 ^ j) ∧ exp (y / 2) ≤ n} m ∧
       IsLeast {n : ℕ | (∃ j : ℕ, n = 3 ^ j) ∧ exp (5 * y) ≤ n} r ∧
-      m ≤ 2 * exp (y / 2) ∧
-      r ≤ 3 * exp (5 * y) ∧
+      (m : ℝ) ∈ Set.Icc (exp (y / 2)) (2 * exp (y / 2)) ∧
+      (r : ℝ) ∈ Set.Icc (exp (5 * y)) (3 * exp (5 * y)) ∧
       (∃ e : ℕ, m = 2 ^ (e + 1) ∧ s = (e + 1) * 22) ∧
       (∃ e : ℕ, r = 3 ^ (e + 1)) ∧
-      s ≤ 32 * y := by
+      2 ^ s = m ^ 22 ∧ s ≤ 32 * y := by
   obtain ⟨a, hm, hm_pred_lt : ((2 : ℕ) : ℝ) ^ a < exp (y / 2)⟩ :=
     exists_isLeast_pow (z := exp (y / 2)) one_lt_two (Real.one_lt_exp_iff.2 (by linarith))
   obtain ⟨c, hr, hr_pred_lt : ((3 : ℕ) : ℝ) ^ c < exp (5 * y)⟩ :=
     exists_isLeast_pow (q := 3) (z := exp (5 * y)) (by simp) (Real.one_lt_exp_iff.2 (by linarith))
-  refine ⟨2 ^ (a + 1), 3 ^ (c + 1), (a + 1) * 22, hm, hr, by simpa [pow_succ'] using hm_pred_lt.le,
-    by simpa [pow_succ'] using hr_pred_lt.le, ⟨a, rfl, rfl⟩, ⟨c, rfl⟩, ?_⟩
+  refine ⟨2 ^ (a + 1), 3 ^ (c + 1), (a + 1) * 22, hm, hr,
+    ⟨hm.1.2, by simpa [pow_succ'] using hm_pred_lt.le⟩,
+    ⟨hr.1.2, by simpa [pow_succ'] using hr_pred_lt.le⟩, ⟨a, rfl, rfl⟩, ⟨c, rfl⟩, pow_mul .., ?_⟩
   -- `a log 2 < y / 2` and `2 ≤ y`
   rw [← log_lt_iff_lt_exp (by positivity), log_pow, Nat.cast_ofNat] at hm_pred_lt
   push_cast
@@ -570,17 +560,14 @@ lemma Parameters.IsAdmissibleData.exists_hasFields {P : Parameters} {x n m r s b
   have hx_pos : (0 : ℝ) < x := by linarith [log_le_self x.cast_nonneg]
   -- The ranks are those of `exists_isLeast_two_pow_three_pow`, and `b` is that of
   -- `exists_isLeast_dvd_log_log_mem_Icc`.
-  obtain ⟨m', r', s', hm, hr, hm_upper, hr_upper, ⟨e, hm_pow, hs_eq⟩, hr_pow, hs⟩ :=
+  obtain ⟨m', r', s', hm, hr, hm_mem, hr_mem, hm_pow, hr_pow, h_pow, hs⟩ :=
     exists_isLeast_two_pow_three_pow (y := log x) (by linarith)
   obtain rfl : m = m' := h_adm.isLeast_m.unique (by simpa [exp_half, exp_log hx_pos] using hm)
   obtain rfl : r = r' := h_adm.isLeast_r.unique (by simpa [exp_five_mul_log hx_pos] using hr)
-  obtain rfl : s = s' := Nat.pow_right_injective le_rfl <|
-    show 2 ^ s = 2 ^ s' by rw [h_adm.two_pow_eq, hs_eq, pow_mul, ← hm_pow]
+  obtain rfl : s = s' := Nat.pow_right_injective le_rfl (h_adm.two_pow_eq.trans h_pow.symm)
   obtain ⟨b', hb, hb_eq, h_log_b, h_log_log_lower, h_log_log_upper⟩ :=
     h_scale.exists_isLeast_dvd_log_log_mem_Icc hs
   obtain rfl : b = b' := h_adm.isLeast_b.unique hb
-  obtain ⟨⟨-, hm_lower : exp (log x / 2) ≤ m⟩, -⟩ := hm
-  obtain ⟨⟨-, hr_lower : exp (5 * log x) ≤ r⟩, -⟩ := hr
   obtain ⟨⟨hb_dvd : P.q₁ s * ⌊exp W⌋₊ ∣ b, -⟩, -⟩ := hb
   obtain ⟨hx₁_lower : W - 1 ≤ log ⌊exp W⌋₊, hx₁_upper : log ⌊exp W⌋₊ ≤ W⟩ :=
     log_floor_exp_mem_Icc (zero_le_one.trans hW_one)
@@ -606,8 +593,8 @@ lemma Parameters.IsAdmissibleData.exists_hasFields {P : Parameters} {x n m r s b
       logX_le_logX₁ := by linarith [h_scale.mul_y_le_W]
       logX₁_le_logB := by linarith
       log_logX₁_le_log_logB := by linarith
-      m_mem := ⟨hm_lower, hm_upper⟩, r_mem := ⟨hr_lower, hr_upper⟩
-      exists_m_eq_two_pow := ⟨e, hm_pow, hs_eq⟩, exists_r_eq_three_pow := hr_pow
+      m_mem := hm_mem, r_mem := hr_mem
+      exists_m_eq_two_pow := hm_pow, exists_r_eq_three_pow := hr_pow
       towerExp_le := hs, dvd_natB := hb_dvd
       placeClass_of_mem_bPlaces := h_adm.placeClass_eq_neg_one
       towerDeg_le_card_bPlaces_mul := h_adm.towerDeg_le
@@ -635,12 +622,13 @@ private lemma Parameters.IsLargeScale.exists_level_primes_and_norm {P : Paramete
       log N ∈ Set.Icc (P.logLevelMin s m κ (p₀ * p₁) L) (P.logLevelMin s m κ (p₀ * p₁) L + √L) ∧
       (β * star β : 𝓞 (P.E s)) = N := by
   have hW_one : 1 ≤ W := h_scale.one_le
-  have hW_pos : 0 < W := by linarith
+  have hW_pos : 0 < W := zero_lt_one.trans_le hW_one
   have hy : 100 ≤ y := h_scale.hundred_le
   have h_large : 2e6 * y ≤ W := h_scale.mul_y_le_W
   have hL_sq : W ^ 2 ≤ L := (pow_le_pow_right₀ hW_one (by norm_num)).trans hL.1
   have hL_large : 2e8 * W ≤ L := h_scale.mul_W_le_pow_six.trans hL.1
-  have hm_mul : L ≤ m * L := le_mul_of_one_le_left (by linarith) (by exact_mod_cast le_of_lt hm_two)
+  have hL_nonneg : 0 ≤ L := (sq_nonneg W).trans hL_sq
+  have hm_mul : L ≤ m * L := le_mul_of_one_le_left hL_nonneg (by exact_mod_cast le_of_lt hm_two)
   -- primes and level, from windows that start in `[L, 24 m L] ⊆ [W, W ^ (n + 7)]`
   replace h_window (U : ℝ) (h_lower : L ≤ U) (h_upper : U ≤ 24 * m * L) :
       ∃ p : ℕ, p.Prime ∧ p ≡ 1 [MOD P.q₂ s ^ 2] ∧ log p ∈ Set.Icc U (U + W) := by
@@ -650,8 +638,7 @@ private lemma Parameters.IsLargeScale.exists_level_primes_and_norm {P : Paramete
       (h_scale.q₂_sq_le hs).trans (pow_le_pow_right₀ hW_one (n.le_add_right 7))
     rw [Parameters.q₂, ← pow_mul] at h_modulus ⊢
     refine h_window _ (by omega) (mod_cast h_modulus) U ⟨by linarith, ?_⟩
-    have hL_nonneg : 0 ≤ L := by linarith
-    calc U ≤ m * (24 * L) := by linarith
+    calc U ≤ m * (24 * L) := by rwa [mul_left_comm, ← mul_assoc]
       _ ≤ W ^ (n + 7) := by grw [hm_le, h_top, pow_add]
   have h_classNumber_le : (2 * classNumber P.K + 2) * W ≤ L := by
     grw [h_scale.classNumber_le, ← sq, hL_sq]
@@ -685,16 +672,14 @@ lemma Parameters.IsLargeScale.exists_isAdmissibleData {P : Parameters} {x n : �
   have hW_le : W ≤ exp (log x / 2) :=
     (log_le_iff_le_exp hW_pos).1 (by linarith [log_nonneg hW_one, h_scale.log_W_le])
   -- ranks and field; `W ≤ m ≤ 2 ^ s ≤ W ^ n` and `q₂ s ^ 2 ≤ W ^ n`
-  obtain ⟨m, r, s, hm, hr, -, hr_upper, ⟨e, hm_pow, hs_eq⟩, -, hs⟩ :=
+  obtain ⟨m, r, s, hm, hr, hm_mem, hr_mem, -, -, h_pow, hs⟩ :=
     exists_isLeast_two_pow_three_pow (y := log x) (by linarith)
-  have h_pow : 2 ^ s = m ^ 22 := by rw [hm_pow, hs_eq, pow_mul]
   have h_two_pow : 2 ^ s ≤ W ^ n := h_scale.two_pow_le hs
   have hm_le : m ≤ W ^ n :=
     h_two_pow.trans' (mod_cast (Nat.le_self_pow (by norm_num) m).trans h_pow.ge)
-  have hm_lower : exp (log x / 2) ≤ m := hm.1.2
   -- places
   obtain ⟨T, h_class_T, h_card, h_sparse⟩ := P.exists_isSparse_of_ranks (by linarith) h_scale.n_pos
-    hm_lower hr_upper h_pow hs hW_le h_two_pow (by linarith) h_scale.pow_le
+    hm_mem.1 hr_mem.2 h_pow hs hW_le h_two_pow (by linarith) h_scale.pow_le
   -- scales and weights
   obtain ⟨b, hb, hb_eq, hL, -⟩ := h_scale.exists_isLeast_dvd_log_log_mem_Icc hs
   set L : ℝ := log b
@@ -705,7 +690,7 @@ lemma Parameters.IsLargeScale.exists_isAdmissibleData {P : Parameters} {x n : �
   have hκ (τ : P.Φ s) : (κ τ : ℝ) ∈ Set.Icc 1 (exp L) := by
     simpa [hb_eq] using (show κ τ ∈ Set.Icc 1 b from
       ite_mul_div_mem_Icc (mod_cast hx_pos) hx_le hb_ge (τ ∈ T))
-  have hm_two : 2 ≤ m := mod_cast (by linarith : (2 : ℝ) ≤ m)
+  have hm_two : 2 ≤ m := mod_cast (by linarith [hm_mem.1] : (2 : ℝ) ≤ m)
   obtain ⟨p₀, p₁, α, N, β, h_ne, hp₀, hp₁, h_norm, hN, hN_mod, hN_log, hβ⟩ :=
     h_scale.exists_level_primes_and_norm h_window hs hm_two hm_le hL hκ
   have hg : ∀ i : Fin 2, P.IsPrincipalLevelPrime s L (![p₀, p₁] i) :=

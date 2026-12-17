@@ -166,8 +166,7 @@ lemma eq_zero_of_apply_realVec_eq_zero
       rw [(algebraMap E (𝔸f E)).map_neg, neg_add_cancel, mul_zero]
     rw [← V.apply_vecAtPoint_add f (-snd ∘ a), h_real _ h_finite, mul_zero]
   have hf_cont : Continuous fun z : n → 𝔸 E ↦ f (V.x⁻¹ • z) :=
-    V.rawTheta.cont.comp
-      (V.heisenbergRep.cont.comp ((continuous_const_smul V.x⁻¹).prodMk continuous_const))
+    continuous_const.eval (continuous_const_smul V.x⁻¹)
   have h_translate (z : n → 𝔸 E) : f (V.x⁻¹ • z) = 0 :=
     congrFun (h_dense.equalizer hf_cont continuous_const (funext h_on_range)) z
   refine V.data_ext fun x ↦ ?_
@@ -222,8 +221,7 @@ lemma differentiable_entireTheta (hs : s = 1) (h_projReal : V.projReal f = f) :
   have h_vac_f : Continuous fun w : NumberField.InfinitePlace E × n → ℂ ↦
       realVac w * f (realVec w) :=
     (Heisenberg.IsVacuum.cont (H := realHeisenberg (realSigns E s))).mul
-      (V.rawTheta.cont.comp
-        (V.heisenbergRep.cont.comp (continuous_realVec.prodMk continuous_const)))
+      (continuous_const.eval continuous_realVec)
   have h_meas (z : NumberField.InfinitePlace E × n → ℂ) :
       AEStronglyMeasurable
         (fun w ↦ (∑ p, z p * conj (w p)).exp * (realVac w * f (realVec w)))
@@ -296,9 +294,10 @@ lemma realVec_realCoordSum (x : (InfinitePlace E × n → ℂ) × (InfinitePlace
   funext i
   rcases i with i | i <;> rfl
 
-omit [WeilData E] [Fintype n] [DecidableEq n] [DecidableEq p] in
+omit [Fintype n] [DecidableEq n] [DecidableEq p] in
 /-- The block of `realMatrix A` at `w` acts on the coordinates at `w` by the component of `A`. -/
-lemma realMatrix_mulVec_apply (y : InfinitePlace E × p → ℂ) (w : InfinitePlace E) (i : n) :
+lemma realMatrix_mulVec_apply {E : Type _} [Field E] [NumberField E] (A : Matrix n p (𝔸 E))
+    (y : InfinitePlace E × p → ℂ) (w : InfinitePlace E) (i : n) :
     (realMatrix A *ᵥ y) (w, i) = ((A.map (evalInf w)) *ᵥ fun j ↦ y (w, j)) i := by
   simp [realMatrix, mulVec, dotProduct, sum_prod_type, blockDiagonal_apply, ite_mul]
 
@@ -319,31 +318,35 @@ lemma realVec_realMatrix_mulVec (y : InfinitePlace E × p → ℂ) :
     rw [evalFinite.map_mulVec, h_zero, mulVec_zero]
     rfl
 
+section
+
+variable (hA : ∀ w : InfinitePlace E, (A.map (evalInf w))ᴴ * A.map (evalInf w) = 1)
+
+include hA
+
 omit [WeilData E] [DecidableEq n] [Fintype p] in
-/-- If `A` has orthonormal columns at the infinite places (and integral finite entries), then
-`realMatrix A` has orthonormal columns. -/
-lemma conjTranspose_realMatrix_mul_self (hA : IsOrthoIntegral A) :
+/-- If the columns of `A` are orthonormal at each infinite place, so are those of `realMatrix A`. -/
+lemma conjTranspose_realMatrix_mul_self :
     (realMatrix A)ᴴ * realMatrix A = 1 := by
-  -- `realMatrix A` reorders a block diagonal matrix; by `h_orth` each block, the component of
+  -- `realMatrix A` reorders a block diagonal matrix; by `hA` each block, the component of
   -- `A` at an infinite place, has orthonormal columns.
-  obtain ⟨h_orth, -⟩ := hA
   rw [realMatrix, conjTranspose_submatrix, ← submatrix_mul _ _ _ _ _ Prod.swap_bijective,
     blockDiagonal_conjTranspose, ← blockDiagonal_mul,
-    show (fun w ↦ (A.map (evalInf w))ᴴ * A.map (evalInf w)) = 1 from funext h_orth,
+    show (fun w ↦ (A.map (evalInf w))ᴴ * A.map (evalInf w)) = 1 from funext hA,
     blockDiagonal_one, submatrix_one _ Prod.swap_injective]
 
 omit [WeilData E] [DecidableEq n] in
 /-- If `A` has orthonormal columns at the infinite places, then multiplication by `realMatrix A`
 keeps the Gaussian `realVac`. -/
-lemma realVac_realMatrix_mulVec (hA : IsOrthoIntegral A) (y : InfinitePlace E × p → ℂ) :
+lemma realVac_realMatrix_mulVec (y : InfinitePlace E × p → ℂ) :
     realVac (realMatrix A *ᵥ y) = realVac y := by
-  rw [realVac, realVac, star_mulVec_dotProduct, mulVec_mulVec,
+  rw [realVac, realVac, Matrix.star_mulVec_dotProduct, mulVec_mulVec,
     conjTranspose_realMatrix_mul_self A hA, one_mulVec]
 
 omit [DecidableEq n] [WeilData E] in
 /-- If `A` has orthonormal columns at the infinite places and as many rows as columns, then
 multiplication by `realMatrix A` preserves the measure `normalizedVolume`. -/
-lemma measurePreserving_realMatrix_mulVec (hA : IsOrthoIntegral A) (h_card : card n = card p) :
+lemma measurePreserving_realMatrix_mulVec (h_card : card n = card p) :
     MeasurePreserving (realMatrix A *ᵥ ·) (normalizedVolume (InfinitePlace E × p))
       (normalizedVolume (InfinitePlace E × n)) := by
   classical
@@ -362,6 +365,8 @@ lemma measurePreserving_realMatrix_mulVec (hA : IsOrthoIntegral A) (h_card : car
       continuous_invFun := continuous_const.matrix_mulVec continuous_id }
   exact measurePreserving_equiv (realHeisenberg 1) (realHeisenberg 1) (φ := φ)
     (realVac_realMatrix_mulVec A hA)
+
+end
 
 /-- For a splitting of V over V₀, write y = la + ιw + kb and y' = la' + ιw' + kb'. Then
 β(y,y') = ψ(½ȷ(a'*b + b'*a)) β₀(w,w'), with β₀ the bicharacter for the signs of V₀. -/
@@ -383,7 +388,7 @@ lemma beta_eq_coords (y y' : n → 𝔸 E) :
       star (D.lCoord *ᵥ y') ⬝ᵥ stdForm E 1 *ᵥ (D.kCoord *ᵥ y) +
       star (D.kCoord *ᵥ y') ⬝ᵥ stdForm E 1 *ᵥ (D.lCoord *ᵥ y) +
       star (D.iCoord *ᵥ y') ⬝ᵥ stdForm E s₀ *ᵥ (D.iCoord *ᵥ y) := by
-    simpa only [star_mulVec_dotProduct, mulVec_mulVec, Matrix.mul_assoc, add_mulVec,
+    simpa only [Matrix.star_mulVec_dotProduct, mulVec_mulVec, Matrix.mul_assoc, add_mulVec,
       dotProduct_add] using congrArg (fun A ↦ star y' ⬝ᵥ A *ᵥ y) h_form.symm
   simp only [adelicHeisenberg, h_dot, mul_add, AddChar.map_add_eq_mul, Circle.coe_mul]
 
@@ -487,13 +492,13 @@ lemma IsAdapted.map_projReal_eq_integral_frameAt {g : G E s} {t : GL p (𝔸 E)}
         realVac :=
     realCoordSum (realSigns_comp_split signs_comp_refl)
   obtain ⟨h_int', h_outer⟩ :=
-    ((measurePreserving_realMatrix_mulVec _ hg h_card).comp outer.measurePreserving_equiv).fubini
-      h_int
+    ((measurePreserving_realMatrix_mulVec _ hg.left h_card).comp
+      outer.measurePreserving_equiv).fubini h_int
   rw [show S (V.projReal f) = ∫ y, realVac y • S (V.ϱ (realVec y) f) ∂normalizedVolume _ from
     V.map_integrated_eq_integral_realVec Fock.vacVector f S]
   refine h_outer.symm.trans ((inner.measurePreserving_equiv.integral_integral_comp
     h_int'.integral_prod_left).symm.trans ?_)
-  simp only [Function.comp_apply, realVac_realMatrix_mulVec _ hg, OrthogonalSum.vac_equiv,
+  simp only [Function.comp_apply, realVac_realMatrix_mulVec _ hg.left, OrthogonalSum.vac_equiv,
     realVec_realMatrix_mulVec, outer, inner, realVec_realCoordSum]
 
 /-- The character of the law of a mixed model at real vectors is the real bicharacter: the
@@ -523,7 +528,7 @@ lemma IsMixedLaw.apply_omega_rho_frameAt_mulVec (hT : D.IsMixedLaw T) (g : G E s
       (adelicHeisenberg E 1).β (t.val⁻¹ᴴ *ᵥ u) (t.val *ᵥ v) = (adelicHeisenberg E 1).β u v := by
     dsimp only [adelicHeisenberg]
     congr 2
-    rw [stdForm_one, one_mulVec, one_mulVec, star_mulVec_dotProduct, mulVec_mulVec,
+    rw [stdForm_one, one_mulVec, one_mulVec, Matrix.star_mulVec_dotProduct, mulVec_mulVec,
       ← conjTranspose_mul, ← coe_units_inv, ← Units.val_mul, inv_mul_cancel, Units.val_one,
       conjTranspose_one, one_mulVec]
   rw [omega_rho, h_vec, hT]
@@ -623,8 +628,7 @@ private lemma continuous_realLiftKernel (D : V.Splitting V₀ p) (g : G E s) (t 
     Continuous (realLiftKernel D g t) := by
   have h_vec (M : Matrix p n (𝔸 E)) :
       Continuous fun y : InfinitePlace E × n → ℂ ↦ M *ᵥ realVec y :=
-    continuous_pi fun i ↦ continuous_finsetSum Finset.univ fun j _ ↦
-      continuous_const.mul ((continuous_apply j).comp continuous_realVec)
+    continuous_const.matrix_mulVec continuous_realVec
   have hχ_cont : Continuous fun y : InfinitePlace E × n → ℂ ↦
       (adelicHeisenberg E 1).β ((D.lCoord * g.adeleMatrix) *ᵥ realVec y)
         ((D.kCoord * g.adeleMatrix) *ᵥ realVec y) :=

@@ -81,12 +81,9 @@ private lemma exists_injective_mulChar_integralClosure :
     { (teichmuller (ringChar k)).codRestrict (wittIntegralClosure k)
         (teichmuller_mem_integralClosure k) with
       map_nonunit' := by simp [Subtype.ext_iff] }
-  refine ⟨lift, fun x y h_lift ↦ ?_⟩
-  -- The coefficient `0` of the Teichmüller lift of `x` is `x`.
-  have h_coeff : (teichmuller (ringChar k) x).coeff 0 = (teichmuller (ringChar k) y).coeff 0 :=
-    congrArg (fun w : wittIntegralClosure k ↦
-      (w : WittVector (ringChar k) (AlgebraicClosure k)).coeff 0) h_lift
-  simpa only [teichmuller_coeff_zero] using h_coeff
+  -- The zeroth Witt coefficient is a left inverse of the lift.
+  exact ⟨lift, LeftInverse.injective
+    (g := fun w : wittIntegralClosure k ↦ w.val.coeff 0) (fun x ↦ teichmuller_coeff_zero _ x)⟩
 
 /-- The algebraic closure of a finite field has an injective multiplicative character to `ℂ`. -/
 theorem exists_injective_mulChar :
@@ -98,7 +95,8 @@ theorem exists_injective_mulChar :
   -- The kernel of `emb` is a prime of `wittIntegralClosure k` lying over `(0)`, which is integral
   -- over `ℤ`.
   have h_emb : Injective emb :=
-    (injective_iff_ker_eq_bot emb).2 (Ideal.eq_bot_of_liesOver_bot ℤ (Ideal.comap emb ⊥))
+    (injective_iff_ker_eq_bot (emb : wittIntegralClosure k →+* ℂ)).2
+      (Ideal.eq_bot_of_liesOver_bot ℤ (Ideal.comap (emb : wittIntegralClosure k →+* ℂ) ⊥))
   exact ⟨lift.ringHomComp emb.toRingHom, fun _ _ h ↦ h_lift (h_emb h)⟩
 
 end WittLift

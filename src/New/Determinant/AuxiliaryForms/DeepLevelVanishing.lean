@@ -1,5 +1,6 @@
 module
 
+import TauCeti.Analysis.Normed.Ring.ProdSubProd
 import Mathlib.Algebra.Order.Star.Int
 import Mathlib.Data.Rat.Cast.OfScientific
 import Mathlib.MeasureTheory.Integral.Pi
@@ -87,13 +88,13 @@ variable {P : Parameters} {D : Data P} (n : Type) [Fintype n] [DecidableEq n] [N
 /-- A Lipschitz bound under left translation for the product over the infinite places `w` of the
 conjugate matrix coefficients `(l w).dsCoeff`. The parameters `l w` are integer vectors with entries
 bounded by `L` and large gaps: entries of `l w / 2` with different signs differ by at least
-`500 n³ + 4 A`. If `β` bounds `2000 (card n + L + 1)⁶` and the number `D.f` of infinite places and
+`500 n³ + 4 A`. If `β` bounds `100 (card n + L + 1)⁵` and the number `D.f` of infinite places and
 `u` is a real point within `δ` of `1`, the values at `u⁻¹ * z` and `z` differ by at most `β² δ`. -/
 lemma norm_prod_conj_dsCoeff_inv_mul_sub_le {β δ : ℝ}
     {l : NumberField.InfinitePlace D.E → HCParam s}
     (h_gap : ∀ w : NumberField.InfinitePlace D.E, (l w).HasLargeGap (4 * A))
     (hl : ∀ (w : NumberField.InfinitePlace D.E) (i : n), |l w i| ≤ L)
-    (hβ : 2000 * (card n + L + 1) ^ 6 ≤ β) (hfβ : D.f ≤ β) {u : GInf D.E s} (hu : dist u 1 ≤ δ)
+    (hβ : 100 * (card n + L + 1) ^ 5 ≤ β) (hfβ : D.f ≤ β) {u : GInf D.E s} (hu : dist u 1 ≤ δ)
     (z : GInf D.E s) :
     ‖∏ w : NumberField.InfinitePlace D.E, conj ((l w).dsCoeff ((u⁻¹ * z) w)) -
       ∏ w : NumberField.InfinitePlace D.E, conj ((l w).dsCoeff (z w))‖ ≤ β * (β * δ) := by
@@ -101,7 +102,6 @@ lemma norm_prod_conj_dsCoeff_inv_mul_sub_le {β δ : ℝ}
   have β_nonneg : 0 ≤ β := hβ.trans' (by positivity)
   let c (g : GInf D.E s) (w : NumberField.InfinitePlace D.E) : ℂ := conj ((l w).dsCoeff (g w))
   have factor_le (w : NumberField.InfinitePlace D.E) : ‖c (u⁻¹ * z) w - c z w‖ ≤ β * δ := by
-    have const_le : (100 * (card n + L + 1) ^ 5 : ℝ) ≤ β := hβ.trans' (mod_cast by lia)
     -- `conj (dsCoeff g) = dsCoeff g⁻¹`, and `dsCoeff` is Lipschitz under right translation.
     calc ‖c (u⁻¹ * z) w - c z w‖
       _ = ‖(l w).dsCoeff ((z w)⁻¹ * u w : USign s) - (l w).dsCoeff ((z w)⁻¹ : USign s)‖ := by
@@ -112,18 +112,16 @@ lemma norm_prod_conj_dsCoeff_inv_mul_sub_le {β δ : ℝ}
       _ ≤ β * δ := by
         gcongr
         exact (dist_eq_norm _ _).symm.trans_le ((dist_le_pi_dist u 1 w).trans hu)
-  have sub_le : ‖c (u⁻¹ * z) - c z‖ ≤ β * δ := (pi_norm_le_iff_of_nonempty _).2 factor_le
-  have norm_le_one (g : GInf D.E s) : ‖c g‖ ≤ 1 :=
-    (pi_norm_le_iff_of_nonempty _).2 fun w ↦ by simp [c, norm_dsCoeff_le_one (h_gap w)]
-  -- `prodMap` is the product map `c ↦ ∏ w, c w`, multilinear of norm `1`.
-  let prodMap : ContinuousMultilinearMap ℂ (fun _ : NumberField.InfinitePlace D.E ↦ ℂ) ℂ :=
-    .mkPiAlgebra ℂ (NumberField.InfinitePlace D.E) ℂ
-  calc ‖prodMap (c (u⁻¹ * z)) - prodMap (c z)‖
-    _ ≤ ‖prodMap‖ * D.f * max ‖c (u⁻¹ * z)‖ ‖c z‖ ^ (D.f - 1) * ‖c (u⁻¹ * z) - c z‖ :=
-      prodMap.norm_image_sub_le _ _
-    _ ≤ ‖prodMap‖ * β * 1 ^ (D.f - 1) * (β * δ) := by
-      grw [norm_le_one, norm_le_one, max_self, hfβ, sub_le]
-    _ = β * (β * δ) := by simp [prodMap]
+  have norm_le_one (g : GInf D.E s) (w : NumberField.InfinitePlace D.E) : ‖c g w‖ ≤ 1 := by
+    simp [c, norm_dsCoeff_le_one (h_gap w)]
+  calc ‖∏ w, c (u⁻¹ * z) w - ∏ w, c z w‖
+    _ ≤ ∑ w, ‖c (u⁻¹ * z) w - c z w‖ :=
+      TauCeti.norm_prod_sub_prod_le_sum_norm_sub univ
+        (fun w _ ↦ norm_le_one _ w) (fun w _ ↦ norm_le_one _ w)
+    _ ≤ ∑ _ : NumberField.InfinitePlace D.E, β * δ := sum_le_sum fun w _ ↦ factor_le w
+    _ ≤ β * (β * δ) := by
+      simpa [nsmul_eq_mul] using
+        mul_le_mul_of_nonneg_right hfβ (mul_nonneg β_nonneg (dist_nonneg.trans hu))
 
 variable {n A} {β m : ℝ}
 
@@ -163,6 +161,12 @@ section
 omit [DecidableEq n]
 
 lemma sixteen_le (h_size : HasDeepLevelSizes D n A L N β m) : 16 ≤ β :=
+  h_size.rank_pow_le.trans' (mod_cast by lia)
+
+/-- The lower bound on `β` in the deep-level size data also bounds the Lipschitz constant
+for the individual discrete-series coefficients. -/
+lemma lipschitzConst_le (h_size : HasDeepLevelSizes D n A L N β m) :
+    (100 * (card n + L + 1) ^ 5 : ℝ) ≤ β :=
   h_size.rank_pow_le.trans' (mod_cast by lia)
 
 /-- The size conditions for the deep level force the constant `β` to be at most the radius `m`,
@@ -285,7 +289,8 @@ lemma norm_typeKernel_inv_mul_sub_le {u : GInf D.E s} (hu : dist u 1 ≤ m⁻¹ 
         exact norm_dsCoeff_le_pow (h_gap w) le_add_self (g w)
       _ = decay g ^ 2 := by simp only [decay, ← prod_pow, ← pow_mul]; ring_nf
   have lipschitz : ‖ψ (u⁻¹ * z) - ψ z‖ ≤ β * (β * m⁻¹ ^ 2) :=
-    norm_prod_conj_dsCoeff_inv_mul_sub_le n A h_gap hl h_size.rank_pow_le h_size.places_le hu z
+    norm_prod_conj_dsCoeff_inv_mul_sub_le n A h_gap hl h_size.lipschitzConst_le
+      h_size.places_le hu z
   have ψ_sub_le : ‖ψ (u⁻¹ * z) - ψ z‖ ≤ (decay (u⁻¹ * z) + decay z) * (β / m) := by
     refine (sq_le_sq₀ (norm_nonneg _) (by positivity)).1 ?_
     calc ‖ψ (u⁻¹ * z) - ψ z‖ ^ 2
@@ -332,7 +337,7 @@ lemma norm_le_half_of_firstMinimum_lt {y : G D.E s → ℂ} (hy : V.IsForm (type
     _ ≤ (∫ z, ‖typeKernel l s (u⁻¹ * z) - typeKernel l s z‖) * S := by
       simpa only [hy.realConv_eq cusp.integrable] using
         norm_realConv_mul_sub_le hy.isBoundedMeasurable cusp.integrable x u
-          (fun z _ ↦ hS (x * (z, 1)))
+          (.of_forall fun z _ ↦ hS (x * (z, 1)))
     _ ≤ (∫ z, (major (u⁻¹ * z) + major z) * (β / m)) * S := by
       apply mul_le_mul_of_nonneg_right _ S_nonneg
       exact integral_mono ((cusp.integrable.comp_mul_left u⁻¹).sub cusp.integrable).norm
@@ -441,8 +446,8 @@ lemma norm_realConv_translatedCoeff_le
         vol * sliceConst A α ω * S * (10 / m) := by
     rw [← poincare_period_translatedCoeff_eq_zero h_gap' h_orth x α]
     exact norm_poincare_period_sub_le hy hS Fact.out hy_level h_size.pow_le_norm_gridLevelGen
-      h_size.dim_le
-      h_size.rank_sq_lt h_gap' (by positivity) x h_large (h_size.places_le.trans h_size.beta_le_m)
+      h_size.dim_le h_size.rank_sq_lt h_gap' x h_large
+      (h_size.places_le.trans h_size.beta_le_m)
       (by linarith) ω α
   -- The positive volume `vol` of the level cancels.
   simpa [vol, measureReal_pos_of_isLevel, abs_of_pos, mul_assoc] using key

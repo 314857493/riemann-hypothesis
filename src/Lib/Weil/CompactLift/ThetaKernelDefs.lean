@@ -2,10 +2,8 @@ module
 
 public import Lib.Weil.DualPair.WeilAction
 public import Lib.Adelic.Reduction.DefiniteClassSums -- shake: keep (needed public by an exposed definition)
-import Lib.Cohomology.Etale.Basic
 import Lib.DiscreteSeries.Holomorphic.MaximalCompactMinors
-import Mathlib.Topology.Algebra.MvPolynomial
-import TauCeti.RingTheory.MvPolynomial.DirectionalOrder
+import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
 
 /-!
 # The jet matrix of a definite pair is a kernel for algebraic forms
@@ -54,20 +52,12 @@ lemma isHomogeneous_iff_aeval_smul_X {𝕜 σ : Type*} [RCLike 𝕜] {Q : MvPoly
     Q.IsHomogeneous d ↔ ∀ t : 𝕜, t ≠ 0 → Q.aeval (fun x : σ ↦ t • X x) = t ^ d • Q := by
   refine ⟨fun hQ t _ ↦ ?_, fun hQ ↦ ?_⟩
   · simpa [aeval_X_left_apply, Pi.smul_def] using hQ.aeval_smul t (X (R := 𝕜))
-  · apply isHomogeneous_iff_forall_eval_smul.mpr
-    intro t x
-    -- The scaling identity extends from nonzero scalars to all scalars by continuity.
-    have h_eval : Set.EqOn (fun a : 𝕜 ↦ eval (a • x) Q)
-        (fun a ↦ a ^ d • eval x Q) ({0}ᶜ : Set 𝕜) := by
-      intro a ha
-      have h := congrArg (eval x) (hQ a (by simpa using ha))
-      rw [aeval_def, MvPolynomial.algebraMap_eq, ← eval_assoc] at h
-      simpa [Function.comp_def, Pi.smul_def] using h
-    have h_left : Continuous (fun a : 𝕜 ↦ eval (a • x) Q) :=
-      Q.continuous_eval.comp (continuous_id.smul continuous_const)
-    have h_right : Continuous (fun a : 𝕜 ↦ a ^ d • eval x Q) :=
-      (continuous_id.pow d).smul continuous_const
-    exact congrFun (Continuous.ext_on (dense_compl_singleton 0) h_left h_right h_eval) t
+  · -- Scaling by 2 distinguishes the degrees of all monomials.
+    have h_inj : Function.Injective fun n : ℕ ↦ (2 : 𝕜) ^ n := by
+      simpa [Function.comp_def] using
+        (Nat.cast_injective (R := 𝕜)).comp (Nat.pow_right_injective (by decide : 2 ≤ 2))
+    apply isWeightedHomogeneous_of_aeval_C_pow_mul_X_eq h_inj
+    simpa only [Pi.one_apply, pow_one, C_mul'] using hQ 2 (by norm_num)
 
 /-- The weight `(κ, e)` of rank `n` goes up to rank `n'` along the exponent `eb`. Here `κ τ h` is
 the number of columns of height `h` at the place `τ`. There are three conditions: no column has
@@ -222,15 +212,15 @@ lemma coe_map_conj_inv_eq_transpose (u : USign (1 : n → ℤˣ)) :
     (u.val⁻¹.map (starRingEnd ℂ)).val = uᵀ := by
   -- For the identity form the inverse of `u` is its conjugate transpose.
   have h_inv : ((u.val⁻¹ : GL n ℂ) : Matrix n n ℂ) = ((u.val : GL n ℂ) : Matrix n n ℂ)ᴴ := by
-    simpa [signMatrix_one] using U.coe_inv (signMatrix_mul_self (ε := (1 : n → ℤˣ))) u
-  change ((u.val⁻¹ : GL n ℂ) : Matrix n n ℂ).map (starRingEnd ℂ) = uᵀ
-  ext i j
-  simp [h_inv]
+    simpa [signMatrix_one] using U.form_mul_inv_eq u
+  change ((u.val⁻¹ : GL n ℂ) : Matrix n n ℂ)ᴴᵀ = uᵀ
+  rw [h_inv, conjTranspose_conjTranspose]
 
 omit [DecidableEq n] [DecidableEq n'] in
 /-- For a covector A, a vector ξ and a power series F, A paired with the Schur jet matrix of F
 applied to ξ is the jet of F along the polynomial Aᵀ S_κ(z) ξ. -/
-lemma dotProduct_schurJet_mulVec (A : WeylIndex n' κ → ℂ) (ξ : WeylIndex n κ → ℂ)
+lemma dotProduct_schurJet_mulVec {E : Type} [Field E] [NumberField E]
+    {κ : InfinitePlace E → ℕ → ℕ} (A : WeylIndex n' κ → ℂ) (ξ : WeylIndex n κ → ℂ)
     (F : MvPowerSeries (InfinitePlace E × n' × n) ℂ) :
     A ⬝ᵥ schurJet κ F *ᵥ ξ = jetPairing (schurCoeffPoly A ξ) F := by
   simp [schurCoeffPoly, schurJet, dotProduct, mulVec, C_mul', mul_comm]
@@ -243,34 +233,22 @@ private lemma of_sum_mul_mul_eq_transpose_mul_transpose {R : Type*} [CommSemirin
     (of fun (b : m₁) (c : m₂) ↦ ∑ i : m₁, ∑ j : m₂, A i b * (B c j * W i j)) =
       Aᵀ * (of W * Bᵀ) := by
   ext b c
-  simp only [of_apply, Matrix.mul_apply, transpose_apply, Finset.mul_sum]
-  exact sum_congr rfl fun i _ ↦ sum_congr rfl fun j _ ↦ by ring
+  simp only [of_apply, Matrix.mul_apply, transpose_apply, Finset.mul_sum, mul_comm]
+
+/-- When the diagram fits both ranks, evaluating `schurCoeffPoly A ξ` at z gives Aᵀ S_κ(z) ξ,
+where z_τ has entries z(τ, b, c). -/
+lemma eval_schurCoeffPoly {E n n' : Type} [Field E] [NumberField E] [Fintype n] [Fintype n']
+    {κ : InfinitePlace E → ℕ → ℕ} (hκ : FitsRanks (fun _ ↦ n) (fun _ ↦ n') κ)
+    (z : InfinitePlace E × n' × n → ℂ) (A : WeylIndex n' κ → ℂ) (ξ : WeylIndex n κ → ℂ) :
+    eval z (schurCoeffPoly A ξ) =
+      A ⬝ᵥ schur κ (fun τ : InfinitePlace E ↦ of fun (b : n') (c : n) ↦ z ⟨τ, b, c⟩) *ᵥ ξ := by
+  classical
+  simp [schurCoeffPoly, dotProduct, mulVec, map_schur hκ]
 
 section LiftWeight
 
 variable (hκ : IsLiftWeight n n' κ eb e)
 include hκ
-
-omit [DecidableEq n] [DecidableEq n'] in
-/-- Assume `IsLiftWeight n n' κ eb e`, i.e. the weight `(κ, e)` of rank `n` goes up to rank `n'`
-along `eb`. Then applying a ring homomorphism `φ` to an entry of the Schur jet matrix of a power
-series `F` gives the same entry of the Schur jet matrix of the power series obtained by applying `φ`
-to the coefficients of `F`. -/
-lemma map_schurJet {R S : Type} [CommRing R] [CommRing S] (i' : WeylIndex n' κ) (i : WeylIndex n κ)
-    (φ : R →+* S) (F : MvPowerSeries (InfinitePlace E × n' × n) R) :
-    φ (schurJet κ F i' i) = schurJet κ (F.map φ) i' i := by
-  classical
-  simp [schurJet, map_jetPairing, map_schur hκ.1]
-
-omit [DecidableEq n] [DecidableEq n'] in
-/-- Under `IsLiftWeight n n' κ eb e`, evaluating `schurCoeffPoly A ξ` at z gives Aᵀ S_κ(z) ξ, for
-the matrices z_τ with entries z(τ, b, c). -/
-lemma eval_schurCoeffPoly (z : InfinitePlace E × n' × n → ℂ) (A : WeylIndex n' κ → ℂ)
-    (ξ : WeylIndex n κ → ℂ) :
-    eval z (schurCoeffPoly A ξ) =
-      A ⬝ᵥ schur κ (fun τ : InfinitePlace E ↦ of fun (b : n') (c : n) ↦ z ⟨τ, b, c⟩) *ᵥ ξ := by
-  classical
-  simp [schurCoeffPoly, dotProduct, mulVec, map_schur hκ.1]
 
 /-- Let `E` be a CM field, and assume `IsLiftWeight n n' κ eb e`: `card n < card n'`,
 no column has height strictly between them, and `e τ = eb τ + κ τ (card n)`. For real points `x` of
@@ -298,7 +276,7 @@ lemma realPairWeil_schurCoeffPoly (x : GInf E (1 : n → ℤˣ)) (y : GInf E (1 
   -- determinants of transposes are left for the next step. `aeval_def` must act first (`↓`):
   -- otherwise the substitution stays unexpanded. Without `-map_inv` and `-val_map_apply` the
   -- conjugated inverses leave the form that `coe_map_conj_inv_eq_transpose` rewrites.
-  simp [realPairWeil_polyVector, ↓aeval_def, ← eval_assoc, eval_schurCoeffPoly hκ,
+  simp [realPairWeil_polyVector, ↓aeval_def, ← eval_assoc, eval_schurCoeffPoly hκ.1,
     conjWeylRep, weylRep, -map_inv, mul_smul, coe_map_conj_inv_eq_transpose, Units.smul_def,
     -val_map_apply, _root_.zpow_add, -det_transpose, -map_smul, dotProduct_mulVec,
     ← h_schur_mul, prod_mul_distrib, principalMinor_of_forall,
@@ -341,10 +319,10 @@ lemma isHomogeneous_schur {Φ : Type} [Fintype Φ] [DecidableEq Φ] {κ : Φ →
       MvPolynomial (Φ × n' × n) ℂ).IsHomogeneous (boxes κ (card n')) :=
   isHomogeneous_iff_aeval_smul_X.2 fun c _ ↦ aeval_smul_X_schur h_fits c i' i
 
-/-- Assume `IsLiftWeight n n' κ eb e`. Scaling the variables of the Taylor series of f by `c`
-multiplies its Schur jet matrix by `c` to the number of boxes in the columns of height below
+/-- If the ranks fit `κ` (`New.FitsRanks`), scaling the variables of the Taylor series of `f` by
+`c` multiplies its Schur jet matrix by `c` to the number of boxes in the columns of height below
 `card n'`. -/
-lemma schurJet_jetSeries_eq_smul (hκ : IsLiftWeight n n' κ eb e) (c : ℂ)
+lemma schurJet_jetSeries_eq_smul (hκ : FitsRanks (fun _ ↦ n) (fun _ ↦ n') κ) (c : ℂ)
     (f : 𝒮 ((stdSpace E n).hom (stdSpace E n'))) :
     schurJet κ (jetSeries ((stdSpace E n).hom (stdSpace E n')) c f) =
       c ^ boxes κ (Fintype.card n') •
@@ -352,7 +330,7 @@ lemma schurJet_jetSeries_eq_smul (hκ : IsLiftWeight n n' κ eb e) (c : ℂ)
   -- An entry of the jet matrix is the theta functional at the Fock vector of an entry of
   -- `schur κ (c • z)`, and `c` comes out of that entry.
   ext i' i
-  simp [schurJet, aeval_smul_X_schur hκ.1 c, aeval_X_left_apply]
+  simp [schurJet, aeval_smul_X_schur hκ c, aeval_X_left_apply]
 
 /-- The theta function of a Schur coefficient is a matrix coefficient of the jet matrix. Assume
 `IsLiftWeight n n' κ eb e`, and let the characters `a`, `b` have weights `ea`, `eb`, with ψ, ψ' the
@@ -376,7 +354,7 @@ lemma theta_pairWeil_schurCoeffPoly (hκ : IsLiftWeight n n' κ eb e) (c : ℂ) 
             conjWeylRep κ e x ξ) := by
   -- The real parts act on the polynomial through `A` and `ξ`, the finite parts act on `f`, and the
   -- theta functional of a polynomial tensored with a datum is a jet of its Taylor series.
-  rw [pairWeil_integrated_all, realPairWeil_schurCoeffPoly hκ, schurJet_jetSeries_eq_smul hκ c]
+  rw [pairWeil_integrated_all, realPairWeil_schurCoeffPoly hκ, schurJet_jetSeries_eq_smul hκ.1 c]
   simp [conjWeylRep, dotProduct_mulVec, ↓dotProduct_schurJet_mulVec, -mulVec_mulVec, smul_mulVec,
     aeval_X_left_apply]
 

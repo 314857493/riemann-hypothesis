@@ -66,7 +66,7 @@ variable {p : ℕ} [ThePrime p]
 
 /-- The ideal W(𝔪^♭) of A_inf: the kernel of the map from A_inf to the Witt vectors of the
 residue field of O^♭. -/
-noncomputable def wittOfMaxIdeal : Ideal Ainf := ker toWittResidue
+noncomputable def wittOfMaxIdeal : Ideal Ainf := ker toWittResidue.toRingHom
 
 /-- An element of `A_inf` lies in `W(𝔪^♭)` exactly when none of its Witt coordinates is a unit. -/
 lemma mem_wittOfMaxIdeal {a : Ainf} : a ∈ wittOfMaxIdeal ↔ ∀ n : ℕ, ¬IsUnit (a.coeff n) := by
@@ -100,14 +100,15 @@ lemma eventually_coeff_smul_eq (x : OFlat) (g : Gp p) (n : ℕ) :
   rw [OFlat.coeff_smul_eq, OFlat.coeff_smul_eq, Ideal.Quotient.eq]
   simpa [mem_span_singleton, valRingCp.dvd_iff_norm_le, dist_eq_norm] using h_dist.le
 
+section
+
+local instance : Valued CFlat (ValuationRing.ValueGroup OFlat CFlat) :=
+  Valued.mk' (ValuationRing.valuation OFlat CFlat)
+
 /-- For a prime `p` and the valuation topology on `C^♭`, the orbit map `g ↦ g • (x : CFlat)` of an
 integral element `x : OFlat` is continuous for the action of `Gp p`. -/
 private lemma continuous_smul_cFlat_of_oFlat (x : OFlat) :
-    letI : Valued CFlat (ValuationRing.ValueGroup OFlat CFlat) :=
-      mk' (ValuationRing.valuation OFlat CFlat)
     Continuous fun g : Gp p ↦ g • (x : CFlat) := by
-  let h_valued : Valued CFlat (ValuationRing.ValueGroup OFlat CFlat) :=
-    mk' (ValuationRing.valuation OFlat CFlat)
   refine continuous_iff_continuousAt.mpr fun g s hs ↦ ?_
   -- The type of this ball is left to Lean: written out, it is too slow to elaborate.
   obtain ⟨γ, h_ball⟩ := mem_nhds.mp hs
@@ -136,11 +137,7 @@ private lemma continuous_smul_cFlat_of_oFlat (x : OFlat) :
 
 /-- For the valuation topology on `C^♭`, the orbit map `g ↦ g • y` of each `y` is continuous. -/
 private lemma continuous_smul_cFlat (y : CFlat) :
-    letI : Valued CFlat (ValuationRing.ValueGroup OFlat CFlat) :=
-      mk' (ValuationRing.valuation OFlat CFlat)
     Continuous fun g : Gp p ↦ g • y := by
-  let h_valued : Valued CFlat (ValuationRing.ValueGroup OFlat CFlat) :=
-    mk' (ValuationRing.valuation OFlat CFlat)
   -- It is enough to treat an integral `x`, since every element is a quotient of two such.
   have cont_int (x : OFlat) : Continuous fun g : Gp p ↦ g • (x : CFlat) :=
     continuous_smul_cFlat_of_oFlat x
@@ -162,11 +159,6 @@ private lemma exists_maximalIdeal_smul_one_of_valuation_lt_one {y : CFlat}
   have h_inv : hu.unit⁻¹ • c • (1 : CFlat) = 1 := inv_smul_smul hu.unit 1
   rw [hc] at h_inv
   exact h_lt ⟨hu.unit.inv, h_inv⟩
-
-section
-
-local instance : Valued CFlat (ValuationRing.ValueGroup OFlat CFlat) :=
-  Valued.mk' (ValuationRing.valuation OFlat CFlat)
 
 /-- For the valuation topology on `C^♭`, each Witt coefficient of `(g • a - a) * d` depends
 continuously on `g : Gp p`. -/
@@ -439,6 +431,11 @@ private lemma phi_smul_oneTmul (x : WittCFlat) :
     φ • oneTmul (Γ := Γ) m x = oneTmul m (frobenius x) :=
   (DiagTensor.smul_mk ..).trans (by simp [oneTmul, phi_smul_wittCFlat])
 
+/-- The Artin–Schreier difference on `x ⊗ 1` comes from the Witt-vector factor. -/
+private lemma phi_smul_oneTmul_sub (x : WittCFlat) :
+    φ • oneTmul (Γ := Γ) m x - oneTmul m x = oneTmul m (frobenius x - x) := by
+  rw [phi_smul_oneTmul, oneTmul_sub_oneTmul]
+
 /-- A constant `1 ⊗ c`, for `c` in `ℤ_p`, is `c ⊗ 1`. -/
 private lemma mk_one_mk_eq_oneTmul (c : ℤ_[p]) :
     .mk 1 (mk (span {(p : ℤ_[p]) ^ m}) c) =
@@ -453,11 +450,10 @@ private lemma oneTmul_mem_smallPart_iff (x : WittCFlat) :
   -- `y ⊗ 1 = x ⊗ 1` means `x ≡ y` modulo `p ^ m`
   have h_eq (y : WittCFlat) : oneTmul (Γ := Γ) m y = oneTmul m x ↔
       x - y ∈ span {(p : ℤ_[p]) ^ m} • (⊤ : Submodule ℤ_[p] WittCFlat) := by
-    have h_quot (z : WittCFlat) : tensorQuotEquivQuotSMul WittCFlat _
-        (oneTmul (Γ := Γ) m z) = Submodule.Quotient.mk z :=
-      (tensorQuotEquivQuotSMul_tmul_mk ..).trans (by simp)
-    rw [← Submodule.Quotient.eq, ← h_quot, ← h_quot, eq_comm]
-    exact (LinearEquiv.injective _).eq_iff.symm
+    let e := (tensorQuotEquivQuotSMul WittCFlat (span {(p : ℤ_[p]) ^ m})).symm
+    have h_quot (z : WittCFlat) : e (Submodule.Quotient.mk z) = oneTmul m z := rfl
+    rw [← Submodule.Quotient.eq, eq_comm, ← e.injective.eq_iff, h_quot, h_quot]
+    exact Iff.rfl
   refine exists_congr fun a ↦ and_congr_right' ((h_eq (a • 1)).trans ?_)
   simp [map_span, mem_span_singleton, ← algebraMap_eq_smul_one]
 
@@ -467,7 +463,7 @@ lemma exists_eq_phi_smul_sub
     ∃ e : DiagTensor (Rep.of (charRep (QuotSpan ((p : ℤ_[p]) ^ m)) χ)), d = φ • e - e := by
   obtain ⟨x, rfl⟩ := oneTmul_surjective m d
   obtain ⟨y, rfl⟩ := artin_schreier_witt 1 x
-  exact ⟨oneTmul m y, by rw [phi_smul_oneTmul, oneTmul_sub_oneTmul, one_mul]⟩
+  exact ⟨oneTmul m y, by rw [phi_smul_oneTmul_sub, one_mul]⟩
 
 /-- If `φ d - d` lies in `W(𝔪^♭) • (1 ⊗ 1)` (`New.Lift.smallPart`), then `d` is a constant `1 ⊗ k`
 modulo that submodule. -/
@@ -477,7 +473,7 @@ lemma exists_sub_mk_one_mem_smallPart_of_phi_smul_sub_mem
     ∃ k : (Rep.of (charRep (QuotSpan ((p : ℤ_[p]) ^ m)) χ) : Type),
       d - DiagTensor.mk 1 k ∈ smallPart m := by
   obtain ⟨x, rfl⟩ := oneTmul_surjective m d
-  rw [phi_smul_oneTmul, oneTmul_sub_oneTmul, oneTmul_mem_smallPart_iff] at hd
+  rw [phi_smul_oneTmul_sub, oneTmul_mem_smallPart_iff] at hd
   obtain ⟨a, ha, h_dvd⟩ := hd
   -- `x` is a constant `c` modulo `W(𝔪)` and `p ^ m`
   obtain ⟨c, _⟩ := exists_const_of_frobenius_sub x ha h_dvd

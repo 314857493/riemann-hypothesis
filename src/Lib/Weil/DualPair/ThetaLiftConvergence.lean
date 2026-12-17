@@ -109,14 +109,12 @@ private lemma exists_short_vector_dilation (V : Space E n' t) (g : G E t) :
   have h_iso (w : InfinitePlace E) :
       (shortLatticeMatrix W w)ᴴ * (signMatrix t * shortLatticeMatrix W w) = 0 :=
     shortLatticeMatrix_isotropic W w
-  -- `y w` is within distance `1` of `1` and is a dilation along this space by the factor `2`.
-  have h_dilation (w : InfinitePlace E) : ∃ z : USign t,
-      dist (z : Matrix n' n' ℂ) 1 ≤ 1 ∧
-        ((z : GL n' ℂ) : Matrix n' n' ℂ) * shortLatticeMatrix W w =
-          (2 : ℂ) • shortLatticeMatrix W w := by
-    obtain ⟨z, hz_near, hz_dil, -⟩ := exists_conj_mem_dilationGroup (h_iso w) 1 one_pos
-    exact ⟨z, hz_near, by simpa [one_add_one_eq_two] using hz_dil⟩
-  choose y y_near y_dil using h_dilation
+  -- At every place take the dilation by 2 within distance 1 of the identity.
+  choose y y_near y_mem using fun w ↦ exists_conj_mem_dilationGroup (h_iso w) 1 zero_le_one
+  have y_dil (w : InfinitePlace E) :
+      ((y w : GL n' ℂ) : Matrix n' n' ℂ) * shortLatticeMatrix W w =
+        (2 : ℂ) • shortLatticeMatrix W w := by
+    simpa [one_add_one_eq_two] using (y_mem w).1
   have y_norm (w : InfinitePlace E) : ‖((y w : GL n' ℂ) : Matrix n' n' ℂ)‖ ≤ 2 := by
     grw [norm_le_norm_add_const_of_dist_le (y_near w), (IsStarProjection.one _).norm_le,
       one_add_one_eq_two]

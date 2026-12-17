@@ -9,6 +9,7 @@ import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.RingTheory.PicardGroup
 import Mathlib.RingTheory.TotallySplit
 import Mathlib.Topology.Separation.CompletelyRegular
+import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.SpanningColumns
 import TauCeti.NumberTheory.Padics.Complex.HodgeTate.BaseChange
 import TauCeti.NumberTheory.Padics.Complex.HodgeTate.Finite
@@ -111,15 +112,13 @@ lemma IsHodgeTateFrame.mulVec_twist {N P : Matrix ι ι ℂ_[p]} {k : ι → ℤ
     (h_frame : IsHodgeTateFrame N P k g) (w : ι → ℂ_[p]) :
     P *ᵥ (fun j : ι ↦ ((cyclotomicGp g ^ (-k j) : ℤ_[p]ˣ) : ℤ_[p]) • g • w j) =
       N *ᵥ (g • (P *ᵥ w)) := by
-  funext i
-  have h_entry (j : ι) : ((cyclotomicGp g ^ (-k j) : ℤ_[p]ˣ) : ℤ_[p]) • P i j =
-      ∑ m, N i m * g • P m j := (congrFun (h_frame j) i).symm
-  calc (P *ᵥ fun j ↦ ((cyclotomicGp g ^ (-k j) : ℤ_[p]ˣ) : ℤ_[p]) • g • w j) i
-      = ∑ j, (((cyclotomicGp g ^ (-k j) : ℤ_[p]ˣ) : ℤ_[p]) • P i j) * g • w j := by
-        simp only [mulVec, dotProduct, mul_smul_comm, smul_mul_assoc]
-    _ = ∑ j, ∑ m, N i m * g • P m j * g • w j := by simp only [h_entry, sum_mul]
-    _ = ∑ m, ∑ j, N i m * g • P m j * g • w j := sum_comm
-    _ = (N *ᵥ (g • (P *ᵥ w))) i := by simp [mulVec, dotProduct, smul_sum, mul_sum, mul_assoc]
+  have expand (v : ι → ℂ_[p]) : P *ᵥ v = ∑ j, v j • P.col j :=
+    (vecMul_transpose P v).symm.trans (vecMul_eq_sum ..)
+  rw [expand, expand, smul_sum, mulVec_sum]
+  refine sum_congr rfl fun j _ ↦ ?_
+  have h_g : g • (w j • P.col j) = (g • w j) • (g • P.col j) := by
+    funext i; simp
+  rw [h_g, mulVec_smul, h_frame, IsScalarTower.smul_assoc, smul_comm]
 
 variable [DecidableEq ι]
 
@@ -182,15 +181,6 @@ lemma exists_eq_hodgeMatrix (U : Matrix ι ι BdR) :
   have ht : algebraMap BdRPlus BdR tPeriod ≠ 0 := by simpa using prime_tPeriod.ne_zero
   simp [← ext_iff, hW₀, hu, tUnit, uncurry, field, hodgeMatrix, diagonal, Matrix.mul_apply,
     Algebra.smul_def]
-
-/-- Cramer's rule for one column: if `W *ᵥ a = c • V`, then replacing column `i` of `W` by
-`V` gives a matrix whose determinant times `c` is `W.det * a i`. -/
-lemma _root_.Matrix.det_mul_apply_eq_mul_det_updateCol_of_mulVec_eq_smul {n R : Type*}
-    [Fintype n] [DecidableEq n] [CommRing R] {W : Matrix n n R} {a V : n → R} {c : R} {i : n}
-    (h_mulVec : W *ᵥ a = c • V) : W.det * a i = c * (W.updateCol i V).det := by
-  -- Expand the determinant along column `i`, using the coefficients of `W *ᵥ a`.
-  simpa only [smul_eq_mul, mul_comm (a _) _, ← mulVec_apply_eq_sum, h_mulVec, det_updateCol_smul]
-    using (W.det_updateCol_sum i a).symm
 
 /-- The column step of the Hodge frame: let `a` be supported where the weight is `k i`, with
 `W a = t V`. Then replacing the column `i` of the identity by `a` turns `W · diag (t ^ k)` into
@@ -560,12 +550,6 @@ lemma jump_baseChange {φ : R →ₐ[ℤ_[p]] R'} (f : T →ₛₗ[toRingHom φ]
     (fun r ↦ (eventually_nearOne_apply_eq Γ (δ r)).mono fun g hg ↦ by simp [hδ, hg])
     fun x ↦ hf.mono fun g hg ↦ hg x
 
-/-- The `p`-adic cyclotomic twist in Tau Ceti agrees with scalar multiplication by `χ g ^ k`. -/
-private lemma twist_eq_algebraMap_chi (k : ℤ) (g : Γ) :
-    PadicComplex.twist k (toGp g).toRingEquiv = algebraMap ℤ_[p] ℂ_[p] (χ g ^ k).val := by
-  simp [PadicComplex.twist_def, IsScalarTower.algebraMap_apply ℤ_[p] ℚ_[p] ℂ_[p], χ, cyclotomicGp,
-    cyclotomicChar]
-
 /-- If ρ'(g) = a(g)ρ(g) with scalars a(g) in R, and some nonzero y in C_p has γ(a(g))y = χ(g)^(−v)·g
 y near 1, then the multiplicity of the jump u+v of ρ' at γ equals that of u for ρ. -/
 lemma jump_twist_of_period (a : Γ → R) {v : ℤ} {y : ℂ_[p]} (hy : y ≠ 0)
@@ -574,7 +558,7 @@ lemma jump_twist_of_period (a : Γ → R) {v : ℤ} {y : ℂ_[p]} (hy : y ≠ 0)
     jump ρ' γ (u + v) = jump ρ γ u := by
   rw [jump_eq_padicComplex, jump_eq_padicComplex]
   exact PadicComplex.hodgeTateJump_twist_of_period a hy
-    (h_period.mono fun g hg ↦ by simpa [twist_eq_algebraMap_chi, Algebra.smul_def] using hg)
+    (h_period.mono fun g hg ↦ by simpa [twist_eq_algebraMap_chi, Algebra.smul_def] using! hg)
     (fun x ↦ .of_forall fun g ↦ h_twist g x) u
 
 variable [Module.Finite R T]
@@ -591,11 +575,15 @@ private lemma exists_weight_of_jump_ne_zero {w : ι → ℤ} {f : ι → T →�
     (hw : ∀ i, f i ∈ hodgeTateMaps ρ γ (w i))
     (hs : ∀ F ∈ hodgeTateMaps ρ γ u, F ∈ span ℂ_[p] (Set.range f))
     (hu : jump ρ γ u ≠ 0) : ∃ i, w i = u ∧ f i ≠ 0 := by
-  -- Forms of weight `u` are spanned by the `f i` of that weight, so vanish if those all vanish.
+  obtain ⟨F, hF, hF_ne⟩ : ∃ F ∈ hodgeTateMaps ρ γ u, F ≠ 0 := by
+    by_contra! h_zero
+    exact hu (jump_eq_zero_iff.2 h_zero)
+  -- A form of weight `u` lies in the span of the forms of that weight.
+  have h_mem := hodgeTateMaps.mem_span_same_weight hw hF (hs F hF)
   by_contra! hz
-  refine hu (finrank_eq_zero.2 ?_)
-  rw [hodgeTateMaps.eq_span_same_weight hw hs]
-  exact span_eq_bot.2 fun _ ⟨i, hi, heq⟩ ↦ heq ▸ hz i hi
+  have h_zero : span (PadicAlgCl p) (f '' {i | w i = u}) = ⊥ :=
+    span_eq_bot.2 fun _ ⟨i, hi, heq⟩ ↦ heq ▸ hz i hi
+  exact hF_ne (by simpa only [h_zero, Submodule.mem_bot] using h_mem)
 
 /-- For `toGp` with open image and T finitely generated over R, there is a natural number a such
 that every jump k of T at γ (nonzero multiplicity) satisfies −a ≤ k ≤ a. -/

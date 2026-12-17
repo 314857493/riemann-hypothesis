@@ -98,8 +98,7 @@ lemma length_selmerModule_divisibleQuot_eq_of_lt (ρ : Gal(Ω/E) → Matrix n n 
     length O (selmerModule ρ S L (DivisibleQuot O)) =
       length O (selmerModule ρ S L (QuotSpan a)) := by
   rw [← length_torsionBy_selmerModule_divisibleQuot ρ S L ha] at h_lt ⊢
-  rw [torsionBy_eq_top_of_length_lt_addVal (exists_smul_eq_zero_of_mem_selmerModule ρ S L) h_lt,
-    length_top]
+  exact length_eq_length_torsionBy_of_lt_addVal (exists_smul_eq_zero_of_mem_selmerModule ρ S L) h_lt
 
 end Levels
 
@@ -663,8 +662,9 @@ lemma nonempty_twistPolynomials_of_isTiedPrimes (T : ∀ i : ι, SelmerDatum ℓ
   have h_system (k : κ) : ∃ x : J → intQpBar ℓ, (∀ v : J, (r : ℝ≥0) ≤ ellVal (x v).val) ∧
       ellVal (eval x (groupRingEval (universalChar lam) ((Y k).element J))).val ≤
         (Y k).β + s₀ * (r : ℝ≥0) :=
-    (Y k).exists_point_ellVal_universalChar_le h_primes (hM' k) (h_frob_system k) hs₀
-      (h_card (h_exps k)) hr hN'
+    (Y k).exists_point_ellVal_universalChar_le h_primes
+      ((add_le_add le_rfl (mod_cast hr.le)).trans_lt (hM' k)) (h_frob_system k) hr_one
+      (h_card (h_exps k)) hN'
   have h_inertia (v : J) : ∃ g ∈ inertiaAbove {v.val}, lam v g = Multiplicative.ofAdd 1 := by
     obtain ⟨hγ_inertia, hγ_one, -⟩ := (h_primes.isAuxPrimeDataAt v v.property).tame_gen
     exact ⟨(d v).1.tameGenerator,

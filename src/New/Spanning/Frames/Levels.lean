@@ -363,7 +363,7 @@ lemma inclMatrix_mulVec_flatChart_eq_heisenbergElem_mulVec (a : Fin 𝔰.ϱ) (t 
   set c : A := star u ⬝ᵥ upperGram (T := T) (a + 1) *ᵥ u with hc
   have h_form : star (inclMatrix A Subtype.val *ᵥ u) ⬝ᵥ T.splitGram *ᵥ inclMatrix A Subtype.val *ᵥ u
       = c := by
-    rw [hc, upperGram, ← conjTranspose_inclMatrix_mul_mul_inclMatrix, star_mulVec_dotProduct,
+    rw [hc, upperGram, ← conjTranspose_inclMatrix_mul_mul_inclMatrix, Matrix.star_mulVec_dotProduct,
       mulVec_mulVec, mulVec_mulVec]
   -- the coordinates of the chart point, where `h(t u, t u) = t̄ t c`
   have h_chart : flatChart (upperGram (T := T) (a + 1)) 0 ((t, t.val • u), β) =
@@ -380,13 +380,46 @@ lemma inclMatrix_mulVec_flatChart_eq_heisenbergElem_mulVec (a : Fin 𝔰.ϱ) (t 
   have h_incl (x y : A) (w : {i : 𝔰.BesselIndex // a + 1 ≤ floorOf i} → A) :
       inclMatrix A (floorIndexEnum a) *ᵥ (![x, y] ⊕ᵥ w) =
         Pi.single (eStar a) y + inclMatrix A Subtype.val *ᵥ w + x • Pi.single (.inl a) 1 := by
+    rw [floorIndexEnum, inclMatrix_sumElim_mulVec, add_right_comm _ (inclMatrix A Subtype.val *ᵥ w)]
+    refine congrArg (· + inclMatrix A Subtype.val *ᵥ w) ?_
     ext i
-    simp [floorIndexEnum, inclMatrix, mulVec_apply_eq_sum, Pi.single_apply, Matrix.one_apply,
-      add_comm, add_assoc]
-    -- the two sums differ only in their `Fintype` instances
-    congr!
+    rw [mulVec_apply_eq_sum, Fin.sum_univ_two]
+    by_cases h : i = .inl a <;>
+      simp [inclMatrix, Pi.single_apply, Matrix.one_apply, h, add_comm]
   rw [h_chart, h_incl, mulVec_smul, h_weyl, heisenbergElem_mulVec, h_form]
   simp [inclMatrix_val_mulVec, ↓splitGram_col]
+
+/-- On the fiber over a unit `t : Aˣ` at floor `a < ϱ`, inverting `heisenbergElem a (u, β)` maps
+`(u, β)` to `(-u, c - β)` with `c` independent of `β` (preserving both measures), and scaling the
+higher-floor coordinate `u` by `t` absorbs the factor `modulus t` to the power of the number of
+higher-floor coordinates and turns the orbit point into the flat-chart point at `((t, u), β)`. -/
+private lemma lintegral_orbitPoint_floorWeyl_heisenberg (a : Fin 𝔰.ϱ) (t : Aˣ)
+    (Φ : (𝔰.BesselIndex → A) → ℝ≥0∞) :
+    modulus t.val ^ (𝔰.k + 1 + 2 * (𝔰.ϱ - (a + 1))) *
+        ∫⁻ u : {i : 𝔰.BesselIndex // a + 1 ≤ floorOf i} → A, ∫⁻ β : skewAdjoint A,
+          Φ (orbitPoint a.castSucc ((floorWeyl a t.val : T.G)⁻¹ * heisenbergElem a (u, β)))
+            ∂P.skewMeasure =
+      ∫⁻ u : {i : 𝔰.BesselIndex // a + 1 ≤ floorOf i} → A, ∫⁻ β : skewAdjoint A,
+        Φ (inclMatrix A (floorIndexEnum a) *ᵥ
+          flatChart (upperGram (T := T) (a + 1)) 0 ((t.val, u), β)) ∂P.skewMeasure := by
+  let V : Type := {i : 𝔰.BesselIndex // a + 1 ≤ floorOf i} → A
+  let χ (u : V) (β : skewAdjoint A) : 𝔰.BesselIndex → A :=
+    inclMatrix A (floorIndexEnum a) *ᵥ flatChart (upperGram (T := T) (a + 1)) 0 ((t.val, u), β)
+  calc _ = modulus t.val ^ (𝔰.k + 1 + 2 * (𝔰.ϱ - (a + 1))) *
+        ∫⁻ u : V, ∫⁻ β : skewAdjoint A, Φ (χ (t.val • u) β) ∂P.skewMeasure := by
+        -- `orbitPoint` inverts the Heisenberg element. Inverting its parameters keeps the
+        -- iterated integral, and the flat-chart identity turns the point into `χ (t • u) β`.
+        simp only [orbitPoint_mul]
+        refine congrArg _ ((lintegral_heisenbergElem_inv a fun n : T.G ↦
+          Φ (n.val.val *ᵥ orbitPoint a.castSucc (floorWeyl a t.val : T.G)⁻¹)).trans ?_)
+        simp only [χ, orbitPoint, inv_inv, besselFrame_castSucc,
+          inclMatrix_mulVec_flatChart_eq_heisenbergElem_mulVec a t]
+        rfl
+    _ = ∫⁻ u : V, ∫⁻ β : skewAdjoint A, Φ (χ u β) ∂P.skewMeasure := by
+      -- scaling the higher floors by `t` has modulus `modulus t` to the power of their dimension
+      simpa only [card_subtype_succ_le_floorOf_eq] using
+        (Place.lintegral_scale_pi _ t fun u : V ↦
+          ∫⁻ β : skewAdjoint A, Φ (χ u β) ∂P.skewMeasure).symm
 
 /-- Let f be the b-th vector of the frame (e_0, …, e_{ϱ-1}, z) = `𝔰.besselFrame`. The map
 `orbitPoint b`, σ ↦ σ⁻¹ f, carries the measure `F.floorMeasure b` on the isometries fixing the basis
@@ -422,29 +455,7 @@ lemma measurePreserving_orbitPoint :
   rw [h_floor, h_quadric]
   refine lintegral_congr_of_ae_imp ae_isUnit ?_
   rintro _ ⟨t, rfl⟩
-  calc _ = modulus t.val ^ d *
-        ∫⁻ u : V, ∫⁻ β : skewAdjoint A, Φ (χ t (t.val • u) β) ∂P.skewMeasure := by
-        -- `orbitPoint` inverts, and the inverse of `heisenbergElem a (u, β)` has parameters
-        -- `(-u, c - β)` with `c` independent of `β`; both substitutions keep the measure
-        rw [← lintegral_neg_eq_self]
-        refine congrArg _ (lintegral_congr fun u ↦ ?_)
-        let v : 𝔰.BesselIndex → A := inclMatrix A (↑) *ᵥ (-u)
-        let c : skewAdjoint A := skewPart (element * star v ⬝ᵥ T.splitGram *ᵥ v)
-        have h_point (β : skewAdjoint A) :
-            orbitPoint a.castSucc ((floorWeyl a t.val : T.G)⁻¹ * heisenbergElem a (-u, β)) =
-              χ t (t.val • u) (c - β) := by
-          refine .trans ?_ (inclMatrix_mulVec_flatChart_eq_heisenbergElem_mulVec a t u (c - β)).symm
-          rw [mulVec_mulVec]
-          simp [orbitPoint, heisenbergElem_inv, c, v]
-        simp only [h_point]
-        exact lintegral_sub_left_eq_self (fun β : skewAdjoint A ↦ Φ (χ t (t.val • u) β)) c
-    _ = ∫⁻ u : V, ∫⁻ β : skewAdjoint A, Φ (χ t u β) ∂P.skewMeasure := by
-      -- scaling the higher floors by `t` has modulus `modulus t` to the power of their dimension
-      have h_scale : (volume : Measure V).map (t.val • ·) = (modulus t.val ^ d)⁻¹ • volume := by
-        simpa only [card_subtype_succ_le_floorOf_eq] using
-          Place.map_smul_volume_pi {i : 𝔰.BesselIndex // a + 1 ≤ floorOf i} t
-      rw [eq_comm, lintegral_eq_mul_lintegral_map h_scale (by simp) (by simp),
-        lintegral_map (by fun_prop) (by fun_prop)]
+  exact lintegral_orbitPoint_floorWeyl_heisenberg a t Φ
 
 /-- For a floor `b : Fin 𝔰.n`, that is b ≤ ϱ, and s in G^(b) = `floorGroup b`, the map σ ↦ s σ⁻¹ f,
 with f the frame vector of floor b, carries the floor measure `F.floorMeasure b` to the quadric
@@ -585,8 +596,7 @@ private lemma lintegral_weylRatio_succ_mul {p q : ℕ → Aˣ} (hj : j < 𝔰.ϱ
   rw [lintegral_quotientMeasureFrom_zero_eq_lintegral_floorWeyl hj (hΦ_shift (j + 1)),
     lintegral_quotientMeasureFrom_zero_eq_lintegral_floorWeyl hj (hΦ_shift j)]
   -- substitute `r * c` for `c` on the left, which costs the factor `modulus r`
-  rw [lintegral_eq_mul_lintegral_map (map_mul_volume r) (modulus_ne_zero r) (modulus_ne_top r),
-    lintegral_map (by fun_prop) (by fun_prop), ← lintegral_const_mul _ (by fun_prop),
+  rw [P.lintegral_mul_left r, ← lintegral_const_mul _ (by fun_prop),
     ← lintegral_const_mul _ (by fun_prop)]
   -- almost every parameter is a unit, where `h_shift` applies
   refine lintegral_congr_ae (ae_isUnit.mono ?_)
@@ -760,20 +770,15 @@ lemma partialGroupMeasure_ne_zero : F.partialGroupMeasure l i ≠ 0 := by
     · rw [heisenbergMeasure_eq_dirac_one ha]
       exact dirac_ne_zero
   -- the total mass of a convolution is the product of the total masses
-  have h_univ (μ μ' : Measure T.G) [SFinite μ] [SFinite μ'] :
-      (μ ∗ₘ μ') Set.univ = μ Set.univ * μ' Set.univ := by
-    simp [mconv_apply_eq_lintegral .univ]
-  rw [← measure_univ_ne_zero]
+  have h_conv {μ ν : Measure T.G} [SFinite μ] [SFinite ν] (hμ : μ ≠ 0) (hν : ν ≠ 0) :
+      μ ∗ₘ ν ≠ 0 := by
+    rw [← measure_univ_ne_zero]
+    simp [mconv_apply_eq_lintegral .univ, hμ, hν]
   induction i generalizing l with
   | zero => simp [descConv]
   | succ i ih =>
-    have h_mass : F.partialGroupMeasure l (i + 1) Set.univ = F.partialGroupMeasure (l + 1) i
-      Set.univ *
-        (heisenbergMeasure (T := T) l Set.univ * F.floorMeasure l Set.univ) := by
-      rw [partialGroupMeasure, descConv, h_univ, h_univ]
-    rw [h_mass]
-    refine mul_ne_zero ih ?_
-    simp [h_heis, floorMeasure_ne_zero]
+    rw [partialGroupMeasure, descConv]
+    exact h_conv ih (h_conv (h_heis l) (F.floorMeasure_ne_zero l))
 
 omit [IsHermitianUnit T.splitGram] in
 /-- For a nonzero `SFinite` measure `ρ` carried by a subgroup `S` and right invariant under `S`,
@@ -847,16 +852,13 @@ lemma lintegral_partialGroupMeasure_weylElem_inv_mul [F.groupMeasure.IsHaarMeasu
   obtain ⟨i, hij⟩ : ∃ i : ℕ, 𝔰.ϱ + 2 = j + i := Nat.exists_eq_add_of_le hj
   have hM : F.groupMeasure = F.partialGroupMeasure j i ∗ₘ F.partialGroupMeasure 0 j := by
     rw [groupMeasure, hij, partialGroupMeasure, descConv_add, zero_add]
-  have h_comm : F.partialGroupMeasure j i ∗ₘ dirac (weylElem j p)⁻¹ =
-      dirac (weylElem j p)⁻¹ ∗ₘ F.partialGroupMeasure j i := by
-    refine mconv_comm_of_ae (ae_partialGroupMeasure_mem.mono fun s hs ↦ ?_)
-    have h_commute : (weylElem j p : T.G)⁻¹ * s = s * (weylElem j p)⁻¹ :=
-      (commute_weylElem hs).inv_left.eq
-    rw [dirac_mconv_dirac, dirac_mconv_dirac, h_commute]
-  have h_right (t : T.G) (ht : t ∈ floorGroup j) :
-      F.partialGroupMeasure j i ∗ₘ dirac t = F.partialGroupMeasure j i :=
-    partialGroupMeasure_mconv_dirac hij.symm ht
-  exact lintegral_mul_left_eq_of_factor hM ae_partialGroupMeasure_mem h_right h_comm.symm hΦ hΦ_inv
+  have h_comm : dirac (weylElem j p)⁻¹ ∗ₘ F.partialGroupMeasure j i =
+      F.partialGroupMeasure j i ∗ₘ dirac (weylElem j p)⁻¹ := by
+    rw [dirac_mconv, mconv_dirac]
+    exact Measure.map_congr (ae_partialGroupMeasure_mem.mono fun s hs ↦
+      (commute_weylElem hs).inv_left.eq)
+  exact lintegral_mul_left_eq_of_factor hM ae_partialGroupMeasure_mem
+    (fun _ ht ↦ partialGroupMeasure_mconv_dirac hij.symm ht) h_comm hΦ hΦ_inv
 
 end PlaceData
 

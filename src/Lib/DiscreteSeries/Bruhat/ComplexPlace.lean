@@ -36,7 +36,7 @@ is standard and `h(z, z) = -1`. `New.RealPlace.embedH` embeds `U(X₀)` (written
   `ℂ → G₁` (a boost at the top for `c ≠ 0`, a Weyl element otherwise), its density, and the law of
   its inverse.
 * `New.Floors.cartan_decomposition`: the Cartan decomposition `U(X₀) · boost · U(X₀)` of an element
-  of the top floor group whose corner entry `h(z, σ z)` has absolute value above 1.
+  of the top floor group, with the boost determined by the corner entry `h(z, σ z)`.
 * `New.Floors.map_orbitPoint_cellLaw_top`: polar coordinates for the measure of the hyperboloid
   `h(v, v) = -1`.
 
@@ -178,10 +178,11 @@ lemma lintegral_sphereDensity_affine {k : ℕ} (hk : 1 < k) (a : ℝ) (F : ℝ �
   let G (r : ℝ) := ENNReal.ofReal (sphereDensity k r⁺) * F r
   have scale : ENNReal.ofReal |((2 : ℝ) ^ Module.finrank ℝ ℝ)⁻¹| = 2⁻¹ := by
     simp [ENNReal.ofReal_inv_of_pos two_pos]
-  change _ = ∫⁻ t : ℝ, (fun s : ℝ ↦ G (s + a)) ((2 : ℝ) • t)
-  rw [Measure.lintegral_comp_smul volume (fun s : ℝ ↦ G (s + a)) two_ne_zero,
-    lintegral_add_right_eq_self, scale,
-    ← lintegral_const_mul' _ _ (by simp), ← lintegral_indicator measurableSet_Ioi]
+  have h_affine : (∫⁻ t : ℝ, G (2 * t + a)) = 2⁻¹ * ∫⁻ r : ℝ, G r := by
+    simpa only [preimage_univ, Measure.restrict_univ, scale, smul_eq_mul, add_comm a] using
+      Measure.setLIntegral_comp_add_smul volume G a (r := 2) two_ne_zero (univ : Set ℝ)
+  change _ = ∫⁻ t : ℝ, G (2 * t + a)
+  rw [h_affine, ← lintegral_const_mul' _ _ (by simp), ← lintegral_indicator measurableSet_Ioi]
   refine lintegral_congr fun r ↦ ?_
   by_cases hr : 0 < r
   · rw [indicator_of_mem (mem_Ioi.2 hr)]
@@ -299,11 +300,14 @@ lemma realFrameGram_cellChart {c : ℂ} (hc : 1 ≤ ‖c‖) :
 
 /-- Cartan decomposition of `U(V_ϱ)`, the isometry group of the form `middleGram 1` (diagonal: 1 on
 X₀, indexed by κ, and −1 at z). Let `σ` fix the basis vectors of the floors below the top
-(`σ ∈ floorGroup ϱ`) and let `c = h(z, σ z)`, the last diagonal entry of `realFrameGram σ`, have
-`|c| > 1`. Then `σ = k w_ϱ(c) k'` for some `k`, `k'` in `U(X₀)`, embedded by `embedH` (identity off
-X₀), where `w_ϱ(c)` is the boost `cellChart 𝔰 ϱ c`. -/
+(`σ ∈ floorGroup ϱ`) and let `c = h(z, σ z)` be the last diagonal entry of `realFrameGram σ`.
+Then `σ = k w_ϱ(c) k'` for some `k`, `k'` in `U(X₀)`, embedded by `embedH` (identity off
+X₀), where `w_ϱ(c)` is the boost `cellChart 𝔰 ϱ c`.
+
+This is a special case of [Knapp, *Lie Groups Beyond an Introduction*
+(Chapter VII, Theorem 7.39 (KAK decomposition), p. 459)][knapp2002]. -/
 lemma cartan_decomposition {c : ℂ} {σ : (𝔰.middleGram (1 : ℂ)).G} (hσ : σ ∈ floorGroup 𝔰.ϱ)
-    (hZ : realFrameGram σ 𝔰.top 𝔰.top = c) (hc : 1 < ‖c‖) :
+    (hZ : realFrameGram σ 𝔰.top 𝔰.top = c) :
     ∃ k k' : U 1, σ = embedH k * cellChart 𝔰 𝔰.ϱ c * embedH k' := by
   -- The column of `σ` at `z` has `h(·,·) = -1` and entry `-c` at `z`, so its part `v` in `X₀` has
   -- `‖v‖² = ‖c‖² - 1`.
@@ -314,12 +318,16 @@ lemma cartan_decomposition {c : ℂ} {σ : (𝔰.middleGram (1 : ℂ)).G} (hσ :
   have h_col : ∑ i : 𝔰.κ, (‖v i‖ : ℂ) ^ 2 = ‖c‖ ^ 2 - 1 := by
     simpa [v, h_entry, dotProduct, conj_mul', sub_eq_iff_eq_add, neg_add_eq_sub] using
       lastColumn_norm_of_mem_floorGroup hσ
+  have h_col_real : ∑ i : 𝔰.κ, ‖v i‖ ^ 2 = ‖c‖ ^ 2 - 1 := by
+    exact_mod_cast h_col
+  have h_sq : 0 ≤ ‖c‖ ^ 2 - 1 := h_col_real ▸ Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
+  have hc : 1 ≤ ‖c‖ := by nlinarith [norm_nonneg c]
   obtain ⟨u, hu⟩ : ∃ u : U 1, u.val.val *ᵥ (√(‖c‖ ^ 2 - 1) • Pi.single 𝔰.k₀ 1) = v :=
     exists_unitary_mulVec_eq _
-      (by simp [← ofReal_mul, hc, h_col, dotProduct, Pi.single_apply, le_of_lt, conj_mul'])
+      (by simp [← ofReal_mul, h_sq, h_col, dotProduct, Pi.single_apply, conj_mul'])
   -- `embedH u * cellChart 𝔰 ϱ c` and `σ` take `z` to the same vector
   have h_eq : orbitPoint 𝔰.top (embedH u * cellChart 𝔰 𝔰.ϱ c)⁻¹ = orbitPoint 𝔰.top σ⁻¹ := by
-    simpa [cellChart_top_of_one_le hc.le, cellBoost, h_entry,
+    simpa [cellChart_top_of_one_le hc, cellBoost, h_entry,
       apply_eq_one_apply_of_mem_floorGroup hσ, orbitPoint, val_toBesselH_apply_coe,
         fromBlocks_multiply, funext_iff,
       Matrix.mul_apply, Pi.single_apply, mulVec_smul] using hu
