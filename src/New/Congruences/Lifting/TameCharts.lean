@@ -1,10 +1,6 @@
 module
 
-import Mathlib.Algebra.Order.Star.Int
-import Mathlib.FieldTheory.Galois.Profinite
-import Mathlib.Topology.Separation.CompletelyRegular
 import TauCeti.GroupTheory.Index.DvdPow
-import TauCeti.NumberTheory.Padics.Complex.Basic
 public import New.Congruences.Lifting.KisinCokernelBound
 public import Lib.PadicComparison.Descent.TestCategory
 import Lib.ClassField.Places.TameInertia
