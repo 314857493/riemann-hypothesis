@@ -27,6 +27,8 @@ says that `γ` has cell rank `j`. `New.Filling.minorNorm j γ` is the absolute n
   determinant is the leading minor of order `j` (`New.Filling.det_paddedLeading`). For the matrix
   `S.frameProducts γ` its inverse gives the vectors that `f` and `γ f` share
   (`New.Filling.HasCellRank.exists_shared_frame_vector`).
+* `New.Filling.isotropicProducts`: the lattice of the products of the vectors of `Λ ∩ A` with the
+  image of the frame under an adelic element.
 * `New.Filling.latticeDisc`, `New.Filling.isotropicRowsIndex`, `New.Filling.torsionIndex`: a
   discriminant and two lattice indices. `New.submoduleIndex M M'` is the index of `M ⊓ M'` in `M'`,
   `New.colLattice` a column span.
@@ -454,13 +456,29 @@ abbrev frameMiddle (γ : Matrix 𝔰.BesselIndex 𝔰.BesselIndex R) :
 class `c` and a subspace `V` of `X₀`. -/
 def latticeDisc : Submodule E (𝔰.κ → E) → ℝ := sublatticeDiscriminant (S.gram_classCoordX₀ c)
 
+/-- The lattice of the products of the vectors of `Λ ∩ A` with the frame `k e₁, …, k e_ϱ, k z`, for
+the standard lattice `Λ` and the isotropic space `A` spanned by `e₁, …, e_ϱ`. A vector can be moved
+by a vector of `Λ ∩ A` to one orthogonal to this frame exactly if its own products with the frame
+lie in this lattice. -/
+def isotropicProducts : Submodule (Ô E) (Fin (𝔰.ϱ + 1) → 𝔸f E) :=
+  colLattice (Ô E) (isotropicRows ((S.latticeMiddle (𝔸f E)).frameGram k))ᴴ
+
+omit [HasEnoughRootsOfUnity E 5040] in
+/-- For `k = h_c⁻¹ γ h_c'` the lattice is spanned by rational vectors: the products of the frame
+with its image under `k` are those with its image under `γ`, as the bases of the lattices of the
+classes contain the frame. -/
+lemma isotropicProducts_translateByClassReps (c c' : S.Classes) (γ : S.G E) :
+    S.isotropicProducts (S.translateByClassReps c c' γ) =
+      colLattice (Ô E) (isotropicRows (finAdeleMatrix (S.frameProducts γ)))ᴴ := by
+  rw [isotropicProducts, frameGram_translateByClassReps]
+
 /-- Among the products of `Λ ∩ A` with the frame of `k`, the index of those that
 come from the vectors `e_a` with `a < j`. -/
 def isotropicRowsIndex : ℕ :=
   submoduleIndex
     (colLattice (Ô E)
       (submatrix ((S.latticeMiddle (𝔸f E)).frameGram k) (fun a : IndexBelow j ↦ a.1.castSucc) id)ᴴ)
-    (colLattice (Ô E) (isotropicRows ((S.latticeMiddle (𝔸f E)).frameGram k))ᴴ)
+    (S.isotropicProducts k)
 
 /-- The index of `Λ ∩ A + k (Λ ∩ A)` in `Λ ∩ (A + k A)`, for the standard lattice `Λ` and the
 isotropic space `A`. -/
