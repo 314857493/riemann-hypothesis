@@ -1,10 +1,6 @@
 module
 
-import Mathlib.Algebra.Order.Star.Int
-import Mathlib.Analysis.Matrix.Order
-import Mathlib.Data.Rat.Cast.OfScientific
 import Mathlib.MeasureTheory.SpecificCodomains.WithLp
-import Mathlib.Tactic.Monotonicity.Lemmas
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
 public import New.UpperBound.Objects.Rows
