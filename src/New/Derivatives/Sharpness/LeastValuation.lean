@@ -434,7 +434,7 @@ private lemma isLowestTerm_sum_smul_subst_linearSeries [DecidableEq X]
     -- By `hc`, the linear term is `s z_x`.
     have h_coeff (i : J) : coeff (.single x' 1) (y.subst (linearSeries (μ i))) = μ i x' := by
       simp only [coeff_subst_linearSeries, Finsupp.degree_single, factorial_one, cast_one,
-        hy₁, mul_one, Finsupp.single_apply, pow_ite, pow_one, pow_zero, prod_ite_eq,
+        hy₁, mul_one, Finsupp.single_apply, pow_ite, pow_one, pow_zero, prod_ite_eq',
         mem_univ, ↓reduceIte, apply_ite factorial, factorial_zero, ite_self, prod_const_one,
         div_one]
     simp only [map_sum, coeff_smul, h_coeff, coeff_monomial,
