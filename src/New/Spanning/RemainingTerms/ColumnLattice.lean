@@ -5,7 +5,7 @@ import TauCeti.NumberTheory.NumberField.Countable
 public import New.Spanning.Unfolding.Terms
 import Lib.Adelic.Adeles.StrongApproximation
 import Lib.General.NumberTheory.LatticeCovolumes
-import New.Spanning.RemainingTerms.FrameCount
+public import New.Spanning.RemainingTerms.FrameCount
 
 /-!
 # The covolume of the lattice of columns
@@ -99,16 +99,6 @@ variable [Fintype ι]
 is the image of a subset of matrices over the countable number field `E`. -/
 instance {S : Filling E 𝔰} {c : S.Classes} : Countable (S.columnLattice ι c) := by
   exact ((Set.to_countable _).image _).to_subtype
-
-omit [Fintype ι] in
-/-- If `q` and `q'` are matrices whose columns lie in `Λ ∩ X₀`, for the lattice `Λ` of the class
-`c`, then the hermitian products of their columns, the entries of `qᴴ * q'`, are algebraic
-integers. -/
-lemma isIntegral_conjTranspose_mul {S : Filling E 𝔰} {c : S.Classes}
-    {q q' : Matrix 𝔰.κ ι E} (hq : q ∈ S.integralColumns ι c) (hq' : q' ∈ S.integralColumns ι c)
-    (l l' : ι) : IsIntegral ℤ ((qᴴ * q') l l') := by
-  simpa [← algebraMap_mem_Ô, Matrix.mul_apply] using
-    isIntMatrix_conjTranspose_mul_of_classCoordX₀ hq hq' l l'
 
 /-- A nonzero vector of `Λ ∩ X₀`, for the lattice `Λ` of the class `c`, has length at least `1` at
 some place, so the lattice of columns is discrete. -/
