@@ -224,8 +224,6 @@ end New.Data.CriticalPair
 
 namespace New
 
-open Fintype Finset Matrix Complex Space SiegelWeil Rows WeilData
-
 section
 
 variable {E m : Type} [Field E] [CMType E] [WeilData E] [Fintype m] [DecidableEq m]
