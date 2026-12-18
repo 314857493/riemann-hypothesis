@@ -283,7 +283,6 @@ value `χ (det γ) * Ψ (firstCols e γ)`. -/
 lemma _root_.New.AreMatched.unique
     (hΦ : AreMatched ⊤ e χ Φ Ψ) (hΦ' : AreMatched ⊤ e χ Φ' Ψ) :
     Φ = Φ' := by
-  classical
   funext x
   by_cases hx : ∃ γ ∈ intGL n ⊤, x = invLastRows e γ
   · obtain ⟨γ, hγ, rfl⟩ := hx
