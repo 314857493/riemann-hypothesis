@@ -345,16 +345,9 @@ of `r : G →* GL n k` is non-degenerate and `f : H →* G` has normal range, th
 lemma IsTraceNondeg.comp [CharZero k]
     (h : IsTraceNondeg r) (f : H →* G) (h_normal : f.range.Normal) :
     IsTraceNondeg (r.comp f) := by
-  let σ := Representation.ofGL r
-  have : σ.IsSemisimpleRepresentation := (isTraceNondeg_iff_isSemisimpleRepresentation r).1 h
-  have h_restrict := σ.isSemisimpleRepresentation_comp_subtype f.range
-  have h_comp : Representation.IsSemisimpleRepresentation
-      ((σ.comp f.range.subtype).comp f.rangeRestrict) :=
-    (MonoidHom.isSemisimpleRepresentation_comp_surjective_iff _ f.rangeRestrict_surjective _).2
-      h_restrict
-  have h_rep : Representation.ofGL (r.comp f) = (σ.comp f.range.subtype).comp f.rangeRestrict :=
-    MonoidHom.ext fun g ↦ by simp [σ, Representation.ofGL_apply]
-  exact (isTraceNondeg_iff_isSemisimpleRepresentation (r.comp f)).2 (h_rep ▸ h_comp)
+  have := (isTraceNondeg_iff_isSemisimpleRepresentation r).1 h
+  rw [isTraceNondeg_iff_isSemisimpleRepresentation, Representation.ofGL_comp]
+  exact (Representation.ofGL r).isSemisimpleRepresentation_comp_of_normal_range f
 
 /-- Brauer–Nesbitt in the form used here: over a field `k` of characteristic
 `0`, let `r` have non-degenerate trace form, `ρ : G →* B` into a finite-dimensional algebra have
@@ -422,10 +415,8 @@ lemma New.ofGL_twistByChar :
 /-- Twisting by a character μ keeps the trace form non-degenerate on the span of the image. -/
 lemma New.IsTraceNondeg.twist {R : G →* GL m k} (h : IsTraceNondeg R) (μ : G →* kˣ) :
     IsTraceNondeg (twistByChar μ R) := by
-  rw [isTraceNondeg_iff_ofGL, New.ofGL_twistByChar,
-    Representation.trace_nondegenerate_charTwist_iff,
-    ← isTraceNondeg_iff_ofGL]
-  exact h
+  simpa only [isTraceNondeg_iff_ofGL, New.ofGL_twistByChar,
+    Representation.trace_nondegenerate_charTwist_iff] using h
 
 /-- Cancellation of characters over a field of characteristic `0`. Let `r 0` and `r 1` have
 dimension `card n + card t`, and let no character `ψ 0 i` equal a `ψ 1 j`. If
@@ -442,23 +433,16 @@ lemma New.IsTraceNondeg.exists_cancel_chars [DecidableEq n] [CharZero k]
     (fun g ↦ by simp [ρ, h_trace])
   -- Put the subrepresentation with character `T` in coordinates indexed by `n`.
   let e : σ.toSubmodule ≃ₗ[k] (n → k) := LinearEquiv.ofFinrankEq _ _ (by
-    simp only [Representation.finrank_semisimplification,
-      Module.finrank_fintype_fun_eq_card] at hdim ⊢
-    omega)
+    simpa [Representation.finrank_semisimplification, h_card] using hdim)
   let action : Representation k G (n → k) := (e.conjAlgEquiv k).toMonoidHom.comp σ.toRepresentation
   have equiv : σ.toRepresentation.Equiv action := .mk e fun g ↦ by
     ext v
     simp [action, LinearEquiv.conjAlgEquiv_apply]
   let s : G →* GL n k := Matrix.GeneralLinearGroup.toLin.symm.toMonoidHom.comp action.asGroupHom
-  have hs : Representation.ofGL s = action := action.ofGL_mapEquiv_toMatrix_asGroupHom
   refine ⟨s, (isTraceNondeg_iff_isSemisimpleRepresentation s).2 ?_, fun g ↦ ?_⟩
-  · rw [hs]
-    exact equiv.toIntertwiningMap.isSemisimpleRepresentation_of_surjective
-      equiv.toLinearEquiv.surjective
-  · calc T g = ρ.semisimplification.character g - ∑ j : t, (ψ 0 j g).val := by simp [ρ, h_trace]
-         _ = σ.toRepresentation.character g := (hχ g).symm
-         _ = action.character g := congrFun (Representation.char_iso equiv) g
-         _ = (s g).val.trace := by rw [← hs, Representation.character_ofGL_apply]
+  · exact action.ofGL_mapEquiv_toMatrix_asGroupHom ▸ equiv.isSemisimpleRepresentation_iff.mp hσ
+  · simpa [← Representation.char_iso equiv, hχ, ρ, s, h_trace] using
+      (action.trace_toLin_symm_asGroupHom g).symm
 
 end CharacterCancellation
 
