@@ -188,7 +188,7 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 - `New/Spanning/Unfolding/Setup` (336): The data, standing hypotheses and amplitudes of the filling theorem
 - `New/Spanning/Unfolding/BesselLevelStructure` (560): Bessel data: level subgroup, Eichler maps and strong approximation for the unipotent group
 - `New/Spanning/Unfolding/Terms` (360): Near terms in the filling theorem: frames, cell ranks, nearness and integrality
-- `New/Spanning/Unfolding/Link` (571): Links of isometries, the link isometry Υ_γ, and invariance under `besselU`
+- `New/Spanning/Unfolding/Link` (572): Links of isometries, the link isometry Υ_γ, and invariance under `besselU`
 - `New/Spanning/Unfolding/ReducedPoints` (475): Eichler-type unipotent elements, colouring bounds and reduced points
 - `New/Spanning/Unfolding/Packing` (377): Class cutoffs and counting frames in boxes
 - `New/Spanning/Unfolding/CutoffIntegral` (480): The Bessel kernel and the integral of a class cutoff over the real unipotent group
@@ -196,7 +196,7 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 - `New/Spanning/Unfolding/Climbing` (482): Residue lifts, lattice charts and common flag vectors: which filling terms contribute
 - `New/Spanning/Unfolding/FrameCommonVectors` (274): Common vectors of two frames modulo a place above `M`
 - `New/Spanning/Unfolding/ReducedGroups` (421): The finite groups `Ū`, `H̄` and `R̄`
-- `New/Spanning/Unfolding/TermStructure` (566): The structure of a term
+- `New/Spanning/Unfolding/TermStructure` (568): The structure of a term
 - `New/Spanning/Unfolding/SquareExpansion` (474): The expansion of the squares and the second moment near the Bessel subgroup
 - `New/Spanning/Unfolding/MomentBounds` (376): The second moment over the whole group
 - `New/Spanning/Unfolding/Moments` (746): The second moments of the operators `P* s P`, and good forms
@@ -208,7 +208,7 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 
 **The remaining terms**
 
-- `New/Spanning/RemainingTerms/SiegelLemma` (451): Discriminants of sublattices, Siegel's lemma and a height zeta function of subspaces
+- `New/Spanning/RemainingTerms/SiegelLemma` (446): Discriminants of sublattices, Siegel's lemma and a height zeta function of subspaces
 - `New/Spanning/RemainingTerms/Box` (218): The box
 - `New/Spanning/RemainingTerms/BorderedDeterminant` (417): Links, lifts and gauges of a term
 - `New/Spanning/RemainingTerms/FrameCount` (496): Frames of near terms: short shared vectors and moves between frames

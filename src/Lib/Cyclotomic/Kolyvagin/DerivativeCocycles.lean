@@ -557,7 +557,8 @@ In this section `y : ℚ/ℤ → Ω^×` is a family whose `lⁿ`-th powers `lⁿ
 (`New.OddPart.IsJacobiFamily`) at a level `M` (for `x` killed by `M`: `σ J(x) = J(a x)` if `σ` acts
 on `μ_M` by `a`; `J x` is a unit at places prime to `p` and has order `floorDiff c x` at `B`), and
 `commutatorLog (l ^ n) γ (y x) g` is the exponent `t` with `γ y(x) / (g γ g⁻¹) y(x) = ζᵗ`, for the
-fixed primitive `lⁿ`-th root of unity `ζ`.
+fixed primitive `lⁿ`-th root of unity `ζ`. The cocycles `derivativeCocycle` are made from these
+exponents.
 -/
 
 /-- Let `lⁿ • y` be a Jacobi family at level `M`. If `σ` raises the `M`-th roots of unity to the
@@ -706,16 +707,24 @@ private lemma nsmul_floorDiff_mul_sub_commutatorLog_eq_of_isFrob
     abel
   exact eq_of_mem_principalUnits hl (by rwa [h_eq])
 
+/-- Kolyvagin's cocycle `κ S` built from the family `y` of `lⁿ`-th roots of a Jacobi family. With
+`ζ` the fixed primitive `lⁿ`-th root of unity and `γ y(x) / (g γ g⁻¹) y(x) = ζ ^ t(x)`, its value
+at `g` comes from the exponents `t(x)` by the derivative operators at the primes of `S`, followed by
+the character sum. -/
+private noncomputable def derivativeCocycle (e : ℕ) (ψ : DirichletCharacter O N)
+    (L : ∀ q : Nat.Primes, (ZMod q)ˣ →* Multiplicative (ZMod (l ^ n))) (γ : Gal(Ω/ℚ))
+    (y : QZ → DiscreteUnits Ω) (S : Finset Nat.Primes) (g : Gal(Ω/ℚ)) : QuotSpan (l ^ n : O) :=
+  derivativeSum e ψ L S 0 fun x ↦ commutatorLog (l ^ n) γ (y x) g
+
 /-- The relation for the character sum. Let `B` lie above `p ≡ 1 mod N lⁿ`, and let `lⁿ • y` be a
-Jacobi family at level `N lⁿ` for `p`, `B` and `c`. If the derivative sum over no primes of the
-exponents `x ↦ commutatorLog (l ^ n) γ (y x) τ` vanishes for every `τ` in the inertia group of `B`,
-then `(Υ γ - 1) ∑ floorDiff c (a / N lⁿ) aᵉ ψ(a) = 0` in `O/lⁿ`, where `Υ = cyc^(e+1) ψ` and `a`
-runs over the units mod `N lⁿ`. -/
+Jacobi family at level `N lⁿ` for `p`, `B` and `c`. If the cocycle `κ ∅` (`derivativeCocycle`, with
+no derivative operators) vanishes on the inertia group of `B`, then
+`(Υ γ - 1) ∑ floorDiff c (a / N lⁿ) aᵉ ψ(a) = 0` in `O/lⁿ`, where `Υ = cyc^(e+1) ψ` and `a` runs
+over the units mod `N lⁿ`. -/
 private lemma cyclotomicPowDirichlet_sub_one_smul_sum_eq_zero_of_isJacobiFamily
     (hJ : IsJacobiFamily p B c (N * l ^ n) (l ^ n • y)) (hpB : B.valuation p < 1)
     (hp_one : (p : ℕ) ≡ 1 [MOD N * l ^ n])
-    (h_vanish : ∀ τ ∈ inertiaGroup Gal(Ω/ℚ) B,
-      derivativeSum e ψ L ∅ 0 (fun x : QZ ↦ commutatorLog (l ^ n) γ (y x) τ) = 0) :
+    (h_vanish : ∀ τ ∈ inertiaGroup Gal(Ω/ℚ) B, derivativeCocycle e ψ L γ y ∅ τ = 0) :
     (cyclotomicPowDirichlet l (e + 1) ψ γ - 1 : O) •
         (↑(twistedCharSum (N * l ^ n) e ψ (floorDiff c)) : QuotSpan (l ^ n : O)) =
       (0 : QuotSpan (l ^ n : O)) := by
@@ -743,20 +752,17 @@ private lemma cyclotomicPowDirichlet_sub_one_smul_sum_eq_zero_of_isJacobiFamily
   exact sub_one_smul_sum_eq_zero dvd_rfl ha h_exponent (h_vanish τ hτ)
 
 /-- The cocycle rule. Let `lⁿ • y` be a Jacobi family at level `M`, with `N lⁿ ∣ M`, and let every
-prime of `I` divide `M` and be `≡ 1 mod c N lⁿ`. Write `Λ h` for `derivativeSum e ψ L I 0` of the
-exponents `x ↦ commutatorLog (l ^ n) γ (y x) h`. Then `Λ (g g') = Λ g + Υ(g) Λ g'` for
-`Υ = cyc^(e+1) ψ`. -/
-private lemma derivativeSum_commutatorLog_mul_eq_of_isJacobiFamily
+prime of `I` divide `M` and be `≡ 1 mod c N lⁿ`. Write `κ I` for `derivativeCocycle e ψ L γ y I`.
+Then `κ I (g g') = κ I g + Υ(g) κ I g'` for `Υ = cyc^(e+1) ψ`. -/
+private lemma derivativeCocycle_mul_eq_of_isJacobiFamily
     (hJ : IsJacobiFamily p B c M (l ^ n • y)) (hM : N * l ^ n ∣ M) {I : Finset Nat.Primes}
     (hI_dvd : ∀ q ∈ I, (q : ℕ) ∣ M) (hI_one : ∀ q ∈ I, (q : ℕ) ≡ 1 [MOD c * (N * l ^ n)])
     (g g' : Gal(Ω/ℚ)) :
-    derivativeSum e ψ L I 0 (fun x : QZ ↦ commutatorLog (l ^ n) γ (y x) (g * g')) =
-      derivativeSum e ψ L I 0 (fun x : QZ ↦ commutatorLog (l ^ n) γ (y x) g) +
-        (cyclotomicPowDirichlet l (e + 1) ψ g).val •
-          derivativeSum e ψ L I 0 (fun x : QZ ↦ commutatorLog (l ^ n) γ (y x) g') := by
+    derivativeCocycle e ψ L γ y I (g * g') = derivativeCocycle e ψ L γ y I g +
+      (cyclotomicPowDirichlet l (e + 1) ψ g).val • derivativeCocycle e ψ L γ y I g' := by
   -- With `a` the cyclotomic character of `g` mod `M` and `F h x` the exponent of `y x` at `h`:
   -- `F (g g') (a x) = F g (a x) + a F g' x` (`nsmul_exponent_eq_sub`). Equivariance of the
-  -- derivative sum carries this to `Λ`; it changes only the shifts, which do not matter.
+  -- derivative sum carries this to `κ I`; it changes only the shifts, which do not matter.
   let F (h : Gal(Ω/ℚ)) (x : QZ) : ZMod (l ^ n) := commutatorLog (l ^ n) γ (y x) h
   change derivativeSum e ψ L I 0 (F (g * g')) = derivativeSum e ψ L I 0 (F g) +
     (cyclotomicPowDirichlet l (e + 1) ψ g).val • derivativeSum e ψ L I 0 (F g')
@@ -808,21 +814,20 @@ private lemma commutatorLog_eq_zero_of_mem_inertiaOff
     hgM hgA (by simp [hlA]) (b := 0) (by simp) h_unit hx
 
 /-- The cocycles at the level `M = N lⁿ ∏_{r ∈ I} r`, when `lⁿ • y` is a Jacobi family at level `M`
-and the primes of `I` are `≡ 1 mod c N lⁿ`: `g ↦ derivativeSum e ψ L I 0 F_g`, where `F_g x` is the
-exponent `commutatorLog (l ^ n) γ (y x) g`, is a locally constant cocycle for `Υ = cyc^(e+1) ψ` that
-vanishes on inertia over `ℚ(ζ_N)` at the places above neither `l`, `p` nor a prime of `I`. -/
-private lemma derivativeSum_commutatorLog_mem_vanishingCocycles_of_isJacobiFamily
+and the primes of `I` are `≡ 1 mod c N lⁿ`: `derivativeCocycle e ψ L γ y I` is a locally constant
+cocycle for `Υ = cyc^(e+1) ψ` that vanishes on inertia over `ℚ(ζ_N)` at the places above neither
+`l`, `p` nor a prime of `I`. -/
+private lemma derivativeCocycle_mem_dualCocycles_of_isJacobiFamily
     (hJ : IsJacobiFamily p B c M (l ^ n • y)) {I : Finset Nat.Primes}
     (hM_eq : N * l ^ n * ∏ q ∈ I, (q : ℕ) = M) (hM : N * l ^ n ∣ M)
     (hI_dvd : ∀ q ∈ I, (q : ℕ) ∣ M) (hI_one : ∀ q ∈ I, (q : ℕ) ≡ 1 [MOD c * (N * l ^ n)]) :
-    (fun g : Gal(Ω/ℚ) ↦ derivativeSum e ψ L I 0 fun x : QZ ↦ commutatorLog (l ^ n) γ (y x) g) ∈
-      dualCocycles l e ψ n (insert p I) := by
+    derivativeCocycle e ψ L γ y I ∈ dualCocycles l e ψ n (insert p I) := by
   -- The derivative sum reads only the values on `M`-torsion.
   have h_congr {G G' : QZ → ZMod (l ^ n)} (hG : ∀ {x : QZ}, M • x = 0 → G x = G' x) :
       derivativeSum e ψ L I 0 G = derivativeSum e ψ L I 0 G' :=
     derivativeSum_congr hM hI_dvd (fun _ _ ↦ rfl) hG
   refine ⟨?_, fun g g' ↦
-    derivativeSum_commutatorLog_mul_eq_of_isJacobiFamily hJ hM hI_dvd hI_one g g', ?_⟩
+    derivativeCocycle_mul_eq_of_isJacobiFamily hJ hM hI_dvd hI_one g g', ?_⟩
   · -- Locally constant: only the finitely many exponents at the points `b / M` are read.
     have h_orbit (b : ZMod M) :
         IsLocallyConstant fun g : Gal(Ω/ℚ) ↦ commutatorLog (l ^ n) γ (y (ofZMod M b)) g :=
@@ -899,10 +904,10 @@ private lemma sum_mul_commutatorLog_eq_of_isJacobiFamily {q : Nat.Primes}
 
 /-- Frobenius and inertia for the derivative sums, at the level `M = N lⁿ ∏_{r ∈ I} r`: for a prime
 `q ∉ I`, a place `A` above `q` and a Frobenius `φ` at `A`, some `τ` in the inertia group of `A` has
-`Λ (I ∪ {q}) τ = Λ I φ`, with `Λ S h = derivativeSum e ψ L S 0 (commutatorLog (l ^ n) γ (y ·) h)`.
+`κ (I ∪ {q}) τ = κ I φ`, where `κ = derivativeCocycle e ψ L γ y`.
 Here `p ≡ 1` mod `M` and mod `q`, `lⁿ • y` is a Jacobi family at every level `M' ∣ p - 1`, `q` and
 the primes of `I` are `≡ 1 mod c N lⁿ`, and `L q v = 1` for some `v`. -/
-private lemma exists_mem_inertiaGroup_derivativeSum_insert_eq_of_isJacobiFamily
+private lemma exists_mem_inertiaGroup_derivativeCocycle_insert_eq_of_isJacobiFamily
     (hJ : ∀ (M' : ℕ) [NeZero M'], (p : ℕ) ≡ 1 [MOD M'] → IsJacobiFamily p B c M' (l ^ n • y))
     {I : Finset Nat.Primes} (hM_eq : N * l ^ n * ∏ r ∈ I, (r : ℕ) = M) (hM : N * l ^ n ∣ M)
     (hI_dvd : ∀ r ∈ I, (r : ℕ) ∣ M) (hpM : (p : ℕ) ≡ 1 [MOD M])
@@ -911,8 +916,7 @@ private lemma exists_mem_inertiaGroup_derivativeSum_insert_eq_of_isJacobiFamily
     (hpq : (p : ℕ) ≡ 1 [MOD q]) (hL : ∃ v : (ZMod q)ˣ, L q v = ofAdd 1) {A : ClosurePlace}
     {φ : Gal(Ω/ℚ)} (hφ : IsFrob A q φ) (hqA : A.valuation (q : Ω) < 1) :
     ∃ τ ∈ inertiaGroup Gal(Ω/ℚ) A,
-      derivativeSum e ψ L (insert q I) 0 (fun x : QZ ↦ commutatorLog (l ^ n) γ (y x) τ) =
-        derivativeSum e ψ L I 0 (fun x : QZ ↦ commutatorLog (l ^ n) γ (y x) φ) := by
+      derivativeCocycle e ψ L γ y (insert q I) τ = derivativeCocycle e ψ L γ y I φ := by
   -- Take `v` with `L q v = 1` and `τ` in the inertia group at `A` with `cyc_q τ = v⁻¹`. By
   -- `derivativeSum_eq_of_prime` it suffices to compare the exponents at each `x` killed by `M`.
   obtain ⟨v, hv⟩ := hL
@@ -929,18 +933,18 @@ private lemma exists_mem_inertiaGroup_derivativeSum_insert_eq_of_isJacobiFamily
     sum_mul_commutatorLog_eq_of_isJacobiFamily (hJ M hpM) (hJ (q * M) hpqM)
       (dvd_of_mul_left_dvd hM) hq_cop hq_one.of_mul_right hpq hv hqA hτ hτ_cyc hφ hx
   refine ⟨τ, hτ, ?_⟩
-  calc derivativeSum e ψ L (insert q I) 0 (fun x ↦ commutatorLog (l ^ n) γ (y x) τ)
+  calc derivativeCocycle e ψ L γ y (insert q I) τ
       = derivativeSum e ψ L I 0 fun x ↦
           ∑ u : (ZMod q)ˣ, (L q u).toAdd * commutatorLog (l ^ n) γ (y (x + ofZMod q u)) τ := by
-        simp only [derivativeSum_insert hqI, Pi.zero_apply, sub_zero]
+        simp only [derivativeCocycle, derivativeSum_insert hqI, Pi.zero_apply, sub_zero]
     _ = derivativeSum e ψ L I _ (fun x ↦ commutatorLog (l ^ n) γ (y x) φ) :=
         derivativeSum_eq_of_prime hM hI_dvd hq_one.of_mul_left hqI h_relation
-    _ = derivativeSum e ψ L I 0 (fun x ↦ commutatorLog (l ^ n) γ (y x) φ) :=
+    _ = derivativeCocycle e ψ L γ y I φ :=
         derivativeSum_commutatorLog_eq_of_isJacobiFamily (hJ M hpM) hM hI_dvd hI_one φ le_rfl _ 0
 
-/-- The maps `S, g ↦ derivativeSum e ψ L S 0 (fun x ↦ commutatorLog (l ^ n) γ (y x) g)` form a
-Kolyvagin system (`IsKolyvaginSystem`) for the character `cyclotomicPowDirichlet l (e + 1) ψ`,
-Galois element `γ : Gal(Ω/ℚ)`, modulus `N ≠ 0`, prime `l`, prime `p`, and finite set of primes `P`.
+/-- The cocycles `κ S = derivativeCocycle e ψ L γ y S` form a Kolyvagin system
+(`IsKolyvaginSystem`) for the character `cyclotomicPowDirichlet l (e + 1) ψ`, Galois element
+`γ : Gal(Ω/ℚ)`, modulus `N ≠ 0`, prime `l`, prime `p`, and finite set of primes `P`.
 Here `O` is a commutative `ℤ_[l]`-algebra whose quotient `QuotSpan (l ^ n : O)` carries a
 `ZMod (l ^ n)`-algebra structure, `ψ` is an `O`-valued Dirichlet character mod `N`, `n`, `e`, and
 `c` are natural numbers, `B : ClosurePlace` is a place of `Ω`, `y : QZ → DiscreteUnits Ω` is a
@@ -949,13 +953,13 @@ level `M'` with `p ≡ 1 [MOD M']`, and `L` assigns to each prime `q` a homomorp
 `(ZMod q)ˣ →* Multiplicative (ZMod (l ^ n))` whose image contains `ofAdd 1` for every `q ∈ P`.
 The primes satisfy `q ≡ 1 [MOD c * (N * l ^ n)]` for every `q ∈ P` and
 `p ≡ 1 [MOD N * l ^ n * ∏ q ∈ P, (q : ℕ)]`. -/
-private lemma isKolyvaginSystem_derivativeSum_commutatorLog_of_isJacobiFamily
+private lemma isKolyvaginSystem_derivativeCocycle_of_isJacobiFamily
     (hJ : ∀ (M' : ℕ) [NeZero M'], (p : ℕ) ≡ 1 [MOD M'] → IsJacobiFamily p B c M' (l ^ n • y))
     {P : Finset Nat.Primes} (hP_one : ∀ q ∈ P, (q : ℕ) ≡ 1 [MOD c * (N * l ^ n)])
     (hp_one : (p : ℕ) ≡ 1 [MOD N * l ^ n * ∏ q ∈ P, (q : ℕ)])
     (hL : ∀ q ∈ P, ∃ v : (ZMod q)ˣ, L q v = ofAdd 1) :
     IsKolyvaginSystem (cyclotomicPowDirichlet l (e + 1) ψ) γ N l p P
-      (fun S g ↦ derivativeSum e ψ L S 0 fun x ↦ commutatorLog (l ^ n) γ (y x) g) := by
+      (derivativeCocycle e ψ L γ y) := by
   -- The level `m S = N lⁿ ∏ S` divides `p - 1` for `S ⊆ P`.
   let m (S : Finset Nat.Primes) : ℕ := N * l ^ n * ∏ q ∈ S, (q : ℕ)
   have m_neZero (S : Finset Nat.Primes) : NeZero (m S) := ⟨by simp [m, ne, prod_eq_zero_iff]⟩
@@ -968,13 +972,13 @@ private lemma isKolyvaginSystem_derivativeSum_commutatorLog_of_isJacobiFamily
     hJ (m S) (hp_level hS)
   exact
     { mem_vanishingCocycles := fun S hS ↦
-        derivativeSum_commutatorLog_mem_vanishingCocycles_of_isJacobiFamily (hJ_level hS) rfl
+        derivativeCocycle_mem_dualCocycles_of_isJacobiFamily (hJ_level hS) rfl
           (base_dvd S) (prime_dvd S) fun q hq ↦ hP_one q (hS hq)
       apply_eq_zero := fun S _ ↦ by
-        simp only [commutatorLog_self]
+        simp only [derivativeCocycle, commutatorLog_self]
         exact map_zero (derivativeSum e ψ L S 0)
       exists_mem_inertiaGroup_eq := fun S hS q hqP hqS A φ hφ hqA ↦
-        exists_mem_inertiaGroup_derivativeSum_insert_eq_of_isJacobiFamily hJ rfl (base_dvd S)
+        exists_mem_inertiaGroup_derivativeCocycle_insert_eq_of_isJacobiFamily hJ rfl (base_dvd S)
           (prime_dvd S) (hp_level hS) (fun r hr ↦ hP_one r (hS hr)) (hP_one q hqP) hqS
           (hp_one.of_dvd (prime_dvd P q hqP)) (hL q hqP) hφ hqA }
 
@@ -1006,9 +1010,10 @@ lemma exists_isKolyvaginSystem {O : Type} [CommRing O] {B : ClosurePlace} {N l n
             (↑(twistedCharSum (N * l ^ n) e ψ (floorDiff c)) : QuotSpan (l ^ n : O)) =
           (0 : QuotSpan (l ^ n : O))) := by
   -- Let `y x` be an `lⁿ`-th root of the Jacobi-type quotient `J x` (`exists_isJacobiFamily`). Then
-  -- `κ S g` is the derivative sum over `S` of the exponents of the `lⁿ`-th roots of unity
-  -- `γ y(x) / (g γ g⁻¹) y(x)`; `isKolyvaginSystem_derivativeSum_commutatorLog_of_isJacobiFamily`
-  -- verifies the Kolyvagin system properties.
+  -- `κ S g` (`derivativeCocycle`) is the derivative sum over `S` of the exponents of the `lⁿ`-th
+  -- roots of unity `γ y(x) / (g γ g⁻¹) y(x)`;
+  -- `isKolyvaginSystem_derivativeCocycle_of_isJacobiFamily` verifies the Kolyvagin system
+  -- properties.
   have killed (x : QuotSpan (l ^ n : O)) : l ^ n • x = 0 := nsmul_quot_eq_zero dvd_rfl x
   let _ : Module (ZMod (l ^ n)) (QuotSpan (l ^ n : O)) := AddCommGroup.zmodModule killed
   let _ : Algebra (ZMod (l ^ n)) (QuotSpan (l ^ n : O)) :=
@@ -1025,13 +1030,12 @@ lemma exists_isKolyvaginSystem {O : Type} [CommRing O] {B : ClosurePlace} {N l n
     fun q hq ↦ ZMod.exists_monoidHom_units_eq_ofAdd_one q.prop
       (hP_one q hq).of_mul_left.of_mul_left
   choose! L hL using exists_log
-  let κ (S : Finset Nat.Primes) (g : Gal(Ω/ℚ)) : QuotSpan (l ^ n : O) :=
-    derivativeSum e ψ L S 0 fun x ↦ commutatorLog (l ^ n) γ (y x) g
-  have system : IsKolyvaginSystem (cyclotomicPowDirichlet l (e + 1) ψ) γ N l p P κ :=
-    isKolyvaginSystem_derivativeSum_commutatorLog_of_isJacobiFamily hJ hP_one hp_one hL
+  have system : IsKolyvaginSystem (cyclotomicPowDirichlet l (e + 1) ψ) γ N l p P
+      (derivativeCocycle e ψ L γ y) :=
+    isKolyvaginSystem_derivativeCocycle_of_isJacobiFamily hJ hP_one hp_one hL
   -- The relation for `κ ∅` is proved at the level `N lⁿ`.
   have hp_base : (p : ℕ) ≡ 1 [MOD N * l ^ n] := hp_one.of_dvd (dvd_mul_right _ _)
-  exact ⟨κ, system,
+  exact ⟨derivativeCocycle e ψ L γ y, system,
     cyclotomicPowDirichlet_sub_one_smul_sum_eq_zero_of_isJacobiFamily (hJ (N * l ^ n) hp_base) hpB
       hp_base⟩
 

@@ -22,6 +22,12 @@ standard points, stops and rule bound used by the walk.
 
 * `New.Lift.IsGenericWindow`: the far window `[b, b + W]` ends at least `η` below `(p - 3) a`,
   starts above `2 (a + η + W)`, and satisfies the gap condition.
+* `New.Lift.FitsOppositeWindows.abs_add`,
+  `New.Lift.KummerChart.PairingSide.low_or_far_of_fitsWindows`,
+  `New.Lift.KummerChart.PairingSide.tateDualSide_jump_near`,
+  `New.Lift.KummerChart.PairingSide.jump_le_of_fitsWindows`,
+  `New.Lift.KummerChart.PairingSide.neg_le_jump_of_fitsWindows`: basic bounds on jumps lying in
+  the low and far windows and on the resulting jumps of the Tate dual side.
 * `New.Lift.KummerChart.IsSparse`: no three letters with `T` follow one another under Frobenius
   with both gaps between `1` and `J`.
 * `New.Lift.KummerChart.Letter.HasSignBefore`: each of the `l` letters before `i` has the sign `ρ`
@@ -78,6 +84,17 @@ def FitsOppositeWindows (η : ℕ) (ε : ℤˣ) (b W : ℕ) (V V' : Finset ℤ) 
 lemma FitsOppositeWindows.swap {η b W : ℕ} {ε : ℤˣ} {V V' : Finset ℤ}
     (h : FitsOppositeWindows η ε b W V V') : FitsOppositeWindows η (-ε) b W V' V :=
   ⟨by rw [neg_neg]; exact h.2, h.1⟩
+
+/-- In opposite windows two low jumps sum to at most `2η` in absolute value, and two far
+jumps sum to at most `W`. If only one is far, the absolute value of their sum lies between
+`b - η` and `b + W + η`. -/
+lemma FitsOppositeWindows.abs_add {η b W : ℕ} {ε : ℤˣ} {V V' : Finset ℤ}
+    (h_window : FitsOppositeWindows η ε b W V V') {v v' : ℤ} (hv : v ∈ V) (hv' : v' ∈ V') :
+    |v + v'| ≤ max (2 * (η : ℤ)) W ∨ (b : ℤ) - η ≤ |v + v'| ∧ |v + v'| ≤ b + W + η := by
+  have h_sign : ((-ε : ℤˣ) : ℤ) = -(ε : ℤ) := Units.val_neg ε
+  rcases h_window.1 v hv with h | ⟨h, hv⟩ | ⟨h, hv⟩ <;>
+    rcases h_window.2 v' hv' with h' | ⟨h', hv'⟩ | ⟨h', hv'⟩ <;>
+    simp only [abs_eq_max_neg] <;> omega
 
 /-- The system of orders that is `-u` on the line `u` at every level `a`, raised by `t` at the
 level `0`. -/
@@ -924,6 +941,52 @@ lemma map_wittPairing_extensionForm (n : P.tateDualSide.extensionLattice.Ambient
   -- `extensionForm (λ, o) = p ^ m • λ + o • ψ`: the terms in `ψ` agree, and `p ^ m • λ` is `0`
   -- modulo `p ^ m`
   simp [extensionForm, modPairing, mul_assoc, -nsmul_eq_mul, TateTwist.pow_smul_eq_zero]
+
+/-! ### Jumps in the windows -/
+
+/-- A jump `u` of `U` in the windows (`FitsWindows η σ β V`: the low window `[-η, η]` or the far
+window `σ [β, β + V]`) is low, or `u` lies in `[β, β + V]`, or `-u` does. -/
+lemma low_or_far_of_fitsWindows {σ : ℤˣ} {η β V : ℕ} {U : Finset ℤ} {u : ℤ}
+    (hU : FitsWindows η σ β V U) (hu : u ∈ U) :
+    -η ≤ u ∧ u ≤ η ∨ β ≤ u ∧ u ≤ β + V ∨ β ≤ -u ∧ -u ≤ β + V :=
+  (hU u hu).imp_right (Or.imp And.right And.right)
+
+/-- Let the jumps of `T` and `S` at a letter `i` lie in `[-η, η]` or in far windows `∓σ [β, β + W]`
+of opposite signs. Then each jump `u` of the Tate dual side of a pairing of `T` and `S` lies near
+`0`, `β` or `-β`: such a jump is `0` or `-(v + w) - 1` for jumps `v` of `T` and `w` of `S`. -/
+lemma tateDualSide_jump_near {σ : ℤˣ} {η W : ℕ} {T : PairingSide O} (P : SidePairing T S) {β : ℕ}
+    (h_window : FitsOppositeWindows η σ β W (T.jumpSet i) (S.jumpSet i)) {u : ℤ}
+    (hu : u ∈ P.tateDualSide.jumpSet i) :
+    u = 0 ∨ |u + 1| ≤ max (2 * (η : ℤ)) W ∨
+      (β : ℤ) - η ≤ |u + 1| ∧ |u + 1| ≤ β + W + η := by
+  obtain rfl | ⟨v, hv, w, hw, rfl⟩ : u = 0 ∨ ∃ v ∈ T.jumpSet i, ∃ w ∈ S.jumpSet i,
+    -(v + w) - 1 = u := by simpa [mem_image₂] using hu
+  · exact .inl rfl
+  · exact .inr (by simpa only [sub_add_cancel, abs_neg] using h_window.abs_add hv hw)
+
+/-- A side is down, that is, its jumps are at most `η`, at a letter where they lie in the windows
+`[-η, η]` and `σ [β, β + V]` and the far window is negative or ends at or below `η`. -/
+lemma jump_le_of_fitsWindows {σ : ℤˣ} {η β V : ℕ} (hU : FitsWindows η σ β V (S.jumpSet i))
+    (h_sign : σ = -1 ∨ β + V ≤ η) : ∀ u ∈ S.jumpSet i, u ≤ η := by
+  intro u hu
+  obtain h_low | ⟨h_pos, h_far⟩ | ⟨-, h_far⟩ := hU u hu
+  · omega
+  · obtain rfl | h_small := h_sign
+    · exact absurd h_pos (by decide)
+    · omega
+  · omega
+
+/-- A side is up, that is, its jumps are at least `-η`, at a letter where they lie in the windows
+`[-η, η]` and `σ [β, β + V]` and the far window is positive or ends at or below `η` in modulus. -/
+lemma neg_le_jump_of_fitsWindows {σ : ℤˣ} {η β V : ℕ} (hU : FitsWindows η σ β V (S.jumpSet i))
+    (h_sign : σ = 1 ∨ β + V ≤ η) : ∀ u ∈ S.jumpSet i, -η ≤ u := by
+  intro u hu
+  obtain h_low | ⟨-, h_far⟩ | ⟨h_neg, h_far⟩ := hU u hu
+  · omega
+  · omega
+  · obtain rfl | h_small := h_sign
+    · exact absurd h_neg (by decide)
+    · omega
 
 end Points
 

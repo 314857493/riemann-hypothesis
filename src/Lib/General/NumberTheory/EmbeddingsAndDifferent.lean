@@ -27,6 +27,7 @@ trace, the norm, the different and the discriminant.
 
 * `New.differentIdeal_eq_span_of_dvd`: a criterion for `f'(x)` to generate the different and for
   `𝓞 L = A[x]`.
+* `New.natCast_notMem_of_coprime`: a finite place cannot contain two coprime natural numbers.
 * `New.mem_maximalRealSubfield_iff_star_eq`, `New.trace_maximalRealSubfield_eq_add_star`,
   `New.norm_maximalRealSubfield_eq_mul_star`: E⁺ is the fixed field of conjugation, and the trace
   and norm from `E` to E⁺ are `x + x̄` and `x x̄`.
@@ -47,6 +48,11 @@ trace, the norm, the different and the discriminant.
 namespace New
 
 open NumberField Polynomial Fintype Ideal Module Algebra Real InfinitePlace
+
+/-- A finite place does not divide two coprime natural numbers. -/
+lemma natCast_notMem_of_coprime {F : Type} [Field F] {v : FinPlace F}
+    {p q : ℕ} (hqp : q.Coprime p) (hq : ↑q ∈ v.asIdeal) : ↑p ∉ v.asIdeal :=
+  v.isPrime.notMem_of_isCoprime_of_mem hqp.cast hq
 
 variable (K : Type*) {L A : Type*} [Field K] [Field L] [NumberField K] [NumberField L]
 

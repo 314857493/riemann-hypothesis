@@ -204,15 +204,15 @@ theorem exists_mul_traceElement_tameGenerator_eq_frob
   let ρ : GL (Fin (card n)) (ResField (Q.place j)) →* D.integralEnd Q.place := D.placeRep Q j
   let K : Subgroup _ := residueLineStabilizer (ResField (Q.place j)) (card n)
   let p : EllAdicIntegers[X] := (X - C ((Q.place j).q ^ t' : EllAdicIntegers)) * H
-  obtain ⟨B, B_mem, hB⟩ := exists_aevalHecke_weightedSum (a := a) hQ P p
+  obtain ⟨B, B_mem, hB⟩ := exists_aevalHecke_weightedSum (a := a) (hQ j) P p
   have ρ_mem (k : GL (Fin (card n)) (ResField (Q.place j))) : ρ k ∈ D.localOperators Q j :=
-    residueRep_mem_localOperators hQ k
+    residueRep_mem_localOperators (hQ j) k
   have Tr_mem : cosetNorm ρ K ∈ D.localOperators Q j := sum_mem fun _ _ ↦ ρ_mem _
   have Tr'_mem : cosetNormInv ρ K ∈ D.localOperators Q j := sum_mem fun _ _ ↦ ρ_mem _
   have der_mem : cosetDerivative ρ K B ∈ D.localOperators Q j :=
     neg_mem (mul_mem (mul_mem Tr_mem (B_mem _)) Tr'_mem)
   refine ⟨cosetDerivative ρ K B, der_mem,
-    norm_mul_traceElement_tameGenerator_eq_zero hQ hN ha j, fun g ↦ ?_, fun g ↦ ?_⟩
+    norm_mul_traceElement_tameGenerator_eq_zero j (hQ j) hN ha, fun g ↦ ?_, fun g ↦ ?_⟩
   · -- Replace `p(Ũ)` by `p(φ)`, sum the logarithms over the lines to that of the determinant,
     -- and read `γ` as the diamond element.
     have comm (s : D.heckeAlgebra Q.place) : Commute (σ (cosetNormInv ρ K)) (σ (heckeAction s)) :=
@@ -226,14 +226,14 @@ theorem exists_mul_traceElement_tameGenerator_eq_frob
           simp only [cosetDerivative, neg_mul, map_neg, map_mul, mul_assoc, (comm _).eq]
       _ = -(σ (cosetNorm ρ K * weightedSum (D.lineRep Q j) P.indLine ZMod.valMinAbs *
             cosetNormInv ρ K) * σ (heckeAction (tameTrace Q hN j p g))) := by
-          rw [map_aevalHecke_valMinAbs_mul_tameTrace hQ hN ha hB hσ]
+          rw [map_aevalHecke_valMinAbs_mul_tameTrace (hQ j) hN ha hB hσ]
           simp only [map_mul, mul_assoc, (comm _).eq]
       _ = -σ (weightedSum ρ P.indDet ZMod.valMinAbs * heckeAction (tameTrace Q hN j p g)) := by
           rw [lineRep, map_cosetNorm_mul_weightedSum_mul_cosetNormInv ρ hσ_char, P.transfer_indLine,
             map_mul]
       _ = -(σ ((ρ P.diamond - 1) * weightedSum ρ P.indDet ZMod.valMinAbs) *
             σ (heckeAction (traceElement hN p (Q.frobData j).frob g))) := by
-          rw [weightedSum_indDet_mul_tameTrace hQ hN ha, map_mul]
+          rw [weightedSum_indDet_mul_tameTrace (hQ j) hN ha, map_mul]
       _ = _ := by
           rw [map_sub_one_mul_weightedSum_valMinAbs ρ hσ_char _ P.indDet_diamond,
             map_traceElement_sub_pow_mul Q hN σ q_one H t' g, neg_mul, neg_neg, map_mul]
@@ -249,7 +249,7 @@ theorem exists_mul_traceElement_tameGenerator_eq_frob
     have norm_inv (k : GL (Fin (card n)) (ResField (Q.place j))) :
         heckeAction δ * (∑ g, D.residueRep Q g) * ρ k = heckeAction δ * ∑ g, D.residueRep Q g :=
       (mul_assoc ..).trans (congrArg _ (sum_monoidHom_mul (D.residueRep Q) (mulSingle j k)))
-    have B_fixed (k : K) : ρ k * B 1 = B 1 := lineRep_mul_eq_self hQ hB k
+    have B_fixed (k : K) : ρ k * B 1 = B 1 := lineRep_mul_eq_self (hQ j) hB k
     have norm_B_zero : heckeAction δ * (∑ g, D.residueRep Q g) * B 1 = 0 :=
       heckeAction_mul_norm_mul_eq_zero hQ hB (B_mem 1) rfl δ h_chain
     have no_torsion : IsSMulRegular (D.integralEnd Q.place) (Fintype.card K) :=
@@ -296,7 +296,7 @@ theorem exists_deformed_norm_family (hQ : ∀ j : J, D.IsOffLevel (ℓ := ℓ) !
     exists_mul_traceElement_tameGenerator_eq_frob Q hQ hN ha j ht δ' (h_chain j) hσ
   obtain ⟨𝒩, comm, h_empty, h_last⟩ := exists_empty_eq_sum_and_insert_eq_mul (D.residueRep Q)
     (fun j ↦ (D.localOperators Q j).toSubring) (commute_of_mem_localOperators_of_ne Q)
-    (fun _ ↦ residueRep_mem_localOperators hQ) der_mem
+    (fun _ ↦ residueRep_mem_localOperators (hQ _)) der_mem
   have hecke_comm (s : D.heckeAlgebra Q.place) (S : Finset J) : Commute (heckeAction s) (𝒩 S) :=
     comm _ (fun _ _ h ↦ localOperators.commute_heckeAction h s) S
   obtain ⟨Ψ, hΨ⟩ := exists_higman_operator hQ (.id _) Function.injective_id

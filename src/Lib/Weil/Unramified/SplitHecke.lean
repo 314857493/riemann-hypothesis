@@ -5,11 +5,11 @@ public import Aesop.BuiltinRules
 import Mathlib.Algebra.Module.StablyFree.Basic
 import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
+import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Adjoint
 import TauCeti.LinearAlgebra.PolynomialFamily
 public import Lib.Adelic.Hecke.ClassSums
 public import Lib.Adelic.Unitary.Defs
 import Lib.Adelic.Adeles.StrongApproximation
-import Lib.General.LinearAlgebra.Eigenvalues
 import Lib.Weil.Unramified.HeckeGL
 
 /-!
@@ -298,27 +298,6 @@ lemma heckeSplit_comm (hw : w.IsSplit) (hu : u.IsSplit) (i j : ℕ) (hv : v ∈ 
 
 /-! ### Joint eigenvectors in a unitary representation -/
 
-/-- Let `B` be a sesquilinear form with `B y y ≠ 0` for `y ≠ 0`, and let `T'` be adjoint to `T`
-and commute with it. If a power of `T' - c` kills `x`, then `T x = star c • x`. -/
-lemma eigenvector_of_pow_adjoint {V : Type*} [AddCommGroup V] [Module ℂ V] {B : V →ₗ⋆[ℂ] V →ₗ[ℂ] ℂ}
-    {T T' : Module.End ℂ V} {c : ℂ} (hB : ∀ y : V, B y y = 0 → y = 0)
-    (h_adj : ∀ y z : V, B (T y) z = B y (T' z)) (h_comm : ∀ y : V, T (T' y) = T' (T y)) (k : ℕ)
-    (x : V) (hx : ((T' - c • 1) ^ k) x = 0) :
-    T x = star c • x := by
-  induction k generalizing x with
-  | zero => simp_all
-  | succ k ih =>
-    -- `y = (T - c̄) x` is killed by `T' - c`, as `T - c̄` kills `(T' - c) x` by induction.
-    -- Moving `T - c̄` across `B` turns it into `T' - c`, so `B y y = 0`.
-    set y : V := T x - star c • x with hy
-    have h_ih : T (T' x - c • x) = star c • (T' x - c • x) := ih _ (by simpa [pow_succ] using hx)
-    have h_kill : T' y - c • y = 0 := by
-      simpa [hy, h_comm, smul_sub, smul_comm c, sub_sub_sub_comm] using sub_eq_zero.mpr h_ih
-    refine sub_eq_zero.mp (hB y ?_)
-    calc B y y = B (T x) y - c * B x y := by simp [hy]
-      _ = B x (T' y - c • y) := by simp [h_adj]
-      _ = 0 := by simp [h_kill]
-
 open ComplexOrder in
 /-- Spectral theorem for spherical Hecke operators. Let `π` be a unitary representation of the
 finite adelic unitary group and `S` a set of split places stable under conjugation. Let `U` be a
@@ -332,35 +311,24 @@ lemma IsUnitary.le_span_joint_eigenvectors [Module ℂ W] {π : Representation �
     (h_stable : ∀ w (hw : w ∈ S) (j : ℕ), ∀ x ∈ U, heckeSplit π (h_split w hw) j x ∈ U) :
     U ≤ Submodule.span ℂ {x ∈ U | ∃ c : FinPlace E → ℕ → ℂ,
       ∀ w (hw : w ∈ S) (j : ℕ), heckeSplit π (h_split w hw) j x = c w j • x} := by
-  -- If the span were proper, the commuting operators `T_{w̄,i}` on `U` would have a joint
-  -- generalised eigenspace not contained in it. But `T_{w̄,i}` is adjoint to `T_{w,i}` and commutes
-  -- with it, so each vector of that space is a joint eigenvector of the `T_{w,i}`.
+  -- Apply the spectral theorem for commuting normal operators, with `T_{w̄,j}` adjoint to
+  -- `T_{w,j}`.
   classical
-  let T' (w : S) (i : ℕ) : Module.End ℂ W := heckeSplit π (h_split w w.property).star i
-  have h_stable' (w : S) (i : ℕ) : ∀ x ∈ U, T' w i x ∈ U := h_stable _ (h_star w w.property) i
-  have h_comm' (w u : S) (i j : ℕ) : ∀ x ∈ U, T' w i (T' u j x) = T' u j (T' w i x) := fun x hx ↦
-    heckeSplit_comm _ _ i j (hU _ (h_star w w.property) hx)
-  rw [← U.comap_subtype_eq_top]
-  by_contra h_ne
-  obtain ⟨c, h_not_le, -⟩ := exists_eigenvector_of_commute (fun a : S × ℕ ↦ T' a.1 a.2)
-    (fun a ↦ h_stable' a.1 a.2) (fun a b ↦ h_comm' a.1 b.1 a.2 b.2) h_ne
-  refine h_not_le fun x hx ↦ Submodule.subset_span ⟨x.property,
-    fun w i ↦ if hwS : w ∈ S then star (c (⟨w, hwS⟩, i)) else 0, fun w hwS i ↦ ?_⟩
-  -- A power of `T_{w̄,i} - c (w, i)` kills `x`: apply `eigenvector_of_pow_adjoint` on `U`.
-  have hw : w.IsSplit := h_split w hwS
-  let T_U : Module.End ℂ U := (heckeSplit π hw i).restrict (h_stable w hwS i)
-  let T'_U : Module.End ℂ U := (T' ⟨w, hwS⟩ i).restrict (h_stable' ⟨w, hwS⟩ i)
-  obtain ⟨k, hk⟩ : ∃ k : ℕ, ((T'_U - c (⟨w, hwS⟩, i) • 1) ^ k) x = 0 :=
-    (Module.End.mem_maxGenEigenspace ..).1 ((Submodule.mem_iInf _).1 hx (⟨w, hwS⟩, i))
-  have h_def : ∀ y : U, B.domRestrict₁₂ U U y y = 0 → y = 0 := fun y hy ↦
-    by_contra fun hy_ne ↦ (hB.pos y (by simpa using hy_ne)).ne' hy
-  -- `T_{w̄,i}` is adjoint to `T_{w,i}`
-  have h_adj : ∀ y z : U, B.domRestrict₁₂ U U (T_U y) z = B.domRestrict₁₂ U U y (T'_U z) :=
-    fun y z ↦ heckeSplit_adjoint hw i B (hU w hwS y.property) (hU w hwS z.property) hB.map_map_eq
-  -- the two operators commute
-  have h_comm : ∀ y : U, T_U (T'_U y) = T'_U (T_U y) := fun y ↦
-    Subtype.ext <| heckeSplit_comm hw _ i i (hU w hwS y.property)
-  simpa [T_U, hwS, Subtype.ext_iff] using eigenvector_of_pow_adjoint h_def h_adj h_comm k x hk
+  let T (i : S × ℕ) : Module.End ℂ W := heckeSplit π (h_split i.1 i.1.property) i.2
+  let T' (i : S × ℕ) : Module.End ℂ W := heckeSplit π (h_split _ (h_star i.1 i.1.property)) i.2
+  have h_span := TauCeti.iSup_inf_iInf_eigenspace_of_adjoint_of_invariant (B := B) T T' U
+    (fun i ↦ h_stable _ i.1.property i.2)
+    (fun i ↦ h_stable _ (h_star _ i.1.property) i.2)
+    (fun y _ hy ↦ by_contra fun hy_ne ↦ (hB.pos y hy_ne).ne' hy)
+    (fun i y hy z hz ↦
+      heckeSplit_adjoint (h_split _ i.1.property) i.2 B (hU _ i.1.property hy)
+        (hU _ i.1.property hz) hB.map_map_eq)
+    (fun i j x hx ↦ heckeSplit_comm _ _ i.2 j.2 (hU _ i.1.property hx))
+    (fun i x hx ↦ heckeSplit_comm _ _ i.2 i.2 (hU _ i.1.property hx))
+  refine h_span.ge.trans (iSup_le fun χ x ⟨hxU, hxχ⟩ ↦ ?_)
+  refine Submodule.subset_span ⟨hxU, fun w j ↦ if hw : w ∈ S then χ (⟨w, hw⟩, j) else 0,
+    fun w hw j ↦ ?_⟩
+  simpa [T, hw, Module.End.mem_eigenspace_iff] using (Submodule.mem_iInf _).1 hxχ (⟨w, hw⟩, j)
 
 /-- For a complex representation `π` of `Gf E n` that is unitary for the form `B`, let `p` be a set
 of split finite places closed under conjugation `star`. Let `U` be a finite-dimensional subspace

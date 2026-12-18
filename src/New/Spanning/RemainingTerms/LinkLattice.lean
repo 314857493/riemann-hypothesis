@@ -23,9 +23,10 @@ Notions from other files:
 * `HasCellRank j γ` says that `γ` has cell rank `j`: `NormOnePairOccursFrom j γ`, the leading
   `j`-minor of the products of the two frames is nonzero, and `S.termDisc γ ≠ 0` exactly when
   `j = ϱ + 1`.
-* `isotropicRowsIndex j k` is the index, among the products of `Λ ∩ A` with the frame of `k`, of
-  those from the `e_a`, `a < j`; `torsionIndex k` is the index of the lattice spanned by the
-  `e_a` and `k e_a` in the integral vectors of their span.
+* `isotropicProducts k` is the lattice of the products of `Λ ∩ A` with the frame of `k`, and
+  `isotropicRowsIndex j k` is the index in it of the products from the `e_a`, `a < j`;
+  `torsionIndex k` is the index of the lattice spanned by the `e_a` and `k e_a` in the integral
+  vectors of their span.
 * `isotropicFramePair γ` has the columns `e₁, …, e_ϱ` and their images under `γ`.
 * `New.Filling.IsOrthogonalLift` (earlier file): vectors orthogonal to `A` and `γ A` over the
   columns of `(0 | v)`, whose first columns are a basis of `I`.
@@ -661,21 +662,20 @@ lemma submoduleIndex_inf_comap {L : Submodule R (l → A)}
 end Index
 
 /-- Let `γ` be a term of cell rank `j` from `c'` to `c`, and put
-`k = S.translateByClassReps c c' γ`. Column `a` of `P` holds the products of `e_a` with the frame
-`k e₁, …, k e_ϱ, k z`. The lattice `L` spanned by the columns is a copy of `(Λ ∩ A)/(Λ ∩ I)`, for
-`Λ` the lattice of `c`, `A` the span of the `e_a` and `I = A ∩ γ A`. The index of `M L` in `L`
-divides `M ^ (2 i f)`, where `M = S.M` is the level (`S.ideleM` as a finite idele), `i = min ϱ j`
-and `f` is the number of infinite places. -/
-lemma submoduleIndex_ideleM_smul_isotropicRows_dvd [HasEnoughRootsOfUnity E 5040]
+`k = S.translateByClassReps c c' γ`. The lattice `L = S.isotropicProducts k` of the products of
+`Λ ∩ A` with the frame `k e₁, …, k e_ϱ, k z` is a copy of `(Λ ∩ A)/(Λ ∩ I)`, for `Λ` the lattice of
+`c`, `A` the span of the `e_a` and `I = A ∩ γ A`. The index of `M L` in `L` divides `M ^ (2 i f)`,
+where `M = S.M` is the level (`S.ideleM` as a finite idele), `i = min ϱ j` and `f` is the number of
+infinite places. -/
+lemma submoduleIndex_ideleM_smul_isotropicProducts_dvd [HasEnoughRootsOfUnity E 5040]
     {s : S.ResidueGL} (hγ : γ ∈ S.termsOver c s c') (hj : S.HasCellRank j γ) :
-    let P : Matrix (Fin (𝔰.ϱ + 1)) (Fin 𝔰.ϱ) (𝔸f E) :=
-      (isotropicRows ((S.latticeMiddle (𝔸f E)).frameGram (S.translateByClassReps c c' γ)))ᴴ
-    submoduleIndex (S.ideleM • colLattice (Ô E) P) (colLattice (Ô E) P) ∣
-      S.M ^ (2 * min 𝔰.ϱ j * numInfPlaces E) := by
+    let L : Submodule (Ô E) (Fin (𝔰.ϱ + 1) → 𝔸f E) :=
+      S.isotropicProducts (S.translateByClassReps c c' γ)
+    submoduleIndex (S.ideleM • L) L ∣ S.M ^ (2 * min 𝔰.ϱ j * numInfPlaces E) := by
+  intro L
   -- The span `Lⱼ` of the columns `a < j` has finite index in `L` and at most `i` generators.
   let Z : Matrix (Fin (𝔰.ϱ + 1)) (Fin (𝔰.ϱ + 1)) (𝔸f E) :=
     (S.latticeMiddle (𝔸f E)).frameGram (S.translateByClassReps c c' γ)
-  let L : Submodule (Ô E) (Fin (𝔰.ϱ + 1) → 𝔸f E) := colLattice (Ô E) (isotropicRows Z)ᴴ
   let Zⱼ : Matrix (Fin (𝔰.ϱ + 1)) (IndexBelow j) (𝔸f E) :=
     (Z.submatrix (fun a : IndexBelow j ↦ a.val.castSucc) id)ᴴ
   let Lⱼ : Submodule (Ô E) (Fin (𝔰.ϱ + 1) → 𝔸f E) := colLattice (Ô E) Zⱼ
@@ -797,33 +797,34 @@ variable [Fintype τ] [DecidableEq τ] [HasEnoughRootsOfUnity E 5040]
 
 /-- Let `γ` be a term of cell rank `j` from `c'` to `c`, put `k = S.translateByClassReps c c' γ`,
 and let `m` have integral entries. Column `a` of `P` holds the products of `e_a` with the frame
-`k e₁, …, k e_ϱ, k z`; let `L` be the lattice spanned by the columns. Then some invertible integral
-`B` has `P m x ∈ M L` for each of its columns `x`, and `genIndex (det B)`, the index of its lattice
-in the integral vectors, is at most `M ^ (2 i f)`. Here `M = S.M` is the level, `i = min ϱ j` and
-`f` is the number of infinite places. -/
+`k e₁, …, k e_ϱ, k z`, so the columns of `P` span the lattice `L = S.isotropicProducts k`. Then some
+invertible integral `B` has `P m x ∈ M L` for each of its columns `x`, and `genIndex (det B)`, the
+index of its lattice in the integral vectors, is at most `M ^ (2 i f)`. Here `M = S.M` is the level,
+`i = min ϱ j` and `f` is the number of infinite places. -/
 lemma exists_basis_mulVec_mem_ideleM_smul {s : S.ResidueGL} (hγ : γ ∈ S.termsOver c s c')
     (hj : S.HasCellRank j γ) {m : Matrix (Fin 𝔰.ϱ) τ (𝔸f E)} (hm : IsIntMatrix (Ô E) m) :
     let P : Matrix (Fin (𝔰.ϱ + 1)) (Fin 𝔰.ϱ) (𝔸f E) :=
       (isotropicRows ((S.latticeMiddle (𝔸f E)).frameGram (S.translateByClassReps c c' γ)))ᴴ
+    let L : Submodule (Ô E) (Fin (𝔰.ϱ + 1) → 𝔸f E) :=
+      S.isotropicProducts (S.translateByClassReps c c' γ)
     ∃ B : GL τ (𝔸f E), IsIntMatrix (Ô E) B.val ∧
-      (∀ b : τ, P *ᵥ (m *ᵥ B.val.col b) ∈ S.ideleM • colLattice (Ô E) P) ∧
+      (∀ b : τ, P *ᵥ (m *ᵥ B.val.col b) ∈ S.ideleM • L) ∧
       genIndex B.val.det ≤ S.M ^ (2 * min 𝔰.ϱ j * numInfPlaces E) := by
-  intro P
+  intro P L
   let F : (τ → 𝔸f E) →ₗ[Ô E] Fin (𝔰.ϱ + 1) → 𝔸f E := (P * m).mulVecLin.restrictScalars (Ô E)
   let K : Submodule (Ô E) (τ → 𝔸f E) :=
-    intVectors (Ô E) τ ⊓ (S.ideleM • colLattice (Ô E) P).comap F
-  have h_image : (intVectors (Ô E) τ).map F ≤ colLattice (Ô E) P :=
-    colLattice_mul_le P hm
+    intVectors (Ô E) τ ⊓ (S.ideleM • L).comap F
+  have h_image : (intVectors (Ô E) τ).map F ≤ L := colLattice_mul_le P hm
   have h_dvd : submoduleIndex K (intVectors (Ô E) τ) ∣ S.M ^ (2 * min 𝔰.ϱ j * numInfPlaces E) :=
     calc
       submoduleIndex K (intVectors (Ô E) τ) =
-          submoduleIndex (S.ideleM • colLattice (Ô E) P) ((intVectors (Ô E) τ).map F) :=
+          submoduleIndex (S.ideleM • L) ((intVectors (Ô E) τ).map F) :=
         submoduleIndex_inf_comap F le_rfl
-      _ ∣ submoduleIndex (S.ideleM • colLattice (Ô E) P) (colLattice (Ô E) P) :=
+      _ ∣ submoduleIndex (S.ideleM • L) L :=
         submoduleIndex_dvd_of_le .id le_rfl
           (le_sup_of_le_left (h_image.trans_eq (Submodule.map_id _).symm))
       _ ∣ S.M ^ (2 * min 𝔰.ϱ j * numInfPlaces E) :=
-        submoduleIndex_ideleM_smul_isotropicRows_dvd hγ hj
+        submoduleIndex_ideleM_smul_isotropicProducts_dvd hγ hj
   have hM : S.M ≠ 0 := by simp [Nat.Prime.ne_zero]
   obtain ⟨h_index_ne, h_index_le⟩ := ne_zero_and_le_of_dvd (pow_ne_zero _ hM) h_dvd
   obtain ⟨B, hB⟩ : ∃ B : GL τ (𝔸f E), colLattice (Ô E) B.val = K :=
@@ -864,7 +865,8 @@ theorem exists_hasLevelLifts_linkDiscSq_le {s : S.ResidueGL} (hγ : γ ∈ S.ter
     refine hasLevelLifts_of_col_mem (c := c) hj h_orth ?_ fun b ↦ ?_
     · rw [← Matrix.mul_assoc]
       exact h_int.mul hB_int
-    · rw [← Matrix.mul_assoc, ← frameGram_translateByClassReps (c := c) (c' := c')]
+    · rw [← Matrix.mul_assoc, ← S.isotropicProducts_translateByClassReps c c' γ,
+        ← frameGram_translateByClassReps (c := c) (c' := c')]
       exact hB_mem b
   · have h_mul : S.linkDiscSq v (e * B) = S.linkDiscSq v e * genIndex B.val.det ^ 2 := by
       simp [linkDiscSq, mul_pow, mul_assoc]

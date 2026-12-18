@@ -17,6 +17,9 @@ Here a term is a rational element `γ`, taken with two classes `c` and `c'`, `A`
 `e₁, …, e_ϱ`, `Λ` is the lattice of the class `c`, `M = S.M` is the level and `f` is the number of
 infinite places. A term in the cell `j` has `rk A / (A ∩ γ A) = min ϱ j`.
 
+`S.commonCorank γ γ'` is the codimension in `X₀` of the space `commonLink γ γ'` that carries `L₁₂`;
+the sum over pairs of terms is sorted by it.
+
 Notions from other files:
 * `S.classCoordX₀ c`: the matrix of a basis of `X₀` in the coordinates of `Λ`; it is orthonormal
   for the Gram matrix `S.latticeMiddle` of the middle part of `Λ`.
@@ -50,11 +53,11 @@ def classLatticeX₀ : Submodule (Ô E) (𝔰.κ → 𝔸f E) := preimageLattice
 /-- The lattice `L_γ` of a term: the vectors `v` of `Λ ∩ X₀` such that some vector of
 `v + M (Λ ∩ A)` is orthogonal to the frame of `γ`, taken in the lattice coordinates of `c` and `c'`
 (the frame of `S.translateByClassReps c c' γ`). The condition says that the products of `v` with
-this frame are `M` times the products of some vector of `Λ ∩ A` with it. -/
+this frame are `M` times the products of some vector of `Λ ∩ A` with it, the elements of
+`S.isotropicProducts`. -/
 def termLattice : Submodule (Ô E) (𝔰.κ → 𝔸f E) :=
   S.classLatticeX₀ c ⊓
-    (S.ideleM • colLattice (Ô E)
-        (isotropicRows ((S.latticeMiddle (𝔸f E)).frameGram (S.translateByClassReps c c' γ)))ᴴ).comap
+    (S.ideleM • S.isotropicProducts (S.translateByClassReps c c' γ)).comap
       (((frameMiddle (S.translateByClassReps c c' γ).val.val)ᴴ * S.latticeMiddle (𝔸f E) *
         S.classCoordX₀ c).mulVecLin.restrictScalars (Ô E))
 
@@ -75,6 +78,11 @@ def pairDiscriminant : ℝ := discriminant (finrank E (commonLink γ γ')) (S.pa
 /-- The corank `c⁺` of two links: the codimension of their intersection in each of them, a link
 having the dimension `k + 1`. -/
 def linkCorank : ℕ := 𝔰.k + 1 - finrank E ↥(link γ ⊓ link γ')
+
+/-- The corank of the common lattice `L₁₂` of two terms, as a lattice in `X₀`: the codimension in
+`X₀` of `commonLink γ γ'`, the subspace in which `L₁₂` is a lattice. In the sum over pairs of terms,
+the pairs are sorted by this number. -/
+def commonCorank : ℕ := 𝔰.k - finrank E (commonLink γ γ')
 
 /-- The gauge `𝗀*` of a term in the cell `j`: `S.maxGauge` times the factor `M ^ (2 j' f)`,
 `j' = min ϱ j`, that is due to the congruence level `M`. Here `f` is the number of infinite
@@ -114,6 +122,12 @@ def nearRepresentativesOver (T : Set (S.G E)) (c : S.Classes) (s : S.ResidueGL) 
 end
 
 variable {S : Filling E 𝔰} {c : S.Classes}
+
+/-- The rank and the corank of the common lattice of two terms add up to the dimension `k` of `X₀`,
+since `commonLink γ γ'` is a subspace of `X₀`. -/
+lemma finrank_commonLink_add_commonCorank (γ γ' : S.G E) :
+    finrank E (commonLink γ γ') + S.commonCorank γ γ' = 𝔰.k :=
+  Nat.add_sub_cancel' ((Submodule.finrank_le _).trans (by simp))
 
 /-- If the rational element `γ` lies in some cell `j` (`S.HasCellRank j γ`:
 `New.NormOnePairOccursFrom` `j` holds, the leading minor `D_j` of `S.frameProducts γ` is nonzero,

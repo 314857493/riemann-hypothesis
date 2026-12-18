@@ -5,8 +5,10 @@ import Mathlib.Algebra.Algebra.Field
 import Mathlib.Analysis.Calculus.VectorField
 import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.Topology.Separation.CompletelyRegular
+import TauCeti.RepresentationTheory.DiscreteSeries.RightDeriv
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
+public import TauCeti.Algebra.Lie.OnRange
 public import Lib.DiscreteSeries.Rigidity.RepresentationsAndCasimirs
 import Lib.Adelic.Adeles.AdditiveCharacter
 import Lib.General.Analysis.HolomorphicIntegrals
@@ -135,24 +137,21 @@ variable {M : Type*} [AddCommGroup M] [Module ℂ M] {N : Type*} [AddCommGroup N
 through `M ⧸ ker ι ≃ range ι`: `X` sends `ι x` to `ι (X x)` (see `GlModule.onRange_apply`). -/
 @[irreducible] def GlModule.onRange (ρ : GlModule n M) (ι : M →ₗ[ℂ] N)
     (h_ker : ∀ X : Matrix n n ℂ, ι.ker ≤ ι.ker.comap (ρ X)) :
-    GlModule n ι.range where
-  ρ := ι.quotKerEquivRange.conj.toLinearMap ∘ₗ
-    Submodule.mapQLinear ι.ker ι.ker ∘ₗ ρ.ρ.codRestrict _ h_ker
-  map_bracket X Y := by
-    ext y
-    obtain ⟨x, rfl⟩ := ι.surjective_rangeRestrict y
-    simp [Submodule.mapQLinear, LinearMap.codRestrict, ι.quotKerEquivRange_symm_apply_image,
-      map_bracket]
-    rfl
+    GlModule n ι.range := by
+  -- `toLieHom` needs `DecidableEq n` for the Lie algebra of matrices. A local instance keeps it
+  -- out of the statement, which `onRange_apply` and `exists_action_on_range` use without it.
+  letI : DecidableEq n := Classical.decEq n
+  let action := ρ.toLieHom.onRange ι h_ker
+  exact ⟨action.toLinearMap, action.map_lie⟩
 
 omit [DecidableEq n] in
 /-- The action induced by `ρ` on the range of `ι` sends `ι x` to `ι (X x)`. -/
 theorem GlModule.onRange_apply (ρ : GlModule n M) (ι : M →ₗ[ℂ] N)
     (h_ker : ∀ X : Matrix n n ℂ, ι.ker ≤ ι.ker.comap (ρ X)) (X : Matrix n n ℂ) (x : M) :
     ρ.onRange ι h_ker X (ι.rangeRestrict x) = ι.rangeRestrict (ρ X x) := by
-  ext
-  simp [onRange, Submodule.mapQLinear, LinearMap.codRestrict, ι.quotKerEquivRange_symm_apply_image]
-  rfl
+  let : DecidableEq n := Classical.decEq n
+  rw [onRange]
+  exact ρ.toLieHom.onRange_apply ι h_ker X x
 
 omit [DecidableEq n] in
 /-- If the kernel of a linear map `ι` on a `gl_n`-module `ρ` is stable under the action, the action
@@ -297,11 +296,8 @@ theorem hasDerivAt_curve (f : SmoothU ε E) {γ : ℝ → USign ε} {t : ℝ} {X
     HasDerivAt (fun s : ℝ ↦ f.val (γ s)) ((rightDeriv ε E X f).val (γ t)) t := by
   obtain ⟨F, rfl⟩ := (restrictU ε E).surjective_rangeRestrict f
   -- The curve stays in the group, so its logarithmic derivative `X` lies in the real Lie algebra.
-  have h_γ : (γ t).val.valᴴ * signMatrix ε * (γ t).val.val = signMatrix ε :=
-    mem_unitaryGroupOf_iff.1 (γ t).property
-  have h_conj : Xᴴ * signMatrix ε = -(signMatrix ε * X) := by
-    simpa [logDerivU, hγ.deriv, ← mul_assoc, h_γ, (isHermitian (J := signMatrix ε)).eq] using
-      conjTranspose_logDerivU hγ.differentiableAt 1
+  have h_conj : Xᴴ * signMatrix ε = -(signMatrix ε * X) :=
+    Matrix.mem_unitaryLieAlgebraOf_iff.mp (TauCeti.mem_unitaryLieAlgebraOf_of_hasDerivAt hγ)
   have h_re : (unitaryLiePart ε X : Matrix n n ℂ) = X := by
     simp [unitaryLiePart, mul_assoc, h_conj, det_ne_zero, ← two_smul ℝ]
   have h_im : (unitaryLiePart ε (-(I • X)) : Matrix n n ℂ) = 0 := by

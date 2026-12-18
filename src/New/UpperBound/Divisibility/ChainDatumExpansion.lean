@@ -53,7 +53,7 @@ variable {D} in
 places in the finite set `ϑ.Q` of the tame character `ϑ`. -/
 lemma TameChar.normQ_notMem_of_N_mem (ϑ : D.TameChar) {w : FinPlace D.E}
     (hw : ↑D.N ∈ w.asIdeal) : ↑ϑ.normQ ∉ w.asIdeal :=
-  w.isPrime.notMem_of_isCoprime_of_mem ϑ.coprime.coprime_mul_left.cast hw
+  natCast_notMem_of_coprime ϑ.coprime.coprime_mul_left hw
 
 /-- Let `ϑ` be a tame character and `ϑ.normQ = q` the product of the norms of the places in its
 finite set `ϑ.Q`. Let the tuple of translations `t` be admissible for `q`: each matrix `t j`, times

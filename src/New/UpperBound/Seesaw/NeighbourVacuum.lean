@@ -185,7 +185,7 @@ lemma exists_finHeisenbergOp_vacElem_eq_of_coprime (hP : IsSplitLevel P N)
     refine fun i ↦ idem_mul_mem_Ô.2 fun w hw ↦ ?_
     have hN : ↑N ∈ w.asIdeal := by simpa [hP.natCast_mem_iff] using hw
     have h_le : v ((selfOrConj β i.1 * y i) w) ≤ 1 :=
-      hy i w (w.isPrime.notMem_of_isCoprime_of_mem hn.cast hN)
+      hy i w (natCast_notMem_of_coprime hn hN)
     simpa [v_selfOrConj_eq_one hκ i.1 hN] using h_le
   have hl_den : l ∈ weightedTranslations n fun i : (ι ⊕ ι'') × ι' ↦ selfOrConj β i.1 := by
     intro i w _

@@ -3,6 +3,7 @@ module
 import Mathlib.RingTheory.Coalgebra.CoassocSimps
 import Mathlib.RingTheory.PicardGroup
 import TauCeti.NumberTheory.NumberField.CMField.AdelicLattice
+import TauCeti.LinearAlgebra.Matrix.ColumnRowPartitioned
 import TauCeti.LinearAlgebra.Matrix.Range
 import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
@@ -59,15 +60,6 @@ discriminant. Source: E. Bombieri, J. Vaaler, On Siegel's lemma, Invent. Math. 7
 @[expose] public section
 
 noncomputable section
-
-open Matrix Sum in
-/-- The columns of two matrices set side by side span the sum of the two column spaces. -/
-lemma New.colSpan_fromCols {K m n₁ n₂ : Type*} [CommRing K] [Fintype n₁] [Fintype n₂]
-    (A : Matrix m n₁ K) (B : Matrix m n₂ K) : colSpan (A.fromCols B) = colSpan A ⊔ colSpan B := by
-  ext v
-  simp only [Submodule.mem_sup, LinearMap.mem_range, mulVecLin_apply, exists_exists_eq_and]
-  exact ⟨fun ⟨c, hc⟩ ↦ ⟨c ∘ inl, c ∘ inr, by rw [← hc, fromCols_mulVec]⟩,
-    fun ⟨a, b, hab⟩ ↦ ⟨a ⊕ᵥ b, (fromCols_mulVec_sumElim A B a b).trans hab⟩⟩
 
 namespace New.Filling
 
@@ -145,7 +137,8 @@ lemma exists_isKernelExtension {A : Matrix σ P k} {x : Matrix P σ k} (h_det : 
   have hCy : C * y = 0 := by simp [C, Matrix.mul_assoc, hAy]
   refine ⟨_, y, {
     hasLeftInv := ⟨_, fromRows_mul_fromCols_eq_one hCx hCy hl⟩
-    colSpan_fromCols := (colSpan_fromCols x y).trans (le_antisymm (sup_le hL hyL) fun v hv ↦ ?_)
+    colSpan_fromCols :=
+      (Matrix.range_mulVecLin_fromCols x y).trans (le_antisymm (sup_le hL hyL) fun v hv ↦ ?_)
     colSpan_le := hyL
     mul_eq_zero := hAy
     eq_zero_of_mulVec_mem := ?_ }⟩

@@ -241,6 +241,11 @@ open scoped Pointwise in
 lemma star_idem_conjClosure : star (idem S.conjClosure) = idem S.conjClosure := by
   simp [star_idem, S.union_comm]
 
+/-- Projecting to the conjugation closure `S.conjClosure` fixes everything supported on `S`, since
+`S ⊆ S.conjClosure`. -/
+lemma idem_conjClosure_mul_idem : idem S.conjClosure * idem S = idem S := by
+  rw [idem_mul_idem, Set.inter_eq_right.2 Set.subset_union_left]
+
 namespace Gf
 
 variable (n S) in

@@ -580,12 +580,10 @@ private lemma IsAdapted.sliceDatum_schrodingerAct_boxIndicator
       D.finFrameVector g t x y b' + D.finFrameVector g t a w b =
         D.finFrameVector g t (x + a) (y + w) (b' + b) := by
     simp [finFrameVector, ← Sum.elim_add_add, ← mulVec_add]
-  have h_idem : idem S * idem S.conjClosure = idem S := by
-    rw [idem_mul_idem, Set.inter_eq_left.2 Set.subset_union_left]
   -- By `finFrameVector_mem_integralBox` the two integrands have the same support.
   simp [schrodingerAct, h_add, h.finFrameVector_mem_integralBox, ite_and, mul_add,
     ← mul_assoc, idem_mul_self, ← AddChar.map_add_eq_mul]
-  simp [h_idem, integralBox, smul_smul]
+  simp [integralBox, smul_smul, mul_comm (idem S) (idem S.conjClosure), idem_conjClosure_mul_idem]
   congr! 3
   -- The phases differ by a trace `τ + star τ`, which `selfDualAddChar` does not see.
   apply selfDualAddChar_congr (half * idem S * star (x + x + a) ⬝ᵥ b) (zero_mem _)

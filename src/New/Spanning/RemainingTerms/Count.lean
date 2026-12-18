@@ -22,8 +22,8 @@ The main notions used in the statements:
   representatives of their double cosets, have a cell rank, and lie over one block `(c, s, c')`
   whose `s` agrees (`S.Agrees s`);
 * `commonLink γ γ'`: the subspace of `X₀` that two terms have in common; its dimension is the rank
-  of their common lattice `L₁₂ = S.pairLattice c c' γ γ'`, which has corank `l` if this dimension is
-  `k - l`;
+  of their common lattice `L₁₂ = S.pairLattice c c' γ γ'`, and its codimension
+  `S.commonCorank γ γ'` is the corank of `L₁₂`;
 * `S.termLattice c c' γ`: the lattice `L_γ ⊆ Λ ∩ X₀` of a term, where `Λ` is the adelic lattice of
   the class `c` and `Λ ∩ X₀` is `S.classLatticeX₀ c`.
 
@@ -116,7 +116,7 @@ variable (S) in
 `S.discriminantBound`. -/
 def boundedDiscNearPairs (l : ℕ) (c c' : S.Classes) : Set (S.G E × S.G E) :=
   {q : S.G E × S.G E | S.IsNearPairOverAgreeingBlock c c' q ∧
-    finrank E (commonLink q.1 q.2) + l = 𝔰.k ∧
+    S.commonCorank q.1 q.2 = l ∧
     S.pairDiscriminant c c' q.1 q.2 ≤ S.discriminantBound}
 
 section AdmissibleCount
@@ -187,8 +187,9 @@ lemma sum_pairDiscriminant_inv_le_tsum :
     (w := fun (_, L) ↦ .ofReal (discriminant r L.val ^ 𝔰.k)⁻¹)
     (fun i y ↦ termPair i ∈ terms y ×ˢ terms y) ?_ ?_).trans_eq ?_
   · -- Both terms of a pair have the label of its block, and their lattices contain the common one.
-    rintro ⟨c', ⟨γ, γ'⟩, h_pair, h_link, h_disc⟩
-    obtain rfl : r = finrank E (commonLink γ γ') := Nat.add_right_cancel (h_rank.trans h_link.symm)
+    rintro ⟨c', ⟨γ, γ'⟩, h_pair, rfl, h_disc⟩
+    obtain rfl : r = finrank E (commonLink γ γ') :=
+      Nat.add_right_cancel (h_rank.trans (finrank_commonLink_add_commonCorank γ γ').symm)
     obtain ⟨t, ht⟩ : ∃ t : S.reducedImage besselS, S.IsLabeledPair c c' t γ γ' :=
       exists_isLabeledPair_of_isNearPairOverAgreeingBlock h_pair
     let L : S.ClassBoundedDiscLattice c (finrank E (commonLink γ γ')) :=
@@ -223,8 +224,8 @@ theorem sum_pairDiscriminant_inv_le {l : ℕ} (hl_le : l ≤ 𝔰.n ^ 3) :
   obtain h_corank_gt | h_corank_le := lt_or_ge 𝔰.k l
   · -- No lattice has corank above `k`, so the sum is empty.
     have h_empty (c c' : S.Classes) : IsEmpty (S.boundedDiscNearPairs l c c') := by
-      refine ⟨fun ⟨q, _, h_link, _⟩ ↦ ?_⟩
-      have h_le : l ≤ 𝔰.k := Nat.le_of_add_left_le h_link.le
+      refine ⟨fun ⟨q, _, h_corank, _⟩ ↦ ?_⟩
+      have h_le : l ≤ 𝔰.k := h_corank ▸ Nat.sub_le ..
       exact h_corank_gt.not_ge h_le
     simp only [tsum_empty, Finset.sum_const_zero, zero_le]
   obtain ⟨r, h_rank⟩ : ∃ r : ℕ, r + l = 𝔰.k := ⟨𝔰.k - l, Nat.sub_add_cancel h_corank_le⟩

@@ -843,14 +843,13 @@ private lemma imageBasis_last_J₁_entries :
     have h_coeff : (subframeBlock hi Z)⁻¹ *ᵥ L.col (last i) = t • c := by
       rw [← one_mulVec (t • c), ← nonsing_inv_mul _ hδ.isUnit, ← mulVec_mulVec, mulVec_smul,
         h_block_mulVec, hL_col, ← Pi.single_smul, smul_eq_mul, ht_mul]
-    rw [imageBasis, ← mulVec_single_one, ← mulVec_mulVec, mulVec_single_one, ← mulVec_mulVec,
-      h_coeff, mulVec_smul, h_shared, mulVec_smul]
+    rw [imageBasis, col_mul_eq_mulVec_col, ← mulVec_mulVec, h_coeff, mulVec_smul, h_shared,
+      mulVec_smul]
   set ω' : Matrix 𝔰.BesselIndex (Fin (i + 1)) ℂ := imageBasis hi γ Z L
   have h_orth : (ω'ᴴ * 𝔰.J₁ * (ω' - ω)) (last i) (last i) = 0 := by
     change star (ω'.col (last i)) ᵥ* 𝔰.J₁ ⬝ᵥ (ω' - ω).col (last i) = 0
-    rw [h_last, star_mulVec, vecMul_vecMul, ← dotProduct_mulVec, ← mulVec_single_one,
-      mulVec_mulVec, h.conjTranspose_frameCols_mul_J₁_mul_sub_eq_zero hZ, zero_mulVec,
-        dotProduct_zero]
+    rw [h_last, star_mulVec, vecMul_vecMul, ← dotProduct_mulVec, ← col_mul_eq_mulVec_col,
+      h.conjTranspose_frameCols_mul_J₁_mul_sub_eq_zero hZ, col_zero, Pi.zero_apply, dotProduct_zero]
   have h_self : (ω'ᴴ * 𝔰.J₁ * ω') (last i) (last i) = -(‖L (last i) (last i)‖ ^ 2 : ℝ) := by
     change star (ω'.col (last i)) ᵥ* 𝔰.J₁ ⬝ᵥ ω'.col (last i) = _
     rw [← dotProduct_mulVec, h_last, form_frameCols_mulVec]

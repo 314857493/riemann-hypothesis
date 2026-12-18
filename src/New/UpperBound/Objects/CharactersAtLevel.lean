@@ -131,24 +131,6 @@ theorem tensorChainLift_eq_zero_of_ramified
 
 end TensorChainScaling
 
-/-- If `ω(1, z_w)` on the second tensor factor of `τ i` fixes `τ i`, then regrouping `τ` into
-`2 * p` single factors via `TensorChain.ofPairs` is fixed by the chain map acting as `ω(1, z_w)` on
-factor `2 * i + 1` and as `1` on all other factors. -/
-private lemma tensorChain_map_ofPairs_eq_self
-    {τ : ∀ i : ℕ, (D.homX (2 * i)).finitePart ⊗[ℂ] (D.homX (2 * i + 1)).finitePart} {i p : ℕ}
-    (h_fix : map LinearMap.id ((D.liftKernel ϑ (2 * i + 1)).ω
-      (1, scalarFin (D.X (2 * i + 1 + 1)) (D.scalingGenerator w))) (τ i) = τ i) :
-    TensorChain.map (fun l : ℕ ↦ if l = 2 * i + 1 then
-          (D.liftKernel ϑ l).ω (1, scalarFin (D.X (l + 1)) (D.scalingGenerator w)) else 1) (2 * p)
-        (TensorChain.ofPairs τ p) =
-      TensorChain.ofPairs τ p := by
-  rw [TensorChain.map_ofPairs]
-  congr! with l
-  rw [ite_eq_right (by omega)]
-  obtain rfl | _ := eq_or_ne l i
-  · rwa [ite_eq_left rfl]
-  · rw [ite_eq_right (by omega), TensorProduct.map_one, one_apply_eq_self]
-
 /-- For each `l`, the finite adelic unitary groups of the definite spaces `X_l` and `X_{l+1}` act
 by the twisted Weil action `ω` on the data (Schwartz functions in `(D.homX l).finitePart`) of the
 theta lift `D.liftKernel ϑ l` from forms on `X_l` to forms on `X_{l+1}`, twisted by the tame
@@ -172,7 +154,9 @@ theorem doubleLiftChain_eq_zero_of_ramified
   dsimp only [doubleLiftChain]
   rw [← TensorChain.lift_ofPairs]
   exact D.tensorChainLift_eq_zero_of_ramified ϑ w (by omega) _
-    (D.tensorChain_map_ofPairs_eq_self ϑ w h_fix) hφ
+    (TensorChain.map_ite_ofPairs_eq_self
+      (fun l ↦ (D.liftKernel ϑ l).ω (1, scalarFin (D.X (l + 1)) (D.scalingGenerator w)))
+      τ p h_fix) hφ
 
 end Scalings
 

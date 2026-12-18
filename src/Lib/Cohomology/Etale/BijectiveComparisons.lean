@@ -3,12 +3,12 @@ module
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.EnoughProjectives
 public import Mathlib.CategoryTheory.Monoidal.FunctorCategory
 public import Mathlib.CategoryTheory.Monoidal.Types.Basic
-import Mathlib.AlgebraicTopology.AlternatingFaceMapComplex
 import Mathlib.CategoryTheory.Abelian.Exact
 import Mathlib.CategoryTheory.EffectiveEpi.Comp
 import Mathlib.CategoryTheory.ExtremalEpi
 import Mathlib.CategoryTheory.Monoidal.Cartesian.FunctorCategory
 import Mathlib.CategoryTheory.Subfunctor.Equalizer
+import TauCeti.CategoryTheory.Abelian.FunctorCohomology.WitnessCocycle
 public import Lib.General.Algebra.LongExactSequences
 
 /-!
@@ -107,22 +107,20 @@ alternating sum of the maps that drop one witness. -/
 def boundary (m : ℕ) : freeAb.obj (witnessed R (m + 1)) ⟶ freeAb.obj (witnessed R m) :=
   ∑ j : Fin (m + 1), (-1) ^ j.val • freeAb.map (reindexWitness R j.succAbove)
 
-/-- The boundary of a boundary is zero. -/
+/-- The boundary of a boundary is zero: dropping each witness gives the same face maps as in the
+augmented simplicial object of points with witnesses, so the alternating sums agree. -/
 lemma boundary_comp_boundary (m : ℕ) : boundary R (m + 1) ≫ boundary R m = 0 := by
-  cases m with
-  | zero =>
-    -- Dropping the two witnesses of a point in either order gives the same point.
-    rw [boundary, boundary, Fin.sum_univ_two, Fin.sum_univ_one]
-    simp only [Fin.val_zero, Fin.val_one, pow_zero, pow_one, one_smul, neg_one_zsmul,
-      Preadditive.add_comp, Preadditive.neg_comp, add_neg_eq_zero, ← freeAb.map_comp]
-    refine congrArg freeAb.map ?_
-    ext A t
-    exact Subtype.ext (Prod.ext rfl (Subsingleton.elim _ _))
-  | succ m =>
-    -- The points with `m + 1` witnesses, for all `m`, form a simplicial object, and `boundary`
-    -- is the differential of its alternating face map complex.
-    exact AlgebraicTopology.AlternatingFaceMapComplex.d_squared
-      (.mk _ (fun g ↦ reindexWitness R g.unop) ⋙ freeAb) m
+  have h_boundary (k : ℕ) : boundary R k = Witnessed.boundary R k := by
+    rw [boundary, Witnessed.boundary_eq_sum]
+    refine Finset.sum_congr rfl fun j _ ↦ ?_
+    have h_reindex : reindexWitness R j.succAbove = Witnessed.reindex R j.succAbove := by
+      ext A t
+      exact Subtype.ext (Prod.ext (Witnessed.reindex_app_fst R _ A t).symm
+        (funext fun i ↦ (Witnessed.reindex_app_snd R _ A t i).symm))
+    rw [h_reindex]
+    rfl
+  rw [h_boundary, h_boundary]
+  exact Witnessed.boundary_comp_boundary R m
 
 /-- The map induced by the boundary, from the chains with `m + 1` witnesses modulo boundaries to
 the chains with `m` witnesses. -/

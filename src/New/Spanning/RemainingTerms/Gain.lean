@@ -74,14 +74,14 @@ lemma linkCorank_eq_zero_iff : S.linkCorank γ γ' = 0 ↔ link γ = link γ' :=
     Submodule.eq_of_le_of_finrank_le inf_le_right ((finrank_link γ').trans_le h_le)
   exact h_left.symm.trans h_right
 
-/-- Let `γ` have cell rank `j`. The codimension in `X₀` of `commonLink γ γ'`, the space of the
-vectors that both links send to one vector of `X₀`, is at most `c⁺ + (j - ϱ)`. Here
+/-- Let `γ` have cell rank `j`. The corank `S.commonCorank γ γ'`, the codimension in `X₀` of the
+space of the vectors that both links send to one vector of `X₀`, is at most `c⁺ + (j - ϱ)`. Here
 `c⁺ = S.linkCorank γ γ'` is the codimension of the intersection of the links in each of them, and
 the natural number `j - ϱ` is `1` at the top rank and `0` below. -/
-lemma le_finrank_commonLink_add (h_cell : S.HasCellRank j γ) (γ' : S.G E) :
-    𝔰.k ≤ finrank E (commonLink γ γ') + S.linkCorank γ γ' + (j - 𝔰.ϱ) := by
+lemma commonCorank_le (h_cell : S.HasCellRank j γ) (γ' : S.G E) :
+    S.commonCorank γ γ' ≤ S.linkCorank γ γ' + (j - 𝔰.ϱ) := by
   have h_inf := h_cell.finrank_link_inf_le γ'
-  rw [linkCorank]
+  rw [commonCorank, linkCorank]
   omega
 
 /-- Let `γ` and `γ'` have cell ranks and the same link. Then `𝗀 = S.termDisc` vanishes at `γ` if and
@@ -653,18 +653,17 @@ private lemma exists_mem_intVectors_inf_mulVec_eq {R : Type*} [CommRing R] {O : 
 
 omit [HasEnoughRootsOfUnity E 5040] in
 /-- Given a vector `v : 𝔰.κ → 𝔸f E` whose image under `S.classCoordX₀ c` is integral and whose
-products with the frame of `g = S.translateByClassReps c c' γ` lie in `M` times the isotropic
-column lattice, there is an integral vector `a : Fin 𝔰.ϱ → 𝔸f E` such that the lifted vector
-`-(S.ideleM • a) ⊕ᵥ (S.classCoordX₀ c *ᵥ v ⊕ᵥ 0)` is integral and orthogonal to the frame of `γ`. -/
+products with the frame of `g = S.translateByClassReps c c' γ` lie in `M` times the lattice
+`S.isotropicProducts g`, there is an integral vector `a : Fin 𝔰.ϱ → 𝔸f E` such that the lifted
+vector `-(S.ideleM • a) ⊕ᵥ (S.classCoordX₀ c *ᵥ v ⊕ᵥ 0)` is integral and orthogonal to the frame of
+`γ`. -/
 private lemma exists_lift_orthogonal_frameImage {v : 𝔰.κ → 𝔸f E}
     (hv_int : S.classCoordX₀ c *ᵥ v ∈ intVectors (Ô E) 𝔰.MiddleIndex)
     (hv_products :
       ((frameMiddle (S.translateByClassReps c c' γ :
           Matrix 𝔰.BesselIndex 𝔰.BesselIndex (𝔸f E)))ᴴ *
         S.latticeMiddle (𝔸f E) * S.classCoordX₀ c) *ᵥ v ∈
-      S.ideleM • colLattice (Ô E)
-        (isotropicRows ((S.latticeMiddle (𝔸f E)).frameGram
-          (S.translateByClassReps c c' γ)))ᴴ) :
+      S.ideleM • S.isotropicProducts (S.translateByClassReps c c' γ)) :
     ∃ a ∈ intVectors (Ô E) (Fin 𝔰.ϱ),
       -(S.ideleM • a) ⊕ᵥ (S.classCoordX₀ c *ᵥ v ⊕ᵥ 0) ∈ intVectors (Ô E) 𝔰.BesselIndex ∧
       ((frameImage (S.translateByClassReps c c' γ :
@@ -700,9 +699,7 @@ lemma map_commonPart_le (h_over : γ ∈ S.termsOver c s c') (h_over' : γ' ∈ 
             ((frameImage (S.translateByClassReps c c' γ' :
               Matrix 𝔰.BesselIndex 𝔰.BesselIndex (𝔸f E)))ᴴ *
               (S.latticeMiddle (𝔸f E)).splitGram).mulVecLin.restrictScalars (Ô E)) ⊔
-        S.ideleM • colLattice (Ô E)
-          (isotropicRows ((S.latticeMiddle (𝔸f E)).frameGram
-            (S.translateByClassReps c c' γ')))ᴴ := by
+        S.ideleM • S.isotropicProducts (S.translateByClassReps c c' γ') := by
   -- The vector `v` has a lift `y = v - M a`, `a ∈ Λ ∩ A`, orthogonal to the frame of `γ`. The
   -- element `m = γ' γ⁻¹` is congruent to `1` modulo `M`, and `m y` is orthogonal to the frame of
   -- `γ'`. So `v = M a + M w + m y` with `w = -M⁻¹ (m - 1) y` integral.

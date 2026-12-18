@@ -13,6 +13,8 @@ datum that is equivariant for the rational points. Such a kernel lifts algebraic
 to rank `n'`.
 
 * `New.IsLiftWeight`: the condition on ranks and weights under which the lift exists.
+* `New.FitsRanks.sum_diagramWeight_eq_boxes`: under `New.FitsRanks`, the row lengths
+  `diagramWeight` over all places and the first `card n` rows sum to `boxes κ (card n')`.
 * `New.Kernel`: the abstract theta kernel.
 * `New.Kernel.lift`, `New.Kernel.lift_equivariant`: the theta lift of a kernel and its equivariance
   under `G × G'`.
@@ -71,6 +73,26 @@ def IsLiftWeight {Φ : Type} (n n' : Type) [Fintype n] [Fintype n'] (κ : Φ →
   Fintype.card n < Fintype.card n' ∧
   -- The columns of height `card n` are added to the exponent of the determinant.
   e = fun τ ↦ eb τ + κ τ (Fintype.card n)
+
+/-- Let `κ τ h` count the columns of height `h` at the place `τ`. If `κ` fits the ranks `card n` and
+`card n'` (`New.FitsRanks`: no column has height strictly between them), then the row lengths
+`diagramWeight` of the diagram formed by the columns of height below `card n'`, summed over all
+places and the first `card n` rows, add up to the number of boxes of that diagram. -/
+lemma FitsRanks.sum_diagramWeight_eq_boxes {n n' Φ : Type} [Fintype n] [Fintype n']
+    [Fintype Φ] {κ : Φ → ℕ → ℕ}
+    (hκ : FitsRanks (fun _ : Φ ↦ n) (fun _ : Φ ↦ n') κ) :
+    ∑ x : Φ × Fin (Fintype.card n), diagramWeight (rankAt fun _ : Φ ↦ n') κ (x.1, x.2) =
+      boxes κ (Fintype.card n') := by
+  simp only [sum_prod_type, diagramWeight_apply]
+  refine sum_congr rfl fun τ _ ↦ ?_
+  -- Exchange the sums: a column of height `k` meets the rows `i < k`, and there are `k` of them
+  -- in `Fin (card n)` unless `κ τ k = 0`.
+  calc ∑ i : Fin (card n), ∑ k ∈ Ioo (i : ℕ) (card n'), κ τ k
+    _ = ∑ k ∈ range (card n'), ∑ _i ∈ {i : Fin (card n) | i < k}, κ τ k := sum_comm' (by grind)
+    _ = ∑ k ∈ range (card n'), k * κ τ k := by
+        refine sum_congr rfl fun k hk ↦ ?_
+        have h_height : k ≤ card n ∨ κ τ k = 0 := by grind [FitsRanks]
+        simpa [Fin.card_filter_val_lt] using h_height
 
 section
 

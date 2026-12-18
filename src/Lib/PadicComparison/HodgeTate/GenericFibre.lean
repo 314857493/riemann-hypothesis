@@ -8,6 +8,7 @@ public import Lib.PadicComparison.Descent.TestCovers -- shake: keep (needed publ
 import TauCeti.RingTheory.Localization.Away.Basic
 import TauCeti.RingTheory.Perfectoid.Integral.Tilt
 import Lib.PadicHodge.PeriodRings.CrystallineRings
+import TauCeti.RingTheory.Etale.Lifting
 
 /-!
 # The ring R[1/p] of a p-adic test and the square-zero extension W(R♭)[1/p]/(ker θ)²
@@ -200,7 +201,7 @@ lemma existsUnique_lift_thickening :
                                                     commutes' := c.thickeningProj_padicInt }
   change ∃! ρ : PadicAlgCl p →ₐ[ℤ_[p]] c.Thickening, ∀ z, π (ρ z) = s z
   simpa only [AlgHom.ext_iff, AlgHom.comp_apply] using
-    New.Variety.existsUnique_algHom_lift s π c.thickeningProj_surjective h_nil
+    FormallyEtale.existsUnique_lift_of_surjective π c.thickeningProj_surjective h_nil s
 
 /-- The unique `ℤ_p`-algebra map from `ℚ̄_p` to the thickening that lifts the structure map
 `ℚ̄_p → ℂ_p → R[1/p]` along `thickeningProj`. -/
