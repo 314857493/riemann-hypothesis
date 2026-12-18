@@ -57,7 +57,7 @@ lake exe cache get
 lake build
 ```
 
-This needs Python 3.11 or newer and curl 7.71 or newer, with no credentials. The command restores
+This needs Python 3.11 or newer and curl 7.73 or newer, with no credentials. The command restores
 the Mathlib, Tau Ceti, and project caches in that order. Run it before editing the Lean sources
 or build configuration so it can match the published build inputs.
 `lake exe mathlib/cache get` fetches Mathlib alone.
