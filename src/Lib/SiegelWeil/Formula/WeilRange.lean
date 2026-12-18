@@ -846,6 +846,49 @@ lemma New.SiegelWeil.integrable_theta_splitWeil (P : SiegelWeil.CompleteSplittin
       lintegral_mono fun h ↦ by simpa [normalisedTorus_zero, -theta_apply] using h_theta h 0 f
     _ < ⊤ := (lintegral_mul_const _ mN).trans_lt (by finiteness)
 
+include T in
+/-- Splitting off the isotropic line spanned by column `ι` of `P.k` produces a strictly smaller
+complement `S₁` carrying a complete splitting `P₁` whose number of hyperbolic planes is strictly
+less than `card p`. -/
+private lemma New.SiegelWeil.exists_col_splitting_and_completeSplitting (ι : p) :
+    ∃ (n₁ : Type) (_ : Fintype n₁) (_ : DecidableEq n₁) (s₁ : n₁ → ℤˣ) (S₁ : Space E n₁ s₁)
+      (D₁ : S.Splitting S₁ Unit) (r₁ : ℕ) (_ : SiegelWeil.CompleteSplitting S₁ (Fin r₁)),
+      D₁.k = replicateCol Unit (fun i : n ↦ P.k i ι) ∧
+      card n₁ < card n ∧ r₁ < card p := by
+  let k : Matrix n Unit E := replicateCol Unit fun i : n ↦ P.k i ι
+  have hk_ne : (fun i : n ↦ P.k i ι) ≠ 0 := fun h_zero ↦ by
+    simpa [funext_iff.mp h_zero] using exists_mul_k_apply_ne_zero P 1 ι
+  have hk_isotropic : kᴴ * S.J * k = 0 :=
+    congrArg (fun M : Matrix p p E ↦ M.submatrix (fun _ : Unit ↦ ι) fun _ : Unit ↦ ι) P.gram_kk
+  obtain ⟨n₁, s₁, S₁, D₁, hk⟩ := S.exists_splitting (HasLeftInv.of_ne_zero hk_ne) hk_isotropic
+  obtain ⟨σ, -⟩ := exists_lagrangian_equiv_col_mem T P D₁ hk
+  let L₁ := σ.symm ⟨P.lagrangian, Pi.single ι 1, mulVec_single_one P.k ι⟩
+  let P₁ : SiegelWeil.CompleteSplitting S₁ (Fin L₁.numPlanes) := L₁.chosenSplitting
+  exact ⟨Fin n₁, inferInstance, inferInstance, s₁, S₁, D₁, L₁.numPlanes, P₁, hk,
+    by simp [D₁.card_eq], by
+      have hP : card n = 2 * card p := by simpa using P.card_eq
+      have hP₁ : card (Fin n₁) = 2 * L₁.numPlanes := by simpa using P₁.card_eq
+      have hD₁ : card n = card (Fin n₁) + 2 := by simpa using D₁.card_eq
+      omega⟩
+
+/-- The Siegel–Weil defect functional `f ↦ vol([U(T)]) * ∑' L, zeroTerm T L f - ∫ θ (ω(1, h) f)`
+is invariant under the adelic group `U(T)(𝔸)` and under the rational unitary group `U(S)(E)`. -/
+private lemma New.SiegelWeil.siegelWeilDefect_invariant {ℓ : 𝒮 (S.hom T) →L[ℂ] ℂ}
+    (hℓ : ∀ f : 𝒮 (S.hom T),
+      ℓ f = T.quotMeasure.real univ * ∑' L : Lagrangian S, Lagrangian.zeroTerm T L f -
+        ∫ h : G E t, θ (S.hom T) (splitWeil S T (1, h) f) ∂T.quotMeasure) :
+    (∀ (h : G E t) (g : 𝒮 (S.hom T)), ℓ (splitWeil S T (1, h) g) = ℓ g) ∧
+    (∀ (γ : U S.J) (g : 𝒮 (S.hom T)), ℓ (splitWeil S T (S.ratEmbed γ, 1) g) = ℓ g) := by
+  refine ⟨fun h g ↦ ?_, fun γ g ↦ ?_⟩
+  · simpa [hℓ, Lagrangian.zeroTerm, mixedValue_splitWeil] using!
+      Exchange.thetaIntegral_pairWeil (S := S) (T := T) (1, h) 1
+  · obtain ⟨σ, hσ⟩ := exists_lagrangian_equiv_containing T (isometrySplitting γ)
+    have h_aut (h : G E t) :
+        θ _ (splitWeil S T (S.ratEmbed γ, h) g) = θ _ (splitWeil S T (1, h) g) := by
+      simpa only [mul_one] using (pairThetaKer ..).theta_rat_mul _ ⟨γ, rfl⟩ 1
+    rw [hℓ, ← (σ.trans (.subtypeUnivEquiv (by simp [isometrySplitting, colSpan]))).tsum_eq]
+    simp [hℓ, hσ, zeroTerm_isometrySplitting, rep_apply_apply, h_aut, -theta_apply, Prod.mk_one_one]
+
 /-- The Siegel–Weil formula in Weil's range. Let `S` be split into `p` hyperbolic planes and let `T`
 have rank greater than `2 p`. Then the operator norms of the zero terms along the Lagrangians `L` of
 `S` are summable. Moreover, for every `f` the function `h ↦ θ (ω(1, h) f)` is integrable for the
@@ -899,33 +942,15 @@ theorem New.SiegelWeil.siegel_weil (P : SiegelWeil.CompleteSplitting S p)
   have h_lim (C : Set (𝒮 (S.hom T))) (hC : IsCompact C) (ι : p) :
       Tendsto (fun z : (p → ℕ) × C ↦ ℓ (normalisedTorus T P z.1 z.2))
         (atTop.comap fun z : (p → ℕ) × C ↦ z.1 ι) (nhds 0) := by
-    -- Split off the line spanned by the column `ι`. Its complement `S₁` has a Lagrangian, hence a
-    -- complete splitting, and the formula holds for it by induction.
-    let k : Matrix n Unit E := replicateCol Unit fun i : n ↦ P.k i ι
-    have hk_ne : (fun i : n ↦ P.k i ι) ≠ 0 := fun h_zero ↦ by
-      simpa [funext_iff.mp h_zero] using exists_mul_k_apply_ne_zero P 1 ι
-    have hk_isotropic : kᴴ * S.J * k = 0 :=
-      congrArg (fun M : Matrix p p E ↦ M.submatrix (fun _ : Unit ↦ ι) fun _ : Unit ↦ ι) P.gram_kk
-    obtain ⟨n₁, s₁, S₁, D₁, hk⟩ := S.exists_splitting (HasLeftInv.of_ne_zero hk_ne) hk_isotropic
-    obtain ⟨σ, -⟩ := exists_lagrangian_equiv_col_mem T P D₁ hk
-    let L₁ := σ.symm ⟨P.lagrangian, Pi.single ι 1, mulVec_single_one P.k ι⟩
-    let P₁ : CompleteSplitting S₁ (Fin L₁.numPlanes) := L₁.chosenSplitting
-    obtain ⟨-, ih⟩ := IH _ (by simp [← h_card, D₁.card_eq]) P₁
-      (by linarith [P.card_eq, P₁.card_eq, D₁.card_eq]) rfl
+    -- Split off the line spanned by the column `ι`. Its complement `S₁` has a complete splitting
+    -- with strictly smaller rank, so the formula holds for it by induction.
+    obtain ⟨n₁, _, _, s₁, S₁, D₁, r₁, P₁, hk, h_lt_n, h_lt_p⟩ :=
+      exists_col_splitting_and_completeSplitting T P ι
+    obtain ⟨-, ih⟩ := IH _ (h_card ▸ h_lt_n) P₁ (by simp; omega) rfl
     simpa only [hℓ] using tendsto_tsum_zeroTerm_sub_integral_theta T P hm
       (fun g ↦ (h_sum g).summable) h_int D₁ hk ih hC
   -- `ℓ` is invariant under `U(T)(𝔸)` and under the rational points of `S`.
-  have h_invT (h : G E t) (g : 𝒮 (S.hom T)) : ℓ (splitWeil S T (1, h) g) = ℓ g := by
-    simpa [hℓ, Lagrangian.zeroTerm, mixedValue_splitWeil] using!
-      Exchange.thetaIntegral_pairWeil (S := S) (T := T) (1, h) 1
-  have h_invS (γ : U S.J) (g : 𝒮 (S.hom T)) :
-      ℓ (splitWeil S T (S.ratEmbed γ, 1) g) = ℓ g := by
-    obtain ⟨σ, hσ⟩ := exists_lagrangian_equiv_containing T (isometrySplitting γ)
-    have h_aut (h : G E t) :
-        θ _ (splitWeil S T (S.ratEmbed γ, h) g) = θ _ (splitWeil S T (1, h) g) := by
-      simpa only [mul_one] using (pairThetaKer ..).theta_rat_mul _ ⟨γ, rfl⟩ 1
-    rw [hℓ, ← (σ.trans (.subtypeUnivEquiv (by simp [isometrySplitting, colSpan]))).tsum_eq]
-    simp [hℓ, hσ, zeroTerm_isometrySplitting, rep_apply_apply, h_aut, -theta_apply, Prod.mk_one_one]
+  obtain ⟨h_invT, h_invS⟩ := siegelWeilDefect_invariant T hℓ
   rw [eq_comm, ← sub_eq_zero, ← hℓ]
   exact eq_zero_of_le_tsum_zeroTerm (by simp [P.card_eq]) hm h_invT
     (fun g ↦ (h_sum _).summable.norm)
