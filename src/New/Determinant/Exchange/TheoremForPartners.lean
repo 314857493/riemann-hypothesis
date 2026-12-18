@@ -256,8 +256,7 @@ lemma exists_mul_thetaSmall_adjointDatum_eq_mul_integral (U : Space E b u) (σ :
   congr with h
   -- As `card n = 2 * k`, the characters of the two kernels differ by `γ (det g)`.
   rw [mul_assoc, ← h_flip _ _ h g h.neg (by simp [G.adeleMatrix_neg, G.adeleMatrix_one])]
-  simp [pairTheta, pairWeil, pairChar_apply, circleChar_inv_apply, G.det_neg, rankTwist, hk,
-    pow_mul', field]
+  simp [pairTheta, pairWeil, pairChar_apply, G.det_neg, rankTwist, hk, pow_mul', field]
 
 variable [DecidableEq r]
 
