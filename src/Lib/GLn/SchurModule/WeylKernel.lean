@@ -254,7 +254,7 @@ omit [DecidableEq Φ] [∀ τ : Φ, DecidableEq (n τ)]
 /-- Mapping the coefficients of the kernel `weylKernel n κ y` along a ring homomorphism `φ` gives
 the kernel at the array `φ ∘ y`. -/
 lemma map_weylKernel : MvPolynomial.map φ (weylKernel n κ y) = weylKernel n κ (φ ∘ y) := by
-  simp [weylKernel, rowSubst, map_aeval_eq_aeval_map_map, -map_aeval, ← C_mul']
+  simp [weylKernel, rowSubst, map_aeval_eq_aeval_map_map, ← C_mul']
 
 /-- `f(yᵀ x)` as a polynomial in `x`: the product of the leading minors of `yᵀ x`. -/
 lemma rowSubst_highestPoly :
@@ -458,12 +458,12 @@ tensors are orthonormal, restricted to the Weyl module. -/
 lemma fillingMatrix_transpose_mul_self :
     (fillingMatrix n κ)ᵀ * fillingMatrix n κ = weylGram n κ := by
   -- Compare the polynomials of both matrices applied to an evaluation vector: each is the kernel.
-  refine toLin'.injective
+  refine mulVecLin_injective
     (ext_weylEval 0 (fun y _ _ ↦ nablaCombination_injective ?_) Set.infinite_univ)
   have h_int : weylGramOver (R := ℤ) = weylGram n κ := Matrix.ext fun i j ↦ by simp
   have h_gram : nablaCombination κ (weylGram n κ *ᵥ weylEval n κ y) = weylKernel n κ y := by
     rw [← h_int, nablaCombination_weylGramOver_mulVec, toPoly_weylEval]
-  rw [toLin'_apply, toLin'_apply, h_gram, weylKernel_eq_sum_fillingPoly, ← mulVec_mulVec,
+  rw [mulVecLin_apply, mulVecLin_apply, h_gram, weylKernel_eq_sum_fillingPoly, ← mulVec_mulVec,
     ← fillingMatrixOver_int, nablaCombination_transpose_mulVec]
   simp only [fillingMatrixOver_mulVec_weylEval]
 
