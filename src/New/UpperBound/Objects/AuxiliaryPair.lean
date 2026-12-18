@@ -37,6 +37,7 @@ are written Ξ.
 * `New.DescentPair`: the data of a descent pair; `New.DescentPair.FormV`: its forms on V, with the
   action `New.DescentPair.formAction` of ∏_M GL_r and the Hecke polynomial
   `New.DescentPair.heckePolyOnForms`.
+* `New.DescentPair.IsHeckeStable`: a subspace of forms on V is stable under the Hecke polynomials.
 * `New.DescentPair.fockPoly`, `New.DescentPair.blockDatum`, `New.DescentPair.conjKernel`,
   `New.DescentPair.normalizedDescent`: the Fock polynomial of a vector, the finite datum Ψ_bl ⊗ vac,
   the conjugate theta kernel as a linear form on weight vectors, and the normalized descent from
@@ -259,7 +260,7 @@ lemma residueLevelChar_firstBlockHom_conj (s : O.ChosenGL r)
 
 /-- The character of `New.DescentPair.levelGroup` obtained by reduction modulo the places of M and Q
 followed by `New.DescentPair.residueLevelChar`. -/
-abbrev levelChar : levelOf O.placeAt (descentResidueLevel O.toLevelPlaces O.incl) →* ℂ :=
+abbrev levelChar : O.levelGroup →* ℂ :=
   O.residueLevelChar.comp (levelOf.reduction O.placeAt (descentResidueLevel O.toLevelPlaces O.incl))
 
 /-- The weight action of a rational unitary element, multiplied by the level character at `k`,
@@ -285,8 +286,7 @@ abbrev FormV : Type := O.LevelForm (descentResidueLevel O.toLevelPlaces O.incl) 
 g_w) times π of a lift of the family equal to diag(g_w, 1) at M and to 1 at Q. -/
 def chosenGLRep {W : Type*} [AddCommGroup W] [Module ℂ W] (π : Representation ℂ (Gf E n) W) :
     Representation ℂ (O.ChosenGL r)
-      (levelSpace π (levelOf O.placeAt (descentResidueLevel O.toLevelPlaces O.incl)) O.levelChar)
-        where
+      (levelSpace π O.levelGroup O.levelChar) where
   toFun g := (∏ i : O.ChosenIndex, O.tamePart (O.chosenPlace i) (g i).val.det) •
     levelRep π O.residueLevelChar (firstBlockHom O.toLevelPlaces O.incl)
       (fun s x ↦ ⟨firstBlockHom_conj_mem_descentResidueLevel O.toLevelPlaces O.incl s x.prop,
@@ -358,6 +358,17 @@ def blockDatum : (O.W.hom (stdSpace E n)).finitePart :=
   delta% vacuumDatum O.W (stdSpace E n) (O.levelModulus 2) fun X ↦
     O.residueBlockDatum fun i ↦ X.map (levelResidueAt i)
 
+variable {O} in
+/-- The block datum `O.blockDatum` is the vector `Ψ_bl ⊗ vac` with the function
+`Ψ_bl = residueDatum O.placeAt O.residueBlockDatum` at the places of `O` and the vacuum
+elsewhere. -/
+lemma blockDatum_val :
+    O.blockDatum.val = schrodingerOp (O.W.hom (stdSpace E n)) O.places
+      (residueDatum O.placeAt O.residueBlockDatum) (vacElem (O.W.hom (stdSpace E n))) := by
+  have h_places : (O.levelModulus 2).places = O.places := places_levelModulus
+  rw [← liftFn_eq_residueDatum h_places, ← h_places]
+  rfl
+
 /-- The datum v_{P_ξ} ⊗ Ψ_bl ⊗ vac in 𝒮(Hom(W, V)): the Fock vector of the polynomial
 P_ξ = `New.DescentPair.fockPoly` ξ tensored with the finite datum `New.DescentPair.blockDatum`. -/
 @[simp]
@@ -395,8 +406,15 @@ def heckePolyOnForms {w : FinPlace E} (hw : star w ≠ w) (hS : w ∉ O.places.c
     -- `y` is spherical at `w`, so each `T_{w,j}` keeps its level and character.
     have h_sph : y ∈ sphericalAt (algFormRep O.columnCount O.detExp) w :=
       LevelPlaces.LevelForm.mem_sphericalAt ⟨y, hy⟩ hS
-    simp [heckePolyOp, heckePolyEval, sum_mem, Submodule.smul_mem,
+    simp [heckePolyOp_apply, sum_mem, Submodule.smul_mem,
       heckeSplit_mem_levelSpace hw _ h_sph levelOf_le_stdLevel hy]
+
+/-- A subspace Z of the forms on V is Hecke-stable if the Hecke polynomial operators H_w(X)
+(`New.DescentPair.heckePolyOnForms`) preserve it, for every complex number X and every split place w
+such that neither w nor w̄ is in M or Q. -/
+def IsHeckeStable (Z : Submodule ℂ O.FormV) : Prop :=
+  ∀ (w : FinPlace E) (hw : star w ≠ w) (hS : w ∉ O.places.conjClosure) (X : ℂ),
+    Z ∈ (O.heckePolyOnForms hw hS X).invtSubmodule
 
 omit [WeilData E] in
 /-- Let w be split with w, w̄ off M and Q. If a form y on V, viewed as a function on the finite
@@ -568,7 +586,7 @@ lemma DescentPair.blockDatum_eq_sum_modDatum :
   -- `identityBlockIndicator` by `pairWeil_modDatum_stdLevel`, and compare the naming functions at a
   -- matrix `x`.
   have h_one : (1 : G E (1 : n' → ℤˣ)) = (1, (1 : stdLevel E n').val) := rfl
-  simp_rw [h_one, blockDatum, liftFn_eq_residueDatum places_levelModulus,
+  simp_rw [h_one, blockDatum_val,
     ← liftFn_eq_residueDatum (places_levelModulus (c := 1)), pairWeil_modDatum_stdLevel,
     modDatum_vacVector, places_levelModulus, ← _root_.smul_apply, ← _root_.sum_apply, ← map_smul,
     ← map_sum]
@@ -688,6 +706,12 @@ lemma DescentPair.omega_blockDatum_eq_smul (k : stdLevel E n) (k' : stdLevel E n
     O.residueBlockDatum_inv_mul_mul h_chosen h_twist,
     ← O.charW_mul_charV_inv_mul_prod_tamePart k k']
   ring
+
+/-- An integral element with trivial reduction at the chosen places fixes the block datum. -/
+lemma DescentPair.omega_blockDatum_of_reduceFamily_eq_one (k : stdLevel E n)
+    (hk : reduceFamily O.chosenPlace k = 1) :
+    O.pairThetaKernel.ω ((1, k.val), 1, 1) O.blockDatum.val = O.blockDatum.val := by
+  simpa [hk] using O.omega_blockDatum_eq_smul k 1 1 (by simp [hk])
 
 end AuxDatumLaw
 
@@ -938,6 +962,7 @@ lemma FitsParams.isJointHighest_productOfMinors {O : DescentPair E r n}
       sum_add_distrib, negCount, rankAt]
     omega
 
+omit [DecidableEq n] in
 /-- If l fits O, the lowest K-type of −l_w on W is `New.staircaseWeight`, the column weight of the
 staircase, that is, of the product over both signs and all p < n of the leading p × p minors to the
 powers k⁺(p) = `O.colsPlus w p` (sign 1) and k⁻(p) = `O.colsMinus w p` (sign −1), for the weight
@@ -948,6 +973,7 @@ lemma FitsParams.lowestKType_eq_staircaseWeight {O : DescentPair E r n}
       staircaseWeight n O.signs O.numbering
         (fun η : ℤˣ ↦ if η = 1 then O.colsPlus w else O.colsMinus w)
         (-((Fintype.card n / 2 : ℕ) + O.weight w)) c := by
+  classical
   -- A joint harmonic `Q` for the two lowest K-types exists by `paramsCorrespond`, and it spans the
   -- polynomials with the properties of the product of minors. So both have the same column weight.
   let γ : ℤ := (card n / 2 : ℕ) + O.weight w
@@ -1022,6 +1048,13 @@ lemma FitsParams.isEdge [Nonempty r] {l : InfinitePlace E → r → ℤ} (h_fits
 
 /-! ### The descent as the conjugate of a lift -/
 
+/-- The level of the second unitary group acts on the finite block datum by its level character. -/
+lemma omega_blockDatum_level (k : O.levelGroup) :
+    O.pairThetaKernel.ω ((1, 1), 1, k.val) O.blockDatum.val =
+      O.levelChar k • O.blockDatum.val := by
+  simpa using O.omega_blockDatum_eq_smul 1 ⟨k, levelOf_le_stdLevel k.property⟩
+    (levelOf.reduction _ _ k) (by simp [levelOf.reduction]; rfl)
+
 /-- For a descent pair (W, V), x real in U(V) and k in the level of V, the Weil operator of (1, (x,
 k)) of the theta kernel sends `O.fockDatum` at conj ξ to `O.levelChar k` times `O.fockDatum` at
 conj(ρ(x)ξ), where ρ = `New.conjWeylRep`. -/
@@ -1029,17 +1062,9 @@ lemma omega_fockDatum_star (x : GInf E 1) (k : O.levelGroup) (ξ : WeylIndex n O
     O.pairThetaKernel.ω (1, x, k.val) (O.fockDatum (star ξ)) =
       O.levelChar k • O.fockDatum (star (conjWeylRep O.columnCount O.detExp x ξ)) := by
   -- `x` acts on the Fock vector by `realPairWeil_fockPoly`, and `k` multiplies `O.blockDatum` by
-  -- the character of the level (`omega_blockDatum_eq_smul` with trivial component in `U(W)`).
-  let j := levelOf.reduction O.placeAt (descentResidueLevel O.toLevelPlaces O.incl) k
-  have h_reduce : stdLevel.reduceFamily O.placeAt ⟨k, levelOf_le_stdLevel k.prop⟩ =
-      firstBlockHom O.toLevelPlaces O.incl (stdLevel.reduceFamily O.chosenPlace 1) * j.val := by
-    rw [map_one, map_one, one_mul]
-    rfl
-  have h_fin : pairWeil O.W (stdSpace E n) O.charW O.charV ((1, 1), 1, k.val) O.blockDatum.val =
-      O.levelChar k • O.blockDatum.val := by
-    simpa [j] using O.omega_blockDatum_eq_smul 1 ⟨k, levelOf_le_stdLevel k.prop⟩ j h_reduce
+  -- the character of the level, by `omega_blockDatum_level`.
   refine (pairWeil_integrated_all 1 1 x k.val _ O.blockDatum.val).trans ?_
-  rw [realPairWeil_fockPoly, h_fin, map_smul]
+  rw [realPairWeil_fockPoly, O.omega_blockDatum_level k, map_smul]
 
 open ComplexConjugate in
 /-- For rational γ in U(I_n) and k in the level, the kernel `New.DescentPair.conjKernel` with vector

@@ -83,12 +83,10 @@ lemma inv_mul_mem_parabolic_ne :
     g⁻¹ * h ∈ parabolic (· ≠ i) ↔
       ∃ c : F, (h : Matrix n n F).col i = c • (g : Matrix n n F).col i := by
   rw [mem_parabolic_ne, ← exists_eq_smul_single_iff]
-  change (∃ c : F, ((g⁻¹ * h : GL n F) : Matrix n n F).col i = c • Pi.single i 1) ↔ _
-  rw [Units.val_mul, col_mul_eq_mulVec_col]
+  -- Transport the line condition by `g`.
+  change (∃ c : F, g⁻¹ • h.val.col i = c • Pi.single i 1) ↔ _
   refine exists_congr fun c ↦ ?_
-  rw [← mulVec_single_one (g : Matrix n n F), ← mulVec_smul]
-  exact ⟨fun h_eq ↦ by simp [← h_eq, mulVec_mulVec],
-    fun h_eq ↦ by simp [h_eq, mulVec_mulVec]⟩
+  rw [inv_smul_eq_iff, Units.smul_def, smul_eq_mulVec, mulVec_smul, mulVec_single_one]
 
 /-- The elements `g` and `h` have the same right coset of `parabolic (· = i)`, the stabiliser of
 the hyperplane `z i = 0`, exactly when the `i`-th row of `h` is a multiple of that of `g`. -/
@@ -231,6 +229,7 @@ lemma KeepsLine.mul (hM : KeepsLine i M) (hN : KeepsLine i N) : KeepsLine i (M *
     have hM_tri : M.BlockTriangular (OrderDual.toDual ∘ (· = i)) := fun a b hab ↦ by
       obtain ⟨ha, rfl⟩ := prop_lt_iff_not_and.1 (OrderDual.toDual_lt_toDual.1 hab)
       exact hM.col_eq_zero a ha
+    change ((M * N).toBlock (· ≠ i) (· ≠ i)).det ≠ 0
     rw [hM_tri.toSquareBlockProp_mul_of_toDual (fun _ _ h ha hb ↦ ha (h hb)) N, det_mul]
     exact mul_ne_zero hM.block_det_ne_zero hN.block_det_ne_zero
 

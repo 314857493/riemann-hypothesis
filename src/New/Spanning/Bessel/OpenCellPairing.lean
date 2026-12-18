@@ -279,6 +279,20 @@ noncomputable def adjointIsometry (I : Type) [Fintype I] :
   ((LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℂ (Equiv.prodComm I I)).trans
     (LinearIsometryEquiv.piLpCongrRight 2 fun _ => Complex.conjLIE)).toLinearIsometry
 
+/-- `pairKernel X σ γ y` is the Hilbert–Schmidt adjoint (`adjointIsometry`) of
+`piKernel X σ γ⁻¹ y`. -/
+private lemma pairKernel_eq_adjointIsometry (σ : FullOrCut) (γ y : ι → 𝔰.G₁) :
+    pairKernel X σ γ y = adjointIsometry ((v : ι) → (X v).Index) (piKernel X σ γ⁻¹ y) := by
+  ext
+  simp [adjointIsometry, pairKernel, piKernel]
+  exact Finset.prod_congr rfl fun _ _ ↦ mul_comm _ _
+
+/-- Inverting a group element `g : 𝔰.G₁` preserves `gramDiscReal (realFrameGram g)`. -/
+private lemma gramDiscReal_realFrameGram_inv (g : 𝔰.G₁) :
+    gramDiscReal (realFrameGram g⁻¹) = gramDiscReal (realFrameGram g) := by
+  rw [realFrameGram, Filling.frameGram_inv]
+  simp [gramDiscReal, frameDisc, leadingMinor, ← Matrix.conjTranspose_submatrix]
+
 /-- **One pairing.** Let `X v` be Bessel systems with size parameter `b`, one for each place `v`,
 and `W`, `W♭` the tensor products of their Bessel functions and of their cuts. Let the frame Gram
 matrix of each `γ v` have `0 < gramDiscReal`, and let some `y'` have both `y' v` and
@@ -302,27 +316,19 @@ theorem enorm_integral_pairKernel_cut_le {γ y' : ι → 𝔰.G₁} {ρ : ι →
         ∫⁻ y : ι → 𝔰.G₁, ‖φ y‖ₑ * ‖pairKernel X .full γ y - pairKernel X .cut γ y‖ₑ := by
   -- The kernel is the adjoint of `W (γ⁻¹ y) ⊗ W (y)^*`, and `γ⁻¹` has the same `gramDiscReal`.
   let T := adjointIsometry ((v : ι) → (X v).Index)
-  have h_kernel (σ : FullOrCut) (y : ι → 𝔰.G₁) : pairKernel X σ γ y = T (piKernel X σ γ⁻¹ y) := by
-    ext
-    simp [T, adjointIsometry, pairKernel, piKernel]
-    exact Finset.prod_congr rfl fun _ _ ↦ mul_comm _ _
   have h_adjoint (y : ι → 𝔰.G₁) :
       φ y • pairKernel X .cut γ y = T (conj (φ y) • piKernel X .cut γ⁻¹ y) := by
-    ext; simp [h_kernel, T, adjointIsometry]
-  have h_disc_inv (v : ι) :
-      gramDiscReal (realFrameGram (γ⁻¹ v)) = gramDiscReal (realFrameGram (γ v)) := by
-    rw [Pi.inv_apply, realFrameGram, Filling.frameGram_inv]
-    simp [gramDiscReal, frameDisc, leadingMinor, ← Matrix.conjTranspose_submatrix]
+    ext; simp [pairKernel_eq_adjointIsometry, T, adjointIsometry]
   obtain ⟨h_support, h_bound⟩ := hasCompactSupport_and_enorm_integral_piKernel_le X (γ := γ⁻¹)
-    (y := γ⁻¹ * y')
-    (φ := fun y ↦ conj (φ y)) (fun v ↦ by simpa only [h_disc_inv] using h_disc v) hγy_box
+    (y := γ⁻¹ * y') (φ := fun y ↦ conj (φ y))
+    (fun v ↦ by simpa only [Pi.inv_apply, gramDiscReal_realFrameGram_inv] using h_disc v) hγy_box
     (fun v ↦ by simpa using hy_box v) h_radius (Complex.continuous_conj.measurable.comp hφ_meas)
     (by simpa using hφ_le) (fun s y hs ↦ by rw [hφ_inv s y hs])
     fun y _ ↦ hφ_box y (by rwa [h_adjoint, _root_.map_ne_zero_iff T T.injective])
   simp only [h_adjoint]
   refine ⟨h_support.comp_left (map_zero T), ?_⟩
   rw [T.integral_comp_comm, T.eNorm_map]
-  simpa only [h_kernel, ← map_sub, T.eNorm_map, pairingBoundSq, h_disc_inv,
-    RCLike.eNorm_conj] using h_bound
+  simpa only [pairKernel_eq_adjointIsometry, ← map_sub, LinearIsometry.eNorm_map, pairingBoundSq,
+    Pi.inv_apply, gramDiscReal_realFrameGram_inv, RCLike.eNorm_conj] using h_bound
 
 end New.BesselSystem

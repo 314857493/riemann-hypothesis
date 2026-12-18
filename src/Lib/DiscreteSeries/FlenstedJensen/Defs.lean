@@ -8,7 +8,7 @@ import Mathlib.RingTheory.SimpleRing.Principal
 public import Mathlib.Topology.Algebra.Group.Units -- shake: keep (needed public by an exposed definition)
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup
 import TauCeti.Data.Finset.Basic
-import TauCeti.RepresentationTheory.DiscreteSeries.LowestKType
+import TauCeti.RepresentationTheory.DiscreteSeries.LowestKType.Basic
 public import Lib.DiscreteSeries.Haar.CayleyChart
 
 /-!
@@ -35,9 +35,14 @@ for the holomorphic discrete series.
 * `New.IsPosFirstOrder`, `New.IsKDominant`, `New.HasHolGap`: the indices of sign `1` come first; a
   weight does not increase within a block; a weight jumps up by at least `γ` from the first block to
   the second.
+* `New.HCParam.ofHolWeight`: the doubled parameter `2 w + 2 ρ`; when `w` is `K`-dominant with a
+  large gap between the blocks, that of the holomorphic discrete series with lowest `K`-type `w`.
 * `New.IsHolOfWeight`: a function on a product of copies of the group extends analytically to the
   products `h * b`, `b` invertible triangular, transforming under `b` by the character of weight
   `u`; an optional second sign vector restricts `h` and `b` to block diagonal matrices.
+* `New.mem_blockDiagAlg`, `New.blockDiagPart_eq`, `New.mem_maxCompactU`: elementary
+  characterisations of `New.blockDiagAlg ε`, `New.blockDiagPart ε` and `New.maxCompactU ε`, the
+  diagonal torus `New.diagTorusK`, and the probability and Haar measure instances on `New.haarK ε`.
 
 Notions from other files:
 * `New.USign`: for a vector of signs `ε`, the unitary group `U(J)` of the diagonal matrix
@@ -141,6 +146,8 @@ def weylDimensionPoly : ℝ :=
 matrices. -/
 def maxCompactU : Subgroup (U (signMatrix ε)) := (U 1).subgroupOf (U (signMatrix ε))
 
+/-- The maximal compact subgroup `maxCompactU ε = U(diag ε) ∩ U(n)` is compact, as a closed
+subgroup of the compact unitary group `U 1`. -/
 instance : CompactSpace (maxCompactU ε) :=
   ((isClosed_unitaryGroupOf _).isClosedEmbedding_subtypeVal.restrictPreimage _).compactSpace
     (Y := U 1)
@@ -435,6 +442,13 @@ def IsPosFirstOrder : Prop := o.Injective ∧ ∀ i j : n, ε i = 1 → ε j = -
 ε_i = +1 and ε_j = −1. -/
 def HasHolGap (γ : ℕ) : Prop := ∀ i j : n, ε i = 1 → ε j = -1 → w i + γ ≤ w j
 
+omit [DecidableEq n] in
+/-- The doubled Harish-Chandra parameter `2 w + 2 ρ` for the order `o`, where `2 ρ = twoRho (-o) ⊤`
+has entries `#{j | o i < o j} - #{j | o j < o i}`. When `w` is `K`-dominant for `o` with a large gap
+between the blocks, it is the parameter of the holomorphic discrete series with lowest `K`-type
+`w`. -/
+abbrev HCParam.ofHolWeight : HCParam ε := 2 * w + twoRho (-o) ⊤
+
 /-- The algebra of complex matrices commuting with diag(ε), that is the block diagonal matrices
 for the signs ε. -/
 def blockDiagAlg : Subalgebra ℂ (Matrix n n ℂ) := Subalgebra.centralizer ℂ {signMatrix ε}
@@ -468,5 +482,181 @@ def diagTorus (t : n → Circle) : USign ε :=
        ← Circle.coe_inv_eq_conj]⟩
 
 end New
+
+/-!
+## Maximal compact subgroup and block diagonal matrices
+
+Elementary characterisations of `New.blockDiagAlg ε`, `New.blockDiagPart ε`, `New.maxCompactU ε`,
+its diagonal torus `New.diagTorusK`, and the probability Haar measure `New.haarK ε`.
+-/
+
+section MaximalCompact
+
+namespace New
+
+open Matrix MeasureTheory Measure DiscreteSeries NormedSpace Norms.L2Operator
+
+variable {n : Type} [Fintype n] [DecidableEq n] {ε : n → ℤˣ}
+
+/-- A matrix lies in `blockDiagAlg ε` iff it commutes with the signature matrix. -/
+theorem DiscreteSeries.mem_blockDiagAlg_iff_commute {x : Matrix n n ℂ} :
+    x ∈ blockDiagAlg ε ↔ Commute (signMatrix ε) x := by
+  simp [blockDiagAlg, Subalgebra.mem_centralizer_iff, commute_iff_eq]
+
+/-- Every diagonal matrix with entries in `ℂ` belongs to the block diagonal algebra. -/
+theorem DiscreteSeries.diagonal_mem_blockDiagAlg (d : n → ℂ) : diagonal d ∈ blockDiagAlg ε :=
+  mem_blockDiagAlg_iff_commute.mpr (commute_diagonal _ d)
+
+/-- With `J = signMatrix ε`, the diagonal matrix with entries `ε i`, the block diagonal part of `x`,
+that is the matrix of the entries `x i j` with `ε i = ε j`, is `(x + J * x * J) / 2`. -/
+theorem blockDiagPart_eq (x : Matrix n n ℂ) :
+    blockDiagPart ε x = (2⁻¹ : ℂ) • (x + signMatrix ε * x * signMatrix ε) := by
+  -- entrywise: `(1 + ε i * ε j) / 2` is `1` if `ε i = ε j` and `0` otherwise
+  ext i j
+  have h_entry : (signMatrix ε * x * signMatrix ε) i j = (ε i : ℤ) * (ε j : ℤ) * x i j := by
+    simp [signMatrix, mul_right_comm]
+  rw [Matrix.smul_apply, Matrix.add_apply, h_entry]
+  obtain hi | hi := Int.units_eq_one_or (ε i) <;> obtain hj | hj := Int.units_eq_one_or (ε j) <;>
+    simp [blockDiagPart, hi, hj, ← two_mul]
+
+/-- A matrix lies in `New.blockDiagAlg ε` exactly when its entry at `(i, j)` vanishes whenever
+`ε i ≠ ε j`. -/
+@[local simp]
+theorem mem_blockDiagAlg {x : Matrix n n ℂ} :
+    x ∈ blockDiagAlg ε ↔ ∀ i j : n, ε i ≠ ε j → x i j = 0 := by
+  rw [mem_blockDiagAlg_iff_commute, commute_iff_eq]
+  simp [← ext_iff, signMatrix, mul_comm, imp_iff_not_or, Units.ext_iff]
+
+/-- For the constant signs `1` there is one block, so every matrix is block diagonal. -/
+@[simp]
+theorem mem_blockDiagAlg_one {x : Matrix n n ℂ} : x ∈ blockDiagAlg 1 := by simp
+
+/-- The block diagonal projection `blockDiagPart ε x` lies in `blockDiagAlg ε`. -/
+theorem blockDiagPart_mem (x : Matrix n n ℂ) : blockDiagPart ε x ∈ blockDiagAlg ε :=
+  mem_blockDiagAlg.mpr fun _ _ h_sign ↦ by simp [blockDiagPart, h_sign]
+
+/-- The matrix inverse of an element `g` of `U(diag ε)` is `J * gᴴ * J`, where
+`J = signMatrix ε`. -/
+theorem U.inv_coe_eq_mul_conjTranspose_mul (g : USign ε) :
+    (g : Matrix n n ℂ)⁻¹ = signMatrix ε * (g : Matrix n n ℂ)ᴴ * signMatrix ε := by
+  simp [← coe_inv IsHermitianInvolution.mul_self]
+
+/-- Every element `k` of `New.maxCompactU ε` is a unitary matrix (`Matrix.unitaryGroup n ℂ`). -/
+theorem maxCompactU.mem_unitaryGroup (k : maxCompactU ε) :
+    (k : Matrix n n ℂ) ∈ unitaryGroup n ℂ := by
+  let k' : U (1 : Matrix n n ℂ) := ⟨k, Subgroup.mem_subgroupOf.mp k.prop⟩
+  exact U_one_mem_unitaryGroup k'
+
+/-- Every element `k` of `New.maxCompactU ε` satisfies `kᴴ * k = 1`. -/
+theorem maxCompactU.conjTranspose_mul_self (k : maxCompactU ε) :
+    (k : Matrix n n ℂ)ᴴ * (k : Matrix n n ℂ) = 1 :=
+  mem_unitaryGroup_iff'.mp (maxCompactU.mem_unitaryGroup k)
+
+/-- The matrix inverse of an element `k` of `New.maxCompactU ε`, the group of unitary matrices in
+`U(diag ε)`, is its conjugate transpose. -/
+theorem maxCompactU.coe_inv (k : maxCompactU ε) :
+    (k : Matrix n n ℂ)⁻¹ = (k : Matrix n n ℂ)ᴴ :=
+  inv_eq_left_inv (maxCompactU.conjTranspose_mul_self k)
+
+/-- If `J` is an involution and `A` preserves the form of `J`, that is `Aᴴ * J * A = J`, then `A` is
+unitary exactly when it commutes with `J`. -/
+theorem conjTranspose_mul_self_eq_one_iff_commute {J A : Matrix n n ℂ} (h_invol : J * J = 1)
+    (h_form : Aᴴ * J * A = J) : Aᴴ * A = 1 ↔ Commute J A := by
+  constructor
+  · intro h_left
+    calc J * A = A * Aᴴ * (J * A) := by rw [mul_eq_one_comm.mp h_left, Matrix.one_mul]
+      _ = A * (Aᴴ * J * A) := by simp only [Matrix.mul_assoc]
+      _ = A * J := by rw [h_form]
+  · intro h_comm
+    calc Aᴴ * A = Aᴴ * (A * J) * J := by simp only [Matrix.mul_assoc, h_invol, Matrix.mul_one]
+      _ = Aᴴ * J * A * J := by rw [← h_comm.eq, ← Matrix.mul_assoc]
+      _ = 1 := by rw [h_form, h_invol]
+
+/-- An element `g` of `U(diag ε)` lies in the subgroup `New.maxCompactU ε` of unitary matrices
+exactly when it is block diagonal, that is, commutes with `signMatrix ε`. -/
+theorem mem_maxCompactU {g : U (signMatrix ε)} :
+    g ∈ maxCompactU ε ↔ (g : Matrix n n ℂ) ∈ blockDiagAlg ε := by
+  rw [maxCompactU, Subgroup.mem_subgroupOf, mem_unitaryGroupOf_iff, Matrix.mul_one,
+      mem_blockDiagAlg_iff_commute]
+  exact conjTranspose_mul_self_eq_one_iff_commute (signMatrix_mul_self ε)
+      (mem_unitaryGroupOf_iff.mp g.property)
+
+/-- Given unitary matrices `g τ` on the blocks `{i | ε i = τ}`, there is an element `y` of `K` whose
+matrix is the block diagonal matrix of the `g τ`, reindexed by `n`. Its diagonal blocks are the
+`g τ`. -/
+lemma Orbital.exists_maxCompactU_of_blocks
+    (g : ∀ τ : ℤˣ, Matrix {i : n // ε i = τ} {i : n // ε i = τ} ℂ)
+    (h : ∀ τ : ℤˣ, (g τ)ᴴ * g τ = 1) :
+    ∃ y : maxCompactU ε,
+      (y : Matrix n n ℂ) = reindex (Equiv.sigmaFiberEquiv ε)
+        (Equiv.sigmaFiberEquiv ε) (blockDiagonal' g) ∧
+        (y : Matrix n n ℂ).toSquareBlock ε = g := by
+  let e : (Σ τ : ℤˣ, {i : n // ε i = τ}) ≃ n := Equiv.sigmaFiberEquiv ε
+  let y : Matrix n n ℂ := reindex e e (blockDiagonal' g)
+  have h_block : y ∈ blockDiagAlg ε :=
+    mem_blockDiagAlg.2 (by simp +contextual [y, e, Equiv.sigmaFiberEquiv, blockDiagonal'_apply_ne])
+  -- `y` is unitary and commutes with `signMatrix ε`, so it preserves the form
+  have h_unitary : yᴴ * y = 1 := by simp [y, ← blockDiagonal'_mul, h, ← Pi.one_def]
+  have h_form : yᴴ * signMatrix ε * y = signMatrix ε := by
+    rw [Commute.right_comm (h_block _ rfl), h_unitary, one_mul]
+  refine ⟨⟨U.of IsHermitianInvolution.isUnit y h_form, mem_maxCompactU.2 h_block⟩, rfl, ?_⟩
+  change (y.submatrix e e).blockDiag' = g
+  simp [y]
+
+/-- For a tuple `t` of complex numbers of modulus one, the diagonal matrix `diag(t)` as an element
+of the compact group `U(diag ε) ∩ U(n)`. -/
+abbrev diagTorusK (t : n → Circle) : maxCompactU ε :=
+  (⟨diagTorus ε t, mem_maxCompactU.mpr (diagonal_mem_blockDiagAlg _)⟩ : maxCompactU ε)
+
+/-- The map sending a tuple of complex numbers of modulus one to its diagonal matrix in
+`U(diag ε)` is continuous. -/
+@[fun_prop]
+theorem continuous_diagTorus : Continuous (diagTorus ε) :=
+  continuous_U_iff_matrix.mpr (show Continuous fun t : n → Circle ↦ diagonal fun i ↦ (t i : ℂ) by
+    fun_prop)
+
+/-- The Haar measure `New.haarK ε` on `New.maxCompactU ε` has total mass one. -/
+instance : IsProbabilityMeasure (haarK ε) := ⟨haarMeasure_self⟩
+
+deriving instance IsHaarMeasure for haarK
+
+/-! ### Products with a block diagonal matrix -/
+
+section BlockDiagMul
+
+variable {x : Matrix n n ℂ} (hx : x ∈ blockDiagAlg ε)
+include hx
+
+/-- A block diagonal matrix `x`, an element of `blockDiagAlg ε`, is its own block diagonal part. -/
+@[simp]
+theorem blockDiagPart_of_mem :
+    blockDiagPart ε x = x := by
+  ext i j
+  by_cases h_sign : ε i = ε j <;> simp [blockDiagPart, h_sign, mem_blockDiagAlg.mp hx i j]
+
+/-- Taking the block diagonal part commutes with left multiplication by a block diagonal matrix
+`x`. -/
+@[simp]
+theorem blockDiagPart_mul_left (y : Matrix n n ℂ) :
+    blockDiagPart ε (x * y) = x * blockDiagPart ε y := by
+  -- `x` commutes with `signMatrix ε`, so it comes out of the formula `blockDiagPart_eq`
+  have hx_comm : signMatrix ε * x = x * signMatrix ε := mem_blockDiagAlg_iff_commute.mp hx
+  rw [blockDiagPart_eq, blockDiagPart_eq, ← Matrix.mul_assoc (signMatrix ε) x y, hx_comm]
+  simp only [Matrix.mul_assoc, mul_smul_comm, mul_add]
+
+/-- Taking the block diagonal part commutes with right multiplication by a block diagonal matrix
+`x`. -/
+@[simp]
+theorem blockDiagPart_mul_right (y : Matrix n n ℂ) :
+    blockDiagPart ε (y * x) = blockDiagPart ε y * x := by
+  -- `x` commutes with `signMatrix ε`, so it comes out of the formula `blockDiagPart_eq`
+  simp only [blockDiagPart_eq, Matrix.mul_assoc, (mem_blockDiagAlg_iff_commute.mp hx).eq,
+    smul_mul_assoc, add_mul]
+
+end BlockDiagMul
+
+end New
+
+end MaximalCompact
 
 end

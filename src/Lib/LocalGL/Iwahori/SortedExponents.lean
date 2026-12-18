@@ -7,6 +7,7 @@ public import Lib.LocalGL.Iwahori.ParahoricStructure
 import Lib.General.LinearAlgebra.Eigenvalues
 import Lib.LocalGL.Iwahori.QuadraticRelation
 import Lib.LocalGL.Shintani.LiftingGreenCharacters
+public import Mathlib.Data.Fin.Tuple.Sort
 
 /-!
 # Sorted exponents at pro-p Iwahori level
@@ -354,6 +355,123 @@ private lemma transvectionGL_apply_permGL_swap_inv_eq {a b : Fin N} (h : a ≠ b
     simp [mul_swap_eq_swap_mul σ, -map_inv, transvectionGL_apply_permGL_inv hx h₁, hc, hd]
   · exact transvectionGL_apply_permGL_inv hx h₂ d hd
 
+omit [Valued F ℤᵐ⁰] [IsSmoothRep ρ.ρ] [CompactSpace 𝒪[F]] in
+/-- Swapping adjacent indices `i` and `j = i + 1` in `stepTorus ϖ j` multiplies coordinate `j` by
+`ϖ` and coordinate `i` by `ϖ⁻¹`. -/
+private lemma stepTorus_comp_swap (ϖ : Fˣ) {i j : Fin N} (hcov : i ⋖ j) :
+    stepTorus ϖ j ∘ swap i j = stepTorus ϖ j * mulSingle j ϖ * mulSingle i ϖ⁻¹ := by
+  have hij : i < j := hcov.lt
+  have hne : i ≠ j := hcov.ne
+  ext
+  simp [stepTorus, mulSingle_apply]
+  grind
+
+/-- In the adjacent-swap step of `IsExponent.exists_sorted`, if the exchanged mean form `S` vanishes
+on `(U w - ξ w) y` for `w = stepTorus ϖ j` and `y = ρ (permGL (σ * swap i j)⁻¹) x`, and the roots
+at `σ i` and `σ j` are distinct, then swapping `σ i` and `σ j` preserves `τ` on units and hence
+acts on `x` by a scalar. -/
+private lemma IsExponent.exists_permGL_swap_smul_of_apply_stepTorus_eq {σ : Perm (Fin N)}
+    {i j : Fin N} (hl : IsExponent ρ (torusChar (θ ∘ σ)) l) (hϖ : v ϖ.val = exp (-1))
+    (hx : x ∈ levelSpace ρ.ρ proIwahori)
+    (hτ : ∀ t : Fin N → Fˣ, diagGL t ∈ intGL (Fin N) 𝒪[F] → ρ (diagGL t) x = τ t • x)
+    (hP : ∀ σ' : Perm (Fin N),
+      (∀ (a : Fin N) (ε : Fˣ), v ε.val = 1 → τ (mulSingle a ε) = τ (mulSingle (σ' a) ε)) →
+      ∃ c : ℂ, ρ (permGL σ') x = c • x)
+    (hcov : i ⋖ j) (hl_ne : l (ρ (permGL σ⁻¹) x) ≠ 0)
+    (hsy : l (ρ (permGL (swap i j)) (ρ (permGL (σ * swap i j)⁻¹) x)) ≠ 0)
+    (hθ_ne : (θ (σ j) ϖ : ℂ) ≠ θ (σ i) ϖ)
+    (h_zero :
+      l (ρ (permGL (swap i j)) (compactMean ρ.ρ proIwahori
+          (ρ (diagGL (stepTorus ϖ j))
+            (compactMean ρ.ρ proIwahori (ρ (permGL (σ * swap i j)⁻¹) x))))) =
+        torusChar (θ ∘ σ) (stepTorus ϖ j) *
+          l (ρ (permGL (swap i j))
+            (compactMean ρ.ρ proIwahori (ρ (permGL (σ * swap i j)⁻¹) x)))) :
+    ∃ c : ℂ, ρ (permGL (swap (σ i) (σ j))) x = c • x := by
+  let π : Perm (Fin N) := σ * swap i j
+  set y : ρ := ρ (permGL π⁻¹) x
+  have hrev : i.rev.val = j.rev.val + 1 := Fin.rev_val_eq_rev_val_add_one_of_covBy hcov
+  have hw : stepTorus ϖ j ∈ dominantTorus := stepTorus_mem_dominantTorus hϖ j
+  refine hP _ fun a ε hε ↦ by_contra fun hτ_ne ↦ ?_
+  -- `torusChar (θ ∘ σ)` agrees with `τ` moved along `σ`, as `l` is nonzero there, hence not
+  -- along `π`.
+  have hξ : torusChar (θ ∘ σ) (mulSingle (σ⁻¹ a) ε) = τ (mulSingle a ε) := by
+    simpa using
+      (hl.apply_mulSingle_eq_or_apply_permGL_inv_eq_zero hτ (σ⁻¹ a) hε σ).resolve_right hl_ne
+  have hly : l y = 0 :=
+    (hl.apply_mulSingle_eq_or_apply_permGL_inv_eq_zero hτ (σ⁻¹ a) hε π).resolve_left <| by
+      rw [hξ]
+      simpa [π, mul_swap_eq_swap_mul] using hτ_ne
+  have hSy : l (ρ (permGL (swap i j)) (compactMean ρ.ρ proIwahori y)) ≠ 0 :=
+    hl.apply_permGL_swap_compactMean_ne_zero hx hcov hly hsy
+  -- On `ker l`, `S (U w y)` is also `torusChar (θ ∘ π) w * S y`; comparing with `h_zero` forces
+  -- equal roots.
+  have h_eigen := hl.swap_compactMean_apply_diagGL_of_apply_eq_zero hϖ hcov hw hly
+  have h_eq : (θ (σ j) ϖ : ℂ) = θ (σ i) ϖ := by
+    -- (`Fin.val_rev` is kept out so that `hrev` applies to `i.rev`)
+    simpa [torusChar_comp_swap (θ ∘ σ) hcov, stepTorus_comp_swap ϖ hcov, stepTorus, hϖ, hcov.lt,
+      hrev, hSy, field, pow_succ, mul_assoc, NeZero.ne, -Fin.val_rev]
+      using h_eigen.symm.trans h_zero
+  exact hθ_ne h_eq
+
+/-- In the adjacent-swap step of `IsExponent.exists_sorted`, once swapping `σ i` and `σ j` acts on
+`x` by a scalar and the exchanged mean form `S` vanishes on `(U w - ξ w) y` for `w = stepTorus ϖ j`
+and `y = ρ (permGL (σ * swap i j)⁻¹) x`, the quadratic relation forces
+`θ (σ i) ϖ = Nat.card 𝓀[F] * θ (σ j) ϖ`. -/
+private lemma IsExponent.apply_uniformiser_eq_card_mul_of_permGL_swap_smul {σ : Perm (Fin N)}
+    {i j : Fin N} {c : ℂ} (hl : IsExponent ρ (torusChar (θ ∘ σ)) l) (hϖ : v ϖ.val = exp (-1))
+    (hx : x ∈ levelSpace ρ.ρ proIwahori) (hcov : i ⋖ j)
+    (hsy : l (ρ (permGL (swap i j)) (ρ (permGL (σ * swap i j)⁻¹) x)) ≠ 0)
+    (hc : ρ (permGL (swap (σ i) (σ j))) x = c • x)
+    (h_zero :
+      l (ρ (permGL (swap i j)) (compactMean ρ.ρ proIwahori
+          (ρ (diagGL (stepTorus ϖ j))
+            (compactMean ρ.ρ proIwahori (ρ (permGL (σ * swap i j)⁻¹) x))))) =
+        torusChar (θ ∘ σ) (stepTorus ϖ j) *
+          l (ρ (permGL (swap i j))
+            (compactMean ρ.ρ proIwahori (ρ (permGL (σ * swap i j)⁻¹) x)))) :
+    (θ (σ i) ϖ : ℂ) = Nat.card 𝓀[F] * θ (σ j) ϖ := by
+  have hij : i < j := hcov.lt
+  have hne : i ≠ j := hcov.ne
+  have hrev : i.rev.val = j.rev.val + 1 := Fin.rev_val_eq_rev_val_add_one_of_covBy hcov
+  let π : Perm (Fin N) := σ * swap i j
+  set y : ρ := ρ (permGL π⁻¹) x
+  let w : Fin N → Fˣ := stepTorus ϖ j
+  have hw : w ∈ dominantTorus := stepTorus_mem_dominantTorus hϖ j
+  -- `y` is also a multiple of `ρ (permGL σ⁻¹) x`, so both transvections at `i`, `j` fix it.
+  have tv_y {a b : Fin N} (hab : σ a < σ b ∨ π a < π b) (h : a ≠ b) (d : F) (hd : v d ≤ 1) :
+      ρ (transvectionGL h d) y = y :=
+    transvectionGL_apply_permGL_swap_inv_eq (h := h) hx hc hab d hd
+  -- By `swap_mul_transvectionGL`, `l (ρ d (U w y)) = ξ w * s y` for the torus elements `d` of the
+  -- quadratic relation.
+  have hκ : ∀ u : Fˣ, v u.val = 1 → letI d := mulSingle i (-u⁻¹) * mulSingle j u
+      (∀ a : Fin N, v (d a).val = 1) →
+      l (ρ (diagGL d) (ρ (diagGL w) (compactMean ρ.ρ proIwahori y))) =
+        torusChar (θ ∘ σ) w * l (ρ (permGL (swap i j)) y) := fun u hu hd ↦ by
+    have h_fact : l (ρ (permGL (swap i j) * transvectionGL hne u.val) y) =
+        l (ρ (transvectionGL hne u.val⁻¹ * diagGL (mulSingle i (-u⁻¹) * mulSingle j u) *
+          transvectionGL hne.symm u.val⁻¹) y) := by rw [swap_mul_transvectionGL]
+    simpa [hl.apply_diagGL_unit, apply_ite, hl hw, field, π, hne.symm, hl.apply_proIwahori,
+      hu, hd, tv_y, hij, hne, mulSingle_apply, transvectionGL_mem_proIwahori] using h_fact.symm
+  have h_quad :
+      Nat.card 𝓀[F] •
+          l (ρ (permGL (swap i j))
+            (compactMean ρ.ρ proIwahori (ρ (diagGL w) (compactMean ρ.ρ proIwahori y)))) =
+        torusChar (θ ∘ σ) (w ∘ swap i j) *
+            l (ρ (permGL (swap i j)) (compactMean ρ.ρ proIwahori y)) +
+          (Nat.card 𝓀[F] - 1) • (torusChar (θ ∘ σ) w * l (ρ (permGL (swap i j)) y)) :=
+    hl.quadratic_relation_stepTorus hϖ hcov y (torusChar (θ ∘ σ) w * l (ρ (permGL (swap i j)) y))
+      hκ
+  -- With `h_zero` this reads `q * a = q * b + (q - 1) * a` for the roots `a` at `i` and `b` at `j`
+  -- up to a common factor, so `a = q * b`.
+  have hS_eq :
+      l (ρ (permGL (swap i j)) (compactMean ρ.ρ proIwahori y)) = l (ρ (permGL (swap i j)) y) :=
+    hl.apply_permGL_swap_compactMean_of_forall_transvectionGL hcov
+      (tv_y (by simpa [π] using (σ.injective.ne hne).lt_or_gt) hne)
+  -- (`Fin.val_rev` is kept out so that `hrev` applies to `i.rev`)
+  simpa [hS_eq, hne, h_zero, stepTorus_comp_swap ϖ hcov, w, stepTorus, hij, hrev, hsy, π, hϖ,
+    field, pow_succ, ← sub_eq_iff_eq_add, -Fin.val_rev, normAbsChar] using h_quad
+
 /-- Sorting an exponent. Let `ϖ` be a uniformiser, let `x` be fixed by `New.proIwahori` (`hx`), let
 the integral torus act on `x` by `τ` (`hτ`), and let every permutation matrix whose permutation
 preserves `τ` on units act on `x` by a scalar (`hP`). Let `l` be an exponent for `torusChar θ` with
@@ -380,14 +498,9 @@ lemma IsExponent.exists_sorted (hϖ : v ϖ.val = exp (-1)) (hx : x ∈ levelSpac
   -- is an exponent for it; were it zero at the permuted vector `y`, the roots would be in order.
   refine exists_antitone_of_swap _ _ ⟨1, l, hl, by simpa⟩ ?_
   rintro σ i j hcov hf ⟨l, hl, hl_ne⟩
-  have hij : i < j := hcov.lt
-  have hne : i ≠ j := hcov.ne
-  have hrev : i.rev.val = j.rev.val + 1 := Fin.rev_val_eq_rev_val_add_one_of_covBy hcov
   let π : Perm (Fin N) := σ * swap i j
   set y : ρ := ρ (permGL π⁻¹) x
   set ξ : (Fin N → Fˣ) →* ℂˣ := torusChar (θ ∘ σ)
-  have χ_eq (t : Fin N → Fˣ) : torusChar (θ ∘ π) t = ξ (t ∘ swap i j) * normAbsChar (t i / t j) :=
-    torusChar_comp_swap (θ ∘ σ) hcov t
   let s : ρ →ₗ[ℂ] ℂ := l ∘ₗ ρ (permGL (swap i j))
   -- (`swap_inv` is kept out so that `(swap i j)⁻¹` cancels against `swap i j`)
   have hsy : s y ≠ 0 := by simpa [y, π, s, -swap_inv]
@@ -397,65 +510,25 @@ lemma IsExponent.exists_sorted (hϖ : v ϖ.val = exp (-1)) (hx : x ∈ levelSpac
   -- the dominant element whose order drops by one from `i` to `j` and nowhere else
   let w : Fin N → Fˣ := stepTorus ϖ j
   have hw : w ∈ dominantTorus := stepTorus_mem_dominantTorus hϖ j
-  have w_swap : w ∘ swap i j = w * mulSingle j ϖ * mulSingle i ϖ⁻¹ := by
-    ext
-    simp [w, stepTorus, mulSingle_apply]
-    grind
-  -- The mean drops out on vectors fixed by the transvections at `(i, j)`.
-  have S_eq {z : ρ} (hz : ∀ a : F, v a ≤ 1 → ρ (transvectionGL hne a) z = z) : S z = s z :=
-    hl.apply_permGL_swap_compactMean_of_forall_transvectionGL hcov hz
   -- On the kernel of `l`, `S` is an eigenform for `torusChar (θ ∘ π)`.
   have S_U (t : Fin N → Fˣ) (ht : t ∈ dominantTorus) (z : ρ) (hz : l z = 0) :
       S (U t z) = torusChar (θ ∘ π) t * S z :=
     hl.swap_compactMean_apply_diagGL_of_apply_eq_zero hϖ hcov ht hz
-  let q : ℕ := Nat.card 𝓀[F]
   refine ⟨S ∘ₗ (U w - (ξ w : ℂ) • 1), fun d hd z ↦ ?_, fun h_zero ↦ ?_⟩
   · -- `U w - ξ w` maps every vector into the kernel of `l`
     have h_ker : l ((U w - (ξ w : ℂ) • 1) z) = 0 := by simp [U, hl hw]
     refine .trans ?_ (S_U d hd _ h_ker)
     simp [S, U, compactMean_diagGL_compactMean_diagGL, mul_comm, hd, hw]
   replace h_zero : S (U w y) = ξ w * S y := by simpa [sub_eq_zero] using h_zero
-  -- The exchange of `σ i` and `σ j` preserves `τ` on units, so it acts on `x` by a scalar (`hP`):
-  -- otherwise `l y = 0`, and the two roots would be equal.
-  obtain ⟨c, hc⟩ : ∃ c : ℂ, ρ (permGL (swap (σ i) (σ j))) x = c • x := by
-    refine hP _ fun a ε hε ↦ by_contra fun hτ_ne ↦ ?_
-    -- `ξ` agrees with `τ` moved along `σ`, as `l` is nonzero there, hence not along `π`
-    have hξ : ξ (mulSingle (σ⁻¹ a) ε) = τ (mulSingle a ε) := by
-      simpa using
-        (hl.apply_mulSingle_eq_or_apply_permGL_inv_eq_zero hτ (σ⁻¹ a) hε σ).resolve_right hl_ne
-    have hly : l y = 0 :=
-      (hl.apply_mulSingle_eq_or_apply_permGL_inv_eq_zero hτ (σ⁻¹ a) hε π).resolve_left <| by
-        rw [hξ]
-        simpa [π, mul_swap_eq_swap_mul] using hτ_ne
-    have hSy : S y ≠ 0 := hl.apply_permGL_swap_compactMean_ne_zero hx hcov hly hsy
-    -- `S_U` and `h_zero` both evaluate `S (U w y)`
-    have h_eq : (θ (σ j) ϖ : ℂ) = θ (σ i) ϖ := by
-      -- (`Fin.val_rev` is kept out so that `hrev` applies to `i.rev`)
-      simpa [χ_eq, ξ, w, w_swap, stepTorus, hϖ, hij, hrev, hSy, field, pow_succ, mul_assoc,
-        NeZero.ne, -Fin.val_rev] using (S_U w hw y hly).symm.trans h_zero
-    simp [h_eq] at hf
-  -- Hence `y` is also a multiple of `ρ (permGL σ⁻¹) x`, so both transvections at `i`, `j` fix it.
-  have tv_y {a b : Fin N} (hab : σ a < σ b ∨ π a < π b) (h : a ≠ b) (d : F) (hd : v d ≤ 1) :
-      ρ (transvectionGL h d) y = y :=
-    transvectionGL_apply_permGL_swap_inv_eq (h := h) hx hc hab d hd
-  -- By `swap_mul_transvectionGL`, `l (ρ d (U w y)) = ξ w * s y` for the torus elements `d` of the
-  -- quadratic relation.
-  have hκ : ∀ u : Fˣ, v u.val = 1 → letI d := mulSingle i (-u⁻¹) * mulSingle j u
-      (∀ a : Fin N, v (d a).val = 1) → l (ρ (diagGL d) (U w y)) = ξ w * s y := fun u hu hd ↦ by
-    have h_fact : l (ρ (permGL (swap i j) * transvectionGL hne u.val) y) =
-        l (ρ (transvectionGL hne u.val⁻¹ * diagGL (mulSingle i (-u⁻¹) * mulSingle j u) *
-          transvectionGL hne.symm u.val⁻¹) y) := by rw [swap_mul_transvectionGL]
-    simpa [hl.apply_diagGL_unit, apply_ite, U, s, hl hw, field, π, hne.symm, hl.apply_proIwahori,
-      hu, hd, tv_y, hij, hne, mulSingle_apply, transvectionGL_mem_proIwahori] using h_fact.symm
-  have h_quad : q • S (U w y) = ξ (w ∘ swap i j) * S y + (q - 1) • (ξ w * s y) :=
-    hl.quadratic_relation_stepTorus hϖ hcov y (ξ w * s y) hκ
-  -- With `h_zero` this reads `q * a = q * b + (q - 1) * a` for the roots `a` at `i` and `b` at `j`
-  -- up to a common factor, so `a = q * b`, against `‖a‖ < ‖b‖`.
-  have h_root : (θ (σ i) ϖ : ℂ) = q * θ (σ j) ϖ := by
-    -- (`Fin.val_rev` is kept out so that `hrev` applies to `i.rev`)
-    simpa [S_eq (tv_y _ hne), hne, h_zero, χ_eq, w_swap, w, stepTorus, hij, hrev, hsy, π, ξ, q, hϖ,
-      field, pow_succ, ← sub_eq_iff_eq_add, -Fin.val_rev, normAbsChar] using h_quad
-  simp [NeZero.ne, h_root, q] at hf
+  -- The exchange of `σ i` and `σ j` preserves `τ` on units, so it acts on `x` by a scalar (`hP`).
+  have hθ_ne : (θ (σ j) ϖ : ℂ) ≠ θ (σ i) ϖ := fun h_eq ↦ by simp [h_eq] at hf
+  obtain ⟨c, hc⟩ : ∃ c : ℂ, ρ (permGL (swap (σ i) (σ j))) x = c • x :=
+    hl.exists_permGL_swap_smul_of_apply_stepTorus_eq hϖ hx hτ hP hcov hl_ne hsy hθ_ne h_zero
+  -- The quadratic relation then gives `θ (σ i) ϖ = q * θ (σ j) ϖ`,
+  -- contradicting `‖θ (σ i) ϖ‖ < ‖θ (σ j) ϖ‖`.
+  have h_root : (θ (σ i) ϖ : ℂ) = Nat.card 𝓀[F] * θ (σ j) ϖ :=
+    hl.apply_uniformiser_eq_card_mul_of_permGL_swap_smul hϖ hx hcov hsy hc h_zero
+  simp [NeZero.ne, h_root] at hf
 
 /-- Let `x` be fixed by `New.proIwahori`, let `l` be an exponent for `torusChar θ` that vanishes at
 every permuted vector `ρ (permGL σ) x`, and let `s` be strictly dominant. Then for every `z` in the

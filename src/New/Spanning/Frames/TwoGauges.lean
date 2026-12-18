@@ -1,6 +1,7 @@
 module
 
 import Mathlib.Algebra.Order.Star.Int
+import TauCeti.LinearAlgebra.Matrix.GramSize.Lengths
 public import New.Spanning.Frames.Lengths
 
 /-!
@@ -76,10 +77,6 @@ theorem leadingMinor_mem_ofSize {l : ℕ} {γ g ξ ξ' : T.G} (hξ : ξ ∈ part
   have h_minor : leadingMinor (T.frameGram γ) j = leadingMinor (T.frameGram X) j := by
     have hx : ξ⁻¹ * x * ξ' = γ := by simp [x, mul_assoc]
     rw [← leadingMinor_frameGram_partialUnitriangularGroup_mul hξ hξ' x hj, hx]
-  -- In `J x`, with `J = T.splitGram`, the row of `e_a` is the row of `e*_a` in `x`.
-  have h_row (i k : 𝔰.BesselIndex) (hi : floorOf i < 𝔰.ϱ) :
-      (T.splitGram * X) i k = X (oppositeIndex i) k :=
-    splitGram_mulVec_apply (e := fun m ↦ X m k) i hi
   have h_all : S.HasMatrixSize 9 (T.splitGram * X) := hasMatrixSize_splitGram.mul h_size
   rw [h_minor, leadingMinor]
   obtain ⟨_ | j, _⟩ := j
@@ -89,8 +86,9 @@ theorem leadingMinor_mem_ofSize {l : ℕ} {γ g ξ ξ' : T.G} (hξ : ξ ∈ part
   have hj_le : j ≤ 𝔰.ϱ := by lia
   refine mem_ofSize_mono (i := 9 * (j + 1)) ?_ (by lia)
   refine det_mem_ofSize_of_last_row _ hj_le (fun a b ↦ ?_) fun b ↦ h_all _ _
-  rw [submatrix_apply, submatrix_apply, frameGram, submatrix_apply,
-    h_row _ _ (floorOf_besselFrame.trans_lt (a.is_lt.trans_le hj_le))]
+  -- In `J x`, with `J = T.splitGram`, the row of `e_a` is the row of `e*_a` in `x`.
+  rw [submatrix_apply, submatrix_apply, frameGram, submatrix_apply]
+  erw [besselFrame_castSucc (a.castLE hj_le), splitGram_mul_apply_inl]
   exact h_size _ _
 
 omit [IsHermitianUnit T.splitGram] in
@@ -221,25 +219,19 @@ size i + 4. Size i means entries in `S.ofSize i`, for the scale L of `S`. -/
 lemma GaugesDifferLe.hasMatrixSize_sub_one (hr_star : star r.val = r)
     (h : S.GaugesDifferLe r g (g * x) 0 i) :
     S.HasMatrixSize (i + 4) (r⁻¹.val • ((x : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A) - 1)) := by
-  -- On the whole space a class has one lift, so the columns of g give those of (1 - x⁻¹) / r. The
-  -- matrix (x - 1) / r is the adjoint, for the form, of N = (x⁻¹ - 1) / r.
-  set N : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A := r⁻¹.val • (x⁻¹.val.val - 1) with hN
-  have h_col (k n : 𝔰.BesselIndex) : N n k ∈ S.ofSize i := by
-    set ω : 𝔰.BesselIndex → A := g.val.val *ᵥ Pi.single k 1 with hω
-    have hω_len : S.LengthLeAt g 0 ω := lengthLeAt_mulVec_iff.mpr (single_mem_vecsOfSize k)
-    obtain ⟨ω', h_congr, h_agree⟩ : S.AgreesModulo r g (g * x) 0 (0 + i) ω :=
-      h 0 ω (fun b hb ↦ absurd hb b.val.not_lt_zero) hω_len
-    obtain rfl : ω = ω' := funext fun m ↦ (h_congr m (Nat.zero_le _)).symm
-    have h_entry : N n k = -(r⁻¹.val • (g⁻¹.val.val *ᵥ ω - (g * x)⁻¹.val.val *ᵥ ω)) n := by
-      simp only [hN, hω, mulVec_mulVec]
-      simp [mul_sub, Matrix.mul_assoc]
-    rw [h_entry, ← zero_add i]
-    exact neg_mem_ofSize (h_agree n)
-  have h_adj : T.splitGram * (r⁻¹.val • (x.val.val - 1)) = Nᴴ * T.splitGram := by
-    have h_inv : T.splitGram * x.val.val = x⁻¹.val.valᴴ * T.splitGram := by
-      simpa only [inv_inv] using U.form_mul_inv_eq x⁻¹
-    simp [hN, hr_star, ← inverse_star_unit, h_inv, mul_sub, Matrix.sub_mul]
-  exact fun a b ↦ adjoint_apply_mem_ofSize h_adj a b fun n _ k ↦ h_col k n
+  -- At level zero the flag span is trivial and each class has a unique lift.
+  have h_lengths : S.toGramSize.LengthsDifferLe (fun _ ↦ 0) 0 r g.val (g * x).val i := by
+    apply TauCeti.GramSize.lengthsDifferLe_iff.mpr
+    intro k ω _ hω
+    obtain ⟨ω', h_congr, h_agree⟩ :=
+      h k ω (fun b hb ↦ (Nat.not_lt_zero b.val hb).elim)
+        (S.toGramSize.mem_vecsOfSize.mp (TauCeti.GramSize.lengthLeAt_iff.mp hω))
+    have h_eq : ω' = ω := funext fun a ↦ h_congr a (Nat.zero_le _)
+    subst ω'
+    exact TauCeti.GramSize.agreesWithLift_iff.mpr
+      ⟨ω, by simp, S.toGramSize.mem_vecsOfSize.mpr h_agree⟩
+  exact S.toGramSize.mem_matsOfSize.mp
+    (h_lengths.smul_sub_one_mem_matsOfSize IsHermitianUnit.isUnit x.property hr_star)
 
 omit [IsHermitianUnit T.splitGram] in
 /-- Let `ϱ = 𝔰.ϱ` be the number of hyperbolic pairs `e_b, e*_b` (indexed by `inl b` and
@@ -404,6 +396,21 @@ lemma hasMatrixSize_weylElem_inv (hp : ∀ a : Fin 𝔰.ϱ, a < j → (p a : A) 
       star_mem_ofSize (hp ⟨_, hm.2⟩ hm.1), hp_inv ⟨_, hm.2⟩ hm.1]
   · simp [weylElem, weylOn, hm, apply_ite (· ∈ S.ofSize i), h_one, h_zero]
 
+omit [IsHermitianUnit T.splitGram] hK in
+/-- If the `eStar a` column of the isometry `s` has size `d`, then `eStar a` gives a short dual of
+length `d + 1` between the gauges at `1` and `1 * s⁻¹`. -/
+private lemma hasShortDual_one_inv_of_col {d : ℕ} {a : Fin 𝔰.ϱ}
+    (h_col : ∀ i : 𝔰.BesselIndex,
+      (s : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A) i (eStar a) ∈ S.ofSize d) :
+    S.HasShortDual 1 (1 : T.G) (1 * s⁻¹) a (d + 1) := by
+  have h_diff : (1 : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A) *ᵥ Pi.single (eStar a) 1 -
+      s.val.val *ᵥ Pi.single (eStar a) 1 ∈ S.vecsOfSize (d + 1) := by
+    rw [one_mulVec, mulVec_single_one]
+    exact sub_mem_vecsOfSize (single_mem_vecsOfSize (eStar a)) h_col
+  exact ⟨Pi.single (eStar a) 1, fun b _ ↦ Pi.single_eq_of_ne (by aesop) 1, by simp,
+    lengthLeAt_one_iff.2 (single_mem_vecsOfSize (eStar a)), Pi.single (eStar a) 1, .refl _ _,
+    by simpa using h_diff⟩
+
 omit hK in
 /-- Let j ≤ ϱ and let the isometry s lie in `unipotentBelow j`. If the columns s e*_a, a < j,
 have size d, then s⁻¹ has size (4 (d + 1) + 12) j + 5. -/
@@ -427,14 +434,8 @@ lemma hasMatrixSize_inv_of_mem_unipotentBelow {d : ℕ} (hj : j ≤ 𝔰.ϱ)
     simpa [Matrix.one_apply, Pi.single_apply] using
       mem_partialUnitriangularGroup.1
         (unipotentBelow_le_partialUnitriangularGroup (inv_mem hs_unip)) k (inl a) hk (.inl ⟨ha, ha⟩)
-  have h_dual (a : Fin 𝔰.ϱ) (ha : a.val < j) : S.HasShortDual 1 (1 : T.G) (1 * s⁻¹) a c := by
-    have h_diff : (1 : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A) *ᵥ Pi.single (eStar a) 1 -
-        s.val.val *ᵥ Pi.single (eStar a) 1 ∈ S.vecsOfSize c := by
-      rw [one_mulVec, mulVec_single_one]
-      exact sub_mem_vecsOfSize (single_mem_vecsOfSize (eStar a)) (h_col a ha)
-    exact ⟨Pi.single (eStar a) 1, fun b _ ↦ Pi.single_eq_of_ne (by aesop) 1, by simp,
-      lengthLeAt_one_iff.2 (single_mem_vecsOfSize (eStar a)), Pi.single (eStar a) 1, .refl _ _,
-      by simpa using h_diff⟩
+  have h_dual (a : Fin 𝔰.ϱ) (ha : a.val < j) : S.HasShortDual 1 (1 : T.G) (1 * s⁻¹) a c :=
+    hasShortDual_one_inv_of_col (h_col a ha)
   have h_differ : S.GaugesDifferLe 1 (1 : T.G) (1 * s⁻¹) 0 (0 + (4 * c + 12) * j) :=
     h_top.on_whole_space_of_hasShortDual (by simp) (S.zero_one_mem_ofSize 1).right hj
       (fun a _ ↦ ⟨_, .refl _ _, lengthLeAt_one_iff.2 (single_mem_vecsOfSize (inl a))⟩) h_lift h_dual
@@ -443,12 +444,12 @@ lemma hasMatrixSize_inv_of_mem_unipotentBelow {d : ℕ} (hj : j ≤ 𝔰.ϱ)
   simpa only [sub_sub_cancel] using HasMatrixSize.one.sub h_one_sub
 
 /-- Let `K` be a set of isometries whose matrices have size 1, and let j ≤ ϱ. Let η w_p⁻¹ g ∈ K for
-some η ∈ R^(j), and let s ∈ R^(j) with s g ∈ K. Let `p` be a head: the inverses of the products p₀ ⋯
+some η ∈ R^(j), and let s g ∈ K. Let `p` be a head: the inverses of the products p₀ ⋯
 p_(l-1), l ≤ j, have size 1. If s also lies in `unipotentBelow j`, then g has size 60 n² and w_p⁻¹ g
 has size 99 n², with n = `𝔰.n` = ϱ + 1. -/
 lemma hasMatrixSize_of_isHead (hj : j ≤ 𝔰.ϱ)
     (h_near : ∃ η : T.G, η ∈ partialUnitriangularGroup j ∧ η * ((weylElem j p)⁻¹ * g) ∈ K)
-    (hs_near : s ∈ partialUnitriangularGroup j ∧ s * g ∈ K) (hp : S.IsHead j p)
+    (hsK : s * g ∈ K) (hp : S.IsHead j p)
     (hs_unip : s ∈ unipotentBelow j) :
     S.HasMatrixSize (60 * 𝔰.n ^ 2) (g : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A) ∧
     S.HasMatrixSize (99 * 𝔰.n ^ 2)
@@ -457,9 +458,9 @@ lemma hasMatrixSize_of_isHead (hj : j ≤ 𝔰.ϱ)
   have h_entries (a : Fin 𝔰.ϱ) (ha : a < j) :
       (p a : A) ∈ S.ofSize (10 * 𝔰.n) ∧ (((p a)⁻¹ : Aˣ) : A) ∈ S.ofSize (10 * 𝔰.n) ∧
         ∀ i, (s : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A) i (eStar a) ∈ S.ofSize (10 * 𝔰.n) :=
-    head_entries_mem_ofSize hK hj h_near hs_near hp ha
+    head_entries_mem_ofSize hK hj h_near ⟨unipotentBelow_le_partialUnitriangularGroup hs_unip, hsK⟩
+      hp ha
   choose h_p h_p_inv h_col using h_entries
-  obtain ⟨_, hsK⟩ := hs_near
   have h_g : S.HasMatrixSize (60 * 𝔰.n ^ 2) (g : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A) := by
     have h_prod : S.HasMatrixSize ((4 * (10 * 𝔰.n + 1) + 12) * j + 5 + 1 + 1)
         ((s⁻¹ * (s * g) : T.G) : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A) :=

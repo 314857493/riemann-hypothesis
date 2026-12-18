@@ -2,7 +2,6 @@ module
 
 import TauCeti.Algebra.Group.AffineSequence
 public import Mathlib.AlgebraicGeometry.Morphisms.QuasiFinite
-import Mathlib.AlgebraicGeometry.AffineSpace
 import Mathlib.AlgebraicGeometry.Modules.Sheaf
 import Mathlib.AlgebraicGeometry.ZariskisMainTheorem
 import Mathlib.RingTheory.Henselian
@@ -25,7 +24,8 @@ cover.
 
 * `New.Variety.locallyQuasiFinite_of_pull_picClass`: a map that pulls a class back to a nonzero
   multiple of an embedding class is locally quasi-finite.
-* `New.Pic.ParallelogramLaw.pairing_nsmul_left`, `New.Variety.pairing_comm`,
+* `New.Pic.ParallelogramLaw.pairing_add_zsmul_left`,
+  `New.Pic.ParallelogramLaw.pairing_nsmul_left`, `New.Variety.pairing_comm`,
   `New.Variety.pairing_comp`: rules for the pairing.
 * `New.Variety.pull_nsmul_eq_sq_smul`: over a local ring, multiplication by `m` pulls `c` back to
   `m² c` if `c` satisfies the parallelogram law.
@@ -50,80 +50,26 @@ Known; see `Lib.Shimura.AbelianScheme.IsogenyFlatness` for sources.
 
 namespace New
 
-open CategoryTheory Over AlgebraicGeometry MonoidalCategory CartesianMonoidalCategory AffineSpace
-  LineBundle Pic IsFinite MorphismProperty
+open CategoryTheory Over AlgebraicGeometry MonoidalCategory CartesianMonoidalCategory
+  LineBundle Pic MorphismProperty
 
 variable {S : Scheme} {A B T : Over S}
 
-/-- If `L : LineBundle X κ` is a projective embedding, with charts indexed by `κ`, of `X` over `Y`
-along `s : X ⟶ Y`, and its transition functions `L.transition i j` equal
-`PointFn.ofSection (a j) * u i` on the chart `L.opens i` for global functions
-`a : κ → Γ(X, ⊤)` and point functions `u : κ → PointFn X`, then
-`homOfVector s a : X ⟶ 𝔸(κ; Y)` is a monomorphism. -/
-private lemma LineBundle.IsProjEmbedding.mono_homOfVector {X Y : Scheme} {κ : Type}
-    {L : LineBundle X κ} {s : X ⟶ Y} {u : κ → PointFn X} {a : κ → Γ(X, ⊤)}
-    (hL : L.IsProjEmbedding s)
-    (ha : ∀ (j i : κ) (R : CommRingCat) (t : Spec R ⟶ X), LandsIn t (L.opens i) →
-      L.transition i j R t = (PointFn.ofSection (a j) * u i) R t) :
-    Mono (homOfVector s a) := by
-  -- Two points with the same image pull back the same system, and `L` separates points.
-  have h_lin : L.IsLinearSystem := hL.isLinearSystem
-  refine ⟨fun {Z} x y hxy ↦ ?_⟩
-  have h_val (l : κ) (R : CommRingCat) (t : Spec R ⟶ Z) :
-      PointFn.ofSection (a l) R (t ≫ x) = PointFn.ofSection (a l) R (t ≫ y) := by
-    rw [← homOfVector_appTop_coord s a l, PointFn.ofSection_appTop, PointFn.ofSection_appTop,
-      Category.assoc, Category.assoc, hxy]
-  have h_base : x ≫ s = y ≫ s := by
-    rw [← homOfVector_over s a, reassoc_of% hxy]
-  suffices h_pull : L.pull x = L.pull y from hL.ext h_pull h_base
-  refine (h_lin.pull _).ext_of_transition_eq_mul (h_lin.pull _) fun i j k R t hi hj ↦ ?_
-  simp only [pull_opens, landsIn_preimage, pull_transition, PointFn.pull, Pi.mul_apply]
-    at ha hi hj ⊢
-  have h_one : PointFn.ofSection (a i) R (t ≫ y) * u i R (t ≫ y) = 1 := by
-    rw [← ha i i R (t ≫ y) hi, L.transition_self i R _ hi]
-  change L.transition j k R (t ≫ x) =
-    L.transition j i R (t ≫ x) * L.transition i k R (t ≫ y)
-  rw [ha k j R (t ≫ x) hj, ha i j R (t ≫ x) hj, ha k i R (t ≫ y) hi, h_val k, h_val i]
-  linear_combination -(PointFn.ofSection (a k) R (t ≫ y) * u j R (t ≫ x)) * h_one
-
-/-- If `L` is a projective embedding of `X` over `Y` along `s : X ⟶ Y` whose transition functions
-`L.transition i j` equal `PointFn.ofSection (a j) * u i` on `L.opens i` for global functions
-`a : κ → Γ(X, ⊤)` and point functions `u : κ → PointFn X`, then `homOfVector s a : X ⟶ 𝔸(κ; Y)`
-is a closed immersion. -/
-private lemma LineBundle.IsProjEmbedding.isClosedImmersion_homOfVector {X Y : Scheme} {κ : Type}
-    {L : LineBundle X κ} {s : X ⟶ Y} (hL : L.IsProjEmbedding s) {u : κ → PointFn X}
-    {a : κ → Γ(X, ⊤)}
-    (ha : ∀ (j i : κ) (R : CommRingCat) (t : Spec R ⟶ X), LandsIn t (L.opens i) →
-      L.transition i j R t = (PointFn.ofSection (a j) * u i) R t) :
-    IsClosedImmersion (homOfVector s a) := by
-  have h_mono : Mono (homOfVector s a) := hL.mono_homOfVector ha
-  have hs_proper : IsProper (homOfVector s a ≫ (𝔸(κ; Y) ↘ Y)) := by
-    rw [homOfVector_over]
-    exact hL.isProper
-  have h_proper : IsProper (homOfVector s a) := IsProper.of_comp _ (𝔸(κ; Y) ↘ Y)
-  exact (IsClosedImmersion.iff_isProper_and_mono _).mpr ⟨h_proper, h_mono⟩
-
-/-- If `L` is a projective embedding of `X` over `Y` along `s : X ⟶ Y` and its Picard class
-vanishes (`L.picClass = 0`), then `s` is finite. -/
-private lemma LineBundle.IsProjEmbedding.isFinite_of_picClass_eq_zero {X Y : Scheme} {κ : Type}
-    {L : LineBundle X κ} {s : X ⟶ Y} (hL : L.IsProjEmbedding s) (h_class : L.picClass = 0) :
+/-- If `M` embeds `A` projectively over `f : A ⟶ B` and its Picard class pulls back from `B`, then
+any base change of `f` to the spectrum of a local ring `R` is finite: on the pullback `X`, the
+pulled-back bundle is trivial and still embeds `X` projectively over `Spec R`. -/
+private lemma isFinite_of_isPullback_of_pull_picClass {A B X : Scheme} {R : CommRingCat}
+    [IsLocalRing R] {ι : Type} {c : Pic B} {M : LineBundle A ι} {f : A ⟶ B}
+    (hM : M.IsProjEmbedding f) (hf : Pic.pull f c = M.picClass)
+    {p : X ⟶ A} {s : X ⟶ Spec R} {q : Spec R ⟶ B} (h_pb : IsPullback p s f q) :
     IsFinite s := by
-  have hs_proper : IsProper s := hL.isProper
-  refine iff_isProper_and_isAffineHom.mpr ⟨hs_proper, ?_⟩
-  obtain ⟨u, hu⟩ : ∃ u : κ → PointFn X, L.IsFrame u :=
-    exists_isFrame_of_picClass_eq_zero h_class
-  -- The `j`-th section of the system is a global function `a j` times the frame `u`.
-  have h_coords (j : κ) : ∃ a : Γ(X, ⊤), ∀ (i : κ) (R : CommRingCat)
-      (t : Spec R ⟶ X), LandsIn t (L.opens i) →
-        L.transition i j R t = (PointFn.ofSection a * u i) R t :=
-    hu.exists_eq_mul (hL.isLinearSystem.isSection j)
-  choose a ha using h_coords
-  -- `s` factors as `homOfVector s a` followed by the structure map of affine space.
-  rw [← homOfVector_over s a]
-  have h_closed_imm : IsClosedImmersion (homOfVector s a) :=
-    hL.isClosedImmersion_homOfVector ha
-  -- A closed immersion followed by the structure map of affine space is affine.
-  infer_instance
+  -- The pullback `M.pull p` embeds `X` projectively over `Spec R`.
+  have h_emb : (M.pull p).IsProjEmbedding s := hM.of_isPullback h_pb
+  -- The class of `M.pull p` is pulled back from `Spec R`, whose Picard group is trivial, so it
+  -- vanishes.
+  have h_class : (M.pull p).picClass = 0 := by
+    simpa [c.pull_comp, eq_zero_of_isLocalRing, hf] using congrArg (fun g ↦ Pic.pull g c) h_pb.w
+  exact h_emb.isFinite_of_picClass_eq_zero h_class
 
 /-- Let N be a linear system separating the points of A, proper over S, and let B be separated
 over S. An S-morphism f : A → B with f^*c = m[N] for some c in Pic B and m ≠ 0 is locally
@@ -142,18 +88,8 @@ lemma Variety.locallyQuasiFinite_of_pull_picClass [IsSeparated B.hom] {ι : Type
     ⟨hN_pow.isLinearSystem, hf_proper, fun ha hb h_coord h_base ↦
       hN_pow.eq_of_transition_eq ha hb h_coord (by rw [← f.w, reassoc_of% h_base])⟩
   refine locallyQuasiFinite_iff_isFinite_fiber.mpr fun b ↦ ?_
-  suffices h_fibre_finite : ∀ {X : Scheme} {p : X ⟶ A.left} {s : X ⟶ Spec (B.left.residueField b)},
-      IsPullback p s f.left (B.left.fromSpecResidueField b) → IsFinite s from
-    h_fibre_finite (IsPullback.of_hasPullback f.left (B.left.fromSpecResidueField b))
-  intro X p s h_fibre
-  -- The pullback `(N.pow m).pull p` embeds the fiber `X` projectively over the residue field.
-  have h_fibre_emb : ((N.pow m).pull p).IsProjEmbedding s := hN_pow_f.of_isPullback h_fibre
-  -- The class of `N.pow m` on `X` comes from the spectrum of a field, so it vanishes.
-  have h_class : ((N.pow m).pull p).picClass = 0 := by
-    simpa [c.pull_comp, ← picClass_pow, eq_zero_of_isLocalRing, hf] using
-      congrArg (fun g ↦ Pic.pull g c) h_fibre.w
-  -- The trivial projective embedding `(N.pow m).pull p` over `s` makes the fiber finite.
-  exact h_fibre_emb.isFinite_of_picClass_eq_zero h_class
+  exact isFinite_of_isPullback_of_pull_picClass hN_pow_f (by simpa [picClass_pow] using hf)
+    (IsPullback.of_hasPullback f.left (B.left.fromSpecResidueField b))
 
 variable [AddObj A]
   {c : Pic A.left} {S' : Scheme} (b : S' ⟶ S)
@@ -167,16 +103,43 @@ lemma Pic.ParallelogramLaw.pairing_add_add_pairing_sub (hc : c.ParallelogramLaw)
     c.pairing (x + y) z + c.pairing (x - y) z = 2 • c.pairing x z := by
   grind [pairing, ParallelogramLaw, sub_add_eq_add_sub]
 
+/-- If `c` in `Pic A` satisfies the parallelogram law (`New.Pic.ParallelogramLaw`), then along any
+arithmetic progression `a + m • b` (`m : ℤ`) of `T`-points of `A`, the pairing `⟨a + m • b, z⟩` is
+affine in `m`: it equals `⟨a, z⟩ + m • (⟨a + b, z⟩ - ⟨a, z⟩)`. -/
+lemma Pic.ParallelogramLaw.pairing_add_zsmul_left (hc : c.ParallelogramLaw) (a b z : T ⟶ A)
+    (m : ℤ) :
+    c.pairing (a + m • b) z = c.pairing a z + m • (c.pairing (a + b) z - c.pairing a z) := by
+  have h_nat (x y : T ⟶ A) (n : ℕ) :
+      c.pairing (x + n • y) z = c.pairing x z + n • (c.pairing (x + y) z - c.pairing x z) := by
+    have h_rec (i : ℕ) (_ : i + 2 < n + 1) :
+        c.pairing (x + i • y) z + c.pairing (x + (i + 2) • y) z =
+          2 • c.pairing (x + (i + 1) • y) z := by
+      have h_sub : x + (i + 1) • y - y = x + i • y := by
+        rw [succ_nsmul, ← add_assoc, add_sub_cancel_right]
+      have h_add : x + (i + 1) • y + y = x + (i + 2) • y := by
+        rw [add_assoc, ← succ_nsmul]
+      simpa [h_add, h_sub, add_comm] using hc.pairing_add_add_pairing_sub (x + (i + 1) • y) y z
+    simpa using TauCeti.eq_add_nsmul_sub_of_add_eq_two_nsmul h_rec n (Nat.lt_succ_self n)
+  obtain ⟨n, rfl | rfl⟩ := m.eq_nat_or_neg
+  · simpa using h_nat a b n
+  · -- The step `-b` reverses the first difference by the parallelogram law at `(a, b)`.
+    have h_step : c.pairing (a + -b) z - c.pairing a z =
+        -(c.pairing (a + b) z - c.pairing a z) := by
+      have h_par := hc.pairing_add_add_pairing_sub a b z
+      rw [sub_eq_add_neg] at h_par
+      grind [two_nsmul]
+    calc c.pairing (a + -(n : ℤ) • b) z
+        = c.pairing (a + n • (-b)) z := by rw [neg_zsmul, natCast_zsmul, smul_neg]
+      _ = c.pairing a z + n • (c.pairing (a + -b) z - c.pairing a z) := h_nat a (-b) n
+      _ = c.pairing a z + -(n : ℤ) • (c.pairing (a + b) z - c.pairing a z) := by
+            rw [h_step, smul_neg, ← natCast_zsmul, ← neg_zsmul]
+
 /-- If c in Pic A satisfies the parallelogram law on a commutative group scheme A over S, then ⟨mx,
 y⟩ = m⟨x, y⟩ in Pic T for T-points x, y and natural m, where ⟨x,
 y⟩ = (x+y)^*c − x^*c − y^*c + 0^*c. -/
 lemma Pic.ParallelogramLaw.pairing_nsmul_left (hc : c.ParallelogramLaw) (x y : T ⟶ A) (m : ℕ) :
     c.pairing (m • x) y = m • c.pairing x y := by
-  have h_rec (n : ℕ) (_ : n + 2 < m + 1) :
-      c.pairing (n • x) y + c.pairing ((n + 2) • x) y = 2 • c.pairing ((n + 1) • x) y := by
-    simpa [succ_nsmul, add_comm] using hc.pairing_add_add_pairing_sub ((n + 1) • x) x y
-  have h_zero : c.pairing 0 y = 0 := by simp [pairing]
-  simpa [h_zero] using TauCeti.eq_add_nsmul_sub_of_add_eq_two_nsmul h_rec m (Nat.lt_succ_self m)
+  simpa [pairing] using hc.pairing_add_zsmul_left 0 x y m
 
 /-- If `c` satisfies the parallelogram law, the pairing of `m • c` at `(x, y)` is the pairing of `c`
 at `(m • x, y)`. -/
@@ -185,6 +148,25 @@ lemma Pic.ParallelogramLaw.nsmul_pairing_eq_pairing_nsmul (hc : c.ParallelogramL
     (m • c).pairing x y = c.pairing (m • x) y := by
   rw [hc.pairing_nsmul_left]
   simp [pairing, atPoint, smul_sub]
+
+/-- For a base change `p : A' → A`, a line bundle `N` on `A`, and `T`-points `u`, `v` of `A'`, the
+Picard pairing of the pulled-back class `(p* N).picClass` at `(u, v)` equals the pairing of
+`N.picClass` at `(p ∘ u, p ∘ v)`. -/
+lemma IsGroupBaseChange.pairing_picClass_pull {b : S' ⟶ S} {A' : Over S'} [AddObj A']
+    [ModuleObj O A'] {p : (CategoryTheory.Over.map b).obj A' ⟶ A} (h : IsGroupBaseChange b p)
+    {T : Over S'} {ι : Type} {N : LineBundle A.left ι} (u v : T ⟶ A') :
+    Pic.pairing (A := A') (N.pull p.left).picClass u v =
+      N.picClass.pairing (h.pointEquiv u) (h.pointEquiv v) := by
+  simp only [Pic.pairing, h.atPoint_picClass_pull, LinearEquiv.map_add, LinearEquiv.map_zero]
+
+/-- The parallelogram law (`New.Pic.ParallelogramLaw`) for a line bundle class pulls back along a
+base change of commutative group schemes (`New.IsGroupBaseChange`). -/
+lemma Pic.ParallelogramLaw.of_isGroupBaseChange {b : S' ⟶ S} {A' : Over S'} [AddObj A']
+    [ModuleObj O A'] {p : (CategoryTheory.Over.map b).obj A' ⟶ A} (h : IsGroupBaseChange b p)
+    {ι : Type} {N : LineBundle A.left ι} (hN : N.picClass.ParallelogramLaw) :
+    Pic.ParallelogramLaw (A := A') (N.pull p.left).picClass := fun _ u v ↦ by
+  simpa only [h.atPoint_picClass_pull, LinearEquiv.map_add, map_sub h.pointEquiv,
+    LinearEquiv.map_zero] using hN (h.pointEquiv u) (h.pointEquiv v)
 
 namespace Variety
 
@@ -376,6 +358,16 @@ private lemma New.Variety.mul_inverse_zero_section_eq_of_isFrame {i j : ι}
 
 end PullbackFrame
 
+/-- Pulling a frame `u` of `L.pull (f ▷ A').left` back along `A ◁ g` gives a frame of
+`(L.pull (A₁ ◁ g).left).pull (f ▷ A').left`, by the interchange law `whisker_exchange`. -/
+private lemma isFrame_pull_whiskerLeft {S : Scheme} {A A₁ A' : Over S} {f : A ⟶ A₁} {g : A' ⟶ A'}
+    {ι : Type} {L : LineBundle (A₁ ⊗ A').left ι} {u : ι → PointFn (A ⊗ A').left}
+    (hu : (L.pull (f ▷ A').left).IsFrame u) :
+    ((L.pull (A₁ ◁ g).left).pull (f ▷ A').left).IsFrame fun j : ι ↦ (u j).pull (A ◁ g).left := by
+  rw [← LineBundle.pull_comp, ← comp_left, ← whisker_exchange f g, comp_left,
+    LineBundle.pull_comp]
+  exact hu.pull _
+
 /-- Let A' be the base change along q : S → Spec k of an integral abelian variety A₀ over a field k
 (`hp`), and let f : A → A₁ be flat, surjective and quasi-compact over S. A class in Pic(A₁ × A')
 that is trivial on A × A' equals its pull-back along (x, a) ↦ (x, 0). -/
@@ -391,10 +383,8 @@ lemma New.Variety.eq_pull_zero_section (hp : IsPullback p A'.hom A₀.hom q) (f 
   obtain ⟨u, hu⟩ : ∃ u : ι → PointFn (A ⊗ A').left, (L.pull (f ▷ A').left).IsFrame u :=
     exists_isFrame_of_picClass_eq_zero hc
   have zero_frame : ((L.pull (A₁ ◁ (0 : A' ⟶ A')).left).pull (f ▷ A').left).IsFrame
-      fun j : ι ↦ (u j).pull (A ◁ (0 : A' ⟶ A')).left := by
-    rw [← LineBundle.pull_comp, ← comp_left, ← whisker_exchange f 0, comp_left,
-      LineBundle.pull_comp]
-    exact hu.pull _
+      fun j : ι ↦ (u j).pull (A ◁ (0 : A' ⟶ A')).left :=
+    isFrame_pull_whiskerLeft hu
   -- `u (x, z) / u (x, 0)` is a frame of the pullback of `L ⊗ ((A₁ ◁ 0)^* L)⁻¹`
   have normalised := hu.mul zero_frame.inv
   have h_flat : Flat (f ▷ A').left := MorphismProperty.overPullbackMap A'.hom f inferInstance

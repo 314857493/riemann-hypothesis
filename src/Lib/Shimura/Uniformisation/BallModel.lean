@@ -204,6 +204,77 @@ private lemma eventually_isUnit_of_analyticAt_of_apply_ne_zero {c : BallBase D.I
     h_an.curry_left.continuousAt.eventually_ne h_ne
   exact h_near.mono fun b hb ↦ (left_ne_zero_of_smul (b := φ b w) hb).isUnit
 
+/-- The comparison isomorphism `Q_b ∘ Q_{b₀}⁻¹` between the fibres of `f` at `b₀` and `b`. -/
+private abbrev AnalyticFamily.periodComparison (f : AnalyticFamily D)
+    (b₀ b : BallBase D.Index) : BallFibre E D.Index ≃L[ℝ] BallFibre E D.Index :=
+  (f.torus b₀).realEquiv.symm.trans (f.torus b).realEquiv
+
+/-- For an analytic family `f`, a base point `b₀ ∈ f.domain`, and vectors `w, z` in the fibre,
+the Poincaré series of the member `b` at `(Q_b (Q_{b₀}⁻¹ w), z)` is analytic in `(b, z)` at
+`(b₀, z)`. -/
+private lemma AnalyticFamily.analyticAt_poincareSeries (f : AnalyticFamily D)
+    {b₀ : BallBase D.Index} (hb₀ : b₀ ∈ f.domain) (w z : BallFibre E D.Index) :
+    AnalyticAt ℂ
+      (fun p : BallBase D.Index × BallFibre E D.Index ↦
+        (f.torus p.1).automorphyForm.poincareSeries
+          (L := (f.torus p.1).latticeOver D.lagrangian) (f.torus p.1).multiplier
+          (f.periodComparison b₀ p.1 w) p.2)
+      (b₀, z) := by
+  let Q := f.periodComparison b₀
+  -- The comparison map `Q b` carries the lattice of `b₀` onto that of `b`.
+  have h_latt (b : BallBase D.Index) (x : BallFibre E D.Index) :
+      x ∈ (f.torus b₀).latticeOver D.lagrangian ↔
+        (Q b).toEquiv x ∈ (f.torus b).latticeOver D.lagrangian := by
+    simp [Q, AnalyticFamily.periodComparison, mem_classLattice,
+      ContinuousLinearEquiv.eq_symm_apply]
+  -- The series over the lattice of `b₀`, with `B` and `multiplier` of `b₀`; only `Q b` depends on
+  -- `b`.
+  let term (p : BallBase D.Index × BallFibre E D.Index)
+      (l : (f.torus b₀).latticeOver D.lagrangian) : ℂ :=
+    ((f.torus b₀).automorphyForm w (p.2 - Q p.1 w + Q p.1 l) - (f.torus b₀).automorphyForm l p.2 -
+      (f.torus b₀).automorphyForm l (Q p.1 l) / 2).exp / (f.torus b₀).multiplier l
+  have h_series_an :
+      AnalyticAt ℂ (fun p : BallBase D.Index × BallFibre E D.Index ↦ ∑' l, term p l) (b₀, z) := by
+    have hQ : ∀ᶠ b : BallBase D.Index in nhds b₀, ∀ x : BallFibre E D.Index,
+        AnalyticAt ℂ (fun b' : BallBase D.Index ↦ (Q b').toContinuousLinearMap x) b :=
+      (f.domain.isOpen.eventually_mem hb₀).mono fun b hb x ↦ f.analyticAt b hb _
+    have h_pos (x : BallFibre E D.Index) (hx : x ≠ 0) :
+        0 < ((f.torus b₀).automorphyForm x (Q b₀ x)).re := by
+      simp [Q, f.re_pos, hx]
+    have hQw : AnalyticAt ℂ (fun p : BallBase D.Index × BallFibre E D.Index ↦
+        (f.torus p.1).realEquiv ((f.torus b₀).realEquiv.symm w)) (b₀, z) :=
+      (f.analyticAt b₀ hb₀ _).comp_of_eq analyticAt_fst rfl
+    have h_param :
+        AnalyticAt ℂ (fun p ↦ (p.1, (f.torus b₀).automorphyForm w, p.2 - Q p.1 w, p.2))
+          (b₀, z) := by
+      dsimp [Q, AnalyticFamily.periodComparison]
+      fun_prop
+    -- A theta series with positive quadratic part is analytic in all its parameters.
+    obtain ⟨-, h_sum_an⟩ :=
+      (f.torus b₀).isAppellHumbert_latticeOver_lagrangian.summable_and_analyticAt_tsum hQ h_pos
+        ((f.torus b₀).automorphyForm w, z - Q b₀ w, z)
+    exact (h_sum_an.comp_of_eq h_param rfl).congr .rfl
+  -- Term by term it is the Poincaré series of `b`, as `β` and `B (Q ·)` are free of `b`
+  -- (`f.form_const`).
+  have h_series_eq (p : BallBase D.Index × BallFibre E D.Index) :
+      ∑' l, term p l = (f.torus p.1).automorphyForm.poincareSeries
+          (L := (f.torus p.1).latticeOver D.lagrangian) (f.torus p.1).multiplier (Q p.1 w) p.2 := by
+    have h_term : ∀ l : (f.torus b₀).latticeOver D.lagrangian, term p l =
+        (f.torus p.1).automorphyForm.poincareTerm
+          (L := (f.torus p.1).latticeOver D.lagrangian) (f.torus p.1).multiplier (Q p.1 w) p.2
+          ((Q p.1).toEquiv.subtypeEquiv (h_latt p.1) l) := by
+      simp only [ne_eq, ContinuousLinearEquiv.trans_apply, map_add, map_sub, canonicalMultiplier,
+        intAction, RingHom.coe_comp, Function.comp_apply, IsPeriodMap.complexMul_apply_apply,
+        ThetaTori.LatticeForm.poincareTerm, f.form_const b₀, ContinuousLinearEquiv.apply_symm_apply,
+        ContinuousLinearEquiv.trans_toLinearEquiv, ContinuousLinearEquiv.toLinearEquiv_symm,
+        Equiv.subtypeEquiv_apply, LinearEquiv.coe_toEquiv, LinearEquiv.trans_apply,
+        ContinuousLinearEquiv.coe_symm_toLinearEquiv, ContinuousLinearEquiv.coe_toLinearEquiv,
+        ContinuousLinearEquiv.symm_apply_apply, riemannForm_eq, Subtype.forall, mem_classLattice,
+        forall_exists_index, and_imp, forall_apply_eq_imp_iff₂, implies_true, term, Q,
+        AnalyticFamily.periodComparison]
+    rw [tsum_congr h_term, Equiv.tsum_eq, ThetaTori.LatticeForm.poincareSeries]
+  exact h_series_an.congr (.of_forall h_series_eq)
+
 /-- Let f be an analytic family of theta tori, b₀ in its domain, and θ_t(b, ·) (t ∈ T) the theta
 coordinates of the member b, functions on V. There is a function c of b such that
 (a) for each t, the function (b, z) ↦ c(b)·θ_t(b, z) is analytic at every point (b₀, z);
@@ -221,8 +292,6 @@ lemma AnalyticFamily.exists_analytic_thetaCoord (f : AnalyticFamily D) {b₀ : B
   -- The theta functions of the member `b` are multiples of its generator `φ b`. So a Poincaré
   -- series of `b` is `c b • φ b`; moved to the fixed lattice of `b₀` it is a series with
   -- parameters analytic in `b`, and it is not zero at `b₀`.
-  let Q (b : BallBase D.Index) : BallFibre E D.Index ≃L[ℝ] BallFibre E D.Index :=
-    (f.torus b₀).realEquiv.symm.trans (f.torus b).realEquiv
   let φ (b : BallBase D.Index) : BallFibre E D.Index → ℂ := (f.torus b).lagrangianTheta
   -- A point `w` where the Poincaré series of `b₀` does not vanish.
   obtain ⟨w, hw⟩ : ∃ w : BallFibre E D.Index,
@@ -234,67 +303,19 @@ lemma AnalyticFamily.exists_analytic_thetaCoord (f : AnalyticFamily D) {b₀ : B
     exact h_nonzero
   have h_mult (b : BallBase D.Index) : ∃ c : ℂ,
       c • φ b = (f.torus b).automorphyForm.poincareSeries
-          (L := (f.torus b).latticeOver D.lagrangian) (f.torus b).multiplier (Q b w) := by
+          (L := (f.torus b).latticeOver D.lagrangian) (f.torus b).multiplier
+          (f.periodComparison b₀ b w) := by
     obtain ⟨-, -, h_theta, -⟩ :=
       (f.torus b).isAppellHumbert_latticeOver_lagrangian.poincareSeries_mem_thetaSpace_and_quotMean
         (f.re_pos b)
-    exact (f.torus b).exists_smul_lagrangianTheta_eq (h_theta (Q b w))
+    exact (f.torus b).exists_smul_lagrangianTheta_eq (h_theta (f.periodComparison b₀ b w))
   choose c hc using h_mult
   have hQ_an (y : RealVectors E D.Index) (z : BallFibre E D.Index) :
       AnalyticAt ℂ (fun p : BallBase D.Index × BallFibre E D.Index ↦ (f.torus p.1).realEquiv y)
         (b₀, z) :=
     (f.analyticAt b₀ hb₀ y).comp_of_eq analyticAt_fst rfl
-  -- The comparison map `Q b` carries the lattice of `b₀` onto that of `b`.
-  have h_latt (b : BallBase D.Index) (x : BallFibre E D.Index) :
-      x ∈ (f.torus b₀).latticeOver D.lagrangian ↔
-        (Q b).toEquiv x ∈ (f.torus b).latticeOver D.lagrangian := by
-    simp [Q, mem_classLattice, ContinuousLinearEquiv.eq_symm_apply]
-  -- The series over the lattice of `b₀`, with `B` and `multiplier` of `b₀`; only `Q b` depends on
-  -- `b`.
-  let term (p : BallBase D.Index × BallFibre E D.Index)
-      (l : (f.torus b₀).latticeOver D.lagrangian) : ℂ :=
-    ((f.torus b₀).automorphyForm w (p.2 - Q p.1 w + Q p.1 l) - (f.torus b₀).automorphyForm l p.2 -
-      (f.torus b₀).automorphyForm l (Q p.1 l) / 2).exp / (f.torus b₀).multiplier l
-  have h_series_an (z : BallFibre E D.Index) :
-      AnalyticAt ℂ (fun p : BallBase D.Index × BallFibre E D.Index ↦ ∑' l, term p l) (b₀, z) := by
-    have hQ : ∀ᶠ b : BallBase D.Index in nhds b₀, ∀ x : BallFibre E D.Index,
-        AnalyticAt ℂ (fun b' : BallBase D.Index ↦ (Q b').toContinuousLinearMap x) b :=
-      (f.domain.isOpen.eventually_mem hb₀).mono fun b hb x ↦ f.analyticAt b hb _
-    have h_pos (x : BallFibre E D.Index) (hx : x ≠ 0) :
-      0 < ((f.torus b₀).automorphyForm x (Q b₀ x)).re := by
-      simp [Q, re_pos, hx]
-    have h_param : AnalyticAt ℂ (fun p ↦ (p.1, (f.torus b₀).automorphyForm w, p.2 - Q p.1 w, p.2))
-      (b₀, z) := by
-      dsimp [Q]
-      fun_prop
-    -- A theta series with positive quadratic part is analytic in all its parameters.
-    obtain ⟨-, h_sum_an⟩ :=
-      (f.torus b₀).isAppellHumbert_latticeOver_lagrangian.summable_and_analyticAt_tsum hQ h_pos
-        ((f.torus b₀).automorphyForm w, z - Q b₀ w, z)
-    exact (h_sum_an.comp_of_eq h_param rfl).congr .rfl
-  -- Term by term it is the Poincaré series of `b`, as `β` and `B (Q ·)` are free of `b`
-  -- (`f.form_const`).
-  have h_series_eq (p : BallBase D.Index × BallFibre E D.Index) :
-      ∑' l, term p l = (c p.1 • φ p.1) p.2 := by
-    have h_term : ∀ l : (f.torus b₀).latticeOver D.lagrangian, term p l =
-        (f.torus p.1).automorphyForm.poincareTerm
-          (L := (f.torus p.1).latticeOver D.lagrangian) (f.torus p.1).multiplier (Q p.1 w) p.2
-          ((Q p.1).toEquiv.subtypeEquiv (h_latt p.1) l) := by
-      simp only [ne_eq, ContinuousLinearEquiv.trans_apply, map_add, map_sub, canonicalMultiplier,
-        intAction, RingHom.coe_comp, Function.comp_apply, IsPeriodMap.complexMul_apply_apply,
-        ThetaTori.LatticeForm.poincareTerm, f.form_const b₀, ContinuousLinearEquiv.apply_symm_apply,
-        ContinuousLinearEquiv.trans_toLinearEquiv, ContinuousLinearEquiv.toLinearEquiv_symm,
-        Equiv.subtypeEquiv_apply, LinearEquiv.coe_toEquiv, LinearEquiv.trans_apply,
-        ContinuousLinearEquiv.coe_symm_toLinearEquiv, ContinuousLinearEquiv.coe_toLinearEquiv,
-        ContinuousLinearEquiv.symm_apply_apply, riemannForm_eq, Subtype.forall, mem_classLattice,
-        forall_exists_index, and_imp, forall_apply_eq_imp_iff₂, implies_true, term, Q]
-    calc
-      _ = (f.torus p.1).automorphyForm.poincareSeries
-          (L := (f.torus p.1).latticeOver D.lagrangian) (f.torus p.1).multiplier (Q p.1 w) p.2 := by
-        rw [tsum_congr h_term, Equiv.tsum_eq, ThetaTori.LatticeForm.poincareSeries]
-      _ = _ := by rw [hc]
   have h_lift_an (z : BallFibre E D.Index) : AnalyticAt ℂ (fun p ↦ (c p.1 • φ p.1) p.2) (b₀, z) :=
-    (h_series_an z).congr (.of_forall h_series_eq)
+    (f.analyticAt_poincareSeries hb₀ w z).congr (.of_forall fun p ↦ (congrFun (hc p.1) p.2).symm)
   refine ⟨c, fun z t ↦ ?_, ?_⟩
   · -- `thetaCoord t` is a translate of `φ b` by a vector analytic in `b`, times a constant and an
     -- exponential.
@@ -311,7 +332,7 @@ lemma AnalyticFamily.exists_analytic_thetaCoord (f : AnalyticFamily D) {b₀ : B
   · -- The value of `c b • φ b` at `w` is continuous in `b` and not zero at `b₀`.
     have h_ne : (c b₀ • φ b₀) w ≠ 0 := by
       rw [hc]
-      simpa [Q] using hw
+      simpa [AnalyticFamily.periodComparison] using hw
     exact eventually_isUnit_of_analyticAt_of_apply_ne_zero (h_lift_an w) h_ne
 
 end New.Variety
@@ -584,6 +605,84 @@ private lemma isPeriodMap_formReflection_of_apply_eq_ballPeriod
     ← dotProduct_mulVec, smul_smul, mulVec_sub]
   grind [smul_eq_mul]
 
+/-- The CM action of `c ∈ E` scales the three components of `New.Variety.ballPeriod E e H q w` by
+`Φ v₀ c`, `star (Φ v₀ c)` and `Φ v c` (`v ≠ v₀`). -/
+lemma ballPeriod_cmEmbedding_smul (e : (n → ℂ) ≃L[ℂ] ℂ × BallBase n)
+    (H : Matrix n n ℂ) (q : ℂ × BallBase n) (c : E) (w : RealVectors E n) :
+    ballPeriod E e H q (cmEmbedding c • w) =
+      ((Φ v₀ c • (ballPeriod E e H q w).1.1, star (Φ v₀ c) • (ballPeriod E e H q w).1.2),
+        fun v ↦ Φ v.val c • (ballPeriod E e H q w).2 v) := by
+  simp only [ballPeriod, ne_eq, Prod.smul_mk, smul_zero, ← Pi.smul_def, mk₂'_apply,
+    Pi.smul_apply, Pi.smul_apply', RingHom.pi_apply, mulVec_smul, dotProduct_smul, smul_assoc,
+    smul_smul, star_smul, star_def, map_smul, Prod.smul_fst, Prod.fst_sub, Prod.fst_add,
+    Prod.snd_sub, Prod.snd_add, zero_add, Prod.ext_iff, Prod.smul_snd]
+  refine ⟨⟨?_, ?_⟩, ?_⟩
+  · simp only [smul_eq_mul, mul_one]
+    ring
+  · simp only [smul_sub, smul_smul]
+    congr 2
+    ring
+  · ext v x
+    simp only [Pi.smul_apply, smul_eq_mul]
+    ring
+
+open ThetaTori in
+/-- Given a point `b` with `x = e⁻¹(1, b)` satisfying `xᵀ H x̄ ≠ 0`, a real isomorphism `Q`
+agreeing with `New.Variety.ballPeriod E e H (1, b)`, and a form `A` satisfying the positivity,
+Riemann-form and CM-adjointness relations along `Q`, the fibre carries a
+`New.ThetaTori.ThetaTorus` with real isomorphism `Q` and automorphy form `A ∘L Q⁻¹`. -/
+private def thetaTorus_of_apply_eq_ballPeriod
+    (e : (D.Index → ℂ) ≃L[ℂ] ℂ × BallBase D.Index) {H : Matrix D.Index D.Index ℂ}
+    {b : BallBase D.Index} (hx : e.symm (1, b) ⬝ᵥ H *ᵥ star (e.symm (1, b)) ≠ 0)
+    {g : GL D.Index (𝔸f E)} {β : Matrix D.Index D.Index E} (hβ : IsFrameFor β g)
+    {Q : RealVectors E D.Index ≃L[ℝ] BallFibre E D.Index}
+    (hQ : ∀ w : RealVectors E D.Index, Q w = ballPeriod E e H (1, b) w)
+    {A : RealVectors E D.Index →L[ℝ] BallFibre E D.Index →L[ℂ] ℂ}
+    (h_pos : ∀ u ≠ 0, 0 < ((A ∘L Q.symm) u u).re)
+    (h_alt : ∀ y z : RealVectors E D.Index,
+      A y (Q z) - A z (Q y) = 2 * π * Complex.I * polarisationForm D β y z)
+    (h_adj : ∀ (c : E) (y z : RealVectors E D.Index),
+      A (cmEmbedding c • y) (Q z) = A y (Q (cmEmbedding (star c) • z))) :
+    ThetaTorus D g (formReflection H (star (e.symm (1, b)))) (BallFibre E D.Index) where
+  formMatrix := β
+  realEquiv := Q
+  automorphyForm := A ∘L Q.symm
+  isFrameFor := hβ
+  isPeriodMap := isPeriodMap_formReflection_of_apply_eq_ballPeriod e hx hQ
+  -- the right side of `h_alt` is purely imaginary, and gives the Riemann form
+  re_symm := by
+    simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
+      ← sub_eq_zero, ← sub_re, sub_zero, reindex_equiv Q,
+      ContinuousLinearEquiv.symm_apply_apply, h_alt, mul_re, re_ofNat, ofReal_re,
+      im_ofNat, ofReal_im, mul_zero, I_re, mul_im, zero_mul, add_zero, I_im, mul_one,
+      sub_self, implies_true]
+  riemannForm_eq := by
+    simp only [riemannForm_def, ContinuousLinearMap.comp_apply,
+      ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.symm_apply_apply, h_alt, mul_im,
+      mul_re, re_ofNat, ofReal_re, im_ofNat, ofReal_im, mul_zero, sub_zero, I_re, zero_mul,
+      add_zero, I_im, mul_one, sub_self, zero_add, ne_eq, mul_eq_zero, OfNat.ofNat_ne_zero,
+      pi_ne_zero, or_self, not_false_eq_true, mul_div_cancel_left₀, implies_true]
+  isPosRiemann := isPosRiemann_of_re_pos h_pos
+  reflection := ⟨star (e.symm (1, b)), _, by simp [hx, ← dotProduct_mulVec], rfl⟩
+  -- using! lets the two sides match after unfolding the equivalence
+  adjoint c := by
+    simpa only [PeriodMap.intAction, ne_eq, RingHom.coe_comp, Function.comp_apply,
+      IsPeriodMap.complexMul_apply_apply, ContinuousLinearMap.comp_apply,
+      ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.symm_apply_apply,
+      coe_star_ringOfIntegers, reindex_equiv Q] using! h_adj c
+  exists_std_equiv := ⟨.refl ℂ (BallFibre E D.Index), fun a ↦ by
+    have h_smul (c : E) (w : RealVectors E D.Index) :
+        Q (cmEmbedding c • w) =
+          ((Φ v₀ c • (Q w).1.1, star (Φ v₀ c) • (Q w).1.2),
+            fun v ↦ Φ v.val c • (Q w).2 v) := by
+      simpa only [hQ] using ballPeriod_cmEmbedding_smul e H (1, b) c w
+    simp only [ne_eq, LinearEquiv.refl_toLinearMap, PeriodMap.intAction, RingHom.coe_comp,
+      Function.comp_apply, LinearEquiv.refl_symm, comp_id, id_comp, star_def,
+      LinearMap.ext_iff, ContinuousLinearMap.coe_coe, IsPeriodMap.complexMul_apply_apply,
+      h_smul, ContinuousLinearEquiv.apply_symm_apply, smul_eq_mul, prodMap_apply,
+      LinearMap.smul_apply, one_apply_eq_self, coe_piMap, LinearMap.coe_smul,
+      Prod.ext_iff, funext_iff, Pi.map_apply, Pi.smul_apply, implies_true, and_self]⟩
+
 open ThetaTori in
 /-- Let `positiveBall e H` (the b with x = e⁻¹(1, b) satisfying Re ∑ x_i H_ij x̄_j > 0) be
 connected. Let H = β.map (Φ v₀) be negative on the y ≠ 0 with (e ȳ).1 = 0, and let g be a frame for
@@ -633,22 +732,6 @@ lemma exists_analyticFamily_positiveBall (e : (D.Index → ℂ) ≃L[ℂ] ℂ ×
     refine h_period.congr_of_eventuallyEq ?_
     filter_upwards [ball_open.mem_nhds hb] with b' hb'
     simp [hQ, P, hr_eq b' hb']
-  have h_alt (b : BallBase D.Index) (y z : RealVectors E D.Index) :
-      A y (Q b z) - A z (Q b y) = 2 * π * Complex.I * polarisationForm D β y z :=
-    A_alt (r b) y z
-  have h_adj (b : BallBase D.Index) (c : E) (y z : RealVectors E D.Index) :
-      A (cmEmbedding c • y) (Q b z) = A y (Q b (cmEmbedding (star c) • z)) := A_adj (r b) c y z
-  -- `c` acts on the three components of the periods by `Φ v₀ c`, its conjugate and the `Φ v c`.
-  have h_smul (b : BallBase D.Index) (c : E) (w : RealVectors E D.Index) :
-      Q b (cmEmbedding c • w) =
-        ((Φ v₀ c • (Q b w).1.1, star (Φ v₀ c) • (Q b w).1.2),
-          fun v ↦ Φ v.val c • (Q b w).2 v) := by
-    simp only [hQ, ballPeriod, ne_eq, Prod.smul_mk, smul_zero, ← Pi.smul_def, mk₂'_apply,
-      Pi.smul_apply, Pi.smul_apply', RingHom.pi_apply, mulVec_smul, dotProduct_smul, smul_assoc,
-      smul_smul, star_smul, star_def, map_smul, one_mul, Prod.smul_fst, one_smul, Prod.fst_sub,
-      Prod.fst_add, Prod.snd_sub, Prod.snd_add, zero_add, Prod.ext_iff, Prod.smul_snd, P]
-    simp only [smul_eq_mul, mul_one, add_sub_cancel_right, smul_sub, smul_smul, and_self,
-      funext_iff, Pi.smul_apply, implies_true]
   have h_pos (b : BallBase D.Index) : ∀ u ≠ 0, 0 < ((A ∘L (Q b).symm) u u).re :=
     re_comp_symm_apply_self_pos (hQ b) (hP_pos b)
   let family : AnalyticFamily D :=
@@ -656,39 +739,8 @@ lemma exists_analyticFamily_positiveBall (e : (D.Index → ℂ) ≃L[ℂ] ℂ ×
       isConnected := hS
       frame := g
       reflection b := formReflection H (star (x b))
-      torus b :=
-        { formMatrix := β, realEquiv := Q b
-          automorphyForm := A ∘L (Q b).symm
-          isFrameFor := hβ.left
-          isPeriodMap := hper b
-          -- the right side of `h_alt` is purely imaginary, and gives the Riemann form
-          re_symm := by
-            simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
-              ← sub_eq_zero, ← sub_re, sub_zero, reindex_equiv (Q b),
-              ContinuousLinearEquiv.symm_apply_apply, h_alt, mul_re, re_ofNat, ofReal_re,
-              im_ofNat, ofReal_im, mul_zero, I_re, mul_im, zero_mul, add_zero, I_im, mul_one,
-              sub_self, implies_true]
-          riemannForm_eq := by
-            simp only [riemannForm_def, ContinuousLinearMap.comp_apply,
-              ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.symm_apply_apply, h_alt, mul_im,
-              mul_re, re_ofNat, ofReal_re, im_ofNat, ofReal_im, mul_zero, sub_zero, I_re, zero_mul,
-              add_zero, I_im, mul_one, sub_self, zero_add, ne_eq, mul_eq_zero, OfNat.ofNat_ne_zero,
-              pi_ne_zero, or_self, not_false_eq_true, mul_div_cancel_left₀, implies_true]
-          isPosRiemann := isPosRiemann_of_re_pos (h_pos b)
-          reflection := ⟨star (x b), _, by simp [x_ne, ← dotProduct_mulVec], rfl⟩
-          -- using! lets the two sides match after unfolding the equivalence
-          adjoint c := by
-            simpa only [PeriodMap.intAction, ne_eq, RingHom.coe_comp, Function.comp_apply,
-              IsPeriodMap.complexMul_apply_apply, ContinuousLinearMap.comp_apply,
-              ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.symm_apply_apply,
-              coe_star_ringOfIntegers, reindex_equiv (Q b)] using! h_adj b c
-          exists_std_equiv := ⟨.refl ℂ (BallFibre E D.Index), fun a ↦ by
-            simp only [ne_eq, LinearEquiv.refl_toLinearMap, PeriodMap.intAction, RingHom.coe_comp,
-              Function.comp_apply, LinearEquiv.refl_symm, comp_id, id_comp, star_def,
-              LinearMap.ext_iff, ContinuousLinearMap.coe_coe, IsPeriodMap.complexMul_apply_apply,
-              h_smul, ContinuousLinearEquiv.apply_symm_apply, smul_eq_mul, prodMap_apply,
-              LinearMap.smul_apply, one_apply_eq_self, coe_piMap, LinearMap.coe_smul,
-              Prod.ext_iff, funext_iff, Pi.map_apply, Pi.smul_apply, implies_true, and_self]⟩ }
+      torus b := thetaTorus_of_apply_eq_ballPeriod e (x_ne b) hβ.left (hQ b) (h_pos b)
+        (A_alt (r b)) (A_adj (r b))
       analyticAt b hb w := analyticAt_of_eventually_differentiableAt
         (.mono (ball_open.mem_nhds hb) fun b' hb' ↦ (hderiv b' hb').differentiableAt)
       -- Test linearity on `Q b w` for `w` in the line of `b`: the `BallBase` component of the
@@ -702,9 +754,10 @@ lemma exists_analyticFamily_positiveBall (e : (D.Index → ℂ) ≃L[ℂ] ℂ ×
         simpa [y, x, x_ne, ← hper .., (hderiv b hb).fderiv, two_smul, self_eq_neg, sub_mulVec,
           mulVec_smul, smul_mulVec, -smul_eq_mul, -Pi.star_apply, ← Pi.smul_def, vecMulVec_mulVec,
           ← dotProduct_mulVec, smul_smul] using h_lin
-      form_const := by simp
+      form_const := by simp [thetaTorus_of_apply_eq_ballPeriod]
       re_pos := h_pos }
-  exact ⟨family, rfl, rfl, fun b hb ↦ by simp [family, x, hr_eq b hb, hQ, P, funext_iff]⟩
+  exact ⟨family, rfl, rfl, fun b hb ↦ by
+    simp [family, thetaTorus_of_apply_eq_ballPeriod, x, hr_eq b hb, hQ, P, funext_iff]⟩
 
 /-- If H is hermitian and a = ūᵀHu > 0, there are linear coordinates e : ℂⁿ ≅ ℂ × ℂ^(n−1) with
 a·e(y)₁ = yᵀHu and e(ū) = (1, 0). In these coordinates the b for which x = e⁻¹(1, b) has Re xᵀHx̄ >
@@ -814,10 +867,9 @@ def AnalyticFamily.heckeTranslate (f : AnalyticFamily D) (γ : GUPlus E D.Index)
           re_symm := h_symm b _ rfl
           riemannForm_eq := by
             simp only [map_rat_smul, LinearMap.smul_apply, x.riemannForm_eq, polarisationForm,
-              mul_re, PEL.xi_im_pos_and_re_eq_zero, zero_mul, zero_sub, mul_neg, sum_neg_distrib,
-              mk₂_apply, smul_neg, Rat.smul_def, mul_sum, mul_left_comm, map_mul, implies_true,
-              map_smul', map_ratCast, smul_mulVec, dotProduct_smul, smul_eq_mul, ratCast_re,
-              ratCast_im, mul_im, zero_add, sub_zero]
+              mk₂_apply, map_mul, implies_true, map_smul', map_ratCast, smul_mulVec,
+              dotProduct_smul, Rat.smul_def, smul_eq_mul, mul_left_comm,
+              ← Complex.ofReal_ratCast c, Complex.re_ofReal_mul, Finset.mul_sum]
           isPosRiemann := isPosRiemann_of_re_pos (h_pos b _ rfl)
           reflection := x.reflection
           adjoint a u v := by
@@ -944,6 +996,37 @@ private lemma eval_localTerm_eq_mul_det {ν : ℕ} {z : GL D.Index E} {j : D.Ind
     star_inv₀, mul_comm t]
   ring
 
+/-- If `z` is a similitude of `H` with factor `μ * star μ` (`hμ_ne : μ ≠ 0`) and its conjugate
+acts in the chart `χ` as `star μ ⊕ N`, then `ballPeriod` intertwines `a • z` on periods with
+`fibreEnd μ N z a` while mapping the ball coordinate `b` to `(star μ⁻¹ • N) *ᵥ b`. -/
+private lemma ballPeriod_smul_mulVec (χ : (D.Index → ℂ) ≃L[ℂ] ℂ × BallBase D.Index)
+    {H : Matrix D.Index D.Index ℂ} {μ : ℂ}
+    {N : Matrix (Fin (card D.Index - 1)) (Fin (card D.Index - 1)) ℂ} {z : GL D.Index E}
+    (hμ_ne : μ ≠ 0)
+    (hform : ∀ x w : D.Index → ℂ,
+      x ᵥ* (z.val.map (Φ v₀))ᴴ ⬝ᵥ H *ᵥ z.val.map (Φ v₀) *ᵥ w = (μ * star μ) * x ⬝ᵥ H *ᵥ w)
+    (hN : ∀ y : ℂ × BallBase D.Index,
+      χ.conj (z.val.map (Φ v₀))ᴴᵀ.toLin' y = (star μ * y.fst, N *ᵥ y.snd))
+    (b : BallBase D.Index) (a : E) (w : RealVectors E D.Index) :
+    ballPeriod E χ H (1, (star μ⁻¹ • N) *ᵥ b) (cmEmbedding a • z.val.map cmEmbedding *ᵥ w) =
+      fibreEnd μ N z a (ballPeriod E χ H (1, b) w) := by
+  have hconj (y : D.Index → ℂ) :
+      y ᵥ* (z.val.map (Φ v₀))ᴴ = χ.symm (star μ * (χ y).fst, N *ᵥ (χ y).snd) := by
+    simpa [← χ.eq_symm_apply, mulVec_transpose] using hN (χ y)
+  simp only [ballPeriod, ne_eq, Prod.smul_mk, smul_zero, ← Pi.smul_def, mk₂'_apply,
+    Pi.smul_apply, Pi.smul_apply', RingHom.pi_apply, map_cmEmbedding_mulVec_apply, mulVec_smul,
+    dotProduct_smul, smul_assoc, smul_smul, star_smul, star_inv₀, star_def, map_smul, one_mul,
+    Prod.smul_fst, one_smul, Prod.ext_iff, Prod.fst_sub, Prod.fst_add, Prod.snd_sub,
+    Prod.snd_add, Prod.smul_snd, zero_add]
+  simpa only [smul_mulVec, star_inv₀, star_def, map_smul, fibreEnd, ne_eq, mulLeft_mul,
+    prodMap_apply, LinearMap.smul_apply, toLin'_apply, coe_piMap, mulVec_mulVec, smul_eq_mul,
+    mul_one, star_mulVec, hconj, ContinuousLinearEquiv.apply_symm_apply, add_sub_cancel_right,
+    Prod.fst_sub, Prod.fst_add, coe_comp, Function.comp_apply, mulLeft_apply, Prod.snd_sub,
+    Prod.snd_add, zero_add, mulVec_sub, mulVec_smul, LinearMap.coe_smul, mul_eq_mul_left_iff,
+    fieldEq, map_eq_zero, funext_iff, Pi.sub_apply, Pi.smul_apply, implies_true, and_true,
+    Pi.map_apply, Prod.smul_mk, hμ_ne, not_false_eq_true, mul_inv_cancel₀,
+    smul_dotProduct] using Or.inl (hform (star μ⁻¹ • χ.symm (1, b)) _)
+
 /-- Let `f` be an analytic family for `D`, let `β : Matrix D.Index D.Index E`, set
 `H := β.map (Φ v₀)`, and let `u₀` be a positive vector for `H` (`a := star u₀ ⬝ᵥ H *ᵥ u₀ > 0`) such
 that `J₀ := formReflection H u₀` is a reflection (`IsReflection J₀`, of the form `u wᵀ - 1` with
@@ -1032,22 +1115,9 @@ private lemma AnalyticFamily.exists_linear_isLevelIso {ν : ℕ} (f : AnalyticFa
   have h_Q_smul (a : E) (w : RealVectors E D.Index) :
       (f.torus (ballEnd μ N z α p).fst).realEquiv (cmEmbedding a • z.val.map cmEmbedding *ᵥ w) =
         fibreEnd μ N z a ((f.torus p.fst).realEquiv w) := by
-    have hconj (y : D.Index → ℂ) :
-        y ᵥ* (z.val.map (Φ v₀))ᴴ = χ.symm (star μ * (χ y).fst, N *ᵥ (χ y).snd) := by
-      simpa [← χ.eq_symm_apply, mulVec_transpose] using hN (χ y)
-    simp only [hf _ hKp, ballPeriod, ne_eq, Prod.smul_mk, smul_zero, ← Pi.smul_def, mk₂'_apply,
-      Pi.smul_apply, Pi.smul_apply', RingHom.pi_apply, map_cmEmbedding_mulVec_apply, mulVec_smul,
-      dotProduct_smul, smul_assoc, smul_smul, star_smul, star_def, map_smul, one_mul,
-      Prod.smul_fst, one_smul, hf _ hp, Prod.ext_iff, Prod.fst_sub, Prod.fst_add, Prod.snd_sub,
-      Prod.snd_add, Prod.smul_snd, zero_add]
-    simpa only [ballEnd, star_inv₀, star_def, map_smul, fibreEnd, ne_eq, mulLeft_mul, prodMap_apply,
-      LinearMap.smul_apply, toLin'_apply, coe_piMap, mulVec_mulVec, smul_eq_mul, mul_one,
-      star_mulVec, hconj, ContinuousLinearEquiv.apply_symm_apply, add_sub_cancel_right,
-      Prod.fst_sub, Prod.fst_add, coe_comp, Function.comp_apply, mulLeft_apply, Prod.snd_sub,
-      Prod.snd_add, zero_add, mulVec_sub, mulVec_smul, LinearMap.coe_smul, mul_eq_mul_left_iff,
-      fieldEq, map_eq_zero, funext_iff, Pi.sub_apply, Pi.smul_apply, implies_true, and_true,
-      Pi.map_apply, Prod.smul_mk, hμ_ne, not_false_eq_true, mul_inv_cancel₀, ← hμ_norm,
-      smul_dotProduct] using Or.inl (hform (star μ⁻¹ • χ.symm (1, p.fst)) _)
+    rw [hf _ hKp, hf _ hp]
+    exact ballPeriod_smul_mulVec χ hμ_ne (fun x w ↦ (hform x w).trans (by rw [← hμ_norm])) hN
+      p.fst a w
   -- `IsPeriodMap.ratConj_eq`: a complex linear map of periods induced by `z` makes `z` conjugate
   -- the reflections
   refine ⟨h_iso.mem_level, (f.torus _).isPeriodMap.ratConj_eq (f.torus _).isPeriodMap

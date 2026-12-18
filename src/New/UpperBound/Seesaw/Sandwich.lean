@@ -3,7 +3,7 @@ module
 import Mathlib.Tactic.Linter.Style
 public import Lib.Weil.DualPair.FiniteAction
 public import Lib.Weil.Periods.PointLattice
-public import New.UpperBound.Seesaw.AdmissibleCombinations
+public import New.UpperBound.Seesaw.AdmissibleCalculus
 import Lib.Weil.Periods.GradedLattice
 import New.UpperBound.Seesaw.StandardLines
 
@@ -26,8 +26,8 @@ of the point `1`. The file proves lattice steps of the induction for the bounds
 Notions from other files:
 
 * `Gf E ι`: the finite adelic unitary group in the variables `ι`, whose elements are the finite
-  points. The lattice `V.lattice x` is spanned over `Ô E` by the columns of `V.xFin * x`, where
-  `V.xFin` is the finite frame of the hermitian space `V`.
+  points. The lattice `V.lattice x` is spanned over `Ô E` by the columns of its frame
+  `V.frameFin x = V.xFin * x`, where `V.xFin` is the finite frame of the hermitian space `V`.
 * `New.Grading V N X s`: a splitting of the basis `ι` of `V` into an orthonormal part `X` of grade
   `0` and a string of `s` vectors, where vector `i` pairs only with vector `s - 1 - i`, to `1`,
   except that the middle vector (for odd `s`) pairs with itself to `-N`.
@@ -128,10 +128,10 @@ private lemma sub_one_eq_mul_idem_add_star_idem {w : FinPlace E} (hw : star w �
   simp [h_off]
 
 /-- Let `x` be a point of the finite adelic unitary group `Gf E ι` whose lattice, spanned by the
-columns of `V.xFin * x`, splits along `X` at a place `w ≠ w̄`: there its projection to `X^⊥` lies in
-the lattice. Let `z` be an integral unitary adele that is `1` off `w` and `w̄`. Then the conjugate
-by `x` of the scaling `Y.inclXFin (scalarFin X z)` of `X` by `z` lies in `maxCompactAt ι w`: it is
-integral and trivial off `w` and `w̄`. -/
+columns of its frame `V.frameFin x`, splits along `X` at a place `w ≠ w̄`: there its projection to
+`X^⊥` lies in the lattice. Let `z` be an integral unitary adele that is `1` off `w` and `w̄`. Then
+the conjugate by `x` of the scaling `Y.inclXFin (scalarFin X z)` of `X` by `z` lies in
+`maxCompactAt ι w`: it is integral and trivial off `w` and `w̄`. -/
 lemma LatticeSplitsAt.conj_scalarFin_mem {Y : Grading V N X s} {w : FinPlace E} {x : Gf E ι}
     (h_split : Y.LatticeSplitsAt w x) (hw : star w ≠ w) (hz_int : z.val ∈ Ô E)
     (hz_off : ∀ u : FinPlace E, u ≠ w → star u ≠ w → z.val u = 1) :
@@ -263,8 +263,8 @@ lemma SpansLattice.hasLatticeBounds_or_latticeSplitsAt {Y : Grading V N (X ⊕ U
 graded (closed under the projections to the grades) has the bounds `Y.HasLatticeBounds q k`. Then
 the orbit of `x` is bounded: some translate has both properties, as every orbit has a graded
 lattice. The field `E` is assumed to contain a primitive root of unity of order `5040`. -/
-lemma HasBoundedOrbit.of_forall [HasPrimitiveRoot5040 E] {Y : Grading V N X s} {q : 𝔸f E} {k : ℕ}
-    {x : Gf E ι} (h_bounds : ∀ r ∈ Y.besselFin,
+lemma HasBoundedOrbit.of_forall [HasEnoughRootsOfUnity E 5040] {Y : Grading V N X s} {q : 𝔸f E}
+    {k : ℕ} {x : Gf E ι} (h_bounds : ∀ r ∈ Y.besselFin,
       Y.IsGraded (V.lattice (r * x)) → Y.HasLatticeBounds q k (r * x)) :
     Y.HasBoundedOrbit q k x := by
   obtain ⟨u, hu, h_graded⟩ :

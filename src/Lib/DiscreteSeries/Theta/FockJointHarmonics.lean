@@ -1,6 +1,7 @@
 module
 
 import Mathlib.Algebra.Order.Star.Int
+import TauCeti.Algebra.BigOperators.Ring.Int
 import TauCeti.Algebra.MvPolynomial.PDeriv
 import TauCeti.RingTheory.MvPolynomial.OrderAt
 public import Lib.DiscreteSeries.Theta.FockDualPair
@@ -61,12 +62,19 @@ namespace New
 variable {R C ι : Type} [Fintype R] [Fintype C]
   {ε : R → ℤˣ} {ε' : C → ℤˣ} {l : HCParam ε} {l' : HCParam ε'} {T : FockDualPair ε ε' ι}
 
+/-- Every unit of `ℤ` coerces to `1` or `-1`. -/
 @[local grind .] theorem DiscreteSeries.int_unit_val_eq_one_or_neg_one (x : ℤˣ) :
     (x : ℤ) = 1 ∨ (x : ℤ) = -1 :=
   Int.isUnit_iff.1 x.isUnit
 
 open MvPolynomial Finset InnerProductSpace ComplexOrder Fischer Fock Int Units DiscreteSeries
   FockDualPair
+
+/-- In a complex inner product space, `⟪x, x⟫` is nonnegative in the order on `ℂ`. -/
+private lemma inner_self_nonneg_complex {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E]
+    {x : E} : 0 ≤ ⟪x, x⟫_ℂ := by
+  rw [← inner_self_ofReal_re, RCLike.ofReal_nonneg]
+  exact inner_self_nonneg
 
 /-! ### The weights of rows and columns relative to the vacuum -/
 
@@ -85,10 +93,8 @@ of the row action and `η (r, c)` the sign of the variable `(r, c)`. -/
     grind
   have cols : (2 * #{c : C | T.globalSign * ε r * ε' c ≠ 1} : ℤ) =
       card C - ∑ c : C, (T.varSign (r, c) : ℤ) := by
-    push_cast [Fintype.card_eq_sum_ones, card_filter, ← sum_sub_distrib, mul_sum]
-    refine sum_congr rfl fun c _ ↦ ?_
-    obtain h_sign | h_sign := units_eq_one_or (T.globalSign * ε r * ε' c) <;>
-      simp [pairSign, h_sign]
+    rw [Int.sum_units_eq_card_sub_two_mul_card_filter, card_univ, sub_sub_cancel]
+    simp only [pairSign, ← Int.units_ne_iff_eq_neg]
   rw [relWeight, mul_sub, two_mul_lowestKType hg, vacuumWeight, ← rows, ← cols]
   ring
 
@@ -311,12 +317,12 @@ private theorem DiscreteSeries.polarizationInnerSum_nonneg [DecidableEq R] [Deci
   -- by `polarization_one_eq_of_lt` otherwise.
   obtain h_lt | h_eq | h_gt := lt_trichotomy (l b) (l a)
   · rw [← inner_polarization_eq 1 hab, polarization_one_eq_of_lt h_prim hab h_lt]
-    exact CStarModule.inner_self_nonneg
+    exact inner_self_nonneg_complex
   · obtain rfl : b = a := hl h_eq
-    exact sum_nonneg fun _ _ ↦ sum_nonneg fun _ _ ↦ CStarModule.inner_self_nonneg
+    exact sum_nonneg fun _ _ ↦ sum_nonneg fun _ _ ↦ inner_self_nonneg_complex
   · rw [← polarizationInnerSum_neg, ← inner_polarization_eq (-1) hab, neg_neg,
       polarization_one_eq_of_lt h_prim hab.symm h_gt]
-    exact CStarModule.inner_self_nonneg
+    exact inner_self_nonneg_complex
 
 /-- If the column Laplacians kill `P`, then the sum of `polarizationInnerSum T P 1 a b` over
 all rows `b` with `ε b = ε a` is `0`. -/
@@ -390,17 +396,17 @@ theorem DiscreteSeries.polarization_self_eq_smul_of_isCompactPrimitive {s : ℤ�
     simp only [polarization, sum_inner, inner_X_mul.1]
   have inner_nonneg : 0 ≤ (k : ℂ) * ⟪T.polarization P a a (-s), P⟫_ℂ := by
     rw [inner_eq]
-    exact mul_nonneg (mod_cast h_nonneg) (sum_nonneg fun c _ ↦ CStarModule.inner_self_nonneg)
+    exact mul_nonneg (mod_cast h_nonneg) (sum_nonneg fun c _ ↦ inner_self_nonneg_complex)
   have orth : ⟪T.polarization P a a (-s), T.polarization P a a (-s)⟫_ℂ +
       (k : ℂ) * ⟪T.polarization P a a (-s), P⟫_ℂ = 0 := by
     rw [← inner_smul_right, ← inner_add_right, ← pol_diag]
     exact inner_polarization_eq_zero hl h_prim h_harm s rfl
   have pol_zero : T.polarization P a a (-s) = 0 := inner_self_eq_zero.1
-    ((add_eq_zero_iff_of_nonneg CStarModule.inner_self_nonneg inner_nonneg).1 orth).1
+    ((add_eq_zero_iff_of_nonneg inner_self_nonneg_complex inner_nonneg).1 orth).1
   refine ⟨by rw [pol_diag, pol_zero, zero_add], fun c hc ↦ ?_⟩
   rw [pol_zero, inner_zero_left] at inner_eq
   exact inner_self_eq_zero.1
-    ((sum_eq_zero_iff_of_nonneg fun c _ ↦ CStarModule.inner_self_nonneg).1 inner_eq.symm c
+    ((sum_eq_zero_iff_of_nonneg fun c _ ↦ inner_self_nonneg_complex).1 inner_eq.symm c
       (mem_filter.2 ⟨mem_univ c, hc⟩))
 
 end CompactPrimitive
@@ -487,6 +493,19 @@ private theorem DiscreteSeries.exists_coeff_pderiv_ne_zero_of_coeff_zero {H : Mv
   · by_contra h_ne
     grind [n_min m (mem_support_iff.2 h_ne), Finsupp.degree_single]
 
+/-- The operators `X u * ∂ v` preserve total degree, so if every monomial of `H` of degree at most
+`t.degree` has zero coefficient, then `(X u * pderiv v H).coeff t = 0`. -/
+private lemma DiscreteSeries.coeff_X_mul_pderiv_eq_zero {H : MvPolynomial ι ℂ} {t : ι →₀ ℕ}
+    (h_low : ∀ m : ι →₀ ℕ, m.degree ≤ t.degree → H.coeff m = 0) (u v : ι) :
+    (X u * pderiv v H).coeff t = 0 := by
+  classical
+  rw [coeff_X_mul']
+  refine ite_eq_right_iff.2 fun hu ↦ ?_
+  have h_deg : (t - Finsupp.single u 1 + Finsupp.single v 1).degree = t.degree := by
+    conv_rhs => rw [← t.sub_add_single_one_cancel (Finsupp.mem_support_iff.1 hu)]
+    simp only [map_add, Finsupp.degree_single]
+  rw [coeff_pderiv, h_low _ h_deg.le, zero_mul]
+
 /-- A nonzero polynomial `F` that vanishes at `x` depends on a variable `i` that is not an
 eigendirection at `x`: `F` is an eigenvector of no linear vector field `∑ k, X (a k) * ∂ (b k)`
 whose only nonzero term at `x` is a multiple of `∂ i`. -/
@@ -502,14 +521,6 @@ theorem DiscreteSeries.exists_not_isEigenDirection {F : MvPolynomial ι ℂ} {x 
     exists_coeff_pderiv_ne_zero_of_coeff_zero H_ne (by simp [hH, ← constantCoeff_eq, hx])
   refine ⟨i, fun h_zero ↦ coeff_pderiv_ne (by simp [hH, h_zero]), ?_⟩
   rintro ⟨κ, S, a, b, j, μ, hj, rfl, only_j, eigen⟩
-  -- The operators `X u * ∂ v` keep the degree, so they do not contribute to the coefficient of `t`.
-  have coeff_X_mul_pderiv (u v : ι) : (X u * pderiv v H).coeff t = 0 := by
-    rw [coeff_X_mul']
-    refine ite_eq_right_iff.2 fun hu ↦ ?_
-    have h_deg : (t - Finsupp.single u 1 + Finsupp.single v 1).degree = t.degree := by
-      conv_rhs => rw [← t.sub_add_single_one_cancel (Finsupp.mem_support_iff.1 hu)]
-      simp only [map_add, Finsupp.degree_single]
-    rw [coeff_pderiv, coeff_low _ h_deg.le, zero_mul]
   refine mul_ne_zero ((only_j j).2 rfl) coeff_pderiv_ne ?_
   calc x (a j) * (pderiv (b j) H).coeff t
       = ∑ k ∈ S, x (a k) * (pderiv (b k) H).coeff t := by
@@ -518,7 +529,7 @@ theorem DiscreteSeries.exists_not_isEigenDirection {F : MvPolynomial ι ℂ} {x 
         rw [of_not_not (mt (only_j k).1 hk), zero_mul]
     _ = (taylor x (∑ k ∈ S, X (a k) * pderiv (b k) F)).coeff t := by
         simp only [map_sum, map_mul, taylor_X, ← pderiv_taylor, ← hH, coeff_sum]
-        simp [add_mul, coeff_X_mul_pderiv]
+        simp [add_mul, coeff_X_mul_pderiv_eq_zero coeff_low]
     _ = 0 := by simp [eigen, ← hH, coeff_low t le_rfl]
 
 namespace IsMatch

@@ -118,14 +118,9 @@ lemma continuous_normalizedCellIntegral :
         (weylElem 𝔰.ϱ c * cellChart 𝔰 𝔰.ϱ (c 𝔰.ϱ)))
         {c | Γ.IsHead 𝔰.ϱ c} := by
     refine (PiLp.continuous_toLp ..).comp_continuousOn (continuousOn_pi.2 fun i ↦
-      continuousOn_integral_of_compact_support (Γ.isCompact_hasMatrixSize (j := 60 * 𝔰.n ^ 2))
+      continuousOn_integral_of_compact_support Γ.isCompact_orbitalSupport
         (Continuous.continuousOn (by fun_prop)) fun c y hc y_large ↦ ?_)
-    -- Off the compact set one of the two values of `F` in the integrand is zero.
-    have h_zero : F y = 0 ∨ F ((weylElem 𝔰.ϱ c * cellChart 𝔰 𝔰.ϱ (c 𝔰.ϱ))⁻¹ * y) = 0 := by
-      by_contra! ⟨hy, hy'⟩
-      exact y_large
-        (Γ.hasMatrixSize_of_ne_zero hF.isCut_complexData hc cellChart_mem_floorGroup hy hy')
-    rcases h_zero with h | h <;> rw [h] <;> simp
+    exact Γ.orbitalIntegrand_eq_zero hF.isCut_complexData hc cellChart_mem_floorGroup y_large i
   -- `normalizedCellIntegral` is `besselOrbitalIntegral` times a continuous real factor.
   exact .smul (M := ℝ) (by fun_prop) (J_cont.continuousAt heads)
 
@@ -141,18 +136,20 @@ Let `σ` fix the hyperbolic basis vectors of floor below `ϱ`, with h(z, σ
 z) = `realFrameGram σ 𝔰.top 𝔰.top` equal to `p ϱ`. Then the inner product of
 `normalizedCellIntegral F p` and `normalizedCellIntegral F q` equals that of
 `normalizedOrbitalIntegral σ F p` and `normalizedOrbitalIntegral σ F q`. -/
-lemma inner_normalizedCellIntegral_eq_of_last_entry [Nonempty I]
+lemma inner_normalizedCellIntegral_eq_of_last_entry
     {σ : (𝔰.middleGram (1 : ℂ)).G} (hσ : σ ∈ floorGroup 𝔰.ϱ)
     {p q : ℕ → ℂˣ} (hp : realFrameGram σ 𝔰.top 𝔰.top = p 𝔰.ϱ) (hq : q 𝔰.ϱ = p 𝔰.ϱ) :
     ⟪normalizedCellIntegral F p, normalizedCellIntegral F q⟫_ℂ =
       ⟪normalizedOrbitalIntegral σ F p, normalizedOrbitalIntegral σ F q⟫_ℂ := by
   by_cases! norm_p : ‖(p 𝔰.ϱ).val‖ ≤ 1
   · -- The normalising factor √(‖p ϱ‖ ^ 2 - 1) vanishes on both sides.
-    simp [normalizedCellIntegral, norm_p, hF.k_eq, normalizedOrbitalIntegral, sqrt_eq_zero']
+    have h_sqrt : √(‖(p 𝔰.ϱ).val‖ ^ 2 - 1) = 0 :=
+      sqrt_eq_zero'.2 (by nlinarith [norm_nonneg (p 𝔰.ϱ).val])
+    simp [normalizedCellIntegral, hq, h_sqrt, hF.k_eq, normalizedOrbitalIntegral]
   obtain ⟨L, _, head_p, head_q, -⟩ := hF.exists_gauge_isHead 𝔰.ϱ p q 0
   obtain ⟨k, k', rfl⟩ : ∃ k k' : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ),
       σ = embedH k * cellChart 𝔰 𝔰.ϱ (p 𝔰.ϱ) * embedH k' :=
-    cartan_decomposition hσ hp norm_p
+    cartan_decomposition hσ hp
   -- Both sides have the same normalising factors and are double integrals.
   simp only [normalizedCellIntegral, normalizedOrbitalIntegral, hq, inner_smul_left_eq_smul,
     inner_smul_right_eq_smul, hσ, cellChart_mem_floorGroup,
@@ -185,6 +182,33 @@ lemma partialCorrelationProduct_top_eq (p q : ℕ → ℂˣ)
   simp only [partialCorrelationProduct, average_eq]
   simp [mul_assoc, hF.inner_embedH_mul, embedH_mem_floorGroup, weylElem_mul_left_comm, hσ]
 
+/-- The real normalising factor of `normalizedCellIntegral` at `update r 𝔰.ϱ z`. -/
+private noncomputable def normalizedCellFactor (𝔰 : Shape) (I : Type) [Fintype I]
+    (r : ℕ → ℂˣ) (z : ℂˣ) : ℝ :=
+  √𝔰.openCellConst * √(‖z.val‖ ^ 2 - 1) ^ (𝔰.k - 1) / card I *
+    ∏ a ∈ range 𝔰.ϱ, ‖(update r 𝔰.ϱ z a).val‖ ^ (𝔰.k + 1 + 2 * (𝔰.ϱ - (a + 1)))
+
+/-- When `1 < ‖z‖`, the product of the real normalising factors `normalizedCellFactor 𝔰 I q z` and
+`normalizedCellFactor 𝔰 I p z` equals `hF.formConst` times `headDensity`, `cellDensity`, and
+`hF.haarRatio ^ 2`. -/
+private lemma mul_normalizedCellFactor_eq
+    (p q : ℕ → ℂˣ) {z : ℂˣ} (norm_z : 1 < ‖z.val‖)
+    (ratio_ne_zero : hF.haarRatio ≠ 0) (ratio_ne_top : hF.haarRatio ≠ ∞) :
+    normalizedCellFactor 𝔰 I q z * normalizedCellFactor 𝔰 I p z =
+      hF.formConst * ((hF.complexData.headDensity 𝔰.ϱ p q).toReal *
+        (cellDensity 𝔰 𝔰.ϱ z).toReal * (hF.haarRatio.toReal * hF.haarRatio.toReal)) := by
+  -- The constants agree: `haarRatio` cancels against `formConst`, and `Shape.openCellConst` is
+  -- the constant of `cellDensity` times the ratio of volumes in `formConst`.
+  have h_pos : 0 ≤ ‖z.val‖ ^ 2 - 1 := by nlinarith [norm_z]
+  have density_eq : (cellDensity 𝔰 𝔰.ϱ z).toReal =
+      2 * π ^ 𝔰.k / (𝔰.k - 1).factorial * (‖z.val‖ ^ 2 - 1) ^ (𝔰.k - 1) := by
+    rw [cellDensity, ite_eq_right (lt_irrefl _), toReal_ofReal (by positivity), posPart_def,
+      max_eq_left h_pos]
+  rw [density_eq]
+  simp [normalizedCellFactor, headDensity, prod_range, ne_of_lt, ← toReal_rpow, ← one_div,
+    ← sqrt_eq_rpow, mul_pow, prod_mul_distrib]
+  grind [formConst, toReal_ne_zero, Shape.openCellConst, 𝔰.openCellConst_pos, pow_right_comm]
+
 /-- Let `I` be nonempty, and let `F` be a cut Bessel function of shape `𝔰` for the representation
 `rep`, with the data `ρ`, `s`, `b`, `W`, `f` (`hF : IsCutBessel F rep ρ s b W f`). For lists of
 units `p`, `q : ℕ → ℂˣ`, a function `φ : ℂ → ℂ`, and a unit `z : ℂˣ`, the product
@@ -196,7 +220,7 @@ times `φ (realFrameGram (cellChart 𝔰 𝔰.ϱ z) 𝔰.top 𝔰.top)` times th
 `hF.complexData.groupMeasure` with the convolved measure
 `(hF.complexData.measureH ∗ₘ hF.complexData.floorMeasure 𝔰.top) ∗ₘ`
 `hF.complexData.partialGroupMeasure 0 𝔰.top`. -/
-private lemma mul_inner_normalizedCellIntegral_eq [Nonempty I]
+private lemma mul_inner_normalizedCellIntegral_eq
     (p q : ℕ → ℂˣ) (φ : ℂ → ℂ) (z : ℂˣ) :
     φ z * ⟪normalizedCellIntegral F (update p 𝔰.ϱ z),
         normalizedCellIntegral F (update q 𝔰.ϱ z)⟫_ℂ =
@@ -214,8 +238,8 @@ private lemma mul_inner_normalizedCellIntegral_eq [Nonempty I]
   obtain ⟨L, _, head_p, head_q, -⟩ := hF.exists_gauge_isHead 𝔰.ϱ p q 0
   by_cases! norm_z : ‖z.val‖ ≤ 1
   · -- Both the normalising factor and the density vanish.
-    simp [normalizedCellIntegral, norm_z, hF.k_eq, normalizedOrbitalIntegral, cellDensity,
-      sqrt_eq_zero']
+    have h_sqrt : √(‖z.val‖ ^ 2 - 1) = 0 := sqrt_eq_zero'.2 (by nlinarith [norm_nonneg z.val])
+    simp [normalizedCellIntegral, norm_z, h_sqrt, hF.k_eq, normalizedOrbitalIntegral, cellDensity]
   -- On the right both measures are `groupMeasure`, which is `haarRatio` times `volume`.
   have top_stack :
       (hF.complexData.measureH ∗ₘ hF.complexData.floorMeasure (𝔰.top : ℕ)) ∗ₘ
@@ -235,28 +259,20 @@ private lemma mul_inner_normalizedCellIntegral_eq [Nonempty I]
             (weylElem 𝔰.ϱ p * σ) y.2 ∂volume.prod volume := by
     rw [← (measurePreserving_prod_mul_swap ..).hasLaw.integral_comp (by fun_prop)]
     simp only [σ, hF.partialCorrelationProduct_top_eq p q cellChart_mem_floorGroup, comp_def]
-  -- The constants agree: `haarRatio` cancels against `formConst`, and `Shape.openCellConst` is
-  -- the constant of `cellDensity` times the ratio of volumes in `formConst`.
-  let N (r : ℕ → ℂˣ) : ℝ := √𝔰.openCellConst * √(‖z.val‖ ^ 2 - 1) ^ (𝔰.k - 1) / card I *
-    ∏ a ∈ range 𝔰.ϱ, ‖(update r 𝔰.ϱ z a).val‖ ^ (𝔰.k + 1 + 2 * (𝔰.ϱ - (a + 1)))
-  have const_eq : N q * N p = hF.formConst * ((hF.complexData.headDensity 𝔰.ϱ p q).toReal *
-      (cellDensity 𝔰 𝔰.ϱ z).toReal * (hF.haarRatio.toReal * hF.haarRatio.toReal)) := by
-    have density_eq : (cellDensity 𝔰 𝔰.ϱ z).toReal =
-        2 * π ^ 𝔰.k / (𝔰.k - 1).factorial * max (‖z.val‖ ^ 2 - 1) 0 ^ (𝔰.k - 1) := by
-      rw [cellDensity, ite_eq_right (lt_irrefl _), toReal_ofReal (by positivity), posPart_def]
-    rw [density_eq]
-    simp [N, headDensity, prod_range, ne_of_lt, ← toReal_rpow, ← one_div, ← sqrt_eq_rpow, mul_pow,
-      prod_mul_distrib]
-    grind [formConst, toReal_ne_zero, Shape.openCellConst, 𝔰.openCellConst_pos, pow_right_comm]
+  have const_eq : normalizedCellFactor 𝔰 I q z * normalizedCellFactor 𝔰 I p z =
+      hF.formConst * ((hF.complexData.headDensity 𝔰.ϱ p q).toReal *
+        (cellDensity 𝔰 𝔰.ϱ z).toReal * (hF.haarRatio.toReal * hF.haarRatio.toReal)) :=
+    hF.mul_normalizedCellFactor_eq p q norm_z ratio_ne_zero ratio_ne_top
   -- Both sides are φ z times the constant times the integral.
   simp [normalizedCellIntegral, inner_besselOrbitalIntegral _ hF.isCut_complexData
     F.continuous_toFun head_p
-      head_q, prod_smul_left, prod_smul_right,
+      head_q, prod_smul_left, prod_smul_right, inner_smul_left_eq_star_smul,
+    inner_smul_right_eq_smul, conj_trivial,
     realFrameGram_cellChart norm_z.le, mul_left_comm _ (φ _), ← mul_assoc _ _ (integral ..),
     normalizedOrbitalIntegral, cellChart_mem_floorGroup, weylRatio]
   rw [integral_eq]
   congr 2
-  exact_mod_cast const_eq
+  exact_mod_cast (by simpa only [normalizedCellFactor] using const_eq)
 
 /-- Descent on the top floor ϱ. Let `F` be a cut Bessel function, φ a measurable function on ℂ with
 |φ| ≤ 1, and `p`, `q` lists of units. Let p_c and q_c be these lists with the entry at position ϱ
@@ -449,7 +465,7 @@ lemma rho_le_pow : ρ ≤ b ^ (7 * 𝔰.n) := by
 /-- For a cut Bessel function `F` (`IsCutBessel F rep ρ s b W f`), the rank `𝔰.r` = 2ϱ + k + 1 of G₁
 equals `s + 5 * 𝔰.n + 5`. This follows from `k = s + 3 n + 6`. -/
 lemma r_eq_add : 𝔰.r = s + 5 * 𝔰.n + 5 := by
-  rw [show 𝔰.r = 𝔰.ϱ + (𝔰.k + 1 + 𝔰.ϱ) by simp, hF.k_eq]
+  rw [𝔰.r_eq, hF.k_eq]
   lia
 
 /-- Let `F` be a cut Bessel function (`IsCutBessel`) with box radius `ρ` and base `b`. Let
@@ -461,7 +477,7 @@ lemma norm_le_of_mem_positionBall {x : 𝔰.G₁}
     (hx : x ∈ positionBall 𝔰 (b ^ (6 * 𝔰.r) * ρ ^ (11 * 𝔰.n))) :
     ‖(x : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ)‖ ≤ b ^ (700 * 𝔰.n * 𝔰.r) := by
   have one_le_b : 1 ≤ b := one_le_two.trans hF.two_le_b
-  have one_le_ρ : 1 ≤ ρ := by linarith [hF.four_le]
+  have one_le_ρ : 1 ≤ ρ := hF.one_le_rho
   have ρ_le : ρ ≤ b ^ (7 * 𝔰.n) := hF.rho_le_pow
   let X : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ := x
   let R : ℝ := (b ^ (6 * 𝔰.r) * ρ ^ (11 * 𝔰.n)) ^ (99 * 𝔰.n)
@@ -585,13 +601,13 @@ lemma setLIntegral_quotientPairing_sq_le :
 include deg_pos deg_le in
 /-- Let `ρ`, `s`, `b` be the sizes of a cut Bessel function, Θ = `scaledVolumeRatio` the constant of
 the local bounds, `deg * Θ ≤ b ^ (4 r²)` and `t = b ^ (6 r)`. Then
-`Θ ρ ^ (10⁹ n⁴) ρ ^ (24 k) t ^ (10⁸ n⁴) / t ^ s`, which bounds the contribution of the remote
-positions, is at most `b⁻¹ ^ 12 / deg`. -/
+`Θ ρ ^ (10⁹ n⁴) ρ ^ (24 k) t ^ (10⁸ n⁴) / t ^ s` (`realShellBound` at `L = ρ`), which bounds the
+contribution of the remote positions, is at most `b⁻¹ ^ 12 / deg`. -/
 lemma scaledVolumeRatio_mul_pow_div_pow_le :
-    𝔰.scaledVolumeRatio * ρ ^ (10 ^ 9 * 𝔰.n ^ 4) * ρ ^ (24 * 𝔰.k) *
-      (b ^ (6 * 𝔰.r)) ^ (10 ^ 8 * 𝔰.n ^ 4) / (b ^ (6 * 𝔰.r)) ^ s ≤ b⁻¹ ^ 12 / deg := by
+    realShellBound 𝔰 ρ ρ s (b ^ (6 * 𝔰.r)) ≤ b⁻¹ ^ 12 / deg := by
+  rw [realShellBound]
   have hb : 1 ≤ b := one_le_two.trans hF.two_le_b
-  have hρ : 0 ≤ ρ := by linarith [hF.four_le]
+  have hρ : 0 ≤ ρ := zero_le_one.trans hF.one_le_rho
   have hρ_le := hF.rho_le_pow
   have hΘ := (le_div_iff₀' deg_pos).2 deg_le
   refine le_trans (by gcongr : _ ≤ b ^ (4 * 𝔰.r ^ 2) / deg * (b ^ (7 * 𝔰.n)) ^ _ *

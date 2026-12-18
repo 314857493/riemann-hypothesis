@@ -157,6 +157,7 @@ def Size.toGramSize (S : Size T) : TauCeti.GramSize T.splitGram where
   gram_mem' := S.splitGram_and_inv_mem.1
   gram_inv_mem' := S.splitGram_and_inv_mem.2
 
+/-- The sets of elements of each size in `S.toGramSize` agree definitionally with `S.ofSize`. -/
 @[simp] lemma Size.ofSize_toGramSize (S : Size T) : S.toGramSize.ofSize = S.ofSize := rfl
 
 /-- Use a Gram size with the specified presentation of its sets. Membership in a concrete
@@ -307,6 +308,9 @@ lemma IsOrthogonalBelow.mulVec (hω : IsOrthogonalBelow l ω) (hs : s ∈ partia
   rw [partialUnitriangularGroup_mulVec_eStar hs (hb.trans_le hl) h_below, hω b hb]
 
 omit [StarRing A] in
+/-- Let `l ≤ ϱ`, so that the indices of level below `l` are the `inl b` with `b < l`. Vectors
+congruent below `l` agree at every index of level at least `l`, while `v` vanishes on all `inl b`
+with `b < l`, so the dot product with `v` cannot distinguish `ω'` from `ω`. -/
 private lemma CongrBelow.dotProduct_eq (h : CongrBelow l ω ω') (hl : l ≤ 𝔰.ϱ)
     (hv : ∀ b : Fin 𝔰.ϱ, b.val < l → v (inl b) = 0) :
     v ⬝ᵥ ω' = v ⬝ᵥ ω := by
@@ -545,9 +549,7 @@ lemma HasMatrixSize.mulVec (hX : S.HasMatrixSize i X) (hv : v ∈ S.vecsOfSize j
 /-- The product of matrices of sizes i and j has size i + j + 1. -/
 lemma HasMatrixSize.mul {Y : Matrix 𝔰.BesselIndex n A} (hX : S.HasMatrixSize i X)
     (hY : S.HasMatrixSize j Y) : S.HasMatrixSize (i + j + 1) (X * Y) :=
-  fun a b ↦ by
-    rw [mul_apply']
-    exact dotProduct_mem_ofSize (fun m _ ↦ hX a m) fun m ↦ hY m b
+  fun a b ↦ hX.mulVec (v := Y.col b) (fun m ↦ hY m b) a
 
 /-- A vector of size i has every larger size. -/
 lemma mem_vecsOfSize_mono {v : n → A} (h : v ∈ S.vecsOfSize i) (hij : i ≤ j := by lia) :
@@ -566,11 +568,8 @@ lemma sub_mem_vecsOfSize {v w : n → A} (hv : v ∈ S.vecsOfSize i) (hw : w ∈
 
 /-- The basis vectors have every size. -/
 lemma single_mem_vecsOfSize (k : 𝔰.BesselIndex) :
-    (Pi.single k 1 : 𝔰.BesselIndex → A) ∈ S.vecsOfSize i := by
-  intro a
-  rw [Pi.single_apply]
-  split_ifs
-  exacts [(S.zero_one_mem_ofSize i).2, (S.zero_one_mem_ofSize i).1]
+    (Pi.single k 1 : 𝔰.BesselIndex → A) ∈ S.vecsOfSize i :=
+  S.toGramSize.mem_vecsOfSize.mp (S.toGramSize.single_one_mem_vecsOfSize i k)
 
 /-- At the point 1, having length at most L^i means having size i. -/
 lemma lengthLeAt_one_iff : S.LengthLeAt 1 i v ↔ v ∈ S.vecsOfSize i := by
@@ -665,8 +664,8 @@ lemma adjoint_apply_mem_ofSize {T : 𝔰.Form A} [IsHermitianUnit T.splitGram] {
     exact dotProduct_mem_ofSize (fun n hn ↦ star_mem_ofSize (hY n hn m))
       fun n ↦ hasMatrixSize_splitGram n b
   have h_gram_inv : S.HasMatrixSize 1 T.splitGram⁻¹ := S.splitGram_and_inv_mem.right
-  rw [hX, mul_apply']
-  exact mem_ofSize_mono (dotProduct_mem_ofSize (fun n _ ↦ h_gram_inv a n) h_col) (by omega)
+  rw [hX]
+  exact mem_ofSize_mono (h_gram_inv.mulVec (v := (Yᴴ * T.splitGram).col b) h_col a) (by omega)
 
 /-- If the matrix of x, an element of the unitary group of J = `T.splitGram`, has size i, then the
 matrix of x⁻¹ has size i + 4, since J x⁻¹ = xᴴ J. -/

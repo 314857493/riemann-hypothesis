@@ -102,6 +102,7 @@ section
 
 variable (Q : TaylorWilesPlaces E J (ℓ ^ ν))
 
+/-- Multiplication in `D.integralEnd Q.place` acts on `D.formsOfLevel Q.place` by composition. -/
 lemma integralEnd_mul_apply (s s' : D.integralEnd Q.place) (y : D.formsOfLevel Q.place) :
     (s * s').val y = s.val (s'.val y) := rfl
 
@@ -203,15 +204,15 @@ theorem exists_mul_traceElement_tameGenerator_eq_frob
   let ρ : GL (Fin (card n)) (ResField (Q.place j)) →* D.integralEnd Q.place := D.placeRep Q j
   let K : Subgroup _ := residueLineStabilizer (ResField (Q.place j)) (card n)
   let p : EllAdicIntegers[X] := (X - C ((Q.place j).q ^ t' : EllAdicIntegers)) * H
-  obtain ⟨B, B_mem, hB⟩ := exists_aevalHecke_weightedSum (a := a) hQ P p
+  obtain ⟨B, B_mem, hB⟩ := exists_aevalHecke_weightedSum (a := a) (hQ j) P p
   have ρ_mem (k : GL (Fin (card n)) (ResField (Q.place j))) : ρ k ∈ D.localOperators Q j :=
-    residueRep_mem_localOperators hQ k
+    residueRep_mem_localOperators (hQ j) k
   have Tr_mem : cosetNorm ρ K ∈ D.localOperators Q j := sum_mem fun _ _ ↦ ρ_mem _
   have Tr'_mem : cosetNormInv ρ K ∈ D.localOperators Q j := sum_mem fun _ _ ↦ ρ_mem _
   have der_mem : cosetDerivative ρ K B ∈ D.localOperators Q j :=
     neg_mem (mul_mem (mul_mem Tr_mem (B_mem _)) Tr'_mem)
   refine ⟨cosetDerivative ρ K B, der_mem,
-    norm_mul_traceElement_tameGenerator_eq_zero hQ hN ha j, fun g ↦ ?_, fun g ↦ ?_⟩
+    norm_mul_traceElement_tameGenerator_eq_zero j (hQ j) hN ha, fun g ↦ ?_, fun g ↦ ?_⟩
   · -- Replace `p(Ũ)` by `p(φ)`, sum the logarithms over the lines to that of the determinant,
     -- and read `γ` as the diamond element.
     have comm (s : D.heckeAlgebra Q.place) : Commute (σ (cosetNormInv ρ K)) (σ (heckeAction s)) :=
@@ -225,14 +226,14 @@ theorem exists_mul_traceElement_tameGenerator_eq_frob
           simp only [cosetDerivative, neg_mul, map_neg, map_mul, mul_assoc, (comm _).eq]
       _ = -(σ (cosetNorm ρ K * weightedSum (D.lineRep Q j) P.indLine ZMod.valMinAbs *
             cosetNormInv ρ K) * σ (heckeAction (tameTrace Q hN j p g))) := by
-          rw [map_aevalHecke_valMinAbs_mul_tameTrace hQ hN ha hB hσ]
+          rw [map_aevalHecke_valMinAbs_mul_tameTrace (hQ j) hN ha hB hσ]
           simp only [map_mul, mul_assoc, (comm _).eq]
       _ = -σ (weightedSum ρ P.indDet ZMod.valMinAbs * heckeAction (tameTrace Q hN j p g)) := by
           rw [lineRep, map_cosetNorm_mul_weightedSum_mul_cosetNormInv ρ hσ_char, P.transfer_indLine,
             map_mul]
       _ = -(σ ((ρ P.diamond - 1) * weightedSum ρ P.indDet ZMod.valMinAbs) *
             σ (heckeAction (traceElement hN p (Q.frobData j).frob g))) := by
-          rw [weightedSum_indDet_mul_tameTrace hQ hN ha, map_mul]
+          rw [weightedSum_indDet_mul_tameTrace (hQ j) hN ha, map_mul]
       _ = _ := by
           rw [map_sub_one_mul_weightedSum_valMinAbs ρ hσ_char _ P.indDet_diamond,
             map_traceElement_sub_pow_mul Q hN σ q_one H t' g, neg_mul, neg_neg, map_mul]
@@ -248,7 +249,7 @@ theorem exists_mul_traceElement_tameGenerator_eq_frob
     have norm_inv (k : GL (Fin (card n)) (ResField (Q.place j))) :
         heckeAction δ * (∑ g, D.residueRep Q g) * ρ k = heckeAction δ * ∑ g, D.residueRep Q g :=
       (mul_assoc ..).trans (congrArg _ (sum_monoidHom_mul (D.residueRep Q) (mulSingle j k)))
-    have B_fixed (k : K) : ρ k * B 1 = B 1 := lineRep_mul_eq_self hQ hB k
+    have B_fixed (k : K) : ρ k * B 1 = B 1 := lineRep_mul_eq_self (hQ j) hB k
     have norm_B_zero : heckeAction δ * (∑ g, D.residueRep Q g) * B 1 = 0 :=
       heckeAction_mul_norm_mul_eq_zero hQ hB (B_mem 1) rfl δ h_chain
     have no_torsion : IsSMulRegular (D.integralEnd Q.place) (Fintype.card K) :=
@@ -295,12 +296,12 @@ theorem exists_deformed_norm_family (hQ : ∀ j : J, D.IsOffLevel (ℓ := ℓ) !
     exists_mul_traceElement_tameGenerator_eq_frob Q hQ hN ha j ht δ' (h_chain j) hσ
   obtain ⟨𝒩, comm, h_empty, h_last⟩ := exists_empty_eq_sum_and_insert_eq_mul (D.residueRep Q)
     (fun j ↦ (D.localOperators Q j).toSubring) (commute_of_mem_localOperators_of_ne Q)
-    (fun _ ↦ residueRep_mem_localOperators hQ) der_mem
+    (fun _ ↦ residueRep_mem_localOperators (hQ _)) der_mem
   have hecke_comm (s : D.heckeAlgebra Q.place) (S : Finset J) : Commute (heckeAction s) (𝒩 S) :=
     comm _ (fun _ _ h ↦ localOperators.commute_heckeAction h s) S
   obtain ⟨Ψ, hΨ⟩ := exists_higman_operator hQ (.id _) Function.injective_id
   choose Y factor Y_empty using fun S : Finset J ↦ exists_map_pow_mul_family_eq_mul_norm hΨ
-    (commute_heckeAction_residueRep Q hQ δ') (hecke_comm δ') h_empty h_last der_mul_sub_one S
+    (hecke_comm δ') h_empty h_last der_mul_sub_one S
     S.card_le_univ
   refine ⟨𝒩, Y, hecke_comm, h_empty, fun G hG ↦ ?_, factor, Y_empty ∅ rfl⟩
   -- Prove the claim for all multiples `G' G`; induction over the span reduces it to the multiples
@@ -605,6 +606,69 @@ theorem smul_top_coeff_mem_ellIntegralForms (hQ : ∀ j : J, D.IsOffLevel (ℓ :
   exact (heckeAction (A ^ (i + 1)) * G - μ' • W).property u (Ψ.property (d • l) hd)
 
 omit [DecidableEq J] in
+/-- Evaluate a polynomial over the Hecke algebra `D.heckeAlgebra Q.place` at each eigensystem,
+giving a family of polynomials over `PadicAlgCl ℓ`. -/
+private noncomputable def evalHeckePoly :
+    MvPolynomial J (D.heckeAlgebra Q.place) →ₐ[EllAdicIntegers]
+      D.Eigensystem Q.place → MvPolynomial J (PadicAlgCl ℓ) :=
+  AlgHom.pi fun x ↦
+    MvPolynomial.mapAlgHom ((evalAlgHom _ _ x).comp (D.heckeAlgebra Q.place).val)
+
+omit [DecidableEq J] in
+/-- The image of `tiedIdeal Q hN H` under `evalHeckePoly Q`, viewed as a submodule over the range of
+`evalHeckePoly Q`. -/
+private noncomputable def mapTiedIdeal (hN : IsGalRepTwist N a) (H : J → EllAdicIntegers[X]) :
+    Submodule (evalHeckePoly (D := D) Q).range
+      (D.Eigensystem Q.place → MvPolynomial J (PadicAlgCl ℓ)) :=
+  ⟨(tiedIdeal Q hN H).toAddSubmonoid.map (evalHeckePoly Q), by
+    rintro ⟨_, s, rfl⟩ _ ⟨F, hF, rfl⟩
+    exact ⟨s * F, smul_mem _ s hF, map_mul ..⟩⟩
+
+omit [DecidableEq J] in
+open Selmer in
+/-- The image `mapTiedIdeal Q hN H` of `tiedIdeal Q hN H` under `evalHeckePoly Q` is a trace ideal
+(`IsTraceIdeal`) for the twisted representations `N x`. -/
+private lemma isTraceIdeal_mapTiedIdeal (hN : IsGalRepTwist N a) (H : J → EllAdicIntegers[X]) :
+    IsTraceIdeal (mapTiedIdeal (D := D) Q hN H)
+      (fun (x : D.Eigensystem Q.place) (g : Gal(Ω/E)) ↦ (N x.val g).val)
+      (ℓ ^ ν : EllAdicIntegers) (fun j : J ↦ (Q.frobData j).isPlaceOver.tameGenerator)
+      (fun j : J ↦ (Q.frobData j).frob) (fun j : J ↦ j) H := by
+  refine ⟨fun j ↦ ?_, fun g i ↦ ?_, fun g ↦ ?_, fun g j ↦ ?_⟩
+  · exact ⟨.X j, by simp [evalHeckePoly, funext_iff]⟩
+  · let val : D.heckeAlgebra Q.place :=
+      ⟨fun x ↦ (N x.val g).val.charpoly.coeff i, charpoly_coeff_mem_heckeAlgebra hN g i⟩
+    exact ⟨.C val, by simp [evalHeckePoly, val, funext_iff]⟩
+  · -- The images of the two kinds of generators of `tiedIdeal`.
+    exact ⟨_, subset_span ⟨g, .inl rfl⟩,
+      by simp [evalHeckePoly, traceElement, map_pow, Algebra.smul_def, funext_iff]⟩
+  · exact ⟨_, subset_span ⟨g, .inr ⟨j, rfl⟩⟩,
+      by simp [evalHeckePoly, traceElement, funext_iff]⟩
+
+omit [DecidableEq J] in
+/-- If the constant family `x ↦ .C (δ₀ x)` lies in the range of `evalHeckePoly Q` and multiplies
+`evalHeckePoly Q f` into `mapTiedIdeal Q hN H`, then `δ₀` comes from an element `β` of the Hecke
+algebra with `.C β * f ∈ tiedIdeal Q hN H`. -/
+private lemma exists_heckeAlgebra_of_mem_mapTiedIdeal (hN : IsGalRepTwist N a)
+    (H : J → EllAdicIntegers[X]) {f : MvPolynomial J (D.heckeAlgebra Q.place)}
+    {δ₀ : D.Eigensystem Q.place → PadicAlgCl ℓ}
+    (h_mem : (fun x ↦ MvPolynomial.C (δ₀ x)) ∈ (evalHeckePoly (D := D) Q).range)
+    (hf_mem : (fun x ↦ evalHeckePoly Q f x * MvPolynomial.C (δ₀ x)) ∈ mapTiedIdeal Q hN H) :
+    ∃ β : D.heckeAlgebra Q.place, β.1 = δ₀ ∧ .C β * f ∈ tiedIdeal Q hN H := by
+  -- `δ₀` is the constant coefficient of an element of `(evalHeckePoly Q).range`.
+  obtain ⟨β, hβ⟩ := h_mem
+  obtain ⟨F, hF, hF_map⟩ := hf_mem
+  have hb : β.constantCoeff.val = δ₀ := funext fun x ↦ by
+    simpa [evalHeckePoly] using congrArg MvPolynomial.constantCoeff (congrFun hβ x)
+  have hF_eq : F = .C β.constantCoeff * f := by
+    refine MvPolynomial.ext _ _ fun d ↦ Subtype.ext (funext fun x ↦ ?_)
+    have h_at : (evalHeckePoly Q F x).coeff d = (.C (δ₀ x) * evalHeckePoly Q f x).coeff d := by
+      rw [mul_comm]
+      exact congrArg (·.coeff d) (congrFun hF_map x)
+    simpa [evalHeckePoly, MvPolynomial.coeff_map, hb] using h_at
+  rw [hF_eq] at hF
+  exact ⟨β.constantCoeff, hb, hF⟩
+
+omit [DecidableEq J] in
 open Function Finset Selmer in
 /-- A trace ideal (`IsTraceIdeal`) is a module `𝒥` of families of polynomials, one for each system,
 over an algebra `S` that contains the variables `α j` and the coefficients of the characteristic
@@ -639,44 +703,11 @@ lemma exists_heckeAlgebra_ribetElement (hN : IsGalRepTwist N a) {ι : Type}
       (∀ x ∈ 𝓧, ∀ d < ∑ j : J, Finsupp.single j 1, (f.coeff d).val x = 0) ∧
       ellVal (m * (f.coeff (∑ j : J, Finsupp.single j 1)).val π) ≤ bound := by
   -- Read polynomials over the Hecke algebra as families of polynomials, one for each system.
-  let ψ : MvPolynomial J (D.heckeAlgebra Q.place) →ₐ[EllAdicIntegers]
-      D.Eigensystem Q.place → MvPolynomial J (PadicAlgCl ℓ) :=
-    AlgHom.pi fun x ↦
-      MvPolynomial.mapAlgHom ((evalAlgHom _ _ x).comp (D.heckeAlgebra Q.place).val)
-  let 𝒥 : Submodule ψ.range (D.Eigensystem Q.place → MvPolynomial J (PadicAlgCl ℓ)) :=
-    ⟨(tiedIdeal Q hN H).toAddSubmonoid.map ψ, by
-      rintro ⟨_, s, rfl⟩ _ ⟨F, hF, rfl⟩
-      exact ⟨s * F, smul_mem _ s hF, map_mul ..⟩⟩
-  have h_ideal : IsTraceIdeal 𝒥 (fun (x : D.Eigensystem Q.place) (g : Gal(Ω/E)) ↦ (N x.val g).val)
-      (ℓ ^ ν : EllAdicIntegers) (fun j : J ↦ (Q.frobData j).isPlaceOver.tameGenerator)
-      (fun j : J ↦ (Q.frobData j).frob) (fun j : J ↦ j) H := by
-    refine ⟨fun j ↦ ?_, fun g i ↦ ?_, fun g ↦ ?_, fun g j ↦ ?_⟩
-    · exact ⟨.X j, by simp [ψ, funext_iff]⟩
-    · let val : D.heckeAlgebra Q.place :=
-        ⟨fun x ↦ (N x.val g).val.charpoly.coeff i, charpoly_coeff_mem_heckeAlgebra hN g i⟩
-      exact ⟨.C val, by simp [ψ, val, funext_iff]⟩
-    · -- The images of the two kinds of generators of `tiedIdeal`.
-      exact ⟨_, subset_span ⟨g, .inl rfl⟩,
-        by simp [ψ, traceElement, map_pow, Algebra.smul_def, funext_iff]⟩
-    · exact ⟨_, subset_span ⟨g, .inr ⟨j, rfl⟩⟩,
-        by simp [ψ, traceElement, funext_iff]⟩
   obtain ⟨_, ⟨h_mem, h_zero, ⟨_, f, rfl⟩, hf_mem, h_low, rfl⟩, h_top⟩ :=
-    h_ribet ψ.range 𝒥 h_ideal
-  -- Each `δ i` is the constant coefficient of an element of `ψ.range`.
-  have h_each (i : ι) : ∃ β : D.heckeAlgebra Q.place, β.1 = δ i ∧ .C β * f ∈ tiedIdeal Q hN H := by
-    obtain ⟨β, hβ⟩ := h_mem i
-    obtain ⟨F, hF, hF_map⟩ := hf_mem i
-    have hb : β.constantCoeff.val = δ i := funext fun x ↦ by
-      simpa [ψ] using congrArg MvPolynomial.constantCoeff (congrFun hβ x)
-    have hF_eq : F = .C β.constantCoeff * f := by
-      refine MvPolynomial.ext _ _ fun d ↦ Subtype.ext (funext fun x ↦ ?_)
-      have h_at : (ψ F x).coeff d = (.C (δ i x) * ψ f x).coeff d := by
-        rw [mul_comm]
-        exact congrArg (·.coeff d) (congrFun hF_map x)
-      simpa [ψ, MvPolynomial.coeff_map, hb] using h_at
-    rw [hF_eq] at hF
-    exact ⟨β.constantCoeff, hb, hF⟩
-  choose β hβ hI using h_each
+    h_ribet (evalHeckePoly Q).range (mapTiedIdeal Q hN H) (isTraceIdeal_mapTiedIdeal Q hN H)
+  -- Each `δ i` is the constant coefficient of an element of `(evalHeckePoly Q).range`.
+  choose β hβ hI using fun i ↦
+    exists_heckeAlgebra_of_mem_mapTiedIdeal Q hN H (h_mem i) (hf_mem i)
   exact ⟨β, f, hβ, hI, fun i x hx ↦ h_zero i ⟨x, hx⟩, fun x hx ↦ h_low ⟨x, hx⟩, h_top⟩
 
 omit [DecidableEq J] in

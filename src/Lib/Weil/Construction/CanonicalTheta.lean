@@ -100,6 +100,18 @@ lemma exists_mapsTo_ratVectors : ∃ g : G E s, ∀ γ ∈ V.ratVectors, g • �
   rintro γ ⟨y, rfl⟩
   exact ⟨a *ᵥ y, by simp [hx, adeleMatrix, RingHom.map_mulVec, vecAtPoint, comp_def]⟩
 
+omit [WeilData E] in
+/-- An element `h` of `G E s` that preserves `V.ratVectors` lies in the rational subgroup `V.Γ`. -/
+private lemma mem_Gamma_of_mapsTo_ratVectors {h : G E s}
+    (h_maps : ∀ γ ∈ V.ratVectors, h • γ ∈ V.ratVectors) : h ∈ V.Γ := by
+  -- The images of the standard rational basis vectors are the columns of `V.x * h * V.x⁻¹`.
+  have h_rat (i : n) : V.x *ᵥ h.adeleMatrix *ᵥ V.vecAtPoint (Pi.single i 1) ∈ New.ratVectors E n :=
+    V.mem_ratVectors_iff.mp (h_maps _ ⟨Pi.single i 1, rfl⟩)
+  have h_entry : ∀ j i : n, (V.x * h.adeleMatrix * V.x⁻¹) i j ∈ toAdele.range := by
+    simpa [Pi.apply_single fun _ ↦ toAdele (E := E), vecAtPoint, comp_def, mem_ratVectors,
+      Matrix.mulVec_mulVec, ratAdeles, ← Matrix.col_mul_eq_mulVec_col, Matrix.mul_assoc] using h_rat
+  exact V.mem_Gamma_iff_range.mpr fun i j ↦ h_entry j i
+
 section MapsToRatVectors
 
 variable {g : G E s} (h_maps : ∀ γ ∈ (signedSpace E s).ratVectors, g • γ ∈ V.ratVectors)
@@ -121,14 +133,8 @@ lemma theta_omega_eq_of_mapsTo_ratVectors (f : 𝒮 V) :
   have h_def (f' : 𝒮 V) : V.θ f' = exists_isThetaFunctional_signedSpace.choose (V.ω g₀ f') := by
     rw [theta_eq_rawTheta, rawTheta]
     exact congrArg (fun T : 𝒮 V →L[ℂ] ℂ ↦ T f') (dite_eq_left h_exists)
-  -- These vectors are the columns of `V.x * (g * g₀).adeleMatrix * V.x⁻¹`.
-  have h_rat (i : n) :
-      V.x *ᵥ g.adeleMatrix *ᵥ g₀.adeleMatrix *ᵥ V.vecAtPoint (Pi.single i 1) ∈ New.ratVectors E n :=
-    V.mem_ratVectors_iff.mp (h_maps _ (h_exists.choose_spec _ ⟨Pi.single i 1, rfl⟩))
-  have h_entry : ∀ j i : n, (V.x * (g * g₀).adeleMatrix * V.x⁻¹) i j ∈ toAdele.range := by
-    simpa [Pi.apply_single fun _ ↦ toAdele (E := E), vecAtPoint, comp_def, mem_ratVectors,
-      Matrix.mulVec_mulVec, ratAdeles, ← Matrix.col_mul_eq_mulVec_col, Matrix.mul_assoc] using h_rat
-  obtain ⟨γ, hγ⟩ : g * g₀ ∈ V.Γ := V.mem_Gamma_iff_range.mpr fun i j ↦ h_entry j i
+  obtain ⟨γ, hγ⟩ : g * g₀ ∈ V.Γ := mem_Gamma_of_mapsTo_ratVectors fun v hv ↦
+    (mul_smul g g₀ v).symm ▸ h_maps _ (h_exists.choose_spec v hv)
   rw [← theta_omega_ratEmbed γ⁻¹, h_def, rep_apply_apply, rep_apply_apply]
   simp [hγ]
 
@@ -183,6 +189,10 @@ lemma vacElem_apply_eq_prod_lineTheta
     rintro _ ⟨y, rfl⟩
     exact ⟨y, (h y).trans (one_smul (G E s) _).symm⟩
   simpa using V.theta_omega_rho_vacElem_eq_prod_lineTheta h_one x
+
+/-- In rank zero the vacuum is the empty product. -/
+lemma vacElem_apply_of_isEmpty [IsEmpty n] (V : Space E n s) (x : n → 𝔸 E) : V.vacElem x = 1 := by
+  rw [vacElem_apply_eq_prod_lineTheta (fun _ ↦ Subsingleton.elim _ _), Fintype.prod_empty]
 
 section BlockSum
 

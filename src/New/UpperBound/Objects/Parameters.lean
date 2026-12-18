@@ -252,12 +252,14 @@ lemma card_gridIndex_mod_two (z : Bool) (i j : ℕ) :
 least `2 * D.gap` if `b > a + 1`. -/
 lemma liftWeight_add_gap_le (a b : ℕ) (hab : a < b) :
     D.liftWeight a τ + (if a + 1 < b then 2 else 1) * D.gap ≤ D.liftWeight b τ := by
-  have h_succ (c : ℕ) : D.liftWeight (c + 1) τ = D.liftWeight c τ + D.gap := by grind
-  induction hab with
-  | refl => simp [h_succ]
-  | step hab ih => grind
+  have h_step : a + (if a + 1 < b then 2 else 1) ≤ b := by split <;> omega
+  have h_mul := Nat.mul_le_mul_right D.gap h_step
+  grind
 
 local grind_pattern liftWeight_add_gap_le => D.liftWeight a τ, D.liftWeight b τ
+
+/-- For every `a : ℕ`, the lift weight `D.liftWeight a τ` is at least the gap `D.gap`. -/
+lemma gap_le_liftWeight (a : ℕ) : D.gap ≤ D.liftWeight a τ := D.nat_le_of_hasLogBound
 
 /-- For `m ≤ j` and offset `0`, all signs at the node `(i, j)` are `+1`. -/
 lemma gridSigns_eq_one (hj : D.m ≤ j) : D.gridSigns z 0 i j = 1 := by
@@ -323,7 +325,7 @@ lemma sum_ite_targetParameter_sub_sum_ite_mem_Icc (x : ℤ) :
   -- The next entry lies far below this block.
   have h_next : D.targetParameter τ (D.k - 1) = D.halfGap - D.liftWeight 1 τ :=
     D.targetParameter_sub_one_add τ 0
-  have h_centre : D.gap ≤ D.liftWeight 1 τ := D.nat_le_of_hasLogBound
+  have h_centre : D.gap ≤ D.liftWeight 1 τ := D.gap_le_liftWeight τ 1
   have h_sizes : D.k + D.t + 1 ≤ D.halfGap := D.k_add_t_add_one_le_halfGap
   have h_gap := D.gap_eq_two_mul_halfGap
   rw [sum_range_succ, sum_range, sum_range, mem_Icc]
@@ -455,8 +457,6 @@ lemma targetParameter_strictAnti : StrictAnti (D.targetParameter τ) := by
 lemma two_mul_targetParameter_le (n : ℕ) : 2 * D.targetParameter τ n ≤ D.k := by
   grind [targetParameter_eq]
 
-lemma gap_le_liftWeight_succ (l : ℕ) : D.gap ≤ D.liftWeight (l + 1) τ := D.nat_le_of_hasLogBound
-
 /-- For `l < l'`, the weight `D.liftWeight (l' + 1) τ` exceeds `D.liftWeight (l + 1) τ` by at least
 the gap `D.gap`. -/
 lemma liftWeight_succ_add_gap_le {l l' : ℕ} (h_lt : l < l') :
@@ -471,7 +471,7 @@ lemma halfGap_le_targetParameter_add_liftWeight {p : ℕ} (hp : p < D.posRank j)
     D.halfGap ≤ D.targetParameter τ p + D.liftWeight j τ := by
   rw [posRank] at hp
   rw [targetParameter_eq]
-  have h_large : D.gap ≤ D.liftWeight j τ := D.nat_le_of_hasLogBound
+  have h_large : D.gap ≤ D.liftWeight j τ := D.gap_le_liftWeight τ j
   grind
 
 /-- For `D.posRank j = D.k + j - 1 ≤ p`, the entry `p` of the target parameter lies at least
@@ -531,6 +531,7 @@ lemma gridBlocks_succ_right_eq_insert_first (o i j : ℕ) :
     gridBlocks o i (j + 1) = insert (.inr o) (gridBlocks (o + 1) i j) := by
   ext (l | l) <;> grind [gridBlocks, inl_mem_disjSum, inr_mem_disjSum]
 
+/-- The stem of `D.gridCentres τ z` has `D.r + z.toNat` elements. -/
 lemma card_stem_gridCentres (z : Bool) : #(D.gridCentres τ z).stem = D.r + z.toNat := by
   have h_inj : Injective fun n : ℕ ↦ 2 * D.targetParameter τ n + z.toNat :=
     fun a b hab ↦ (D.targetParameter_strictAnti τ).injective (by simpa using hab)
@@ -544,6 +545,10 @@ lemma gridBlocks_subset (z : Bool) (hi : i ≤ D.m) (hj : o + j ≤ D.m) :
 
 end Nodes
 
+/-- Each condition holds at every index of `ℕ ⊕ ℕ`, not only at the centres of the grid, so
+it holds for any set `B` of centres. The parity conditions hold because `D.r` and `D.t` are odd.
+The centres `±w_(l+1)` are at least `D.gap` apart and far from the stem, and `D.k + D.t + 1 ≤
+D.halfGap` leaves room for the blocks between them. -/
 private lemma isSeparated_gridCentres_on {P : Parameters} (D : Data P) (τ : D.Φ) (z : Bool)
     (B : Finset (ℕ ⊕ ℕ)) :
     ({ D.gridCentres τ z with centres := B } : CentreSystem (ℕ ⊕ ℕ)).IsSeparated
@@ -564,7 +569,7 @@ private lemma isSeparated_gridCentres_on {P : Parameters} (D : Data P) (τ : D.�
     obtain ⟨n, -, rfl⟩ := mem_image.1 hy
     rcases c with l | l
     · have h_stem : 2 * D.targetParameter τ n ≤ D.k := D.two_mul_targetParameter_le τ n
-      have h_centre : D.gap ≤ D.liftWeight (l + 1) τ := D.gap_le_liftWeight_succ τ l
+      have h_centre : D.gap ≤ D.liftWeight (l + 1) τ := D.gap_le_liftWeight τ (l + 1)
       simp only [gridCentres, Sum.elim_inl, le_abs]
       omega
     · have h_far := D.targetParameter_add_liftWeight_gap (l + 1) τ n
@@ -575,7 +580,7 @@ private lemma isSeparated_gridCentres_on {P : Parameters} (D : Data P) (τ : D.�
     rintro (l | l) - (l' | l') - hne y hy
     all_goals
       obtain ⟨b, hb, rfl⟩ := mem_centeredBlock.1 hy
-      have h_centre : D.gap ≤ D.liftWeight (l + 1) τ := D.gap_le_liftWeight_succ τ l
+      have h_centre : D.gap ≤ D.liftWeight (l + 1) τ := D.gap_le_liftWeight τ (l + 1)
       have h_lt : l < l' → D.liftWeight (l + 1) τ + D.gap ≤ D.liftWeight (l' + 1) τ :=
         D.liftWeight_succ_add_gap_le τ
       have h_gt : l' < l → D.liftWeight (l' + 1) τ + D.gap ≤ D.liftWeight (l + 1) τ :=
@@ -660,22 +665,20 @@ entries of the target parameter next to this centre have the sign `+1`. -/
 lemma three_mul_halfGap_le_abs_targetParameter_add_liftWeight {n l : ℕ} (hl : l < j)
     (h_sign : entrySign o j (n + 1 - D.k) ≠ 1) :
     3 * D.halfGap ≤ |D.targetParameter τ n + D.liftWeight (o + l + 1) τ| := by
-  have h_sizes : D.k + D.t + 1 ≤ D.halfGap := D.k_add_t_add_one_le_halfGap
   have h_gap := D.gap_eq_two_mul_halfGap
   have h_ne : n + 1 - D.k ≠ o + l ∧ n + 1 - D.k ≠ o + l + 1 := by grind [entrySign_eq_ite]
-  have h_above : n + 2 - D.k < o + l + 1 →
-      D.liftWeight (n + 2 - D.k) τ + D.gap ≤ D.liftWeight (o + l + 1) τ := by
-    intro h_lt
-    have h_le := D.liftWeight_add_gap_le τ _ _ h_lt
-    split_ifs at h_le <;> omega
-  have h_below : o + l + 2 < n + 2 - D.k →
-      D.liftWeight (o + l + 1) τ + 2 * D.gap ≤ D.liftWeight (n + 2 - D.k) τ := by
-    intro h_lt
-    have h_le := D.liftWeight_add_gap_le τ (o + l + 1) (n + 2 - D.k) (by omega)
-    rwa [ite_eq_left h_lt] at h_le
-  have h_far : 2 * D.gap ≤ D.liftWeight (o + l + 1) τ := D.nat_le_of_hasLogBound
-  rw [targetParameter_eq, le_abs]
-  split_ifs <;> omega
+  -- Apply the half-gap bound at the neighbouring centre, one full gap away.
+  have h_step (a : ℕ) : D.liftWeight (a + 1) τ = D.liftWeight a τ + D.gap := by grind
+  rw [le_abs]
+  obtain h | h : n < D.posRank (o + l) ∨ D.posRank (o + l + 1 + 1) ≤ n := by
+    simp only [posRank]
+    omega
+  · have := D.halfGap_le_targetParameter_add_liftWeight τ h
+    rw [h_step]
+    omega
+  · have h_below := D.targetParameter_add_liftWeight_le_neg_halfGap τ h
+    rw [h_step] at h_below
+    omega
 
 end Entries
 
@@ -779,7 +782,7 @@ lemma gridSigns_eq_mul_sign (hj : o + j ≤ D.m) (h_zero : o = 0 ∨ i = 0) (x :
     have h_rank : D.r + 1 = D.k + D.m := D.r_add_one
     refine D.entrySign_eq_mul_sign τ (by omega) (fun l' _ ↦ ?_) fun l' _ ↦ ?_
     · have h_stem : 2 * D.targetParameter τ n ≤ D.k := D.two_mul_targetParameter_le τ n
-      have h_centre : D.gap ≤ D.liftWeight (l' + 1) τ := D.gap_le_liftWeight_succ τ l'
+      have h_centre : D.gap ≤ D.liftWeight (l' + 1) τ := D.gap_le_liftWeight τ (l' + 1)
       omega
     · have h_far := D.targetParameter_add_liftWeight_gap (l' + 1) τ n
       simp only [posRank] at h_far
@@ -792,13 +795,13 @@ lemma gridSigns_eq_mul_sign (hj : o + j ≤ D.m) (h_zero : o = 0 ∨ i = 0) (x :
     · have h_far : D.liftWeight (l + 1) τ + D.gap ≤ D.liftWeight (l' + 1) τ :=
         D.liftWeight_succ_add_gap_le τ (by omega)
       omega
-    · have h_centre : D.gap ≤ D.liftWeight (l + 1) τ := D.gap_le_liftWeight_succ τ l
+    · have h_centre : D.gap ≤ D.liftWeight (l + 1) τ := D.gap_le_liftWeight τ (l + 1)
       omega
   · -- The missing down centres above a down block are those with `l' < o`.
     have h_sign : entrySign o j o = 1 := by simp [entrySign_eq_neg_one_pow, ← two_mul]
     refine h_sign.symm.trans
       (D.entrySign_eq_mul_sign τ (by omega) (fun l' _ ↦ ?_) fun l' hl' ↦ ?_)
-    · have h_centre : D.gap ≤ D.liftWeight (l' + 1) τ := D.gap_le_liftWeight_succ τ l'
+    · have h_centre : D.gap ≤ D.liftWeight (l' + 1) τ := D.gap_le_liftWeight τ (l' + 1)
       omega
     · have h_lt : l' < o + l → D.liftWeight (l' + 1) τ + D.gap ≤ D.liftWeight (o + l + 1) τ :=
         D.liftWeight_succ_add_gap_le τ
@@ -822,7 +825,8 @@ lemma isParam_gridParam (τ : D.Φ) (z : Bool) (hj : o + j ≤ D.m) (h_zero : o 
 lemma mul_card_gridIndex_add_pow_three_le {i' j' : ℕ} (hi : i ≤ D.m) (hj : j ≤ D.m) (hi' : i' ≤ D.m)
     (hj' : j' ≤ D.m) :
     500 * (card (D.GridIndex z i j) + card (D.GridIndex z i' j')) ^ 3 ≤ D.gap - D.t - 2 := by
-  have h_size : 500 * (2 * D.n D.m + 2 * D.n D.m) ^ 3 + D.t + 2 ≤ D.gap := D.nat_le_of_hasLogBound
+  have h_size : 500 * (2 * D.n D.m + 2 * D.n D.m) ^ 3 + D.t + 2 ≤ D.gap :=
+    D.nat_le_of_hasLogBound (by scale_split D)
   grw [D.card_gridIndex_le hi hj, D.card_gridIndex_le hi' hj']
   omega
 

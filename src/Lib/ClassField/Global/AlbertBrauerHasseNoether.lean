@@ -214,9 +214,9 @@ lemma New.exists_mul_prod_eq_one {G ι : Type*} [Monoid G] [Fintype ι] (ψ : G 
       ∑ T : Finset ι, Finsupp.single (ψ * T.prod c) 1 :=
     linearIndependent_monoidHom G ℂ (funext fun x ↦ by simpa [← mul_sum, ← h_expand] using hψ x)
   -- The coefficient of `1` is zero on the right; on the left it counts the `T` with product `1`.
-  have h_prod_ne_one : ∀ ⦃T : Finset ι⦄, T.prod c ≠ 1 := by
+  have h_prod_ne_one : ∀ ⦃T : Finset ι⦄, 1 ≠ T.prod c := by
     simpa [Finsupp.single_apply, hne] using DFunLike.congr_fun h_coeffs 1
-  exact h_prod_ne_one prod_empty
+  exact h_prod_ne_one prod_empty.symm
 
 variable {K : Type*}
   (L : Type*) [Field K] [NumberField K] [Field L] [NumberField L] [Algebra K L] [IsGalois K L]
@@ -358,7 +358,9 @@ lemma New.frequently_prime_uniformizer_div_mem_of_adeleNorm_mem
 `W` an open subgroup of the finite ideles of `K` (`hW_open`) containing the principal ideles of the
 totally positive elements (`hW_pos`) and the norms of finite ideles of `L` (`h_norm`). Then (a)
 `W` has finite index at most `[L : K]`, and (b) each coset `a W` contains the uniformiser ideles of
-infinitely many primes of prime norm: `frequently_prime_uniformizer_div_mem_of_adeleNorm_mem`. -/
+infinitely many primes of prime norm: `frequently_prime_uniformizer_div_mem_of_adeleNorm_mem`.
+
+Reference: [Milne, *Class Field Theory* (Chapter VI, Theorem 4.9)][milne-cft2020]. -/
 lemma New.second_inequality (h_norm : ∀ y : (𝔸f L)ˣ, Units.map (adeleNorm K L) y ∈ W) :
     FiniteIndex W ∧
     W.index ≤ finrank K L ∧
@@ -386,23 +388,22 @@ open Ideal NumberField Cohomology Units NeZero Algebra QZChar
 variable {Γ K L : Type} [Group Γ] [TopologicalSpace Γ] [Field K] [NumberField K] [Field L]
   [NumberField L] [Algebra K L]
 
-/-- The adelic norm `New.adeleNorm K L` takes the principal idele of `x` in `Lˣ` to the principal
-idele of the norm of `x`. -/
+/-- The adelic norm sends the principal idele of `x` to the principal idele of its norm. -/
 @[local simp]
 lemma map_adeleNorm_principalIdele (x : Lˣ) :
-    (principalIdele x).map (adeleNorm K L) = principalIdele (x.map (Algebra.norm K)) := by
-  aesop
+    (principalIdele x).map (adeleNorm K L) = principalIdele (x.map (Algebra.norm K)) :=
+  Units.ext (adeleNorm_algebraMap K L x.val)
 
 /-- For a finite adele `y` of `L` and a finite place `v` of `K`, the `v`-component of the adelic
 norm of `y` is a limit, in the completion of `K` at `v`, of norms of elements of `L`. -/
 lemma adeleNorm_mem_closure {y : 𝔸f L} {v : IsDedekindDomain.HeightOneSpectrum (𝓞 K)} :
     adeleNorm K L y v ∈
       closure (Set.range fun x : L ↦ algebraMap K (v.adicCompletion K) (Algebra.norm K x)) := by
-  -- `y ↦ adeleNorm K L y v` is continuous, `L` is dense in the finite adeles, and on `L` it is the
-  -- norm.
-  have h_cont : Continuous fun y ↦ adeleNorm K L y v := (continuous_evalAt v).comp (by fun_prop)
-  have h_on_L (x : L) : adeleNorm K L (algebraMap L (𝔸f L) x) v =
-      algebraMap K (v.adicCompletion K) (Algebra.norm K x) := by aesop
+  -- The norm at `v` is continuous and agrees with the field norm on the dense image of `L`.
+  have h_cont : Continuous fun y ↦ adeleNorm K L y v :=
+    (continuous_evalAt v).comp (continuous_adeleNorm K L)
+  have h_on_L (x : L) : adeleNorm K L x v = (Algebra.norm K x : 𝔸f K) v :=
+    by rw [adeleNorm_algebraMap]
   exact map_mem_closure h_cont (denseRange_algebraMap_finAdele y)
     (Set.mapsTo_range_iff.mpr fun x ↦ ⟨x, (h_on_L x).symm⟩)
 
@@ -514,7 +515,10 @@ open TauCeti TauCeti.GlobalNumberFields in
 /-- Hasse's norm theorem in prime degree. Let `L / K` be Galois of prime degree, cut out by `χ`, and
 let `χ` kill every complex conjugation. If `x` in `Kˣ` has trivial local symbol
 `χ (artinAt Γ v x)` at every finite place `v` of `K`, then `x` is the norm of some `z` in
-`Lˣ`. -/
+`Lˣ`.
+
+This is a special case of [Milne, *Class Field Theory*
+(Chapter VIII, Theorem 3.1 (Hasse Norm Theorem))][milne-cft2020]. -/
 lemma exists_map_norm_eq_of_abelianLift_artinAt_eq_one [IsGalois K L]
     (hl : (Module.finrank K L).Prime) (hc : ∀ c : Γ, IsComplexConj c → c ∈ ker χ) {x : Kˣ}
     (hx : ∀ v : FinPlace K, abelianLift χ (artinAt Γ v (ideleAt v (principalIdele x))) = 1) :
@@ -535,49 +539,19 @@ lemma exists_map_norm_eq_of_abelianLift_artinAt_eq_one [IsGalois K L]
   obtain ⟨z, hz⟩ := mem_normGroup_iff.1 h_norm
   exact ⟨z, Units.ext hz⟩
 
-/-- Albert–Brauer–Hasse–Noether. Let α be a class in H²(Γ, Ωˣ), where Γ acts as the Galois group of
-`New.Ω` (the algebraic closure of ℚ) over the number field K. If α restricts to zero on the
-decomposition group of every place of Ω over a finite place of K (`h_dec`) and on an open subgroup
-U of Γ containing all complex conjugations (`h_conj`, `h_res`: over an extension in which the real
-places stay real), then α = 0. -/
-lemma albert_brauer_hasse_noether (α : (unitsModule Γ).H2)
+/-- The cyclic prime-degree case of Albert–Brauer–Hasse–Noether: if `U` is a normal open subgroup
+of `Γ` of prime index containing all complex conjugations, and `α ∈ H²(Γ, Ωˣ)` restricts to zero
+on every finite decomposition group and on `U`, then `α = 0`. -/
+private lemma albert_brauer_hasse_noether_of_normal_prime (α : (unitsModule Γ).H2)
     (h_dec : ∀ {A : ClosurePlace} {v : FinPlace K}, IsPlaceOver A v →
       (unitsModule Γ).resH2 (decompGroup Γ A) α = 0)
     (U : OpenSubgroup Γ) (h_conj : ∀ g : Γ, IsComplexConj g → g ∈ U)
-    (h_res : (unitsModule Γ).resH2 U α = 0) :
+    (h_res : (unitsModule Γ).resH2 U α = 0) (h_normal : U.Normal) (h_prime : U.index.Prime) :
     α = 0 := by
-  -- Reduce to the case where `U` is normal of prime index.
-  wlog hU : U.Normal ∧ U.index.Prime with h_step
-  · -- `α` dies on the normal core `W` of `U`; climb to `Γ` in steps `V ≤ U'` of prime index
-    -- (`mem_of_prime_step`), applying the reduced case over the fixed field of `U'`.
-    have h_finiteIndex : U.toSubgroup.FiniteIndex := U.finiteIndex_of_finite_quotient
-    let W : OpenSubgroup Γ :=
-      ⟨U.normalCore, isOpen_of_isClosed_of_finiteIndex _ (normalCore_isClosed _ U.isClosed)⟩
-    -- Restriction to `W` factors through restriction to `U`.
-    have h_factor : (unitsModule Γ).resH2 W α =
-        (pairMapH2 (.mk (inclusion U.normalCore_le) (continuous_subtypeVal.subtype_mk _)) .id)
-          ((unitsModule Γ).resH2 U α) := by
-      induction α using QuotientAddGroup.induction_on
-      rfl
-    have hW : (unitsModule Γ).resH2 W α = 0 := by rw [h_factor, h_res, map_zero]
-    refine mem_of_prime_step ⊥ hW fun U' V hV _ h_le h_index s hs h_resV ↦ ⟨s, hs, ?_⟩
-    obtain rfl : s = 0 := hs
-    rw [sub_zero] at h_resV ⊢
-    refine h_step ((unitsModule Γ).resH2 U' α) ?_ V ?_ h_resV ⟨hV, h_index⟩
-    · -- `α` dies on the decomposition group in `Γ`, so on its intersection with `U'`, which is the
-      -- decomposition group in `U'`.
-      intro A v hA
-      refine resH2_subgroupOf_eq_zero_symm (M := unitsModule Γ) (U := U') (V := decompGroup Γ A) ?_
-      rw [h_dec hA.isPlaceOver_below, map_zero]
-    · -- The conjugates of a complex conjugation are complex conjugations, so lie in `U`.
-      rintro g ⟨j, hj⟩
-      refine h_le fun b ↦ h_conj _ ⟨j.comp (toRingHom _ _ b⁻¹), fun x ↦ ?_⟩
-      -- `b⁻¹ • (b g b⁻¹) • x = g • (b⁻¹ • x)`, so this is `hj` at `b⁻¹ • x`.
-      simpa [mul_smul, Subgroup.smul_def] using hj (b⁻¹ • x)
-  -- Now `U` is the kernel of a character `χ`, so `α` is a symbol `(χ, x)` (`cyclicClass_spec`). The
+  -- `U` is the kernel of a character `χ`, so `α` is a symbol `(χ, x)` (`cyclicClass_spec`). The
   -- local symbols of `x` are trivial, so `x` is a norm.
-  obtain ⟨h_normal, h_prime⟩ := hU
   obtain ⟨U, hU_open⟩ := U
+  have : Finite (Γ ⧸ U) := U.quotient_finite_of_isOpen hU_open
   obtain ⟨χ, rfl⟩ : ∃ χ : QZChar Γ, ker χ = U :=
     exists_ker_eq_of_isCyclic ⟨U, hU_open⟩ (isCyclic_of_prime_card (hp := ⟨h_prime⟩) rfl)
   obtain ⟨x, rfl⟩ : ∃ x : Kˣ, α = cyclicClass unitsRep χ (DiscreteUnits.ofBase Γ Ω (.ofMul x)) :=
@@ -588,5 +562,48 @@ lemma albert_brauer_hasse_noether (α : (unitsModule Γ).H2)
   exact (cyclicClass_eq_zero_iff_norm (L := fixedFieldOf (ker χ)) x).mpr
     (exists_map_norm_eq_of_abelianLift_artinAt_eq_one (by rwa [finrank_fixedFieldOf]) h_conj
       h_symbol)
+
+/-- Albert–Brauer–Hasse–Noether. Let α be a class in H²(Γ, Ωˣ), where Γ acts as the Galois group of
+`New.Ω` (the algebraic closure of ℚ) over the number field K. If α restricts to zero on the
+decomposition group of every place of Ω over a finite place of K (`h_dec`) and on an open subgroup
+U of Γ containing all complex conjugations (`h_conj`, `h_res`: over an extension in which the real
+places stay real), then α = 0.
+
+This is a special case of [Milne, *Class Field Theory*
+(Chapter VII, Theorem 7.1)][milne-cft2020]; [Milne, *Class Field Theory*
+(Chapter VIII, Theorem 4.2)][milne-cft2020]. -/
+lemma albert_brauer_hasse_noether (α : (unitsModule Γ).H2)
+    (h_dec : ∀ {A : ClosurePlace} {v : FinPlace K}, IsPlaceOver A v →
+      (unitsModule Γ).resH2 (decompGroup Γ A) α = 0)
+    (U : OpenSubgroup Γ) (h_conj : ∀ g : Γ, IsComplexConj g → g ∈ U)
+    (h_res : (unitsModule Γ).resH2 U α = 0) :
+    α = 0 := by
+  -- `α` dies on the normal core `W` of `U`; climb to `Γ` in steps `V ≤ U'` of prime index
+  -- (`mem_of_prime_step`), applying the cyclic prime-degree case over the fixed field of `U'`.
+  have h_finiteIndex : U.toSubgroup.FiniteIndex := U.finiteIndex_of_finite_quotient
+  let W : OpenSubgroup Γ :=
+    ⟨U.normalCore, isOpen_of_isClosed_of_finiteIndex _ (normalCore_isClosed _ U.isClosed)⟩
+  -- Restriction to `W` factors through restriction to `U`.
+  have h_factor : (unitsModule Γ).resH2 W α =
+      (pairMapH2 (.mk (inclusion U.normalCore_le) (continuous_subtypeVal.subtype_mk _)) .id)
+        ((unitsModule Γ).resH2 U α) := by
+    induction α using QuotientAddGroup.induction_on
+    rfl
+  have hW : (unitsModule Γ).resH2 W α = 0 := by rw [h_factor, h_res, map_zero]
+  refine mem_of_prime_step ⊥ hW fun U' V hV _ h_le h_index s hs h_resV ↦ ⟨s, hs, ?_⟩
+  obtain rfl : s = 0 := hs
+  rw [sub_zero] at h_resV ⊢
+  refine albert_brauer_hasse_noether_of_normal_prime ((unitsModule Γ).resH2 U' α) ?_ V ?_ h_resV
+    hV h_index
+  · -- `α` dies on the decomposition group in `Γ`, so on its intersection with `U'`, which is the
+    -- decomposition group in `U'`.
+    intro A v hA
+    refine resH2_subgroupOf_eq_zero_symm (M := unitsModule Γ) (U := U') (V := decompGroup Γ A) ?_
+    rw [h_dec hA.isPlaceOver_below, map_zero]
+  · -- The conjugates of a complex conjugation are complex conjugations, so lie in `U`.
+    rintro g ⟨j, hj⟩
+    refine h_le fun b ↦ h_conj _ ⟨j.comp (toRingHom _ _ b⁻¹), fun x ↦ ?_⟩
+    -- `b⁻¹ • (b g b⁻¹) • x = g • (b⁻¹ • x)`, so this is `hj` at `b⁻¹ • x`.
+    simpa [mul_smul, Subgroup.smul_def] using hj (b⁻¹ • x)
 
 end New

@@ -317,11 +317,11 @@ lemma of_affine (hU : IsAffineOpen U) (h_near : ∀ᶠ w : T in 𝓝 w₀, Lands
   let p (w : T) (i : Fin 2) : ℂ := PointFn.ofSection (![G, H] i) _ (φ w)
   obtain ⟨p_cont, p_comp⟩ := hQ.comp (p := p) fun i ↦ h_sec _
   have H_ne : p w₀ 1 ≠ 0 := by
-    simpa [p, h_near.self_of_nhds, landsIn_basicOpen] using landsIn_iff_mem.mpr mem_basic
+    simpa [p, landsIn_basicOpen] using landsIn_iff_mem.mpr mem_basic
   have quotient : ∀ᶠ w : T in 𝓝 w₀, LandsIn (φ w) W ∧ p w 0 / p w 1 ^ n = f _ (φ w) := by
-    filter_upwards [h_near, (p_cont.apply_nhds 1).eventually_ne H_ne] with w hw H_ne_w
+    filter_upwards [(p_cont.apply_nhds 1).eventually_ne H_ne] with w H_ne_w
     have in_basic : LandsIn (φ w) (X.basicOpen H) :=
-      (landsIn_basicOpen hw H).mpr H_ne_w.isUnit
+      (landsIn_basicOpen H).mpr H_ne_w.isUnit
     -- Evaluate `G = H ^ n * a`, an equation on the basic open set of `H`, at the point `φ w`.
     have h_eval := congrArg (evalSection (φ w) in_basic) hG
     rw [map_mul, map_pow] at h_eval
@@ -631,6 +631,15 @@ private lemma Uniformisation.isJet_apply_eq_smul {O : Type} [CommRing O] [Module
   rw [h_fn, h_τ] at h_jet_smul
   exact h_jet_smul
 
+/-- The reduction `Spec ℂ → Spec ℂ[ε]` of the dual numbers is a section of the structure map
+`Spec ℂ[ε] → Spec ℂ`: the inclusion of `ℂ` followed by the projection back to `ℂ` is the
+identity. -/
+private lemma specMap_fstHom_comp_specMap_algebraMap :
+    specMap (fstHom ℂ ℂ ℂ).toRingHom ≫ specMap (algebraMap ℂ (TrivSqZeroExt ℂ ℂ)) =
+      𝟙 (Spec (CommRingCat.of ℂ)) := by
+  rw [specMap, specMap, ← Spec.map_comp, ← ofHom_comp]
+  exact (congrArg (fun φ ↦ Spec.map (ofHom φ)) (RingHom.ext fun _ ↦ rfl)).trans (Spec.map_id _)
+
 /-- The derivative linear equivalence `V ≃ₗ[ℂ] Fin d → ℂ` of a uniformisation `u` along a
 Lie chart `h_lieChart` on `𝒜`, intertwining `F a` with left-multiplication by `m a` (`m a *ᵥ ·`). -/
 private noncomputable def Uniformisation.chartLinearEquivOfIsLieChart {O : Type} {d : ℕ}
@@ -661,9 +670,8 @@ private noncomputable def Uniformisation.chartLinearEquivOfIsLieChart {O : Type}
       IsInfinitesimal (ofHom (fstHom ℂ ℂ ℂ).toRingHom) (h_bc.pointEquiv (τ v)) := by
     refine OverMorphism.ext (((jet v).fst_comp =≫ _).trans ?_)
     have h_sec : specMap (fstHom ℂ ℂ ℂ).toRingHom ≫ specMap (algebraMap ℂ (TrivSqZeroExt ℂ ℂ)) =
-        𝟙 (Spec (CommRingCat.of ℂ)) := by
-      rw [specMap, specMap, ← Spec.map_comp, ← ofHom_comp]
-      exact (congrArg (fun φ ↦ Spec.map (ofHom φ)) (RingHom.ext fun _ ↦ rfl)).trans (Spec.map_id _)
+        𝟙 (Spec (CommRingCat.of ℂ)) :=
+      specMap_fstHom_comp_specMap_algebraMap
     rw [Hom.zero_def]
     change (u.expMap 0).left ≫ p.left =
       (specMap (fstHom ℂ ℂ ℂ).toRingHom ≫ specMap (algebraMap ℂ (TrivSqZeroExt ℂ ℂ)) ≫ s) ≫
@@ -905,10 +913,16 @@ lemma Uniformisation.atGeneric_add_of_mem (l : V) (hl : l ∈ u.lattice) (z : V)
     atGeneric u.expMap (z + l) = atGeneric u.expMap z :=
   atGeneric_add_of_map_eq_zero u.expMap ((u.eq_zero_iff l).mp hl) z
 
+/-- The uniformisation map `atGeneric u.expMap` is holomorphic at every `z : V`. -/
 lemma Uniformisation.holomorphicAt (z : V) : HolomorphicAt (atGeneric u.expMap) z :=
   (u.immersive z).1
 
 namespace HasThetaCoords
+
+/-- The automorphy law of each theta coordinate `θ · i` at `z + l`, for `l` in `L`. -/
+lemma apply_add (h : HasThetaCoords L e N B χ θ) (i : ι) {l : V} (hl : l ∈ L) (z : V) :
+    θ (z + l) i = χ l * exp (B l z + B l l / 2) * θ z i :=
+  apply_add_of_mem_thetaSpace (h.mem_thetaSpace i) hl z
 
 /-- Let `N` have theta coordinates `θ` along `e`, let `F` be a complex linear map that sends `L'`
 into `L`, and let `f` send the point `e' z` to `e (F z)`. Then the pull-back of `N` along `f` has
@@ -925,7 +939,7 @@ lemma pull (h : HasThetaCoords L e N B χ θ) {S' : AlgebraicGeometry.Scheme} {L
         simpa [riemannForm_def] using h.isAppellHumbert.semicharacter _ (hF l hl) _ (hF m hm) }
   mem_thetaSpace i :=
     ⟨(h.mem_thetaSpace i).1.comp F.differentiable,
-      fun l hl z ↦ by simpa using (h.mem_thetaSpace i).2 _ (hF l hl) (F z)⟩
+      fun l hl z ↦ by simpa using h.apply_add i (hF l hl) (F z)⟩
   hasFieldCoords z := show N.IsHomogeneousCoords (e' z ≫ f) (θ (F z)) by
     simpa only [he z] using h.hasFieldCoords (F z)
 
@@ -935,15 +949,13 @@ lemma pow (h : HasThetaCoords L e N B χ θ) (m : ℕ) :
     HasThetaCoords L e (N.pow m) (m • B) (χ ^ m) fun (z : V) (i : Fin m → ι) ↦
       ∏ a : Fin m, θ z (i a) := by
   have θ_diff (i : ι) : Differentiable ℂ fun z : V ↦ θ z i := (h.mem_thetaSpace i).1
-  have θ_add (i : ι) (l : V) (hl : l ∈ L) (z : V) :
-      θ (z + l) i = χ l * exp (B l z + B l l / 2) * θ z i := (h.mem_thetaSpace i).2 l hl z
   refine
     { isLinearSystem := by simp [IsLinearSystem.pi, LineBundle.pow, h.isLinearSystem]
       isAppellHumbert := h.isAppellHumbert.nsmul m
       mem_thetaSpace := fun i ↦ ⟨by fun_prop, ?_⟩
       hasFieldCoords := ?_ }
   · -- The rule under `L` of a product of `m` coordinates is the `m`-th power of the rule.
-    simp +contextual [θ_add, prod_mul_distrib, ← exp_nsmul, mul_div, mul_pow]
+    simp +contextual [h.apply_add, prod_mul_distrib, ← exp_nsmul, mul_div, mul_pow]
   · -- The monomials are homogeneous coordinates of the point in the power of `N`.
     simp +contextual [landsIn_iInf, LineBundle.pow, prod_eq_zero_iff, h.hasFieldCoords ..,
       IsHomogeneousCoords, prod_mul_distrib]
@@ -975,6 +987,41 @@ lemma mul (h : HasThetaCoords L e N B χ θ) (h' : HasThetaCoords L e M B' χ' �
   mem_thetaSpace p := thetaSpace.mul (h.mem_thetaSpace p.1) (h'.mem_thetaSpace p.2)
   hasFieldCoords z := (h.hasFieldCoords z).mul (h'.hasFieldCoords z)
 
+/-- Let `θ` and `θ'` give homogeneous coordinates for line bundles `N` and `M` along a holomorphic
+family `e` of complex points, with each coordinate function holomorphic everywhere. For any
+section `w` of `N ⊗ M⁻¹`, there is a holomorphic function `G : V → ℂ` such that
+`G z = w (i, a) (e z) * θ z i / θ' z a` whenever `θ z i` and `θ' z a` are both nonzero. -/
+private lemma exists_section_ratio_holomorphic (hθ : ∀ z : V, N.IsHomogeneousCoords (e z) (θ z))
+    (hθ' : ∀ z : V, M.IsHomogeneousCoords (e z) (θ' z))
+    (hθ_diff : ∀ i : ι, Differentiable ℂ fun z : V ↦ θ z i)
+    (hθ'_diff : ∀ a : κ, Differentiable ℂ fun z : V ↦ θ' z a) {w : ι × κ → PointFn S}
+    (hw : (N.mul M.inv).IsSection w) (he : ∀ z : V, HolomorphicAt e z) :
+    ∃ G : V → ℂ, Differentiable ℂ G ∧ ∀ (i : ι) (a : κ) (z : V), θ z i ≠ 0 → θ' z a ≠ 0 →
+      G z = w (i, a) (CommRingCat.of ℂ) (e z) * θ z i / θ' z a := by
+  -- Put `G z = w q (e z) * θ z q.1 / θ' z q.2` for a chart `q` that contains `e z`. The cocycle
+  -- rule for `w` makes this independent of `q`, so `G` is holomorphic.
+  have h_landsIn_iff (q : ι × κ) (z : V) :
+      LandsIn (e z) ((N.mul M.inv).opens q) ↔ θ z q.1 ≠ 0 ∧ θ' z q.2 ≠ 0 := by
+    simp [(hθ z q.1).left, (hθ' z q.2).left]
+  obtain ⟨hw_regular, hw_cocycle⟩ := hw
+  choose p hp using fun z : V ↦ (N.mul M.inv).exists_landsIn (e z)
+  let G (z : V) : ℂ := w (p z) (CommRingCat.of ℂ) (e z) * θ z (p z).1 / θ' z (p z).2
+  have G_eq (q : ι × κ) (z : V) (hq : LandsIn (e z) ((N.mul M.inv).opens q)) :
+      G z = w q (CommRingCat.of ℂ) (e z) * θ z q.1 / θ' z q.2 := by
+    obtain ⟨θp_ne, θ'p_ne⟩ := (h_landsIn_iff (p z) z).mp (hp z)
+    obtain ⟨-, θ'q_ne⟩ := (h_landsIn_iff q z).mp hq
+    -- The transition function is `θ z q.1 / θ z (p z).1 * (θ' z (p z).2 / θ' z q.2)`.
+    simp [G, hw_cocycle (p z) q _ (e z) (hp z) hq,
+      (hθ z (p z).1).right q.1 θp_ne.isUnit, (hθ' z q.2).right (p z).2 θ'q_ne.isUnit, field]
+  refine ⟨G, fun z ↦ ?_, fun i a z hi ha ↦ G_eq (i, a) z ((h_landsIn_iff (i, a) z).mpr ⟨hi, ha⟩)⟩
+  -- Near `z` the chart `p z` serves for all points.
+  obtain ⟨h_near, h_analytic⟩ := he z (hw_regular (p z)) (hp z)
+  obtain ⟨-, θ'p_ne⟩ := (h_landsIn_iff (p z) z).mp (hp z)
+  have h_diff : DifferentiableAt ℂ
+      (fun x : V ↦ w (p z) (CommRingCat.of ℂ) (e x) * θ x (p z).1 / θ' x (p z).2) z :=
+    (h_analytic.differentiableAt.mul (hθ_diff (p z).1 z)).mul ((hθ'_diff (p z).2 z).inv θ'p_ne)
+  exact h_diff.congr_of_eventuallyEq (h_near.mono (G_eq (p z)))
+
 /-- Let `N` and `M` have theta coordinates `θ` and `θ'` along a family `e` of complex points,
 holomorphic everywhere, for the lattice `L`, with Appell–Humbert data `(B, χ)` and `(B', χ')`
 respectively. Let `w` be a section of `N ⊗ M⁻¹` whose values along `e` are unchanged by translation
@@ -987,50 +1034,26 @@ lemma exists_theta_of_isSection (h : HasThetaCoords L e N B χ θ)
       w q (CommRingCat.of ℂ) (e (z + l)) = w q (CommRingCat.of ℂ) (e z)) :
     ∃ G ∈ (B + -B').thetaSpace (χ * χ'⁻¹), ∀ (i : ι) (a : κ) (z : V), θ z i ≠ 0 → θ' z a ≠ 0 →
       w (i, a) (CommRingCat.of ℂ) (e z) = G z * θ' z a / θ z i := by
-  -- Put `G z = w q (e z) * θ z q.1 / θ' z q.2` for a chart `q` that contains `e z`. The cocycle
-  -- rule for `w` makes this independent of `q`, so `G` is holomorphic; its transformation rule
-  -- under `L` is the quotient of the rules for `θ` and `θ'`.
-  have h_landsIn_iff (q : ι × κ) (z : V) :
-      LandsIn (e z) ((N.mul M.inv).opens q) ↔ θ z q.1 ≠ 0 ∧ θ' z q.2 ≠ 0 := by
-    simp [(h.hasFieldCoords z q.1).left, (h'.hasFieldCoords z q.2).left]
-  obtain ⟨hw_regular, hw_cocycle⟩ := hw
-  choose p hp using fun z : V ↦ (N.mul M.inv).exists_landsIn (e z)
-  let G (z : V) : ℂ := w (p z) (CommRingCat.of ℂ) (e z) * θ z (p z).1 / θ' z (p z).2
-  have G_eq (q : ι × κ) (z : V) (hq : LandsIn (e z) ((N.mul M.inv).opens q)) :
-      G z = w q (CommRingCat.of ℂ) (e z) * θ z q.1 / θ' z q.2 := by
-    obtain ⟨θp_ne, θ'p_ne⟩ := (h_landsIn_iff (p z) z).mp (hp z)
-    obtain ⟨-, θ'q_ne⟩ := (h_landsIn_iff q z).mp hq
-    -- The transition function is `θ z q.1 / θ z (p z).1 * (θ' z (p z).2 / θ' z q.2)`.
-    simp [G, hw_cocycle (p z) q _ (e z) (hp z) hq,
-      (h.hasFieldCoords z (p z).1).right q.1 θp_ne.isUnit,
-      (h'.hasFieldCoords z q.2).right (p z).2 θ'q_ne.isUnit, field]
-  have θ_add (i : ι) (l : V) (hl : l ∈ L) (z : V) :
-      θ (z + l) i = χ l * exp (B l z + B l l / 2) * θ z i := (h.mem_thetaSpace i).2 l hl z
-  have θ'_add (a : κ) (l : V) (hl : l ∈ L) (z : V) :
-      θ' (z + l) a = χ' l * exp (B' l z + B' l l / 2) * θ' z a := (h'.mem_thetaSpace a).2 l hl z
-  refine ⟨G, ⟨fun z ↦ ?_, fun l hl z ↦ ?_⟩, fun i a z hi ha ↦ ?_⟩
-  · -- Near `z` the chart `p z` serves for all points.
-    obtain ⟨h_near, h_analytic⟩ := he z (hw_regular (p z)) (hp z)
-    obtain ⟨-, θ'p_ne⟩ := (h_landsIn_iff (p z) z).mp (hp z)
-    have h_diff : DifferentiableAt ℂ
-        (fun x : V ↦ w (p z) (CommRingCat.of ℂ) (e x) * θ x (p z).1 / θ' x (p z).2) z :=
-      (h_analytic.differentiableAt.mul ((h.mem_thetaSpace (p z).1).1 z)).mul
-        (((h'.mem_thetaSpace (p z).2).1 z).inv θ'p_ne)
-    exact h_diff.congr_of_eventuallyEq (h_near.mono (G_eq (p z)))
-  · -- The chart `p (z + l)` also contains `e z`, as `θ (z + l)` is a multiple of `θ z`.
-    have h_chart : LandsIn (e z) ((N.mul M.inv).opens (p (z + l))) := by
-      have h_ne : θ (z + l) (p (z + l)).1 ≠ 0 ∧ θ' (z + l) (p (z + l)).2 ≠ 0 :=
-        (h_landsIn_iff _ _).mp (hp (z + l))
-      rw [θ_add _ l hl, θ'_add _ l hl] at h_ne
-      exact (h_landsIn_iff _ z).mpr (h_ne.imp right_ne_zero_of_mul right_ne_zero_of_mul)
+  -- Construct `G` as the holomorphic ratio `w (i, a) (e z) * θ z i / θ' z a`; its transformation
+  -- rule under `L` is the quotient of the rules for `θ` and `θ'`.
+  obtain ⟨G, hG_diff, hG_eq⟩ := exists_section_ratio_holomorphic h.hasFieldCoords h'.hasFieldCoords
+    (fun i ↦ (h.mem_thetaSpace i).1) (fun a ↦ (h'.mem_thetaSpace a).1) hw he
+  refine ⟨G, ⟨hG_diff, fun l hl z ↦ ?_⟩, fun i a z hi ha ↦ ?_⟩
+  · -- Pick a chart `(i, a)` containing `e (z + l)`; it also has `θ z i ≠ 0` and `θ' z a ≠ 0`.
+    obtain ⟨⟨i, a⟩, hq⟩ := (N.mul M.inv).exists_landsIn (e (z + l))
+    have h_ne_add : θ (z + l) i ≠ 0 ∧ θ' (z + l) a ≠ 0 := by
+      simpa [(h.hasFieldCoords (z + l) i).left, (h'.hasFieldCoords (z + l) a).left] using hq
+    have h_ne : θ z i ≠ 0 ∧ θ' z a ≠ 0 := by
+      rw [h.apply_add i hl, h'.apply_add a hl] at h_ne_add
+      exact h_ne_add.imp right_ne_zero_of_mul right_ne_zero_of_mul
     have h_factor : exp ((B + -B') l z + (B + -B') l l / 2) =
         exp (B l z + B l l / 2) / exp (B' l z + B' l l / 2) := by
       simp only [← exp_sub, _root_.add_apply, _root_.neg_apply]
       ring_nf
-    rw [G_eq _ _ (hp (z + l)), G_eq _ z h_chart, hL l hl, θ_add _ l hl, θ'_add _ l hl, h_factor,
-      Pi.mul_apply, Pi.inv_apply]
+    rw [hG_eq i a (z + l) h_ne_add.1 h_ne_add.2, hG_eq i a z h_ne.1 h_ne.2, hL l hl,
+      h.apply_add i hl, h'.apply_add a hl, h_factor, Pi.mul_apply, Pi.inv_apply]
     ring
-  · simp [G_eq (i, a) z ((h_landsIn_iff (i, a) z).mpr ⟨hi, ha⟩), hi, ha]
+  · simp [hG_eq i a z hi ha, hi, ha]
 
 /-- Let `N` and `M` have theta coordinates `θ` and `θ'` along a holomorphic family of points `e`
 that is periodic for `L`, and let `w` be a frame of `N ⊗ M⁻¹`. Then the two Riemann forms agree,

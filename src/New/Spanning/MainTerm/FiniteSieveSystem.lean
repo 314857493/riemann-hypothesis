@@ -59,7 +59,7 @@ lemma two_mul_M_pow_sq_pow_le (S : Filling E 𝔰) :
     grind [S.k_le_f, S.pow_chain]
   calc
     _ ≤ (S.b * ((S.b ^ 23) ^ numInfPlaces E) ^ 2) ^ 𝔰.n ^ 6 := by
-      grw [S.M_le_b_pow, show 2 ≤ S.b by linarith [S.thousand_le_b]]
+      grw [S.M_le_b_pow, S.two_le_b]
     _ = S.b ^ ((46 * numInfPlaces E + 1) * 𝔰.n ^ 6) := by ring
     _ ≤ S.b ^ (𝔰.n ^ 3 * numInfPlaces E * 𝔰.n ^ 6) := by gcongr
     _ = S.b ^ (𝔰.n ^ 9 * numInfPlaces E) := by ring
@@ -243,7 +243,8 @@ lemma IsFillingData.posSemidef_lastEntryDensity (hF : S.IsFillingData T F)
     have h_nonneg : 0 ≤ ∑ i : κ, ∑ j : κ,
         Matrix.vecMulVec (star ⇑x) ⇑x i j * F.lastEntryDensity (S.piNAt T) Z (a i) (a j) :=
       sum_lastEntryDensity_nonneg Z piNAt_mul_star (Matrix.posSemidef_vecMulVec_star_self x) a ha
-    simpa [x.sum_fintype, Matrix.vecMulVec_apply, mul_right_comm] using h_nonneg
+    simp only [Matrix.vecMulVec_apply, Pi.star_apply, mul_right_comm _ (x _)] at h_nonneg
+    simpa [x.sum_fintype] using h_nonneg
 
 /-- Let `F` be a filling datum of admissible data `S` on the unitary group over `LocProd T`, the
 product of the completions at the finite places `T`. Its modulus `g = F.levelUnit` is the component

@@ -94,6 +94,7 @@ instance : (normalizedVolume ι).IsAddHaarMeasure := .nnreal_smul _ (by simp [pi
 lemma star_dotProduct_self_eq_sum : star x ⬝ᵥ x = (∑ i : ι, ‖x i‖ ^ 2 : ℝ) := by
   simp [dotProduct, conj_mul']
 
+/-- The dot product of `star x` with `x` is the square of the Euclidean norm of `x`. -/
 lemma star_dotProduct_self_eq_norm_sq : star x ⬝ᵥ x = (‖toLp 2 x‖ : ℂ) ^ 2 := by
   rw [star_dotProduct_self_eq_sum, ← ofReal_pow, norm_sq_eq_of_L2]
 

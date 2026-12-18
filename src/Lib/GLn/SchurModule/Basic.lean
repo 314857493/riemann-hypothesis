@@ -258,6 +258,14 @@ def rowSubst (z : (τ : Φ) → Matrix (n' τ) (n τ) R) :
     MatrixPoly (Σ τ : Φ, n' τ) R →ₐ[R] MatrixPoly (Σ τ : Φ, n τ) R :=
   aeval fun x ↦ ∑ a : n x.fst.fst, z x.fst.fst x.fst.snd a • X (⟨x.fst.fst, a⟩, x.snd)
 
+omit [Fintype Φ] [DecidableEq Φ] [∀ τ : Φ, DecidableEq (n τ)] [∀ τ : Φ, Fintype (n' τ)]
+  [∀ τ : Φ, DecidableEq (n' τ)] in
+/-- Row substitution by `z` sends the variable at row `(τ, b)` and column `k` to the combination
+`Σ_a z_τ(b,a) y_{(τ,a),k}` of the variables in the same block and column. -/
+lemma rowSubst_X (z : (τ : Φ) → Matrix (n' τ) (n τ) R) (τ : Φ) (b : n' τ) (k : ℕ) :
+    rowSubst z (X (⟨τ, b⟩, k)) = ∑ a : n τ, z τ b a • X (⟨τ, a⟩, k) := by
+  simp [rowSubst]
+
 /-- For maps e_τ from rows to natural numbers, the array over R whose entry at row (τ,a), column
 i is 1 if e_τ(a)=i and 0 otherwise. -/
 def permArray (e : ∀ τ : Φ, n τ → ℕ) (x : ((τ : Φ) × n τ) × ℕ) : R :=
@@ -602,11 +610,8 @@ lemma fockPairing_eq_sum : fockPairing R p q =
   simp [fockPairing, jetPairing_eq_sum]
 
 /-- The Fock pairing is symmetric. -/
-lemma fockPairing_comm : fockPairing R p q = fockPairing R q p := by
-  -- Both sides are sums of `p.coeff d * d! * q.coeff d`; the terms outside the common support
-  -- vanish.
-  rw [fockPairing_eq_sum, fockPairing_eq_sum]
-  exact sum_congr_of_eq_on_inter (by simp +contextual) (by simp +contextual) fun d _ _ ↦ by ring
+lemma fockPairing_comm : fockPairing R p q = fockPairing R q p :=
+  jetPairing_comm p q
 
 /-- The Fock pairing commutes with a change of coefficients along a ring homomorphism `φ`. -/
 lemma map_fockPairing :
@@ -625,24 +630,26 @@ private lemma pderiv_rowSubst (Q : MatrixPoly ((τ : Φ) × n' τ) R) (τ : Φ) 
     (rowSubst z Q).pderiv (⟨τ, a⟩, k) =
       ∑ b : n' τ, z τ b a • rowSubst z (Q.pderiv (⟨τ, b⟩, k)) := by
   classical
-  -- By induction on `Q` (Leibniz rule).
-  induction Q using MvPolynomial.induction_on with
-  | C r => simp [rowSubst]
-  | add Q₁ Q₂ h₁ h₂ => simp [h₁, h₂, sum_add_distrib, smul_add]
-  | mul_X Q j h_Q =>
-    -- The Leibniz rule for `rowSubst z Q * rowSubst z (X j)`; the derivative of `rowSubst z (X j)`
-    -- is an entry of `z`.
-    obtain ⟨⟨τ', b'⟩, k'⟩ := j
-    have h_X : rowSubst z (X (⟨τ', b'⟩, k')) = ∑ d : n τ', z τ' b' d • X (⟨τ', d⟩, k') := by
-      simp [rowSubst]
-    -- Both sides are `z τ b' a • rowSubst z Q` if `τ' = τ` and `k' = k`, and `0` otherwise;
-    -- `aesop` matches the dependent pairs.
-    suffices h : (rowSubst z Q * ∑ x : n τ',
-          if (τ' = τ ∧ x ≍ a) ∧ k' = k then z τ' b' x • 1 else 0) =
-        ∑ x : n' τ, if (τ' = τ ∧ b' ≍ x) ∧ k' = k then z τ x a • rowSubst z Q else 0 by
-      simpa [h_Q, mul_sum (ι := n' _), apply_ite, sum_add_distrib, Pi.single_apply, smul_add, h_X]
-        using h
-    aesop (add simp ite_and)
+  -- Sum the chain rule over the variables of `Q` and the variables in block `τ`, column `k`.
+  -- Differentiating `rowSubst z (X (⟨t, b⟩, j))` in `(⟨τ, a⟩, k)` gives the entry
+  -- `z τ b a` when `t = τ` and `j = k`, and zero otherwise.
+  let column : n' τ ↪ (Σ t, n' t) × ℕ :=
+    ⟨fun b ↦ (⟨τ, b⟩, k), fun _ _ h ↦ sigma_mk_injective (congrArg Prod.fst h)⟩
+  let rows := univ.map column
+  have h_chain : (rowSubst z Q).pderiv (⟨τ, a⟩, k) =
+      ∑ i ∈ Q.vars ∪ rows, rowSubst z (Q.pderiv i) * (rowSubst z (X i)).pderiv (⟨τ, a⟩, k) := by
+    have h := pderiv_aeval_of_vars_subset (rowSubst z ∘ X) (⟨τ, a⟩, k) (p := Q)
+      (s := Q.vars ∪ rows) subset_union_left
+    rwa [← aeval_unique] at h
+  rw [h_chain, ← sum_subset (subset_union_right : rows ⊆ Q.vars ∪ rows)]
+  · rw [show rows = univ.map column from rfl, sum_map]
+    have h_column (b : n' τ) : column b = (⟨τ, b⟩, k) := rfl
+    simp [h_column, rowSubst_X, Pi.single_apply, apply_ite]
+  · rintro ⟨⟨t, b⟩, j⟩ - hi
+    have h_outside (c : n t) : ¬ ((t = τ ∧ c ≍ a) ∧ j = k) := by
+      rintro ⟨⟨rfl, _⟩, rfl⟩
+      exact hi (mem_map.mpr ⟨b, mem_univ _, rfl⟩)
+    simp [rowSubst_X, h_outside]
 
 /-- The adjoint of substitution by `z` for the Fock pairing is substitution by the transposes. -/
 lemma fockPairing_rowSubst (p : MatrixPoly ((τ : Φ) × n' τ) R) :
@@ -657,15 +664,19 @@ lemma fockPairing_rowSubst (p : MatrixPoly ((τ : Φ) × n' τ) R) :
     pderiv_rowSubst (z := fun τ ↦ (z τ)ᵀ) q τ b k
   -- Induction on `p`: multiplication by a variable is adjoint to the partial derivative.
   induction p using MvPolynomial.induction_on with
-  | C a => simp [w, fockPairing_C, rowSubst]
+  | C a =>
+    intro q
+    -- `w` substitutes linear forms, so it keeps the constant coefficient.
+    induction q using MvPolynomial.induction_on with
+    | C b => simp [w, fockPairing_C]
+    | add q₁ q₂ h₁ h₂ => simp_all [w, fockPairing_C, mul_add]
+    | mul_X q i h_q => simp [w, fockPairing_C, rowSubst]
   | add p₁ p₂ h₁ h₂ => simp [h₁, h₂]
   | mul_X p j h_p =>
     intro q
     obtain ⟨⟨τ, b⟩, k⟩ := j
     -- `rowSubst z (X j)` is a combination of variables, each of which moves across as `pderiv`.
-    have h_X : rowSubst z (X (⟨τ, b⟩, k)) = ∑ a : n τ, z τ b a • X (⟨τ, a⟩, k) := by
-      simp [rowSubst]
-    simp [fockPairing_mul_X, h_chain, h_X, mul_sum, h_p]
+    simp [fockPairing_mul_X, h_chain, rowSubst_X, mul_sum, h_p]
 
 variable [Fintype Φ] {N : Φ → ℕ} {κ κ' : Φ → ℕ → ℕ} {p}
 
@@ -692,33 +703,49 @@ lemma diagramWeight_apply (τ : Φ) (i : ℕ) : diagramWeight N κ (τ, i) = (Io
     simp [Finsupp.single_apply, diagramWeight, smul_sum, ite_and]
   rw [h_eval, ← sum_filter, show (range (N τ)).filter (fun h ↦ i < h) = Ioo i (N τ) by grind]
 
+/-- `diagramWeight N κ` vanishes at `(τ, i)` whenever `N τ ≤ i + 1`, since only columns of height
+`h` with `i < h < N τ` contribute. -/
+lemma diagramWeight_eq_zero_of_le_succ {i : ℕ} (τ : Φ) (hi : N τ ≤ i + 1) :
+    diagramWeight N κ (τ, i) = 0 := by
+  simp [diagramWeight_apply, show Ioo i (N τ) = ∅ by grind]
+
 /-- The weight `diagramWeight N κ` is additive in the column multiplicities `κ`. -/
 lemma diagramWeight_add : diagramWeight N (κ + κ') = diagramWeight N κ + diagramWeight N κ' := by
   simp [diagramWeight, smul_sum, sum_add_distrib]
 
-private lemma map_minor {h : ℕ} (I : Fin h → m) :
+/-- `MvPolynomial.map φ` commutes with determinants and fixes the variables, so it sends the
+minor `minor R I`, a determinant of variables, to `minor S I`. -/
+@[simp]
+lemma map_minor {h : ℕ} (I : Fin h → m) :
     MvPolynomial.map φ (minor R I) = minor S I := by
   simp only [minor, RingHom.map_det]
   congr 1
   ext a b
   simp
 
+/-- The tableau polynomial is a product of minors, so by `map_minor`, `MvPolynomial.map φ` sends
+`tableauPoly R e T` to `tableauPoly S e T`. -/
+@[simp]
+lemma map_tableauPoly {σ' : Type} {N' : ℕ} {k : ℕ → ℕ} (e : σ' → m) (T : Tableau σ' N' k) :
+    MvPolynomial.map φ (tableauPoly R e T) = tableauPoly S e T := by
+  simp [tableauPoly]
+
 /-- A ring homomorphism `φ` maps the basis polynomial `nablaBasis R n κ i` to
 `nablaBasis S n κ i`. -/
 @[simp]
 lemma map_nablaBasis (i : WeylIndexFamily n κ) :
     MvPolynomial.map φ (nablaBasis R n κ i) = nablaBasis S n κ i := by
-  simp [nablaBasis, tableauPoly, map_minor]
+  simp [nablaBasis]
 
 /-- A ring homomorphism `φ` maps the polynomial `highestPoly R κ N` to `highestPoly S κ N`. -/
 @[simp]
 lemma map_highestPoly : MvPolynomial.map φ (highestPoly R κ N) = highestPoly S κ N := by
-  simp [highestPoly, tableauPoly, map_minor]
+  simp [highestPoly]
 
 /-- A ring homomorphism `φ` maps the determinant power `detPow R n e` to `detPow S n e`. -/
 @[simp]
 lemma map_detPow (e : Φ → ℕ) : MvPolynomial.map φ (detPow R n e) = detPow S n e := by
-  simp [detPow, map_minor]
+  simp [detPow]
 
 /-- The determinant power for the zero exponent family is `1`. -/
 @[simp]

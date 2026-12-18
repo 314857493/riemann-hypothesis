@@ -1,7 +1,6 @@
 module
 
 import Mathlib.AlgebraicGeometry.Modules.Sheaf
-import Mathlib.RingTheory.Polynomial.Chebyshev
 public import Lib.Shimura.AbelianScheme.TangentCoordinates
 public import Lib.Shimura.ThetaGroup
 public import Lib.Shimura.ThetaModuli.PELThetaTori
@@ -169,17 +168,10 @@ lemma levelPoints_comp_toFamily (l : ↥D.levelTorsion) :
 lemma hasClassLaws : D.HasClassLaws x.lineBundle.picClass := by
   -- The class of `x.lineBundle` at a point is that of `X.lineBundle` at its image under the linear
   -- map `x.isGroupBaseChange.pointEquiv`.
-  refine ⟨fun T u v ↦ ?_, fun T u v ↦ ?_⟩
-  · have h :=
-      X.class_laws.left (x.isGroupBaseChange.pointEquiv u) (x.isGroupBaseChange.pointEquiv v)
-    simp only [lineBundle, x.isGroupBaseChange.atPoint_picClass_pull, LinearEquiv.map_add,
-      map_sub x.isGroupBaseChange.pointEquiv, LinearEquiv.map_zero]
-    exact h
-  · have h :=
-      X.class_laws.right (x.isGroupBaseChange.pointEquiv u) (x.isGroupBaseChange.pointEquiv v)
-    simp only [pairing, lineBundle, x.isGroupBaseChange.atPoint_picClass_pull, LinearEquiv.map_add,
-      LinearEquiv.map_smul, LinearEquiv.map_zero]
-    exact h
+  refine ⟨X.class_laws.left.of_isGroupBaseChange x.isGroupBaseChange, fun T u v ↦ ?_⟩
+  simp only [lineBundle, x.isGroupBaseChange.pairing_picClass_pull,
+    x.isGroupBaseChange.atPoint_picClass_pull, LinearEquiv.map_smul, LinearEquiv.map_zero]
+  exact X.class_laws.right (x.isGroupBaseChange.pointEquiv u) (x.isGroupBaseChange.pointEquiv v)
 
 /-- For the class of the line bundle of an object, `β - m` is adjoint to `β̄ - m`, where
 `β̄ = star β`: `⟨(β - m) • u, v⟩ = ⟨u, (β̄ - m) • v⟩` for the pairing of the class. This is the case
@@ -187,40 +179,31 @@ lemma hasClassLaws : D.HasClassLaws x.lineBundle.picClass := by
 private lemma pairing_smul_adjoint (m : ℤ) {T : Over S} (u v : T ⟶ x.groupScheme) :
     x.lineBundle.picClass.pairing ((D.β - m) • u) v =
       x.lineBundle.picClass.pairing u ((star D.β - m) • v) := by
-  -- The tool is `⟨u + v, z⟩ + ⟨u - v, z⟩ = 2 ⟨u, z⟩`
-  -- (`Pic.ParallelogramLaw.pairing_add_add_pairing_sub`). The proof is by induction on `m` from
-  -- `m = 0` and `m = 1`.
+  -- Both sides are affine in `m` by `Pic.ParallelogramLaw.pairing_add_zsmul_left`, so it suffices
+  -- to check `m = 0` and `m = 1`.
   set c : Pic x.groupScheme.left := x.lineBundle.picClass
-  rw [pairing_comm u]
-  -- Both sides obey the same parallelogram recurrence as the integer shift varies.
-  have neighbors (a : 𝓞 E) (n : ℤ) (u v : T ⟶ x.groupScheme) :
-      c.pairing ((a - (n - 1 : ℤ)) • u) v + c.pairing ((a - (n + 1 : ℤ)) • u) v =
-        2 • c.pairing ((a - n) • u) v := by
-    rw [← x.hasClassLaws.left.pairing_add_add_pairing_sub _ u v,
-      Int.cast_sub, Int.cast_add, Int.cast_one]
-    congr 2 <;> module
-  induction m using Polynomial.Chebyshev.induct with
-  | zero =>
-    -- At `m = 0` this is the adjointness of `β` and `β̄ = 1 - β`.
-    simpa [D.star_beta, pairing_comm u] using (x.hasClassLaws.right u v).left
-  | one =>
-    -- At `m = 1` it is the same law with exchanged points, as the pairing is symmetric and odd.
-    have odd (u v : T ⟶ x.groupScheme) : c.pairing (-u) v = -c.pairing u v :=
-      eq_neg_of_add_eq_zero_right (by simpa [pairing.eq_1 _ 0] using
-        x.hasClassLaws.left.pairing_add_add_pairing_sub 0 u v)
-    simp only [Int.cast_one, D.star_beta, sub_sub_cancel_left, ← neg_sub 1 D.β, neg_smul, odd]
-    rw [pairing_comm ((1 - D.β) • u), ← (x.hasClassLaws.right v u).left]
-  | add_two n h₁ h₀ =>
-    have left := neighbors D.β (n + 1) u v
-    have right := neighbors (star D.β) (n + 1) v u
-    simp only [add_sub_cancel_right, add_assoc, one_add_one_eq_two] at left right
-    rw [h₀, h₁] at left
-    exact add_left_cancel (left.trans right.symm)
-  | neg_add_one n h₀ h₁ =>
-    have left := neighbors D.β (-n) u v
-    have right := neighbors (star D.β) (-n) v u
-    rw [h₁, h₀] at left
-    exact add_right_cancel (left.trans right.symm)
+  have h_par : c.ParallelogramLaw := x.hasClassLaws.left
+  have h_eval (a : 𝓞 E) (p q : T ⟶ x.groupScheme) :
+      c.pairing ((a - m) • p) q =
+        c.pairing (a • p) q + m • (c.pairing ((a - 1) • p) q - c.pairing (a • p) q) := by
+    have h_lhs : (a - m) • p = a • p + m • (-p) := by
+      rw [sub_smul, Int.cast_smul_eq_zsmul, zsmul_neg, sub_eq_add_neg]
+    have h_step : a • p + -p = (a - 1) • p := by rw [sub_smul, one_smul, sub_eq_add_neg]
+    rw [h_lhs, h_par.pairing_add_zsmul_left (a • p) (-p) q m, h_step]
+  -- At `m = 0` this is the adjointness of `β` and `β̄ = 1 - β`.
+  have h_zero (p q : T ⟶ x.groupScheme) :
+      c.pairing (D.β • p) q = c.pairing (star D.β • q) p := by
+    simpa [D.star_beta, pairing_comm p] using (x.hasClassLaws.right p q).left
+  have h_neg (p q : T ⟶ x.groupScheme) : c.pairing (-p) q = -c.pairing p q := by
+    have h0 : c.pairing 0 q = 0 := by simp [pairing]
+    simpa only [zero_add, neg_smul, one_zsmul, h0, sub_zero] using
+      h_par.pairing_add_zsmul_left 0 p q (-1)
+  -- At `m = 1` it is the same law with exchanged points, as the pairing is symmetric and odd.
+  have h_one : c.pairing ((D.β - 1) • u) v = c.pairing ((star D.β - 1) • v) u := by
+    rw [show D.β - 1 = -star D.β by rw [D.star_beta]; ring,
+      show star D.β - 1 = -D.β by rw [D.star_beta]; ring,
+      neg_smul, neg_smul, h_neg, h_neg, ← h_zero v u]
+  rw [pairing_comm u, h_eval D.β u v, h_eval (star D.β) v u, h_zero u v, h_one]
 
 /-- For the class of the line bundle of an object, `(β - b) ^ k` is adjoint to `(β̄ - b) ^ k`,
 where `β̄ = star β`: `⟨(β - b) ^ k • y, z⟩ = ⟨y, (β̄ - b) ^ k • z⟩` for the pairing of the class. -/
@@ -229,14 +212,10 @@ lemma pairing_pow_smul_adjoint (b : ℤ) (k : ℕ) {T : Over S} :
       x.lineBundle.picClass.pairing ((D.β - b) ^ k • y) z =
         x.lineBundle.picClass.pairing y ((Star.star D.β - b) ^ k • z) := by
   -- The case `k = 1` is `pairing_smul_adjoint`, and the general case is by induction on `k`.
-  set c : Pic x.groupScheme.left := x.lineBundle.picClass
-  have h_adjoint (b : ℤ) (y w : T ⟶ x.groupScheme) :
-      c.pairing ((D.β - b) • y) w = c.pairing y ((star D.β - b) • w) :=
-    pairing_smul_adjoint x b y w
   intro y z
   induction k generalizing y z with
   | zero => simp
-  | succ k ih => rw [pow_succ, mul_smul, ih, h_adjoint, pow_succ', mul_smul]
+  | succ k ih => rw [pow_succ, mul_smul, ih, pairing_smul_adjoint x b, pow_succ', mul_smul]
 
 /-! ### Pull-backs of objects -/
 
@@ -252,6 +231,7 @@ that commutes with the projections to the family. -/
 def schemeMap : Over.map b x'.groupScheme ⟶ x.groupScheme :=
   x.isGroupBaseChange.pointEquiv.symm (homMk x'.toFamily.left (by simp [h]))
 
+/-- Composing `h.schemeMap.left` with `x.toFamily.left` gives `x'.toFamily.left`. -/
 lemma comp_toFamily : h.schemeMap.left ≫ x.toFamily.left = x'.toFamily.left :=
   x.isGroupBaseChange.isPullback.lift_fst _ _ _
 
@@ -271,11 +251,16 @@ lemma isGroupBaseChange : IsGroupBaseChange b h.schemeMap := by
   let e := hx'_baseChange.pointEquiv ≪≫ₗ (x.isGroupBaseChange.pointEquiv (T := map b T)).symm
   have he u : (Over.map b).map u ≫ h.schemeMap = e u :=
     x.isGroupBaseChange.pointEquiv.eq_symm_apply.mpr (ext (u.left ≫= h.comp_toFamily))
-  exact ⟨fun u v ↦ by rw [he, he, he, e.map_add], fun c u ↦ by rw [he, he, e.map_smul]⟩
+  rw [funext he]
+  exact e.isLinear
 
+/-- The line bundle of the pull-back `x'` is the pull-back of `x.lineBundle` along
+`h.schemeMap.left`. -/
 lemma lineBundle_eq_pull : x'.lineBundle = x.lineBundle.pull h.schemeMap.left :=
   (congrArg X.lineBundle.pull h.comp_toFamily.symm).trans (LineBundle.pull_comp _ _ _)
 
+/-- The `m`-th power of the line bundle of `x'` is the pull-back of `x.lineBundle.pow m` along
+`h.schemeMap.left`. -/
 lemma lineBundle_pow_eq_pull (m : ℕ) :
     x'.lineBundle.pow m = (x.lineBundle.pow m).pull h.schemeMap.left :=
   -- `pull_pi` for the bundle of `x`, rewritten by `h.lineBundle_eq_pull`
@@ -371,19 +356,44 @@ private def signatureLog (n : ℤ) {V : X.total.left.Opens}
     ⦃C : CommRingCat⦄ ⦃t : Spec C ⟶ Spec ⟨R⟩⦄ (u : Over.mk t ⟶ y.groupScheme) : C :=
   tangentCoords z ((star D.β - n) • y.isGroupBaseChange.pointEquiv u) k
 
-/-- If a `C`-point `u` of `y.groupScheme` over `t : Spec C ⟶ Spec R` satisfies
-`IsInfinitesimal ψ u` for a ring morphism `ψ : C ⟶ C'`, then its image
-`y.isGroupBaseChange.pointEquiv u` in `X.total` satisfies
-`IsInfinitesimal ψ (y.isGroupBaseChange.pointEquiv u)`. -/
-private lemma isInfinitesimal_pointEquiv {C C' : CommRingCat} {ψ : C ⟶ C'}
-    {t : Spec C ⟶ Spec ⟨R⟩} {u : Over.mk t ⟶ y.groupScheme} (hu : IsInfinitesimal ψ u) :
-    IsInfinitesimal ψ (y.isGroupBaseChange.pointEquiv u) := by
-  -- `IsInfinitesimal ψ u` unfolds to an equation `… = 0`, which the linear equivalence
-  -- `y.isGroupBaseChange.pointEquiv` keeps.
-  change (Over.map y).map (homMk (Spec.map ψ) : Over.mk (Spec.map ψ ≫ t) ⟶ Over.mk t) ≫
-    y.isGroupBaseChange.pointEquiv u = 0
-  rw [← y.isGroupBaseChange.pointEquiv_precomp, hu]
-  exact LinearEquiv.map_zero _
+/-- Under the rank-one signature relation
+`m (star D.β - n) - y.baseHom (D.β - n) • 1 = vecMulVec Y ξ` with `y.baseHom (D.β - n) = 0`, if
+`star D.β - n` acts on the tangent coordinates of `p` via `m (star D.β - n)`, then the tangent
+coordinates of `(star D.β - n) • p` lie on the line spanned by `preimage t ∘ Y`. -/
+private lemma exists_tangentCoords_smul_eq_mul {n : ℤ} (hn : y.baseHom (D.β - n) = 0)
+    {V : X.total.left.Opens} {z : Fin (abelianDim E D.Index) → Γ(X.total.left, V)}
+    {m : 𝓞 E → Matrix (Fin (abelianDim E D.Index)) (Fin (abelianDim E D.Index)) R}
+    {Y ξ : Fin (abelianDim E D.Index) → R}
+    (h_rank_one : m (star D.β - n) - y.baseHom (D.β - n) • 1 = vecMulVec Y ξ)
+    {C : CommRingCat} {t : Spec C ⟶ Spec ⟨R⟩} {p : (Over.map y).obj (Over.mk t) ⟶ X.total}
+    (h_smul : tangentCoords z ((star D.β - n) • p) =
+      (m (star D.β - n)).map (preimage t) *ᵥ tangentCoords z p) :
+    ∃ s : C, ∀ i, tangentCoords z ((star D.β - n) • p) i = preimage t (Y i) * s := by
+  refine ⟨∑ j, preimage t (ξ j) * tangentCoords z p j, fun i ↦ ?_⟩
+  simpa [eq_add_of_sub_eq h_rank_one, mulVec_apply_eq_sum, hn, mul_assoc, vecMulVec,
+    ← Finset.mul_sum] using congrFun h_smul i
+
+/-- `signatureLog n z k` commutes with pull-back along a morphism `a : Over.mk t₁ ⟶ Over.mk t`
+induced by a ring map `χ : C ⟶ C₁` when `0` lies in `V` and `(star D.β - n) • pointEquiv u` is
+infinitesimal. -/
+private lemma signatureLog_precomp {n : ℤ} {V : X.total.left.Opens}
+    {z : Fin (abelianDim E D.Index) → Γ(X.total.left, V)} {k : Fin (abelianDim E D.Index)}
+    {C C' C₁ : CommRingCat} {ψ : C ⟶ C'} [IsSqZeroExt ψ] {χ : C ⟶ C₁} {t : Spec C ⟶ Spec ⟨R⟩}
+    {t₁ : Spec C₁ ⟶ Spec ⟨R⟩} {u : Over.mk t ⟶ y.groupScheme}
+    (h_zero_mem : LandsIn (0 : (Over.map y).obj (Over.mk t) ⟶ X.total).left V)
+    (h_tiny : IsInfinitesimal ψ ((star D.β - n) • y.isGroupBaseChange.pointEquiv u))
+    (a : Over.mk t₁ ⟶ Over.mk t) (ha : a.left = Spec.map χ) :
+    signatureLog n z k (a ≫ u) = χ (signatureLog n z k u) := by
+  -- The tangent coordinates commute with the change of rings `χ`.
+  have h_comp :
+      tangentCoords z ((map y).map a ≫ ((star D.β - n) • y.isGroupBaseChange.pointEquiv u)) =
+        χ ∘ tangentCoords z ((star D.β - n) • y.isGroupBaseChange.pointEquiv u) :=
+    IsEtaleChart.tangentCoords_comp h_zero_mem h_tiny ((map y).map a) ha
+  have h_arg : (star D.β - n) • y.isGroupBaseChange.pointEquiv (a ≫ u) =
+      (map y).map a ≫ ((star D.β - n) • y.isGroupBaseChange.pointEquiv u) := by
+    rw [y.isGroupBaseChange.pointEquiv_precomp, ModuleObj.comp_smul]
+  rw [signatureLog, signatureLog, h_arg]
+  exact congrFun h_comp k
 
 /-- If `y.baseHom (D.β - n) = 0`, `(V, z, m)` satisfies `IsLieChart X.total y V z m`, and
 `(Y, ξ, k)` is signature data (`IsUnit (Y k)`, `m c *ᵥ Y = y.baseHom c • Y` for all `c : 𝓞 E`,
@@ -401,24 +411,23 @@ private lemma isTangentLog_of_signature {n : ℤ} (hn : y.baseHom (D.β - n) = 0
   -- `0` lies in the chart; on infinitesimal points `tangentCoords z` is additive and turns `a • ·`
   -- into the matrix `m a` (`h_linear`).
   obtain ⟨h_zero_mem, h_linear⟩ := h_lie.2 (map_preimage t =≫ _)
-  have hu_p : IsInfinitesimal ψ (y.isGroupBaseChange.pointEquiv u) := isInfinitesimal_pointEquiv hu
+  have hu_p : IsInfinitesimal ψ (y.isGroupBaseChange.pointEquiv u) :=
+    y.isGroupBaseChange.isInfinitesimal_pointEquiv_iff.2 hu
   have h_tiny : IsInfinitesimal ψ ((star D.β - n) • y.isGroupBaseChange.pointEquiv u) :=
     hu_p.smul _
   obtain ⟨s, h_on_line⟩ :
       ∃ s : C, ∀ i,
         tangentCoords z ((star D.β - n) • y.isGroupBaseChange.pointEquiv u) i =
-          preimage t (Y i) * s := by
-    refine ⟨∑ j, preimage t (ξ j) * tangentCoords z (y.isGroupBaseChange.pointEquiv u) j,
-      fun i ↦ ?_⟩
-    simpa [eq_add_of_sub_eq h_rank_one, mulVec_apply_eq_sum, hn, mul_assoc, vecMulVec,
-      ← Finset.mul_sum] using congrFun ((h_linear hu_p).1 (star D.β - n)) i
+          preimage t (Y i) * s :=
+    exists_tangentCoords_smul_eq_mul hn h_rank_one ((h_linear hu_p).1 (star D.β - n))
   refine
     { map_smul := fun c ↦ ?_
       smul_eq_zero_of_eq_zero := fun h_log_zero ↦ y.isGroupBaseChange.pointEquiv.injective ?_
       map_add := fun u' hu' ↦ by
-        simp [signatureLog, smul_add, h_linear h_tiny, (isInfinitesimal_pointEquiv hu').smul]
+        simp [signatureLog, smul_add, h_linear h_tiny,
+          (y.isGroupBaseChange.isInfinitesimal_pointEquiv_iff.2 hu').smul]
       infinitesimal := IsEtaleChart.map_tangentCoords_eq_zero h_zero_mem h_tiny k
-      naturality := fun C₁ χ t₁ a ha ↦ ?_ }
+      naturality := fun _ _ _ a ha ↦ signatureLog_precomp h_zero_mem h_tiny a ha }
   · -- `c` acts on the line of `Y` by `y.baseHom c`.
     have h_eigen_k :
         preimage t ((m c *ᵥ Y) k) * s = preimage t (y.baseHom c) * (preimage t (Y k) * s) := by
@@ -431,16 +440,6 @@ private lemma isTangentLog_of_signature {n : ℤ} (hn : y.baseHom (D.β - n) = 0
     rw [LinearEquiv.map_smul, LinearEquiv.map_zero]
     exact h_lie.isEtaleChart.eq_zero_of_tangentCoords_eq_zero h_zero_mem h_tiny <|
       funext fun i ↦ by rw [h_on_line, hs, mul_zero]; rfl
-  · -- The tangent coordinates commute with the change of rings `χ`.
-    have h_comp :
-        tangentCoords z ((map y).map a ≫ ((star D.β - n) • y.isGroupBaseChange.pointEquiv u)) =
-          χ ∘ tangentCoords z ((star D.β - n) • y.isGroupBaseChange.pointEquiv u) :=
-      IsEtaleChart.tangentCoords_comp h_zero_mem h_tiny ((map y).map a) ha
-    have h_arg : (star D.β - n) • y.isGroupBaseChange.pointEquiv (a ≫ u) =
-        (map y).map a ≫ ((star D.β - n) • y.isGroupBaseChange.pointEquiv u) := by
-      rw [y.isGroupBaseChange.pointEquiv_precomp, ModuleObj.comp_smul]
-    rw [signatureLog, signatureLog, h_arg]
-    exact congrFun h_comp k
 
 variable [IsLocalRing R]
 
@@ -518,18 +517,12 @@ private lemma IsPullbackAlong.translationLift_comm_coordSection [CommRing K] {φ
   let P := pullSections φ h_pb.schemeMap.w (h_pb.lineBundle_pow_eq_pull m)
   have hP : IsSectionLift (y'.lineBundle.pow m) (y.lineBundle.pow m) h_pb.schemeMap.left P :=
     isSectionLift_pullSections ..
-  -- `Θ' ∘ P` and `P ∘ Θ` lift the same morphism, so they differ by a constant.
-  have h_prop {s : 𝟙_ (Over (Spec ⟨R⟩)) ⟶ y.groupScheme}
-      {Θ' : Module.End K ((y'.lineBundle.pow m).H0 K)}
-      {Θ : Module.End R ((y.lineBundle.pow m).H0 R)}
-      (hΘ' : IsTranslationLift (y'.lineBundle.pow m) (h_pb.isGroupBaseChange.pullSection s) Θ')
-      (hΘ : IsTranslationLift (y.lineBundle.pow m) s Θ) :
-      ∃ a : K, ∀ σ, Θ' (P σ) = a • P (Θ σ) := by
-    have h_comp := hΘ'.comp hP
-    rw [h_pb.isGroupBaseChange.translation_comp s] at h_comp
-    exact h_comp.exists_eq_smul h_const (hP.comp hΘ)
-  obtain ⟨a₁, ha₁⟩ := h_prop hΦ hΦ₀
-  obtain ⟨a₂, ha₂⟩ := h_prop hΨ hΨ₀
+  -- `Φ ∘ P` and `P ∘ Φ₀` (and likewise for `Ψ`, `Ψ₀`) lift the two paths of the base-change square,
+  -- so they differ by constants.
+  obtain ⟨a₁, ha₁⟩ := hΦ.exists_comp_eq_smul_comp h_const
+    (h_pb.isGroupBaseChange.translation_comp s₁) hP hP hΦ₀
+  obtain ⟨a₂, ha₂⟩ := hΨ.exists_comp_eq_smul_comp h_const
+    (h_pb.isGroupBaseChange.translation_comp s₂) hP hP hΨ₀
   have h_coord : P (coordSection h_lin₀ i) = coordSection h_lin i := pullSections_coordSection ..
   -- Both sides are `a₁ * a₂ * φ c` times `P (Ψ₀ (Φ₀ (coordSection h_lin₀ i)))`.
   calc Φ (Ψ (coordSection h_lin i))
@@ -650,16 +643,10 @@ private lemma exists_isTranslationLift_of_pairing_eq_zero {S : Scheme} {w : Thet
   have h_pair : x'.lineBundle.picClass.pairing
       (SemiCartesianMonoidalCategory.toUnit x'.groupScheme ≫ z) (𝟙 x'.groupScheme) = 0 := by
     have h0 := h_ker (homMk x'.groupScheme.hom rfl) hp.schemeMap
-    have h_eq1 : hp.isGroupBaseChange.pointEquiv
-        (SemiCartesianMonoidalCategory.toUnit x'.groupScheme ≫ z) =
-        (homMk x'.groupScheme.hom rfl : (Over.map t).obj x'.groupScheme ⟶ .mk t) ≫
-          hp.isGroupBaseChange.pointEquiv z :=
-      hp.isGroupBaseChange.pointEquiv_precomp _ _
-    have h_eq2 : hp.isGroupBaseChange.pointEquiv (𝟙 x'.groupScheme) = hp.schemeMap :=
+    have h_id : hp.isGroupBaseChange.pointEquiv (𝟙 x'.groupScheme) = hp.schemeMap :=
       OverMorphism.ext (id_comp _)
-    rw [hp.lineBundle_eq_pull]
-    simp only [Pic.pairing, hp.isGroupBaseChange.atPoint_picClass_pull, LinearEquiv.map_add,
-      LinearEquiv.map_zero, h_eq1, h_eq2]
+    rw [hp.lineBundle_eq_pull, hp.isGroupBaseChange.pairing_picClass_pull,
+      hp.isGroupBaseChange.pointEquiv_precomp, h_id]
     exact h0
   exact exists_isTranslationLift_iff.mpr h_pair
 
@@ -719,12 +706,8 @@ lemma eq_zero_of_pairing_eq_zero {l : ℕ} [hl : Fact l.Prime] [CharP k l]
   obtain ⟨Φ, hΦ⟩ := exists_isTranslationLift_of_pairing_eq_zero hp z h_ker
   have h_pb : x'.IsPullbackAlong (t ≫ b) x := by rw [IsPullbackAlong, assoc, hb, hp]
   have h_pow_fibre : l ^ m • (SemiCartesianMonoidalCategory.toUnit (Over.mk a) ≫ z) = 0 := by
-    apply hp.isGroupBaseChange.pointEquiv.injective
-    have h_z0 : hp.isGroupBaseChange.pointEquiv
-        (SemiCartesianMonoidalCategory.toUnit (Over.mk a) ≫ z) =
-        (homMk a : Over.mk (a ≫ t) ⟶ Over.mk t) ≫ hp.isGroupBaseChange.pointEquiv z :=
-      hp.isGroupBaseChange.pointEquiv_precomp _ _
-    rw [map_nsmul, LinearEquiv.map_zero, h_z0]
+    apply hp.isGroupBaseChange.pointEquiv.map_eq_zero_iff.mp
+    rw [map_nsmul, hp.isGroupBaseChange.pointEquiv_precomp]
     exact h_pow_zero
   exact hp.isGroupBaseChange.pointEquiv.map_eq_zero_iff.mpr <|
     hx.eq_zero_of_isTranslationLift h_pb hΦ h_pow_fibre

@@ -1,5 +1,6 @@
 module
 
+import TauCeti.NumberTheory.NumberField.Global.Adeles.Denominator
 import TauCeti.NumberTheory.NumberField.Global.Adeles.GeneralizedIndex
 import TauCeti.RingTheory.NormTrace.Pi
 public import TauCeti.RingTheory.Norm.Units
@@ -641,6 +642,8 @@ namespace New
 variable {K L : Type*} [Field K] [NumberField K] [Field L] [NumberField L] [Algebra K L]
   {w : FinPlace L}
 
+/-- On a purely finite idele `y`, the idele norm from `L` to `K` acts on the finite part by
+`adeleNorm K L` and is `1` at the infinite places. -/
 private lemma ideleNormMap_ofFiniteIdele (y : (𝔸f L)ˣ) :
     TauCeti.GlobalNumberFields.ideleNormMap K L (IdeleGroup.ofFiniteIdele (𝓞 L) L y) =
       IdeleGroup.ofFiniteIdele (𝓞 K) K (Units.map (adeleNorm K L) y) := by

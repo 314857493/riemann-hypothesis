@@ -4,7 +4,8 @@ import Mathlib.Algebra.Category.Grp.EquivalenceGroupAddGroup
 import Mathlib.AlgebraicGeometry.Modules.Sheaf
 import Mathlib.AlgebraicGeometry.Morphisms.LocalFlatDescent
 import Mathlib.CategoryTheory.EffectiveEpi.Comp
-import TauCeti.AlgebraicGeometry.Group.Smooth
+import Mathlib.AlgebraicGeometry.Group.Smooth
+import TauCeti.AlgebraicGeometry.Geometrically.Reduced
 public import Lib.Shimura.ThetaNormality.RiemannRelation
 public import Lib.Shimura.Uniformisation.TorusModel
 public import Lib.Adelic.Hecke.ClassSums
@@ -267,8 +268,48 @@ lemma smooth_of_allSpecializeTo_isReduced [IsLocallyNoetherian S] {A : Over S} [
     -- Write the group law multiplicatively on the same functor of points.
     let : GrpObj G := GrpObj.ofRepresentableBy G (yonedaAddGrpObj G ⋙ AddGrpCat.toGrp)
       (yonedaAddGrpObjRepresentableBy G)
-    exact TauCeti.AlgebraicGeometry.smooth_of_grpObj_of_isAlgClosed_of_isReduced _
+    exact smooth_of_grpObj _
   exact mem_smoothLocus_of_smooth_pullback π hx h_geom
+
+/-- Given morphisms `m : A ⊗ A ⟶ A`, `o : 𝟙_ (Over S) ⟶ A`, and `neg : A ⟶ A` extending the
+addition, zero, and negation of a complex vector space `V` on separating families of points `e i`
+of `A` and `A ⊗ A`, assemble the commutative group object structure `AddObj A`. -/
+@[instance_reducible]
+private noncomputable def addObjOfSeparatingFamily [IsLocallyNoetherian S] {A : Over S}
+    {e : ∀ i : κ, V → (Over.mk (η i) ⟶ A)} (j : ι → κ) (hη : IsDenseFamily fun i : ι ↦ η (j i))
+    (he_sep : ∀ i : κ, IsSeparatingFamily fun v : V ↦ (lift (e i v) (𝟙 (Over.mk (η i)))).left)
+    (h_sep : IsSeparatingFamily fun s : κ × V ↦ (e s.1 s.2).left) [Flat A.hom] [IsProper A.hom]
+    (h_pairs : IsSeparatingFamily fun z : (κ × V) × V ↦
+      (lift (e z.1.1 z.2) (e z.1.1 z.1.2)).left)
+    (m : A ⊗ A ⟶ A) (o : 𝟙_ (Over S) ⟶ A) (neg : A ⟶ A)
+    (hm : ∀ (i : κ) (y z : V), e i (y + z) = lift (e i y) (e i z) ≫ m)
+    (ho : ∀ i : κ, toUnit (Over.mk (η i)) ≫ o = e i 0)
+    (hneg : ∀ (i : κ) (z : V), e i z ≫ neg = e i (-z)) : AddObj A :=
+  have h_red : IsReduced A.left := And.left h_sep
+  have h_flat : Flat (A ⊗ A).hom := Flat.comp (pullback.fst ..) _
+  have h_triples : IsSeparatingFamily fun z : ((κ × V) × V) × V ↦
+      (lift (e z.1.1.1 z.2) (lift (e z.1.1.1 z.1.2) (e z.1.1.1 z.1.1.2))).left :=
+    h_pairs.prod (y := fun s : (κ × V) × V ↦ lift (e s.1.1 s.2) (e s.1.1 s.1.2))
+      (e := fun s : (κ × V) × V ↦ e s.1.1) hη h_red fun s : (κ × V) × V ↦ (he_sep s.1.1).right
+  have h_left : (λ_ A).inv = lift (toUnit A) (𝟙 A) := by
+    apply hom_ext
+    · simp only [leftUnitor_inv_fst, lift_fst]
+    · simp only [leftUnitor_inv_snd, lift_snd]
+  have h_right : (ρ_ A).inv = lift (𝟙 A) (toUnit A) := by
+    apply hom_ext
+    · simp only [rightUnitor_inv_fst, lift_fst]
+    · simp only [rightUnitor_inv_snd, lift_snd]
+  let _ : AddGrpObj A :=
+    { zero := o
+      add := m
+      neg := neg
+      zero_add := (λ_ A).inv_comp_eq_id.1 (h_sep.hom_ext (by simp [← hm, ho, ← assoc, h_left]))
+      add_zero := (ρ_ A).inv_comp_eq_id.1 (h_sep.hom_ext (by simp [← hm, ho, ← assoc, h_right]))
+      add_assoc :=
+        (α_ A A A).inv_comp_eq.1 (h_triples.hom_ext (by simp [← hm, ← assoc, add_assoc]))
+      left_neg := h_sep.hom_ext (by simp [← hm, ho, hneg, ← assoc])
+      right_neg := h_sep.hom_ext (by simp [← hm, ho, hneg, ← assoc]) }
+  { add_comm := h_pairs.hom_ext (by simp +zetaDelta [← hm, ← assoc, AddMonObj.add, add_comm]) }
 
 /-- Group and module laws by density. Let `V` be a finite-dimensional complex space, `O` a
 commutative ring and `S` locally noetherian with complex points `η i` and a dense subfamily
@@ -299,31 +340,8 @@ lemma exists_isAbelianScheme [IsLocallyNoetherian S] (j : ι → κ)
       (lift (e z.1.1 z.2) (e z.1.1 z.1.2)).left :=
     h_sep.prod (y := fun s : κ × V ↦ e s.1 s.2) (e := fun s : κ × V ↦ e s.1) hη h_red
       fun s : κ × V ↦ (he_sep s.1).right
-  have h_flat : Flat (A ⊗ A).hom := Flat.comp (pullback.fst ..) _
-  have h_triples : IsSeparatingFamily fun z : ((κ × V) × V) × V ↦
-      (lift (e z.1.1.1 z.2) (lift (e z.1.1.1 z.1.2) (e z.1.1.1 z.1.1.2))).left :=
-    h_pairs.prod (y := fun s : (κ × V) × V ↦ lift (e s.1.1 s.2) (e s.1.1 s.1.2))
-      (e := fun s : (κ × V) × V ↦ e s.1.1) hη h_red fun s : (κ × V) × V ↦ (he_sep s.1.1).right
-  have h_left : (λ_ A).inv = lift (toUnit A) (𝟙 A) := by
-    apply hom_ext
-    · simp only [leftUnitor_inv_fst, lift_fst]
-    · simp only [leftUnitor_inv_snd, lift_snd]
-  have h_right : (ρ_ A).inv = lift (𝟙 A) (toUnit A) := by
-    apply hom_ext
-    · simp only [rightUnitor_inv_fst, lift_fst]
-    · simp only [rightUnitor_inv_snd, lift_snd]
-  let _ : AddGrpObj A :=
-    { zero := o
-      add := m
-      neg := f (-1)
-      zero_add := (λ_ A).inv_comp_eq_id.1 (h_sep.hom_ext (by simp [← hm, ho, ← assoc, h_left]))
-      add_zero := (ρ_ A).inv_comp_eq_id.1 (h_sep.hom_ext (by simp [← hm, ho, ← assoc, h_right]))
-      add_assoc :=
-        (α_ A A A).inv_comp_eq.1 (h_triples.hom_ext (by simp [← hm, ← assoc, add_assoc]))
-      left_neg := h_sep.hom_ext (by simp [← hm, ho, hf, ← assoc])
-      right_neg := h_sep.hom_ext (by simp [← hm, ho, hf, ← assoc]) }
-  let _ : AddObj A :=
-    { add_comm := h_pairs.hom_ext (by simp +zetaDelta [← hm, ← assoc, AddMonObj.add, add_comm]) }
+  let _ : AddObj A := addObjOfSeparatingFamily j hη he_sep h_sep h_pairs m o (f (-1)) hm ho
+    fun i z ↦ by simpa using hf (-1) i z
   have h_add (T : Over S) (x y : T ⟶ A) : x + y = lift x y ≫ m := rfl
   -- The endomorphisms f c are additive and depend on c as a ring action.
   have hf_hom (c : O) : IsAdditive (f c) :=
@@ -571,6 +589,45 @@ variable (hc : ∀ ω : D.levelTorsion, (c ω).IsLinearSystem)
 
 include hc hx h_index
 
+omit hc hx h_index in
+/-- The product line bundle `c l ⊗ c 0` over `S` used to express the bicharacter at `l` as a
+transition function. -/
+private noncomputable abbrev bicharacterBundle
+    (c : D.levelTorsion → LineBundle S D.dualTorsion) (l : D.dualTorsion) :
+    LineBundle S (D.dualTorsion × D.dualTorsion) :=
+  (c ⟨l, D.dualTorsion_le_levelTorsion l.property⟩).mul (c 0)
+
+omit h_index in
+/-- For any `l m a : D.dualTorsion`, the transition function of `bicharacterBundle c l` from
+`(-a - l, m - a)` to `(m - a - l, -a)` is regular on the chart `(-a - l, m - a)` and evaluates at
+every `η i` landing in that chart to the bicharacter of `x i` at the torsion lift of `l`, evaluated
+at `m`. -/
+private lemma isRegularOn_bicharacter_transition (l m a : D.dualTorsion) :
+    let M := bicharacterBundle c l
+    let r : PointFn S := M.transition (-a - l, m - a) (m - a - l, -a)
+    IsRegularOn r (M.opens (-a - l, m - a)) ∧
+      ∀ i : κ, LandsIn (η i) (M.opens (-a - l, m - a)) →
+        r (CommRingCat.of ℂ) (η i) =
+          (x i).bicharacter (torsionLift_mem_latticeOver (x i).toPeriodMap l) m := by
+  -- Write `X k l` for the coordinate `k` of `c l`. The function is
+  -- `X (m - a - l) l * X (-a) 0 / (X (-a - l) l * X (m - a) 0)`: by `thetaCoord_add_torsionLift`
+  -- at `z = 0` the theta constants cancel.
+  intro M r
+  have hM : M.IsLinearSystem := (hc _).mul (hc 0)
+  refine ⟨hM.isRegularOn_transition _ _, fun i hi ↦ ?_⟩
+  -- At `z = 0`, the shift by the lift of `l` turns the index `k` into `l + k`.
+  have h_shift (k : D.dualTorsion) : (x i).thetaCoord k ((x i).torsionLift l) =
+      ((x i).automorphyForm ((x i).torsionLift l) 0 +
+          (x i).automorphyForm ((x i).torsionLift l) ((x i).torsionLift l) / 2).exp *
+        ((x i).multiplier ((x i).torsionLift l) *
+          (x i).bicharacter (torsionLift_mem_latticeOver (x i).toPeriodMap l) k *
+          (x i).thetaCoord (l + k) 0) := by
+    simpa only [zero_add] using (x i).thetaCoord_add_torsionLift l k 0
+  -- By `hx` the transition is a ratio of theta constants; `h_shift` leaves the bicharacter.
+  revert hi
+  simp +contextual [r, M, bicharacterBundle, hx .., sub_eq_add_neg, field, h_shift,
+    AddChar.map_add_eq_mul]
+
 /-- Suppose `c` attaches to each class `ω` in `D.levelTorsion` a linear system on `S` with charts
 indexed by `D.dualTorsion`, whose homogeneous coordinates at each `η i` are the theta coordinates of
 `x i` at the torsion lift of `ω`, and that for each point `t` and each `s : D.dualTorsion` some `a`
@@ -590,35 +647,17 @@ lemma Variety.exists_isRegularOn_bicharacter
   choose o _ho ho_neg ho_sub using h_index (t (closedPoint B))
   let W : S.Opens :=
     ⨅ (l : D.dualTorsion) (m : D.dualTorsion),
-      ((c ⟨l, D.dualTorsion_le_levelTorsion l.property⟩).mul (c 0)).opens (-o m - l, m - o m)
+      (bicharacterBundle c l).opens (-o m - l, m - o m)
   have hW : LandsIn t W := (landsIn_iInf _).2 fun l ↦ (landsIn_iInf _).2 fun m ↦
     landsIn_iff_mem.2 ⟨ho_neg m l _ (by simp), ho_sub m 0 _ (by simp)⟩
-  -- Write `X k l` for the coordinate `k` of `c l` and `o` for `o m`. The function is
-  -- `X (m - o - l) l * X (-o) 0 / (X (-o - l) l * X (m - o) 0)`: by `thetaCoord_add_torsionLift`
-  -- at `z = 0` the theta constants cancel.
   have h_cocycle (l m : D.dualTorsion) : ∃ r : PointFn S, IsRegularOn r W ∧ ∀ i : κ,
     LandsIn (η i) W →
       r (CommRingCat.of ℂ) (η i) =
         (x i).bicharacter (torsionLift_mem_latticeOver (x i).toPeriodMap l) m := by
-    -- The product bundle of `c l` and `c 0`, and the chart of it that contains `W`.
-    let M : LineBundle S (D.dualTorsion × D.dualTorsion) :=
-      (c ⟨l, D.dualTorsion_le_levelTorsion l.property⟩).mul (c 0)
-    have hW_le : W ≤ M.opens (-o m - l, m - o m) := (iInf_le _ l).trans (iInf_le _ m)
-    have hM : M.IsLinearSystem := (hc _).mul (hc 0)
-    refine ⟨M.transition (-o m - l, m - o m) (m - o m - l, -o m),
-      (hM.isRegularOn_transition _ _).mono hW_le, fun i hi ↦ ?_⟩
-    -- At `z = 0`, the shift by the lift of `l` turns the index `k` into `l + k`.
-    have h_shift (k : D.dualTorsion) : (x i).thetaCoord k ((x i).torsionLift l) =
-        ((x i).automorphyForm ((x i).torsionLift l) 0 +
-            (x i).automorphyForm ((x i).torsionLift l) ((x i).torsionLift l) / 2).exp *
-          ((x i).multiplier ((x i).torsionLift l) *
-            (x i).bicharacter (torsionLift_mem_latticeOver (x i).toPeriodMap l) k *
-            (x i).thetaCoord (l + k) 0) := by
-      simpa only [zero_add] using (x i).thetaCoord_add_torsionLift l k 0
-    -- By `hx` the transition is a ratio of theta constants; `h_shift` leaves the bicharacter.
-    have hi_chart : LandsIn (η i) (M.opens (-o m - l, m - o m)) := hi.mono hW_le
-    revert hi_chart
-    simp +contextual [M, hx .., sub_eq_add_neg, field, h_shift, AddChar.map_add_eq_mul]
+    have hW_le : W ≤ (bicharacterBundle c l).opens (-o m - l, m - o m) :=
+      (iInf_le _ l).trans (iInf_le _ m)
+    obtain ⟨hr_reg, hr_val⟩ := isRegularOn_bicharacter_transition hc hx l m (o m)
+    exact ⟨_, hr_reg.mono hW_le, fun i hi ↦ hr_val i (hi.mono hW_le)⟩
   choose r hr hr_val using h_cocycle
   exact ⟨W, r, hW, hr, hr_val⟩
 
@@ -666,6 +705,60 @@ lemma Variety.exists_isRegularOn_riemann_coefficient
   simp [r, M, ofSection_eq, hx .., h_unit, τ, ν, μ', hq_inl, mul_assoc, ← h_riemann,
     mul_left_comm ((x i).thetaCoord o 0)⁻¹, thetaProduct, doubledCoeffs]
 
+omit hc hx h_index in
+/-- The tuple of theta products for `doubledCoeffs a b` attached to the pair `s = ((i, y), z)`. -/
+private noncomputable abbrev riemannThetaCoords {K : Type} [Fintype K]
+    (x : ∀ k : κ, ThetaTorus D (g k) (ℓ k) V) (a b : Bool ⊕ K → 𝓞 E × 𝓞 E)
+    (s : (κ × V) × V) (μ : (Bool ⊕ K) ⊕ Bool ⊕ K → D.dualTorsion) : ℂ :=
+  (x s.1.1).thetaProduct (doubledCoeffs a b) μ s.1.2 s.2
+
+/-- Let `c` give theta systems on `S` with nonvanishing indices, `#D.dualTorsion` be a unit in `R`,
+and `p`, `q` be Riemann tuples starting with `(1, 0)`. Given a linear system `N` on `A` over `S`
+with theta coordinates at `e i z`, separating pairs `(e i z, e i y)` on `A ⊗ A`, and morphisms
+`ψ l : A ⊗ A ⟶ A` extending `doubledCoeffs q p` on the tori `x i`, Riemann's relation produces a
+linear system `M` on `A ⊗ A` with homogeneous coordinates `riemannThetaCoords x p q s` and the same
+Picard class as `pi fun l ↦ N.pull (ψ l).left`. -/
+private lemma exists_isLinearSystem_of_riemann_relation
+    {K : Type} [Fintype K] {p q : Bool ⊕ K → 𝓞 E × 𝓞 E} (π : S ⟶ Spec R)
+    (hT : IsUnit (Nat.card D.dualTorsion : R)) (hp : IsRiemannTuple p D) (hq : IsRiemannTuple q D)
+    (hp_inl : ∀ l : Bool, p (Sum.inl l) = (1, 0)) (hq_inl : ∀ l : Bool, q (Sum.inl l) = (1, 0))
+    {A : Over S} {N : LineBundle A.left D.dualTorsion} (hN : N.IsLinearSystem)
+    {e : ∀ i : κ, V → (Over.mk (η i) ⟶ A)}
+    (he_coords : ∀ (i : κ) (z : V),
+      N.IsHomogeneousCoords (e i z).left fun k : D.dualTorsion ↦ (x i).thetaCoord k z)
+    (he_pairs : IsSeparatingFamily fun s : (κ × V) × V ↦
+      (lift (e s.1.1 s.2) (e s.1.1 s.1.2)).left)
+    {ψ : (Bool ⊕ K) ⊕ Bool ⊕ K → (A ⊗ A ⟶ A)}
+    (hψ : ∀ (l : (Bool ⊕ K) ⊕ Bool ⊕ K) (i : κ) (y z : V), lift (e i z) (e i y) ≫ ψ l =
+      e i ((x i).intAction (doubledCoeffs q p l).1 z +
+        (x i).intAction (doubledCoeffs q p l).2 y)) :
+    ∃ M : LineBundle (A ⊗ A).left ((Bool ⊕ K) ⊕ Bool ⊕ K → D.dualTorsion), IsLinearSystem M ∧
+      (∀ s : (κ × V) × V,
+        M.IsHomogeneousCoords (lift (e s.1.1 s.2) (e s.1.1 s.1.2)).left
+          (riemannThetaCoords x p q s)) ∧
+      M.picClass = (pi fun l ↦ N.pull (ψ l).left).picClass := by
+  have hψ_coords (s : (κ × V) × V) (l : (Bool ⊕ K) ⊕ Bool ⊕ K) :
+      (N.pull (ψ l).left).IsHomogeneousCoords (lift (e s.1.1 s.2) (e s.1.1 s.1.2)).left
+        fun k : D.dualTorsion ↦ (x s.1.1).thetaCoord k
+          ((x s.1.1).intAction (doubledCoeffs q p l).1 s.2 +
+            (x s.1.1).intAction (doubledCoeffs q p l).2 s.1.2) := by
+    rw [IsHomogeneousCoords.pull_iff, ← comp_left, hψ]
+    exact he_coords s.1.1 _
+  have h_local {a b : Bool ⊕ K → 𝓞 E × 𝓞 E} (ha : IsRiemannTuple a D) (hb : IsRiemannTuple b D)
+      (hb_inl : ∀ l, b (Sum.inl l) = (1, 0)) : IsLocalCombination D.dualTorsion
+        (fun s : (κ × V) × V ↦ (lift (e s.1.1 s.2) (e s.1.1 s.1.2)).left)
+        (riemannThetaCoords x a b) (riemannThetaCoords x b a) := by
+    intro μ t
+    obtain ⟨U, hU, μ', r, hr, h_sum⟩ :=
+      exists_isRegularOn_riemann_coefficient hc hx h_index π hT ha hb hb_inl μ ((A ⊗ A).hom t)
+    refine ⟨_, hU, μ', _, hr.pull (A ⊗ A).hom, fun s hs ↦ ?_⟩
+    have h_base : (lift (e s.1.1 s.2) (e s.1.1 s.1.2)).left ≫ (A ⊗ A).hom = η s.1.1 := Over.w _
+    rw [landsIn_preimage, h_base] at hs
+    -- `↓`: `Over.w` must rewrite before `simp` unfolds the point `lift`.
+    simpa [riemannThetaCoords, ↓Over.w] using h_sum s.1.1 s.1.2 s.2 hs
+  exact exists_isLinearSystem he_pairs (.pi fun l ↦ hN.pull _)
+    (fun s ↦ .pi (hψ_coords s)) (h_local hp hq hq_inl) (h_local hq hp hp_inl)
+
 /-- Maps of a projective scheme extend along Riemann's relation: if for each pair `(a, b)` of
 `doubledCoeffs q p` the map `(z, y) ↦ a z + b y` of the tori extends to `ψ l : A ⊗ A ⟶ A`, then the
 maps for `doubledCoeffs p q` extend to morphisms `G l`, and the pull-backs of `N` along the `G l`
@@ -691,35 +784,16 @@ lemma Variety.exists_maps_of_riemann_relation
         (pi fun l : (Bool ⊕ K) ⊕ Bool ⊕ K ↦ N.pull (ψ l).left).picClass := by
   have h_proper : IsProper A.hom := hN.isProper
   let comb (i : κ) (a : 𝓞 E × 𝓞 E) (z y : V) : V := (x i).intAction a.1 z + (x i).intAction a.2 y
-  have hψ_coords (s : (κ × V) × V) (l : (Bool ⊕ K) ⊕ Bool ⊕ K) :
-      (N.pull (ψ l).left).IsHomogeneousCoords (lift (e s.1.1 s.2) (e s.1.1 s.1.2)).left
-        fun k : D.dualTorsion ↦ (x s.1.1).thetaCoord k
-          (comb s.1.1 (doubledCoeffs q p l) s.2 s.1.2) := by
-    rw [IsHomogeneousCoords.pull_iff, ← comp_left, hψ]
-    exact he_coords s.1.1 _
   -- Each side is locally a regular combination of the other, so the side of `G` gives a linear
   -- system `M` as well.
-  let w (a b : Bool ⊕ K → 𝓞 E × 𝓞 E) (s : (κ × V) × V) (μ : (Bool ⊕ K) ⊕ Bool ⊕ K → D.dualTorsion) :
-    ℂ :=
-    (x s.1.1).thetaProduct (doubledCoeffs a b) μ s.1.2 s.2
-  have h_local {a b : Bool ⊕ K → 𝓞 E × 𝓞 E} (ha : IsRiemannTuple a D) (hb : IsRiemannTuple b D)
-      (hb_inl : ∀ l, b (Sum.inl l) = (1, 0)) : IsLocalCombination D.dualTorsion
-        (fun s : (κ × V) × V ↦ (lift (e s.1.1 s.2) (e s.1.1 s.1.2)).left) (w a b) (w b a) := by
-    intro μ t
-    obtain ⟨U, hU, μ', r, hr, h_sum⟩ :=
-      exists_isRegularOn_riemann_coefficient hc hx h_index π hT ha hb hb_inl μ ((A ⊗ A).hom t)
-    refine ⟨_, hU, μ', _, hr.pull (A ⊗ A).hom, fun s hs ↦ ?_⟩
-    have h_base : (lift (e s.1.1 s.2) (e s.1.1 s.1.2)).left ≫ (A ⊗ A).hom = η s.1.1 := Over.w _
-    rw [landsIn_preimage, h_base] at hs
-    -- `↓`: `Over.w` must rewrite before `simp` unfolds the point `lift`.
-    simpa [w, ↓Over.w] using h_sum s.1.1 s.1.2 s.2 hs
   obtain ⟨M, hM, hM_coords, hM_class⟩ :
       ∃ M : LineBundle (A ⊗ A).left ((Bool ⊕ K) ⊕ Bool ⊕ K → D.dualTorsion), IsLinearSystem M ∧
       (∀ s : (κ × V) × V,
-        M.IsHomogeneousCoords (lift (e s.1.1 s.2) (e s.1.1 s.1.2)).left (w p q s)) ∧
+        M.IsHomogeneousCoords (lift (e s.1.1 s.2) (e s.1.1 s.1.2)).left
+          (riemannThetaCoords x p q s)) ∧
       M.picClass = (pi fun l ↦ N.pull (ψ l).left).picClass :=
-    exists_isLinearSystem he_pairs (.pi fun l ↦ hN.isLinearSystem.pull _)
-      (fun s ↦ .pi (hψ_coords s)) (h_local hp hq hq_inl) (h_local hq hp hp_inl)
+    exists_isLinearSystem_of_riemann_relation hc hx h_index π hT hp hq hp_inl hq_inl
+      hN.isLinearSystem he_coords he_pairs hψ
   -- `M` defines a map `G` into a power of `A`, which is embedded by the Segre product of `N`.
   obtain ⟨G, hG, hG_pull⟩ := he_pairs.exists_map_of_coords
     (p := fun s ↦ Pi.lift fun l ↦ e s.1.1 (comb s.1.1 (doubledCoeffs p q l) s.2 s.1.2))
@@ -841,6 +915,70 @@ lemma Variety.hasClassLaws_picClass
     zero_sub] using
     h_cancel f h_sum
 
+omit hc hx h_index in
+/-- The theta law on a base change `T` of `A` along `t : Spec B ⟶ S`. Given regular functions
+`r m` on an open `W` containing `t` that restrict at `η i` to the bicharacters
+`(x i).bicharacter (torsionLift_mem_latticeOver (x i).toPeriodMap s) m` and evaluate at `t` to a
+character `C`, the map `y ↦ ε • y + σ s` on `T` admits a section lift sending each coordinate
+section `X m` to `C m • X (ε • (s + m))`. On `A`, the required identity of transition functions
+reduces by separation to the complex theta points `e i z`, where it follows from the translation
+and sign-scaling laws of the theta coordinates. -/
+private lemma Variety.exists_isSectionLift_thetaLaw
+    {A : Over S} [AddObj A] [ModuleObj (𝓞 E) A] {N : LineBundle A.left D.dualTorsion}
+    (hN : N.IsLinearSystem) {e : ∀ i : κ, V →+ (Over.mk (η i) ⟶ A)}
+    (he_coords : ∀ (i : κ) (z : V),
+      N.IsHomogeneousCoords (e i z).left fun k : D.dualTorsion ↦ (x i).thetaCoord k z)
+    (he_sep : IsSeparatingFamily fun s : κ × V ↦ (e s.1 s.2).left)
+    {σ : D.levelTorsion →ₗ[𝓞 E] (𝟙_ (Over S) ⟶ A)}
+    (hσ : ∀ (l : D.levelTorsion) (i : κ),
+      toUnit (Over.mk (η i)) ≫ σ l = e i ((x i).torsionLift l))
+    {B : Type} [CommRing B] {t : Spec (CommRingCat.of B) ⟶ S}
+    {T : Over (Spec (CommRingCat.of B))} [AddObj T] [ModuleObj (𝓞 E) T]
+    {q : (Over.map t).obj T ⟶ A} (hq : IsGroupBaseChange t (B := T) q)
+    {W : S.Opens} (hW : LandsIn t W) (ε : ℤˣ) (s : D.dualTorsion)
+    {r : D.dualTorsion → PointFn S} (hr : ∀ m : D.dualTorsion, IsRegularOn (r m) W)
+    (hr_val : ∀ (m : D.dualTorsion) (i : κ), LandsIn (η i) W →
+      r m (.of ℂ) (η i) =
+        (x i).bicharacter (torsionLift_mem_latticeOver (x i).toPeriodMap s) m)
+    (C : AddChar D.dualTorsion B) (hC : ∀ m : D.dualTorsion, C m = r m (.of B) t) :
+    ∃ Φ : Module.End B ((N.pull (Y := T.left) q.left).H0 B),
+      IsSectionLift (N.pull (Y := T.left) q.left) (N.pull (Y := T.left) q.left)
+        (((ε : ℤ) • 𝟙 T) ≫
+          translation (hq.pullSection (σ ⟨s, D.dualTorsion_le_levelTorsion s.property⟩))).left
+          Φ ∧
+      ∀ m : D.dualTorsion,
+        Φ (coordSection (hN.pull (Y := T.left) q.left) m) =
+          C m • coordSection (hN.pull (Y := T.left) q.left) ((ε : ℤ) • (s + m)) := by
+  refine exists_isSectionLift_coordSection _ _ fun l m _ y hl hm ↦
+    ⟨⟨(ε : ℤ) • l - s, ?_⟩, fun k ↦ ?_⟩
+  · simp only [↓H0_smul, coordSection, add_sub_cancel, smul_smul,
+      Int.units_coe_mul_self, one_smul, pull_transition, PointFn.pull, landsIn_preimage.1 hl,
+      N.transition_self, mul_one, AddChar.val_isUnit, IsUnit.map]
+  -- The map `y ↦ ε y + σ s` of `T` is the base change of `(ε • 𝟙 A) ≫ tr`.
+  let s' : D.levelTorsion := ⟨s, D.dualTorsion_le_levelTorsion s.property⟩
+  let tr : A ⟶ A := translation (σ s')
+  have h_comm : ((ε : ℤ) • 𝟙 T).left ≫ (translation (hq.pullSection (σ s'))).left ≫ q.left =
+      q.left ≫ ((ε : ℤ) • 𝟙 A).left ≫ tr.left := by
+    simpa [tr, ← hq.translation_comp, Int.cast_smul_eq_zsmul] using
+      hq.smul_id_comp (ε : ℤ) =≫ tr.left
+  have h_reg (m : D.dualTorsion) : (PointFn.pull A.hom (r m) *
+      N.transition l ((ε : ℤ) • (s + m))).IsRegularOn (A.hom ⁻¹ᵁ W ⊓ N.opens l) :=
+    ((hr m).pull A.hom).mul (hN.isRegularOn_transition l _)
+  -- The sign `ε` acts on theta functions up to a constant `ρ i`.
+  choose ρ h_neg using fun i ↦ (x i).exists_thetaCoord_sign_smul ε
+  -- The law on `A`: at theta points it is `thetaCoord_add_torsionLift` and `h_neg`.
+  have h_law : (PointFn.pull A.hom (r k) * N.transition l ((ε : ℤ) • (s + k))) _ (y ≫ q.left) =
+      (PointFn.pull A.hom (r m) * N.transition l ((ε : ℤ) • (s + m)) *
+        PointFn.pull (((ε : ℤ) • 𝟙 A) ≫ tr).left (N.transition m k)) _ (y ≫ q.left) := by
+    refine he_sep.pointFn_ext ((h_reg k).mono inf_le_left) ((h_reg m).mul
+      ((hN.isRegularOn_transition m k).pull (((ε : ℤ) • 𝟙 A) ≫ tr).left)) ?_ _ _ ?_
+    · simp +contextual [hr_val, he_coords .., thetaCoord_add_torsionLift, h_neg, ← comp_left,
+        field, tr, s', hσ, ← map_zsmul, ← map_add, comp_add, AddGrpObj.comp_zsmul]
+    · simpa [tr, ← h_comm, LandsIn.comp, hW] using! ⟨hl, hm⟩
+  -- `using!`: the coordinate sections of the pull-back of `N` are its transitions only up to
+  -- unfolding `coordSection`.
+  simpa [↓H0_smul, ← hr _ _ _ hW, hC, tr, ← h_comm] using! h_law
+
 /-- The theta law on base changes to local rings. Assume the following: the linear systems `c ω` on
 `S` have, at the separating complex points `η i`, the theta coordinates of `x i` at lifts of `ω`;
 they satisfy `h_index`; and `#D.dualTorsion` is a unit in `R`. Also `N` embeds the `𝓞 E`-group `A`
@@ -884,35 +1022,8 @@ lemma Variety.exists_isThetaStructure
   -- Lagrangian, the order of `D.dualTorsion` is a unit, and the vanishing sums off the Lagrangian.
   refine ⟨C, fun s m ↦ ?_, fun ε s ↦ ?_, fun s hs ↦ ?_, ?_, fun s hs ↦ ?_⟩
   · exact h_ext (hr s _) (hr m s) (by simp +contextual [hr_val, bicharacter_neg_eq_swap])
-  · refine exists_isSectionLift_coordSection _ _ fun l m _ y hl hm ↦
-      ⟨⟨(ε : ℤ) • l - s, ?_⟩, fun k ↦ ?_⟩
-    · simp only [↓H0_smul, map_obj_left, coordSection, add_sub_cancel, smul_smul,
-        Int.units_coe_mul_self, one_smul, pull_transition, PointFn.pull, landsIn_preimage.1 hl,
-        N.transition_self, mul_one, AddChar.val_isUnit, IsUnit.map]
-    -- The map `y ↦ ε y + σ s` of `T` is the base change of `(ε • 𝟙 A) ≫ tr`.
-    let s' : D.levelTorsion := ⟨s, D.dualTorsion_le_levelTorsion s.property⟩
-    let tr : A ⟶ A := translation (σ s')
-    have h_comm : ((ε : ℤ) • 𝟙 T).left ≫ (translation (hq.pullSection (σ s'))).left ≫ q.left =
-        q.left ≫ ((ε : ℤ) • 𝟙 A).left ≫ tr.left := by
-      simpa [tr, ← hq.translation_comp, Int.cast_smul_eq_zsmul] using
-        hq.smul_id_comp (ε : ℤ) =≫ tr.left
-    have h_reg (m : D.dualTorsion) : (PointFn.pull A.hom (r s m) *
-        N.transition l ((ε : ℤ) • (s + m))).IsRegularOn (A.hom ⁻¹ᵁ W ⊓ N.opens l) :=
-      ((hr s m).pull A.hom).mul (hN.isLinearSystem.isRegularOn_transition l _)
-    -- The sign `ε` acts on theta functions up to a constant `ρ i`.
-    choose ρ h_neg using fun i ↦ (x i).exists_thetaCoord_sign_smul ε
-    -- The law on `A`: at theta points it is `thetaCoord_add_torsionLift` and `h_neg`.
-    have h_law : (PointFn.pull A.hom (r s k) * N.transition l ((ε : ℤ) • (s + k))) _ (y ≫ q.left) =
-        (PointFn.pull A.hom (r s m) * N.transition l ((ε : ℤ) • (s + m)) *
-          PointFn.pull (((ε : ℤ) • 𝟙 A) ≫ tr).left (N.transition m k)) _ (y ≫ q.left) := by
-      refine he_sep.pointFn_ext ((h_reg k).mono inf_le_left) ((h_reg m).mul
-        ((hN.isLinearSystem.isRegularOn_transition m k).pull (((ε : ℤ) • 𝟙 A) ≫ tr).left)) ?_ _ _ ?_
-      · simp +contextual [hr_val, he_coords .., thetaCoord_add_torsionLift, h_neg, ← comp_left,
-          field, tr, s', hσ, ← map_zsmul, ← map_add, comp_add, AddGrpObj.comp_zsmul]
-      · simpa [tr, ← h_comm, LandsIn.comp, hW] using! ⟨hl, hm⟩
-    -- `using!`: the coordinate sections of the pull-back of `N` are its transitions only up to
-    -- unfolding `coordSection`.
-    simpa [↓H0_smul, ← hr _ _ _ _ hW, C, tr, ← h_comm] using! h_law
+  · exact exists_isSectionLift_thetaLaw hN.isLinearSystem he_coords he_sep hσ hq hW ε s (hr s)
+      (hr_val s) (C s) fun _ ↦ rfl
   · -- On the Lagrangian the two sections have the same transitions: checked at the points `e i z`.
     exact H0_ext fun _ _ B' u hu ↦ he_sep.pointFn_ext
       (hN.isLinearSystem.isRegularOn_transition _ _) (hN.isLinearSystem.isRegularOn_transition _ _)
@@ -993,7 +1104,7 @@ lemma Variety.exists_uniformisation_pullback_of_isSeparatingFamily {E : Type} [F
     (hN.of_isPullback h_fibre.isPullback) ?_ _ ?_
     ?_ ?_
   · -- the pull-back of `N` to the fibre satisfies the parallelogram law
-    simp [Pic.ParallelogramLaw, ↓h_fibre.atPoint_picClass_pull, h_par _]
+    exact h_par.of_isGroupBaseChange h_fibre
   · -- the points of `e` separate the fibre
     simpa [fibrePointMap_left] using he_fibre
   · -- the theta functions of `x` are homogeneous coordinates along `e`

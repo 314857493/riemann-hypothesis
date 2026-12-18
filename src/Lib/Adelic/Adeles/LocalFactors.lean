@@ -17,10 +17,10 @@ import Lib.General.Measure.HaarModulus
 # Idelic generators of ideals, semilocal fields and tame local characters
 
 The file collects local and idelic facts about number fields. For a CM field `E` it computes values
-of the splitting character `υ`, and with `New.HasPrimitiveRoot5040 E` it shows that `New.Ô E` in the
-finite adeles forms an adelic pair. It defines Schwartz–Bruhat functions, semilocal fields and tame
-local characters, and shows that a finite product of completions is a semilocal field. An auxiliary
-fact gives the valuation of natural numbers prime to one of valuation less than 1.
+of the splitting character `υ`, and with `HasEnoughRootsOfUnity E 5040` it shows that `New.Ô E` in
+the finite adeles forms an adelic pair. It defines Schwartz–Bruhat functions, semilocal fields and
+tame local characters, and shows that a finite product of completions is a semilocal field. An
+auxiliary fact gives the valuation of natural numbers prime to one of valuation less than 1.
 
 ## Main definitions and results
 
@@ -47,7 +47,7 @@ Notions from other files:
 * `New.IsAdelic`: The properties of the pair Ô ⊂ 𝔸_f abstracted to R ⊂ A: R is open, compact and
   stable under conjugation, locally a valuation ring, contains a skew element i with −i·i = 1 and an
   element of trace 1, and −1 is a norm from R.
-* `New.HasPrimitiveRoot5040`: `E` contains a primitive root of unity of order `7! = 5040`.
+* `HasEnoughRootsOfUnity E 5040`: `E` contains a primitive root of unity of order `7! = 5040`.
 * `New.SplittingChar`: a unitary Hecke character `υ` of `E` that complex conjugation inverts and
   whose value at an idele `x` with unit finite part is `∏ x_τ / |x_τ|` over the infinite places
   `τ`; `υ.atUniformizer w` is its value at the chosen uniformiser at the finite place `w`.
@@ -109,16 +109,14 @@ lemma forall_smul_mem_Ô_iff_of_map_eq_span {I : Ideal (𝓞 E)} {t : 𝔸f E} (
     (ht : I.map (algebraMap (𝓞 E) (Ô E)) = span {⟨t, ht_mem⟩}) (y : 𝔸f E) :
     (∀ c ∈ I, c • y ∈ Ô E) ↔ t * y ∈ Ô E := by
   -- The `c` in `Ô` with `c y ∈ Ô` form an ideal `J`; it contains `I` iff it contains `I Ô = t Ô`.
-  let J : Ideal (Ô E) :=
-    { carrier := {c : Ô E | c.val * y ∈ Ô E}
-      add_mem' := fun ha hb ↦ by simpa [add_mul] using add_mem ha hb
-      zero_mem' := by simp
-      smul_mem' := fun c _ hx ↦ by simpa [mul_assoc] using mul_mem c.prop hx }
-  calc (∀ c ∈ I, c • y ∈ Ô E) ↔ I ≤ J.comap (algebraMap (𝓞 E) (Ô E)) := by
-        simp only [Algebra.smul_def]
-        rfl -- by definition of `J` and `comap`
+  let J : Ideal (Ô E) := (1 : Submodule (Ô E) (𝔸f E)).colon {y}
+  have mem_J (c : Ô E) : c ∈ J ↔ c.val * y ∈ Ô E := by
+    rw [Submodule.mem_colon_singleton, Submodule.mem_one]
+    exact Set.ext_iff.mp (Subtype.range_coe (s := Ô E)) (c.val * y)
+  calc (∀ c ∈ I, c • y ∈ Ô E) ↔ I ≤ J.comap (algebraMap (𝓞 E) (Ô E)) :=
+        forall₂_congr fun c _ ↦ (mem_J (algebraMap _ _ c)).symm
     _ ↔ span {⟨t, ht_mem⟩} ≤ J := by rw [← map_le_iff_le_comap, ht]
-    _ ↔ t * y ∈ Ô E := by simp [J]
+    _ ↔ t * y ∈ Ô E := by simp [mem_J]
 
 /-- An integral adele is a multiple of the integral idele `t` in `Ô E` exactly when
 multiplication by `t⁻¹` leaves it integral. -/
@@ -245,19 +243,19 @@ lemma Nat.Coprime.valuation_eq_one {Ω : Type*} [Field Ω] {B : ValuationSubring
 
 The instance `New.isAdelic_Ô` lets the local results, proved for an abstract pair `R ⊆ A` with
 `New.IsAdelic R`, be applied to the integral finite adeles `New.Ô E` of a CM field `E` with
-`New.HasPrimitiveRoot5040 E`.
+`HasEnoughRootsOfUnity E 5040`.
 -/
 
-/-- The integral finite adeles of a CM field `E` with `HasPrimitiveRoot5040 E` have the properties
-collected in `IsAdelic`. -/
+/-- The integral finite adeles of a CM field `E` with `HasEnoughRootsOfUnity E 5040` have the
+properties collected in `IsAdelic`. -/
 instance New.isAdelic_Ô {E : Type*} [Field E] [NumberField E] [NumberField.IsCMField E]
-    [HasPrimitiveRoot5040 E] : IsAdelic (Ô E) where
+    [HasEnoughRootsOfUnity E 5040] : IsAdelic (Ô E) where
   isOpen_isCompact := ⟨isOpen_Ô, isCompact_Ô⟩
   isValuationPair := isValuationPair_Ô
   exists_skew_unit := by
     -- the integers `i` and `τ` of `E` keep their relations in the finite adeles
     obtain ⟨i, τ, hi_sq, hi_star, hτ, -⟩ :=
-      HasPrimitiveRoot5040.exists_mul_self_eq_neg_one_and_mul_star_eq_two (E := E)
+      HasEnoughRootsOfUnity.exists_mul_self_eq_neg_one_and_mul_star_eq_two (E := E)
     refine ⟨algebraMap E (𝔸f E) i, coe_mem_Ô i, algebraMap E (𝔸f E) τ, coe_mem_Ô τ, ?_⟩
     simp only [neg_mul, star_algebraMap_finAdele]
     norm_cast
@@ -462,6 +460,11 @@ lemma isPrimitiveMatrix_iff_int_and_unit_det {A : Matrix n n F} :
   ⟨fun ⟨hA, L, hL, h⟩ ↦ ⟨hA, hA.det_mem, L.det, hL.det_mem, by simp [← det_mul, h]⟩,
     fun ⟨hA, _, c, hc, h⟩ ↦
       ⟨hA, c • A.adjugate, hA.adjugate.smul hc, by simp [adjugate_mul, smul_smul, h]⟩⟩
+
+/-- The determinant of an element of `GL n O` is a unit of `O`. -/
+lemma isIntegralUnit_det_of_mem_intGL {k : GL n F} (hk : k ∈ intGL n O) :
+    IsIntegralUnit k.val.det :=
+  (isPrimitiveMatrix_iff_int_and_unit_det.1 ⟨hk.isIntMatrix, _, hk.isIntMatrix_inv, by simp⟩).2
 
 variable {Ψ : Matrix n b F → ℂ}
 

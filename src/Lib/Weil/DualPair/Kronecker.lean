@@ -1,6 +1,7 @@
 module
 
 public import Lib.General.Groups.CongruenceSubgroups
+import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Kronecker
 
 /-!
 # The action x ↦ hxg⁻¹ on matrices as a map of unitary groups
@@ -35,13 +36,11 @@ noncomputable def New.U.kroneckerHom [CommRing R] [StarRing R] {S K : Matrix n n
   MonoidHom.mk'
     (fun p ↦
       ⟨Matrix.GeneralLinearGroup.kronecker p.2 (transposeGL p.1⁻¹), by
-        -- For `p = (x, y)`: the Kronecker product of `yᴴ T y = T` and the inverse transpose of
-        -- `xᴴ S x = S`.
-        simpa [mem_unitaryGroupOf_iff, star_eq_conjTranspose, inv_eq_right_inv hS, h,
-            conjTranspose_nonsing_inv, conjTranspose_kronecker,
-          conjTranspose_transpose_eq_transpose_conjTranspose, ← mul_kronecker_mul,
-          Matrix.mul_inv_rev] using!
-          congr($(mem_unitaryGroupOf_iff.1 p.2.2) ⊗ₖ $(mem_unitaryGroupOf_iff.1 p.1.2)⁻¹ᵀ)⟩)
+        subst h
+        convert Matrix.kroneckerHom_mem_unitaryGroupOf p.2.2
+          (Matrix.inverseTranspose_mem_unitaryGroupOf hS p.1.2)
+        exact Units.ext <| by
+          simp [GeneralLinearGroup.coe_kroneckerHom, GeneralLinearGroup.coe_inverseTranspose]⟩)
     (fun _ _ ↦ Subtype.ext <| Units.ext <| by simp [← mul_kronecker_mul])
 
 /-- Applying a ring homomorphism `f` entrywise commutes with the Kronecker product:

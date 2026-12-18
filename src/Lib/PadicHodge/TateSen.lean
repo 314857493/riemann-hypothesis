@@ -55,7 +55,10 @@ namespace New.Period
 
 /-- Tate's theorem: if `χ(g) ^ u • g • x = χ(g) ^ v • x` for all `g` near `1` in `Gal(ℚ̄_p/ℚ_p)`,
 with `χ` the cyclotomic character and integers `u ≠ v`, then `x = 0` in `ℂ_p`. This is
-`H⁰(U, ℂ_p(u - v)) = 0` for every open subgroup `U`, as the relation is asked only near `1`. -/
+`H⁰(U, ℂ_p(u - v)) = 0` for every open subgroup `U`, as the relation is asked only near `1`.
+
+This is a special case of [Brinon and Conrad, *CMI Summer School notes on p-adic Hodge theory
+(preliminary version)* (Theorem 2.2.7 (Tate–Sen), p. 15)][brinon-conrad2009]. -/
 lemma tate_eq_zero_of_cyclotomicGp_twist {p : ℕ} [ThePrime p] {x : ℂ_[p]} {u v : ℤ}
     (hu : u ≠ v)
     (hx : ∀ᶠ g : Gp p in nhds 1, (cyclotomicGp g ^ u).val • g • x = (cyclotomicGp g ^ v).val • x) :
@@ -202,7 +205,11 @@ lemma eq_zero_of_twist_fixed_nearOne {x : ℂ_[p]} {u : ℤ} (hu : u ≠ 0)
       exact hg)))
 
 /-- Ax–Sen–Tate: if `j : Γ → G_p` has open image, an element of `ℂ_p` fixed by every `j(g)` lies
-in the subfield `K` of `ℚ̄_p` fixed by that image. -/
+in the subfield `K` of `ℚ̄_p` fixed by that image.
+
+This is a special case of [Brinon and Conrad, *CMI Summer School notes on p-adic Hodge theory
+(preliminary version)* (Theorem 2.2.7 (Tate–Sen), p. 15)][brinon-conrad2009]; [Fontaine and
+Ouyang, *Theory of p-adic Galois representations* (Proposition 3.8, p. 43)][fontaine-ouyang]. -/
 lemma exists_mem_localFieldOf_of_forall_smul_eq {x : ℂ_[p]}
     (hx : ∀ g : Γ, 𝒥.toGp g • x = x) : ∃ a ∈ localFieldOf Γ, x = a := by
   -- by Ax's theorem `x` is algebraic
@@ -213,7 +220,10 @@ lemma exists_mem_localFieldOf_of_forall_smul_eq {x : ℂ_[p]}
 open BdRPlus Algebra IsDiscreteValuationRing IsFractionRing Submodule algebraMap
 
 /-- The period `tPeriod` is a prime element of B_dR⁺: it is associated to the prime `ξ = xi` of
-B_dR⁺, which divides exactly the `y` with `thetaBdR y = 0`. -/
+B_dR⁺, which divides exactly the `y` with `thetaBdR y = 0`.
+
+Reference: [Brinon and Conrad, *CMI Summer School notes on p-adic Hodge theory (preliminary
+version)* (Proposition 4.4.8, p. 62)][brinon-conrad2009]. -/
 lemma prime_tPeriod : Prime tPeriod := associated_xi_tPeriod.prime prime_xi
 
 /-- The period `tPeriod` as a unit of the field `B_dR`. -/
@@ -222,9 +232,12 @@ noncomputable def tUnit : BdRˣ := Units.mk0 tPeriod (mod_cast prime_tPeriod.ne_
 /-- The step `tⁿ B_dR⁺` of the filtration of B_dR, a B_dR⁺-submodule, for any integer `n`. -/
 noncomputable def hodgeFil (n : ℤ) : Submodule BdRPlus BdR := BdRPlus ∙ (tUnit ^ n).val
 
+/-- An element `x` of `B_dR` lies in `hodgeFil n` if and only if `x = y * tUnit ^ n` for some
+`y : BdRPlus`. -/
 lemma mem_hodgeFil : x ∈ hodgeFil n ↔ ∃ y : BdRPlus, y * (tUnit ^ n).val = x := by
   simp [hodgeFil, mem_span_singleton, smul_def']
 
+/-- Every element of `B_dR⁺` lies in the zeroth filtration step `hodgeFil 0` of `B_dR`. -/
 @[simp]
 lemma algebraMap_mem_hodgeFil_zero : algebraMap BdRPlus BdR y ∈ hodgeFil 0 := by
   simp [hodgeFil, mem_span_singleton, smul_def']
@@ -276,36 +289,43 @@ lemma smul_tUnit_zpow (g : Gp p) (k : ℤ) :
   cases k <;>
     simp [smul_tPeriod, mul_pow, mul_comm, ← IsScalarTower.algebraMap_apply, tUnit, smul_def']
 
+/-- If `g` in `G_p` fixes `a ∈ B_dR`, moves `x` by an element of the B_dR⁺-submodule `S`, and
+`x - a = u tⁿ` does not lie in `S` (with `u ∈ B_dR⁺ˣ`), then `χ(g)ⁿ g • θ(u) = θ(u)`. -/
+private lemma twist_smul_thetaBdR_eq_of_notMem {S : Submodule BdRPlus BdR} {g : Gp p}
+    {x a : BdR} {n : ℤ} {u : BdRPlusˣ} (ha_fix : g • a = a) (hx : g • x - x ∈ S)
+    (ha : x - a ∉ S) (hu : x - a = u • (tPeriod : BdR) ^ n) :
+    (cyclotomicGp g ^ n).val • g • thetaBdR u = thetaBdR u := by
+  have h_smul_tPeriod_zpow :
+      ((g • tPeriod : BdRPlus) : BdR) ^ n = (cyclotomicGp g ^ n).val • ↑tPeriod ^ n := by
+    simpa [tUnit] using smul_tUnit_zpow g n
+  -- As `g x - x = (χ(g)ⁿ g u - u) tⁿ` is in `S` and `u tⁿ` is not, the bracket is no unit.
+  have h_nonunit : ¬ IsUnit ((cyclotomicGp g ^ n).val • g • u.val - u) := by
+    intro h_unit
+    apply ha
+    rw [hu]
+    refine S.smul_mem u ((S.smul_mem_iff_of_isUnit h_unit).mp ?_)
+    have h_diff : g • x - x =
+        ((cyclotomicGp g ^ n).val • g • u.val - u) • (tPeriod : BdR) ^ n := by
+      simp [h_smul_tPeriod_zpow, ha_fix, ← sub_smul, smul_distrib_smul,
+        smul_algebra_smul_comm, eq_add_of_sub_eq hu, ← smul_assoc, Units.smul_def]
+    simpa only [h_diff] using hx
+  simpa [sub_eq_zero, smul_def'] using h_nonunit
+
 /-- Let `x ∈ B_dR` have `j(g) • x - x` in the B_dR⁺-submodule `S` of B_dR for every `g` in `Γ`,
 and let `a` in the fixed field `K = localFieldOf Γ` have `x - a ∉ S`. Then `x - a` is a unit of
 B_dR⁺ whose residue lies in `K`. -/
 private lemma exists_unit_eq_sub_of_notMem {S : Submodule BdRPlus BdR}
     (hx : ∀ g : Γ, toGp g • x - x ∈ S) {a : localFieldOf Γ} (ha : x - a.val ∉ S) :
     ∃ u : BdRPlusˣ, x - a.val = u.val ∧ ∃ b ∈ localFieldOf Γ, thetaBdR u = .coe' b := by
-  have h_smul_tPeriod_zpow (g : Gp p) (k : ℤ) :
-      ((g • tPeriod : BdRPlus) : BdR) ^ k = (cyclotomicGp g ^ k).val • ↑tPeriod ^ k := by
-    simpa [tUnit] using smul_tUnit_zpow g k
   have ha_fix : ∀ g : Γ, toGp g • (a.val : BdR) = a.val := by
     simpa using (mem_localFieldOf (Γ := Γ)).mp a.property
   -- `BdRPlus` is a discrete valuation ring with uniformiser `t = tPeriod`: `x - a = u tⁿ`.
   obtain ⟨n, u, hu⟩ : ∃ (n : ℤ) (u : BdRPlusˣ), x - a.val = u • (tPeriod : BdR) ^ n :=
     exists_units_eq_smul_zpow_of_irreducible prime_tPeriod.irreducible
       (S.zero_mem.ne_of_notMem ha).symm
-  -- As `g x - x = (χ(g)ⁿ g u - u) tⁿ` is in `S` and `u tⁿ` is not, the bracket is no unit.
-  have h_nonunit (g : Γ) :
-      ¬ IsUnit ((cyclotomicGp (toGp g) ^ n).val • toGp g • u.val - u) := by
-    intro h_unit
-    apply ha
-    rw [hu]
-    refine S.smul_mem u ((S.smul_mem_iff_of_isUnit h_unit).mp ?_)
-    have h_diff : toGp g • x - x =
-        ((cyclotomicGp (toGp g) ^ n).val • toGp g • u.val - u) • (tPeriod : BdR) ^ n := by
-      simp [h_smul_tPeriod_zpow, ha_fix, ← sub_smul, smul_distrib_smul,
-        smul_algebra_smul_comm, eq_add_of_sub_eq hu, ← smul_assoc, Units.smul_def]
-    simpa only [h_diff] using hx g
   have h_res (g : Γ) :
-      (cyclotomicGp (toGp g) ^ n).val • toGp g • thetaBdR u = thetaBdR u := by
-    simpa [sub_eq_zero, smul_def'] using h_nonunit g
+      (cyclotomicGp (toGp g) ^ n).val • toGp g • thetaBdR u = thetaBdR u :=
+    twist_smul_thetaBdR_eq_of_notMem (ha_fix g) (hx g) ha hu
   -- Tate: the residue of `u` is not zero, so `n = 0`. Ax: it then lies in the fixed field.
   obtain rfl : n = 0 := by
     by_contra hn
@@ -333,7 +353,10 @@ lemma BdR.exists_sub_mem_of_smul_sub_mem (S : Submodule BdRPlus BdR) {x : BdR}
   simpa [h_res] using isUnit_iff.mp h_unit
 
 /-- The `toGp : Γ →* G_p` invariants in `B_dR` are images from `localFieldOf Γ`, the fixed field
-of `toGp Γ` in `ℚ̄_p`. -/
+of `toGp Γ` in `ℚ̄_p`.
+
+Reference: [Brinon and Conrad, *CMI Summer School notes on p-adic Hodge theory (preliminary
+version)* (Theorem 4.4.13, p. 64)][brinon-conrad2009]. -/
 lemma BdR.exists_eq_of_forall_smul_eq (hx : ∀ g : Γ, toGp g • x = x) :
     ∃ a : localFieldOf Γ, x = (a.val : BdR) :=
   (BdR.exists_sub_mem_of_smul_sub_mem Γ ⊥ fun g ↦ sub_eq_zero.mpr (hx g)).imp

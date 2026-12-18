@@ -1,5 +1,7 @@
 module
 
+import TauCeti.RingTheory.Valuation.ValuationSubring
+
 public import Mathlib.NumberTheory.Padics.AddChar
 import Mathlib.Algebra.Ring.IsFormallyReal
 public import Mathlib.Topology.Algebra.Ring.Compact -- shake: keep (needed public by an exposed definition)
@@ -75,24 +77,23 @@ lemma tendsto_pow_pow_of_norm_sub_one_lt {u : ℂ_[p]} (hu : ‖u - 1‖ < 1) {q
 
 section PowerLimit
 
-variable {q : ℕ} (hq : p ∣ q)
-include hq
-
-/-- A nonzero fixed point of the `q`-th power map, with `p ∣ q`, has norm one. -/
-private lemma norm_eq_one_of_pow_eq_self_of_dvd {y : ℂ_[p]}
+/-- A nonzero fixed point of the `q`-th power map has norm one when `q ≠ 1`. -/
+private lemma norm_eq_one_of_pow_eq_self {q : ℕ} (hq_one : q ≠ 1) {y : ℂ_[p]}
     (hy_ne : y ≠ 0) (hy : y ^ q = y) : ‖y‖ = 1 := by
-  have hq_one : q ≠ 1 := fun h ↦ hp.out.not_dvd_one (h ▸ hq)
   by_contra h_norm
   apply hq_one
   apply pow_right_injective₀ (norm_pos_iff.mpr hy_ne) h_norm
   simpa only [norm_pow, pow_one] using congrArg norm hy
+
+variable {q : ℕ} (hq : p ∣ q)
+include hq
 
 /-- If `x` and `y` have the same residue in the valuation ring of `ℂ_p`, `p ∣ q`, and `y ^ q = y`,
 then the powers `x ^ (q ^ n)` tend to `y`. -/
 lemma tendsto_pow_pow_of_residue_eq {x y : valRingCp p}
     (hxy : residue (valRingCp p) x = residue (valRingCp p) y) (hy : y.val ^ q = y.val) :
     Filter.Tendsto (fun n : ℕ ↦ x.val ^ q ^ n) Filter.atTop (nhds y.val) := by
-  have h_sub : ‖x.val - y.val‖ < 1 := residue_eq_iff_valuation_sub_lt_one.1 hxy
+  have h_sub : ‖x.val - y.val‖ < 1 := (Valuation.residue_eq_residue_iff_sub_lt_one _).1 hxy
   obtain rfl | hy_ne := eq_or_ne y 0
   · -- A lift of zero has norm less than one, and the exponents tend to infinity.
     have hq_ne : q ≠ 0 := fun h ↦ by simp [h] at hy
@@ -101,7 +102,7 @@ lemma tendsto_pow_pow_of_residue_eq {x y : valRingCp p}
     exact (tendsto_pow_atTop_nhds_zero_of_norm_lt_one h_small).comp
       (tendsto_pow_atTop_atTop_of_one_lt hq_gt)
   have hy_val : y.val ≠ 0 := fun h ↦ hy_ne (Subtype.ext h)
-  have hy_norm := norm_eq_one_of_pow_eq_self_of_dvd hq hy_val hy
+  have hy_norm := norm_eq_one_of_pow_eq_self (fun h ↦ hp.out.not_dvd_one (h ▸ hq)) hy_val hy
   have hy_fixed (n : ℕ) : y.val ^ q ^ n = y.val := by
     simpa using Function.iterate_fixed (f := (· ^ q)) hy n
   have h_div : ‖x.val / y.val - 1‖ < 1 := by simpa [div_sub_one hy_val, hy_norm] using h_sub
@@ -115,6 +116,28 @@ the image of an integer. -/
 private lemma exists_intCast_eq_of_frobenius_eq {k : Type*} [Field k] [CharP k p]
     {x : k} (hx : frobenius k p x = x) : ∃ n : ℤ, n = x :=
   (mem_bot_iff_intCast p k).1 ((Subfield.mem_bot_iff_pow_eq_self _ p).2 hx)
+
+/-- In a field of characteristic `p`, let `e` satisfy `frobenius k p e = 1 - e` with
+`2 * e - 1 ≠ 0`. Then every element `z` fixed by the square of Frobenius is of the form
+`m + n * e` for integers `m, n`, with `frobenius k p z = m + n * (1 - e)`. -/
+private lemma exists_intCast_add_mul_eq_of_frobenius_sq {k : Type*} [Field k] [CharP k p]
+    {e z : k} (he : frobenius k p e = 1 - e) (hδ_ne : 2 * e - 1 ≠ 0)
+    (hz : frobenius k p (frobenius k p z) = z) :
+    ∃ m n : ℤ, (m : k) + n * e = z ∧ (m : k) + n * (1 - e) = frobenius k p z := by
+  -- Frobenius negates both `z - z ^ p` and `2 e - 1`, so it fixes their quotient `n`.
+  have hδ_frob : frobenius k p (2 * e - 1) = -(2 * e - 1) := by
+    rw [map_sub, map_mul, map_one, he, map_ofNat]
+    ring
+  obtain ⟨n, hn⟩ : ∃ n : ℤ, n = (z - frobenius k p z) / (2 * e - 1) :=
+    exists_intCast_eq_of_frobenius_eq
+      (by rw [map_div₀, map_sub, hz, hδ_frob, div_neg, ← neg_div, neg_sub])
+  rw [eq_div_iff hδ_ne] at hn
+  -- Frobenius sends `z - n e` to `z ^ p - n (1 - e)`, and `z - z ^ p = n (2 e - 1)`.
+  obtain ⟨m, hm⟩ : ∃ m : ℤ, m = z - n * e := exists_intCast_eq_of_frobenius_eq <| by
+    rw [map_sub, map_mul, map_intCast, he]
+    linear_combination hn
+  rw [eq_sub_iff_add_eq] at hm
+  exact ⟨m, n, hm, by simpa [he] using congrArg (frobenius k p) hm⟩
 
 variable (d : ℕ) [PrimeSevenModEight d]
 
@@ -139,21 +162,8 @@ private lemma QuadField.exists_map_eq_and_map_star_eq_pow_of_inert {k : Type*} [
   have hδ_ne : 2 * φ (betaK d) - 1 ≠ 0 := fun h_zero ↦ by
     simpa [h_inert, h_zero, map_ofNat, Nat.sub_ne_zero_of_lt hp.out.one_lt]
       using chiK_eq_pow_of_sq_eq_neg hp_ne_two (map_sqrtNegDInt_sq φ)
-  -- Frobenius negates both `z - z ^ p` and `2 e - 1`, so it fixes their quotient `n`.
-  have hδ_frob : frobenius k p (2 * φ (betaK d) - 1) = -(2 * φ (betaK d) - 1) := by
-    rw [map_sub, map_mul, map_one, he, map_ofNat]
-    ring
-  obtain ⟨n, hn⟩ : ∃ n : ℤ, n = (z - frobenius k p z) / (2 * φ (betaK d) - 1) :=
-    exists_intCast_eq_of_frobenius_eq
-      (by rw [map_div₀, map_sub, hz, hδ_frob, div_neg, ← neg_div, neg_sub])
-  rw [eq_div_iff hδ_ne] at hn
-  -- Frobenius sends `z - n e` to `z ^ p - n (1 - e)`, and `z - z ^ p = n (2 e - 1)`.
-  obtain ⟨m, hm⟩ : ∃ m : ℤ, m = z - n * φ (betaK d) := exists_intCast_eq_of_frobenius_eq <| by
-    rw [map_sub, map_mul, map_intCast, he]
-    linear_combination hn
-  -- Frobenius sends `z` to `z - n (2 e - 1)`, which is `m + n (1 - e)`, the image of `star a`.
-  have h_frob_z : frobenius k p z = m + n * (1 - φ (betaK d)) := by linear_combination hn - hm
-  exact ⟨m + n * betaK d, by simp [hm], by simp [h_frob_z, star_add, star_mul']⟩
+  obtain ⟨m, n, hm, h_frob_z⟩ := exists_intCast_add_mul_eq_of_frobenius_sq he hδ_ne hz
+  exact ⟨m + n * betaK d, by simp [hm], by simp [← h_frob_z, star_add, star_mul']⟩
 
 /-- Let `p` be a prime, `d` a prime congruent to 7 modulo 8, and let `φ` map the integers of
 `K = ℚ(√-d)` to a field of characteristic `p`. An element `z` with `z ^ q_p = z`, where
@@ -194,7 +204,7 @@ lemma mem_normPairClosure_of_pow_eq {ζ : ℂ_[p]} (hζ_pow : ζ ^ primeNorm d p
   · exact subset_closure ⟨0, (quadInt d).zero_mem, by simp⟩
   set q := primeNorm d p
   have hq : p ∣ q := by simp [q, apply_ite]
-  have hζ_norm := norm_eq_one_of_pow_eq_self_of_dvd hq hζ_ne hζ_pow
+  have hζ_norm := norm_eq_one_of_pow_eq_self (fun h ↦ hp.out.not_dvd_one (h ▸ hq)) hζ_ne hζ_pow
   -- Lift the residue of `ζ` to an integer `a` of `K` whose conjugate lifts that of `ζ ^ p`.
   let φ : 𝓞 (QuadField d) →+* valRingCp p :=
     ((ιₚ.domRestrict (QuadField d)).comp (algebraMap _ _)).codRestrict (valRingCp p)
@@ -264,8 +274,9 @@ lemma exp_neg_mul_log_le_norm_of_ellVal_le (h : ellVal x ≤ c) :
         simp [rpow_def_of_pos, NeZero.pos, mul_comm]
     _ ≤ ‖x‖ := ellVal_le_iff.1 h
 
-/-- The truncated valuation compares norms in reverse order after capping the norm of `y` at one.
-When `‖y‖ ≥ 1` its valuation is zero, so the comparison asks whether `‖x‖ ≥ 1` as well. -/
+/-- For `x`, `y` in ℚ̄_ℓ, `ellVal x ≤ ellVal y` holds if and only if `min ‖y‖ 1 ≤ ‖x‖`: the
+truncated valuation compares norms in reverse order after capping `‖y‖` at one (so when `‖y‖ ≥ 1`
+its valuation is zero and the comparison asks whether `1 ≤ ‖x‖`). -/
 lemma ellVal_le_ellVal_iff : ellVal x ≤ ellVal y ↔ min ‖y‖ 1 ≤ ‖x‖ := by
   obtain hy | hy := le_total ‖y‖ 1
   · simpa [min_eq_left hy] using (ellVal_le_add_iff (x := x) (c := 0) hy)
@@ -281,7 +292,9 @@ lemma Selmer.dvd_iff_ellVal_le {x y : intQpBar ℓ} : x ∣ y ↔ ellVal x.val �
 lemma ellVal_le_ellVal (h_le : ‖y‖ ≤ ‖x‖) : ellVal x ≤ ellVal y :=
   ellVal_le_ellVal_iff.2 ((min_le_left _ _).trans h_le)
 
-/-- For nonzero factors, truncate the sum of their signed valuations at zero. -/
+/-- For nonzero `x` and `y` in ℚ̄_ℓ, `ellVal (x * y)` equals
+`ENNReal.ofReal (-logb ℓ ‖x‖ + -logb ℓ ‖y‖)`, truncating the sum of their signed valuations at
+zero. -/
 private lemma ellVal_mul_of_ne_zero (hx : x ≠ 0) (hy : y ≠ 0) :
     ellVal (x * y) = ENNReal.ofReal (-logb ℓ ‖x‖ + -logb ℓ ‖y‖) := by
   have hx_norm : ‖x‖ ≠ 0 := norm_ne_zero_iff.mpr hx
@@ -366,6 +379,18 @@ lemma normLength_top : O.normLength ⊤ = ∞ := rfl
 /-- The normalised length of `n` is `-n log_ℓ ‖ϖ‖`, with `ϖ` the chosen uniformiser of `O`. -/
 lemma normLength_natCast (n : ℕ) :
     O.normLength n = n * ENNReal.ofReal (-logb ℓ ‖O.uniformizer.val‖) := rfl
+
+/-- A length `k` over `O` has finite normalised length `O.normLength k` if and only if `k` is
+finite. -/
+lemma normLength_ne_top_iff {k : ℕ∞} : O.normLength k ≠ ⊤ ↔ k ≠ ⊤ := by
+  cases k with
+  | top => simp [normLength_top]
+  | coe n => exact iff_of_true ENNReal.coe_ne_top (ENat.natCast_ne_top n)
+
+/-- A length `k` over `O` whose normalisation `O.normLength k` has a finite bound is finite. -/
+lemma ne_top_of_normLength_le {k : ℕ∞} {b : ℝ≥0∞}
+    (hk : O.normLength k ≤ b) (hb : b ≠ ⊤) : k ≠ ⊤ :=
+  O.normLength_ne_top_iff.1 (ne_top_of_le_ne_top hb hk)
 
 /-- Let `O` be a coefficient ring, the ring of integers of a finite Galois extension of ℚ_ℓ inside
 ℚ̄_ℓ, with chosen uniformiser ϖ. For x ∈ O, let `addVal O x` be the number of factors of ϖ in x, and

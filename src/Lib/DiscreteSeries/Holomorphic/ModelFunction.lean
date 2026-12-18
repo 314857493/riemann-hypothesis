@@ -4,15 +4,17 @@ public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 import Mathlib.Algebra.Order.Star.Int
 import Mathlib.Topology.Separation.CompletelyRegular
 import TauCeti.LinearAlgebra.Matrix.Triangular
+import TauCeti.RepresentationTheory.DiscreteSeries.HolomorphicWeight
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
 public import Lib.DiscreteSeries.FlenstedJensen.Defs
 import Lib.DiscreteSeries.FlenstedJensen.PsiKTypes
-import Lib.DiscreteSeries.FlenstedJensen.SquareIntegrability
+import Lib.DiscreteSeries.FlenstedJensen.CoefficientDecay
 import Lib.DiscreteSeries.Holomorphic.HighestVectorExtension
 import Lib.DiscreteSeries.Holomorphic.MaximalCompactMinors
 import Lib.General.Analysis.MeanValueAndTaylor
 import Lib.General.LinearAlgebra.PolarDecomposition
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 
 /-!
 # The holomorphic model function and discrete series coefficients in the holomorphic chamber
@@ -51,6 +53,9 @@ Notions from other files:
   no restriction.
 * `New.IsPosFirstOrder`, `New.IsKDominant`: The order o has distinct values and puts the signs +1
   first; the weight w satisfies w_j ≤ w_i whenever ε_i = ε_j and o_i < o_j.
+* `New.HCParam.ofHolWeight`: the doubled parameter `2 w + 2 ρ` for the order `o`; when `w` is
+  `K`-dominant with a large gap between the blocks, that of the holomorphic discrete series with
+  lowest `K`-type `w`.
 
 ## Relation to the literature
 
@@ -70,6 +75,13 @@ open Finset DiscreteSeries Int MeasureTheory ComplexConjugate Complex Circle
 variable {n : Type} [Fintype n] [DecidableEq n] {ε : n → ℤˣ} {o : n → ℤ} {Φ : Type}
   {F : (Φ → USign ε) → ℂ} [Fintype Φ] {u : Φ → n → ℤ}
 
+/-- The denominator of `holMinors ε w` is nonzero on `U(diag ε)` because it is a power of the
+principal minor on the indices of sign `1`, which does not vanish on that group. -/
+private lemma shiftMinor_ne_zero (w : n → ℤ) (g : USign ε) :
+    weightMinors (fun i ↦ if ε i = 1 then 2 * ∑ j, |w j| else 0) (g : Matrix n n ℂ) ≠ 0 := by
+  rw [weightMinors_ite_eq_zpow (Matrix.GeneralLinearGroup.det_ne_zero _) (by positivity)]
+  exact zpow_ne_zero _ (U.principalMinor_sign_ne_zero 1 g)
+
 /-- For the weight that is `a` on the indices of sign `1` and `b ≥ a` elsewhere, the quotient of
 minors `New.holMinors` is `det ^ b` divided by the `(b - a)`-th power of the principal minor on
 the indices of sign `1`. -/
@@ -85,9 +97,7 @@ theorem holMinors_ite_sign {a b : ℤ} (hab : a ≤ b) (g : USign ε) :
   have h_top (i j : n) (hi : ε i = 1) (hj : ¬ε j = 1) :
       (w j + if ε j = 1 then c else 0) ≤ w i + if ε i = 1 then c else 0 := by
     grind [neg_sum_abs_le_and_le_sum_abs w i, neg_sum_abs_le_and_le_sum_abs w j]
-  have h_den : weightMinors (fun i : n ↦ if ε i = 1 then c else 0) (g : Matrix n n ℂ) ≠ 0 := by
-    simp [weightMinors_ite_eq_zpow hg hc, zpow_ne_zero]
-  rw [holMinors, div_eq_div_iff h_den (by simp [zpow_ne_zero]),
+  rw [holMinors, div_eq_div_iff (shiftMinor_ne_zero w g) (by simp [zpow_ne_zero]),
     ← weightMinors_add_ite hg (sub_nonneg.2 hab) h_top,
     show (fun i : n ↦ (w i + if ε i = 1 then c else 0) + if ε i = 1 then b - a else 0) =
       fun i : n ↦ b + if ε i = 1 then c else 0 by grind,
@@ -116,14 +126,12 @@ theorem holMinorsPi_diagTorus_mul (t : n → Circle) (h : Φ → USign ε) :
   simp only [holMinorsPi, ← prod_mul_distrib]
   refine prod_congr rfl fun τ _ ↦ ?_
   -- the characters of the numerator and of the denominator differ by that of weight `u τ`
-  let c (i : n) : ℤ := if ε i = 1 then 2 * ∑ j : n, |u τ j| else 0
-  have h_char : ∏ i : n, (t i : ℂ) ^ (u τ i + c i) =
-      (∏ i : n, (t i : ℂ) ^ u τ i) * ∏ i : n, (t i : ℂ) ^ c i := by
+  have h_char (w w' : n → ℤ) :
+      ∏ i, (t i : ℂ) ^ (w i + w' i) = (∏ i, (t i : ℂ) ^ w i) * ∏ i, (t i : ℂ) ^ w' i := by
     simp [zpow_add₀, prod_mul_distrib]
-  have h_ne : ∏ i : n, (t i : ℂ) ^ c i ≠ 0 := by simp [prod_ne_zero_iff, zpow_ne_zero]
-  simp only [c] at h_char h_ne
+  have h_ne (w : n → ℤ) : ∏ i, (t i : ℂ) ^ w i ≠ 0 := by simp [prod_ne_zero_iff, zpow_ne_zero]
   simp only [Pi.mul_apply, holMinors, h_minors, h_char]
-  field_simp
+  rw [mul_assoc, mul_div_assoc, mul_div_mul_left _ _ (h_ne _)]
 
 omit [DecidableEq n] [Fintype Φ] in
 /-- Let the order `o` be injective with the signs `1` first and each `u τ` be K-dominant, that is,
@@ -134,23 +142,20 @@ theorem IsPosFirstOrder.isKDominant_shift (ho : IsPosFirstOrder ε o)
     (hu : ∀ τ : Φ, IsKDominant ε o (u τ)) (τ : Φ) :
     (IsKDominant 1 o fun i : n ↦ u τ i + if ε i = 1 then 2 * ∑ j : n, |u τ j| else 0) ∧
       IsKDominant 1 o fun i : n ↦ if ε i = 1 then 2 * ∑ j : n, |u τ j| else 0 := by
-  -- Sign `1` comes first, so two indices in order lie in one block or go from `1` to `-1`.
-  have h_signs {i j : n} (hij : o i < o j) : ε i = ε j ∨ ε i = 1 ∧ ε j = -1 := by
-    grind [IsPosFirstOrder, units_eq_one_or (ε i), units_eq_one_or (ε j)]
-  -- The shift is at least the difference of any two entries of `u τ`.
-  have h_diff (i j : n) : u τ j ≤ u τ i + 2 * ∑ k : n, |u τ k| := by
-    linarith [(neg_sum_abs_le_and_le_sum_abs (u τ) i).1, (neg_sum_abs_le_and_le_sum_abs (u τ) j).2]
-  refine ⟨fun i j _ hij ↦ ?_, fun i j _ hij ↦ ?_⟩ <;> obtain h_same | ⟨hi, hj⟩ := h_signs hij
-  · simpa [h_same] using hu τ i j h_same hij
-  · simpa [hi, hj] using h_diff i j
-  · simp [h_same]
-  · simp [hi, hj, sum_nonneg]
+  have ⟨h_shifted, h_shift⟩ := TauCeti.DiscreteSeries.IsPosFirstOrder.isKDominant_shift
+    (TauCeti.DiscreteSeries.isPosFirstOrder_iff.2 ho) (TauCeti.isKDominant_iff.2 (hu τ))
+  exact ⟨TauCeti.isKDominant_iff.1 h_shifted, TauCeti.isKDominant_iff.1 h_shift⟩
 
+/-- The product of the denominators of `holMinors` is nonzero. -/
 private theorem shiftMinors_ne_zero (u : Φ → n → ℤ) (h : Φ → USign ε) :
     let c (τ : Φ) (i : n) : ℤ := if ε i = 1 then 2 * ∑ j : n, |u τ j| else 0
     ∏ τ : Φ, weightMinors (c τ) (h τ) ≠ 0 := by
-  simp [Matrix.GeneralLinearGroup.det_ne_zero, sum_nonneg, weightMinors_ite_eq_zpow,
-    prod_ne_zero_iff, zpow_ne_zero]
+  exact prod_ne_zero_iff.2 fun τ _ ↦ shiftMinor_ne_zero (u τ) (h τ)
+
+private theorem isHolOfWeight_weightMinors_one (ε : n → ℤˣ) (ho : o.Injective) (w : Φ → n → ℤ)
+    (hw : ∀ τ, IsKDominant 1 o (w τ)) :
+    IsHolOfWeight ε o w fun g ↦ ∏ τ, weightMinors (w τ) (g τ) := by
+  simpa only [one_mul] using isHolOfWeight_weightMinors ho 1 hw (by simp) (ε := ε)
 
 section PosFirstKDominant
 
@@ -167,13 +172,9 @@ theorem isHolOfWeight_holMinorsPi : IsHolOfWeight ε o u (holMinorsPi ε u) := b
   -- where `c` is constant on the indices of sign `1` and zero elsewhere;
   -- `isHolOfWeight_weightMinors` gives analytic extensions `G₁` and `G₂` of the two.
   let c (τ : Φ) (i : n) : ℤ := if ε i = 1 then 2 * ∑ j : n, |u τ j| else 0
-  obtain ⟨G₁, hG₁⟩ :
-      IsHolOfWeight ε o (u + c) fun g ↦ ∏ τ : Φ, weightMinors (u τ + c τ) (g τ) := by
-    simpa only [one_mul, c, Pi.add_def] using
-      isHolOfWeight_weightMinors ho.1 1 (fun τ ↦ (ho.isKDominant_shift hu τ).1) (by simp)
-  obtain ⟨G₂, hG₂⟩ : IsHolOfWeight ε o c fun g ↦ ∏ τ : Φ, weightMinors (c τ) (g τ) := by
-    simpa only [one_mul] using
-      isHolOfWeight_weightMinors ho.1 1 (fun τ ↦ (ho.isKDominant_shift hu τ).2) (by simp)
+  obtain ⟨G₁, hG₁⟩ :=
+    isHolOfWeight_weightMinors_one ε ho.1 (u + c) fun τ ↦ (ho.isKDominant_shift hu τ).1
+  obtain ⟨G₂, hG₂⟩ := isHolOfWeight_weightMinors_one ε ho.1 c fun τ ↦ (ho.isKDominant_shift hu τ).2
   refine ⟨G₁ / G₂, fun h b hb h_block ↦ ?_⟩
   let z (τ : Φ) : Matrix n n ℂ := h τ * b τ
   obtain ⟨h_an₁, h_eq₁⟩ : AnalyticAt ℂ G₁ z ∧
@@ -208,9 +209,7 @@ theorem IsHolOfWeight.circle_mean_holMinorsPi
   -- Multiply `F` by the denominator of `holMinorsPi`, of weight `c`: the product has the weight
   -- `u + c`, dominant for the whole order, so `IsHolOfWeight.circle_mean_weightMinors` applies.
   let c (τ : Φ) (i : n) : ℤ := if ε i = 1 then 2 * ∑ j : n, |u τ j| else 0
-  have h_den : IsHolOfWeight ε o c fun g ↦ ∏ τ : Φ, weightMinors (c τ) (g τ) := by
-    simpa only [one_mul] using
-      isHolOfWeight_weightMinors ho.1 1 (fun τ ↦ (ho.isKDominant_shift hu τ).2) (by simp)
+  have h_den := isHolOfWeight_weightMinors_one ε ho.1 c fun τ ↦ (ho.isKDominant_shift hu τ).2
   have h_dom (τ : Φ) : IsKDominant 1 o ((u + c) τ) := (ho.isKDominant_shift hu τ).1
   let r (θ : UnitAddCircle) : Φ → USign ε := fun _ ↦ diagTorus ε fun i : n ↦ θ.toCircle ^ o i
   let χ (w : Φ → n → ℤ) (θ : UnitAddCircle) : ℂ := ∏ τ, ∏ i, ((θ.toCircle : ℂ) ^ o i) ^ w τ i
@@ -335,9 +334,9 @@ theorem IsInCornerBlock.conj_sub_one {s : ℤˣ} {x : Matrix n n ℂ}
     (hx : IsInCornerBlock ε s (x - 1)) (k : maxCompactU ε) :
     IsInCornerBlock ε s ((k : Matrix n n ℂ)ᴴ * x * k - 1) := by
   have hk_mem : (k : Matrix n n ℂ) ∈ blockDiagAlg ε := mem_maxCompactU.1 k.property
-  have h_conj : (k : Matrix n n ℂ)ᴴ * x * k - 1 = (k : Matrix n n ℂ)⁻¹ * (x - 1) * k := by
-    simp [mul_sub, sub_mul, ← maxCompactU.coe_inv, GeneralLinearGroup.det_ne_zero]
-  simpa only [h_conj] using hx.mul_mul (blockDiagAlg.inv_mem hk_mem) hk_mem
+  have h_conj : (k : Matrix n n ℂ)ᴴ * x * k - 1 = (k : Matrix n n ℂ)ᴴ * (x - 1) * k := by
+    simp [mul_sub, sub_mul, maxCompactU.conjTranspose_mul_self]
+  simpa only [h_conj] using hx.mul_mul (conjTranspose_mem_blockDiagAlg hk_mem) hk_mem
 
 /-- Let `x - 1` lie in the corner block with rows of sign `s`, and let the injective order `o` put
 the signs `s` before the signs `-s`. Then `x` is upper unipotent for `o`: it is invertible and upper
@@ -456,11 +455,8 @@ open Norms.L2Operator in
 quotient of the products of principal minors of weights `w + c` and `c`. It is analytic at each
 point of `U(diag ε)`, for every weight `w`. -/
 theorem analyticAt_holMinors (w : n → ℤ) (g : USign ε) : AnalyticAt ℂ (holMinors ε w) g := by
-  -- The denominator is a power of the principal minor on the signs `1`, nonzero on the group.
   have hg : (g : Matrix n n ℂ).det ≠ 0 := GeneralLinearGroup.det_ne_zero _
-  refine (analyticAt_weightMinors hg).div (analyticAt_weightMinors hg) ?_
-  rw [weightMinors_ite_eq_zpow hg (by positivity)]
-  exact zpow_ne_zero _ (U.principalMinor_sign_ne_zero 1 g)
+  exact (analyticAt_weightMinors hg).div (analyticAt_weightMinors hg) (shiftMinor_ne_zero w g)
 
 open Norms.L2Operator in
 /-- Let `f` and `f'` be functions of a matrix that are analytic at each point of `U(diag ε)`. If
@@ -495,6 +491,31 @@ theorem HCParam.HasGap.isKDominant_lowestKType_of_order (hl : l.HasGap h)
     (h_same : ∀ i j : n, ε i = ε j → o i < o j → l j < l i) : IsKDominant ε o l.lowestKType :=
   fun i j h_sign hij ↦ hl.isKDominant_lowestKType i j h_sign (neg_lt_neg (h_same i j h_sign hij))
 
+/-- Conjugating by `k ∈ maxCompactU ε` turns `x'` (with `x' - 1` in the lower-left block) and `x`
+(with `x - 1` in the upper-right block) into opposite unipotent Borel matrices for `l`, so they
+leave `weightMinors (-paramAddRho l) (kᴴ * a * k)` unchanged. -/
+private lemma weightMinors_conj_corner_mul_mul_corner (hl : l.HasGap h)
+    (h_cross : ∀ i j : n, ε i = 1 → ε j = -1 → l i < l j) {x' a x : Matrix n n ℂ}
+    (hx' : IsInCornerBlock ε (-1) (x' - 1)) (ha : a.det ≠ 0) (hx : IsInCornerBlock ε 1 (x - 1))
+    (k : maxCompactU ε) :
+    weightMinors (-paramAddRho l) ((k : Matrix n n ℂ)ᴴ * (x' * a * x) * k) =
+      weightMinors (-paramAddRho l) ((k : Matrix n n ℂ)ᴴ * a * k) := by
+  have h_dom : IsKDominant 1 l (-paramAddRho l) := hl.isKDominant_neg_paramAddRho
+  obtain ⟨h_left, h_left_char⟩ : IsBorelMatrix (-l) ((k : Matrix n n ℂ)ᴴ * x' * k) ∧
+      ∀ w : n → ℤ, diagChar w ((k : Matrix n n ℂ)ᴴ * x' * k) = 1 :=
+    (hx'.conj_sub_one k).isBorelMatrix_and_diagChar_eq_one hl.neg.injective
+      fun i j hi hj ↦ neg_lt_neg (h_cross j i hj hi)
+  obtain ⟨h_right, h_right_char⟩ : IsBorelMatrix l ((k : Matrix n n ℂ)ᴴ * x * k) ∧
+      ∀ w : n → ℤ, diagChar w ((k : Matrix n n ℂ)ᴴ * x * k) = 1 :=
+    (hx.conj_sub_one k).isBorelMatrix_and_diagChar_eq_one hl.injective h_cross
+  have h_split : (k : Matrix n n ℂ)ᴴ * (x' * a * x) * k =
+      (k : Matrix n n ℂ)ᴴ * x' * k * ((k : Matrix n n ℂ)ᴴ * a * k) *
+        ((k : Matrix n n ℂ)ᴴ * x * k) := by
+    simp [← maxCompactU.coe_inv, mul_assoc]
+  rw [h_split, h_dom.weightMinors_mul_mul_of_isBorelMatrix hl.injective h_left
+    (by simp [ha, GeneralLinearGroup.det_ne_zero]) h_right, h_left_char, h_right_char,
+    one_mul, one_mul]
+
 /-- Let `l` be a parameter of some gap `h` (in particular with distinct entries) whose entries at
 the signs `1` lie below those at the signs `-1`. Let `a` be invertible, `x' - 1` in the lower left
 and `x - 1` in the upper right block. Then Flensted-Jensen's integral `l.flenstedJensen 1` (an
@@ -508,25 +529,7 @@ theorem flenstedJensen_corner_mul_mul_corner (hl : l.HasGap h)
   -- In the order of decreasing `l` the signs `-1` come first, so the conjugates of `x'` by `K` are
   -- upper and those of `x` are lower unipotent. They do not change the denominator of the
   -- integrand, a product of minors of weight `-(λ + ρ)`, which increases in that order.
-  have h_dom : IsKDominant 1 l (-paramAddRho l) := hl.isKDominant_neg_paramAddRho
-  have h_denom (k : maxCompactU ε) :
-      weightMinors (-paramAddRho l) ((k : Matrix n n ℂ)ᴴ * (x' * a * x) * k) =
-        weightMinors (-paramAddRho l) ((k : Matrix n n ℂ)ᴴ * a * k) := by
-    obtain ⟨h_left, h_left_char⟩ : IsBorelMatrix (-l) ((k : Matrix n n ℂ)ᴴ * x' * k) ∧
-        ∀ w : n → ℤ, diagChar w ((k : Matrix n n ℂ)ᴴ * x' * k) = 1 :=
-      (hx'.conj_sub_one k).isBorelMatrix_and_diagChar_eq_one hl.neg.injective
-        fun i j hi hj ↦ neg_lt_neg (h_cross j i hj hi)
-    obtain ⟨h_right, h_right_char⟩ : IsBorelMatrix l ((k : Matrix n n ℂ)ᴴ * x * k) ∧
-        ∀ w : n → ℤ, diagChar w ((k : Matrix n n ℂ)ᴴ * x * k) = 1 :=
-      (hx.conj_sub_one k).isBorelMatrix_and_diagChar_eq_one hl.injective h_cross
-    have h_split : (k : Matrix n n ℂ)ᴴ * (x' * a * x) * k =
-        (k : Matrix n n ℂ)ᴴ * x' * k * ((k : Matrix n n ℂ)ᴴ * a * k) *
-          ((k : Matrix n n ℂ)ᴴ * x * k) := by
-      simp [← maxCompactU.coe_inv, mul_assoc]
-    rw [h_split, h_dom.weightMinors_mul_mul_of_isBorelMatrix hl.injective h_left
-      (by simp [ha, GeneralLinearGroup.det_ne_zero]) h_right, h_left_char, h_right_char,
-      one_mul, one_mul]
-  simp only [flenstedJensen, h_denom]
+  simp only [flenstedJensen, weightMinors_conj_corner_mul_mul_corner hl h_cross hx' ha hx]
 
 /-- Let the order `o` put the signs `1` first, and let the parameter `l` decrease along `o` within
 each block. It has some gap `h`: its entries are distinct, of the parity of `n - 1`, and those of
@@ -617,28 +620,18 @@ private lemma lowestKType_eq_of_order {n : Type} [Fintype n]
   ext i
   linarith [two_mul_lowestKType hl_gap i, hl_eq i, h_cancel i]
 
-/-- The holomorphic chamber. Let the order `o` on the `n` indices put the signs `1` first. Let `w`
-decrease weakly along `o` within each block of equal signs, and let `w i + γ ≤ w j` for `ε i = 1`,
-`ε j = -1`, where `γ > 500 n³ + A + n + 1`. Let `l = 2 w + 2 ρ`, where
-`2 ρ a = #{j | o a < o j} - #{j | o j < o a}`; so `l = 2 λ` with `λ a = w a + (n + 1) / 2 - r` for
-`r = 1, …, n` the rank of `a` in `o`. Then (a) `l` satisfies `HCParam.HasLargeGap A`, i.e. it is a
-parameter for the signs `ε` with gap `500 n³ + A`; (b) for every `g` in the unitary group
-`U(diag ε)`, the coefficient `New.HCParam.dsCoeff l g` equals `New.holMinors ε w g`.
-
-Here `dsCoeff` is the normalised integral of Flensted-Jensen and `holMinors` the quotient of
-principal minors of weight `w`. -/
-theorem dsCoeff_eq_holMinors {n : Type} [Fintype n] [DecidableEq n] {ε : n → ℤˣ} {o : n → ℤ}
-    (ho : IsPosFirstOrder ε o) (A γ : ℕ) (w : n → ℤ) (hw_dom : IsKDominant ε o w)
-    (hw_gap : HasHolGap ε w γ) (hγ : 500 * Fintype.card n ^ 3 + A + Fintype.card n + 1 < γ) :
-    let l : HCParam ε := 2 * w + twoRho (-o) ⊤
-    l.HasLargeGap A ∧ ∀ g : USign ε, l.dsCoeff g = holMinors ε w g := by
-  -- Compute the gap and the lowest `K`-type; then `dsCoeff_eq_holMinors_lowestKType` applies.
-  intro l
+/-- Under `IsPosFirstOrder ε o`, `IsKDominant ε o w`, and `HasHolGap ε w γ` with
+`500 n³ + A + n + 1 < γ`, any parameter `l` satisfying
+`l a = 2 * w a + (#{j | o a < o j} - #{j | o j < o a})` has large gap `A`, decreases along `o`
+within each sign block, and increases from sign `1` to sign `-1`. -/
+private lemma hasLargeGap_and_order_of_hasHolGap {n : Type} [Fintype n]
+    {ε : n → ℤˣ} {o : n → ℤ} (ho : IsPosFirstOrder ε o) {A γ : ℕ} {w : n → ℤ}
+    (hw_dom : IsKDominant ε o w) (hw_gap : HasHolGap ε w γ)
+    (hγ : 500 * Fintype.card n ^ 3 + A + Fintype.card n + 1 < γ) {l : HCParam ε}
+    (hl_eq : ∀ a : n, l a = 2 * w a + (#{j | o a < o j} - #{j | o j < o a} : ℤ)) :
+    l.HasLargeGap A ∧ (∀ a b : n, ε a = ε b → o a < o b → l b < l a) ∧
+      (∀ a b : n, ε a = 1 → ε b = -1 → l a < l b) := by
   have h_inj : o.Injective := ho.1
-  have hl_eq (a : n) : l a = 2 * w a + (#{j | o a < o j} - #{j | o j < o a} : ℤ) := by
-    simp [l, twoRho]
-  -- From here only `hl_eq` is used; `grind` would otherwise unfold `l`.
-  clear_value l
   -- Along `o`, `l` decreases inside a block and jumps up by at least `2 (γ - n)` across the blocks.
   have h_same (a b : n) (h_sign : ε a = ε b) (hab : o a < o b) : l b < l a := by
     have h_rho : twoRho o ⊤ a < twoRho o ⊤ b := twoRho_lt_twoRho hab
@@ -665,6 +658,29 @@ theorem dsCoeff_eq_holMinors {n : Type} [Fintype n] [DecidableEq n] {ε : n → 
       rw [gapThreshold]
       grind
     exact ⟨h_distinct, h_parity, h_apart⟩
+  exact ⟨hl_gap, h_same, h_cross⟩
+
+/-- The holomorphic chamber. Let the order `o` on the `n` indices put the signs `1` first. Let `w`
+decrease weakly along `o` within each block of equal signs, and let `w i + γ ≤ w j` for `ε i = 1`,
+`ε j = -1`, where `γ > 500 n³ + A + n + 1`. Let `l = 2 w + 2 ρ = HCParam.ofHolWeight ε o w`, where
+`2 ρ a = #{j | o a < o j} - #{j | o j < o a}`; so `l = 2 λ` with `λ a = w a + (n + 1) / 2 - r` for
+`r = 1, …, n` the rank of `a` in `o`. Then (a) `l` satisfies `HCParam.HasLargeGap A`, i.e. it is a
+parameter for the signs `ε` with gap `500 n³ + A`; (b) for every `g` in the unitary group
+`U(diag ε)`, the coefficient `New.HCParam.dsCoeff l g` equals `New.holMinors ε w g`.
+
+Here `dsCoeff` is the normalised integral of Flensted-Jensen and `holMinors` the quotient of
+principal minors of weight `w`. -/
+theorem dsCoeff_eq_holMinors {n : Type} [Fintype n] [DecidableEq n] {ε : n → ℤˣ} {o : n → ℤ}
+    (ho : IsPosFirstOrder ε o) (A γ : ℕ) (w : n → ℤ) (hw_dom : IsKDominant ε o w)
+    (hw_gap : HasHolGap ε w γ) (hγ : 500 * Fintype.card n ^ 3 + A + Fintype.card n + 1 < γ) :
+    let l := HCParam.ofHolWeight ε o w
+    l.HasLargeGap A ∧ ∀ g : USign ε, l.dsCoeff g = holMinors ε w g := by
+  -- Compute the gap and the lowest `K`-type; then `dsCoeff_eq_holMinors_lowestKType` applies.
+  intro l
+  have hl_eq (a : n) : l a = 2 * w a + (#{j | o a < o j} - #{j | o j < o a} : ℤ) := by
+    simp [l, twoRho]
+  obtain ⟨hl_gap, h_same, h_cross⟩ :=
+    hasLargeGap_and_order_of_hasHolGap ho hw_dom hw_gap hγ hl_eq
   have h_type : l.lowestKType = w := lowestKType_eq_of_order ho hl_gap hl_eq h_same h_cross
   refine ⟨hl_gap, fun g ↦ ?_⟩
   rw [dsCoeff_eq_holMinors_lowestKType hl_gap ho h_same h_cross, h_type]

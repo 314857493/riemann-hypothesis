@@ -8,9 +8,10 @@ import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.RingTheory.SimpleRing.Principal
 public import TauCeti.AlgebraicGeometry.Frobenius.Iterate
 import TauCeti.CategoryTheory.Limits.MorphismProperty
-import TauCeti.RingTheory.MvPolynomial.Homogeneous
-public import Lib.Shimura.ThetaGroup
-public import Lib.Shimura.ThetaNormality.NormalGeneration
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Saturation
+public import Lib.General.Geometry.ProjectiveSpace
+import Lib.Shimura.AbelianScheme.Basic
 public import Lib.General.Algebra.AbsIntegrallyClosed
 import Lib.General.Algebra.MultivariatePolynomials
 
@@ -91,9 +92,12 @@ lemma comp_absFrobenius {B : CommRingCat} (t : Spec B ⟶ X.left) :
   refine (Scheme.Spec_map_iterateFrobenius B f).symm.trans ?_
   exact congrArg specMap (RingHom.ext fun _ ↦ rfl)
 
+/-- Every morphism `X.left ⟶ Y.left` between schemes over a field of characteristic `l` commutes
+with the absolute `l ^ f`-Frobenius. -/
 lemma absFrobenius_comm (g : X.left ⟶ Y.left) : absFrobenius f X ≫ g = g ≫ absFrobenius f Y :=
   Scheme.iterateFrobenius_naturality _ _ g f
 
+/-- The absolute `l ^ f`-Frobenius acts as the identity on the underlying points of `X.left`. -/
 lemma absFrobenius_apply (x : X.left) : absFrobenius f X x = x :=
   Scheme.iterateFrobenius_apply _ f x
 
@@ -123,106 +127,6 @@ section SerreSaturation
 
 open MvPolynomial AlgebraicGeometry Scheme CategoryTheory MorphismProperty Filter Set Submodule
   ThetaTori LineBundle Spec Limits.pullback
-
-/-- Multiplying the value at `x` of a form of degree `m` by a member of the family `x` gives the
-value of a form of degree `m + 1`. -/
-lemma mul_mem_formSpan_succ {k F : Type*} {ι : Type} [CommRing k] [CommRing F] [Algebra k F]
-    {x : ι → F} (j : ι) {m : ℕ} {f : F} (hf : f ∈ formSpan k x m) :
-    f * x j ∈ formSpan k x (m + 1) :=
-  mul_mem_mul hf (subset_span ⟨j, rfl⟩)
-
-section FormSpanSaturation
-
-variable {k F : Type*} {ι : Type} [CommRing k] [IsNoetherianRing k] [Finite ι] [CommRing F]
-  [Algebra k F] (x : ι → F) {r : ι} (hr : x r = 1)
-include hr
-
-omit [IsNoetherianRing k] [Finite ι] hr in
-/-- The ideal of polynomials `p` whose degree-`n` values `g = (p(X · x)).coeff n` satisfy
-`g * x i ∈ formSpan k x n` for every `i`, and `g ∈ formSpan k x (n - 1)` for every `n > c`. -/
-private noncomputable def formSpanSaturationIdeal (c : ℕ) : Ideal (MvPolynomial ι k) where
-  carrier := {p | ∀ n : ℕ,
-    (∀ i : ι, (aeval (fun j ↦ Polynomial.X * .C (x j)) p).coeff n * x i ∈ formSpan k x n) ∧
-      (c < n → (aeval (fun j ↦ Polynomial.X * .C (x j)) p).coeff n ∈ formSpan k x (n - 1))}
-  add_mem' := by simp_all [add_mul, add_mem]
-  zero_mem' := by simp
-  smul_mem' q p hp := by
-    let φ : MvPolynomial ι k →ₐ[k] Polynomial F := aeval fun i ↦ Polynomial.X * .C (x i)
-    have φ_mul_X (p : MvPolynomial ι k) (j : ι) :
-        φ (p * X j) = φ p * Polynomial.X * .C (x j) := by
-      simp [φ, mul_assoc]
-    change ∀ n, (∀ i, (φ (q • p)).coeff n * x i ∈ formSpan k x n) ∧
-      (c < n → (φ (q • p)).coeff n ∈ formSpan k x (n - 1))
-    change ∀ n, (∀ i, (φ p).coeff n * x i ∈ formSpan k x n) ∧
-      (c < n → (φ p).coeff n ∈ formSpan k x (n - 1)) at hp
-    induction q using MvPolynomial.induction_on with
-    | C a => simp_all [smul_mem, p.C_mul']
-    | add q q' hq hq' => simp_all [add_mul, add_mem]
-    | mul_X q j hq =>
-      -- Multiplying by a variable shifts the coefficients: the new one in degree `n + 1` is
-      -- the old one in degree `n` times `x j`.
-      intro n
-      rw [smul_eq_mul, mul_right_comm, φ_mul_X, Polynomial.coeff_mul_C]
-      rcases n with _ | n
-      · simp
-      · rw [Polynomial.coeff_mul_X]
-        exact ⟨fun i ↦ mul_mem_formSpan_succ i ((hq n).1 j), fun _ ↦ (hq n).1 j⟩
-
-/-- Cancellation: let `k` be a noetherian ring, `F` a commutative `k`-algebra and `x` a finite
-family in `F` with `x r = 1`. For all large `D`: if every `f * x j` is the value at `x` of a form of
-degree `D + 1`, then `f` is the value at `x` of a form of degree `D`. -/
-lemma eventually_mem_formSpan_of_mul :
-    ∀ᶠ D : ℕ in atTop, ∀ f : F,
-      (∀ j : ι, f * x j ∈ formSpan k x (D + 1)) → f ∈ formSpan k x D := by
-  -- Idea: the ideals `I c = formSpanSaturationIdeal x c` increase with `c`, hence stabilise
-  -- at some `c`. For `D ≥ c`, `f = f * x r` is the value of a homogeneous `p ∈ I (D + 1) = I c`.
-  let I : ℕ → Ideal (MvPolynomial ι k) := formSpanSaturationIdeal x
-  have I_mono : Monotone I := fun c c' hcc' p hp n ↦
-    ⟨(hp n).1, fun hn ↦ (hp n).2 (hcc'.trans_lt hn)⟩
-  obtain ⟨c, hc : ∀ m, c ≤ m → I c = I m⟩ := WellFoundedGT.monotone_chain_condition ⟨I, I_mono⟩
-  filter_upwards [eventually_ge_atTop c] with D hD f hf
-  obtain ⟨p, hp_homog, hp_val⟩ : ∃ p : MvPolynomial ι k, p.IsHomogeneous (D + 1) ∧ p.aeval x = f :=
-    (map_homogeneousSubmodule_eq_formSpan k x (D + 1)).ge (by simpa [hr] using hf r)
-  have hp : aeval (fun i ↦ Polynomial.X * .C (x i)) p =
-      .X ^ (D + 1) * algebraMap F (Polynomial F) f := by
-    rw [← hp_val, ← p.aeval_algebraMap_apply (Polynomial F)]
-    exact hp_homog.eval₂_const_mul ..
-  have hp_mem : p ∈ I (D + 1) := fun n ↦ by
-    rw [hp]
-    obtain rfl | hn := eq_or_ne n (D + 1) <;> simp [*]
-  rw [← hc (D + 1) (by lia)] at hp_mem
-  have h_coeff := (hp_mem (D + 1)).2 (by lia)
-  rw [hp] at h_coeff
-  simpa using h_coeff
-
-/-- Saturation: let `k` be a noetherian ring, `F` a commutative `k`-algebra and `x` a finite family
-in `F` with `x r = 1`. For all large `D`: if for each `i` some `f * x i ^ N` is the value at
-`x` of a form of degree `D + N`, then `f` is the value at `x` of a form of degree `D`. -/
-lemma eventually_mem_formSpan_of_mul_pow :
-    ∀ᶠ D : ℕ in atTop, ∀ f : F,
-      (∀ i : ι, ∃ N : ℕ, f * x i ^ N ∈ formSpan k x (D + N)) → f ∈ formSpan k x D := by
-  classical
-  -- Induction on the exponents `N i` reduces to the case where all of them are `1`.
-  obtain ⟨c, cancel⟩ : ∃ c : ℕ, ∀ D ≥ c, ∀ f : F,
-      (∀ j : ι, f * x j ∈ formSpan k x (D + 1)) → f ∈ formSpan k x D :=
-    eventually_atTop.1 (eventually_mem_formSpan_of_mul x hr)
-  refine eventually_atTop.2 ⟨c, fun D hD f hf ↦ ?_⟩
-  -- Choose exponents `N i` with `f * x i ^ N i` a form.
-  choose N hN using hf
-  induction N using WellFoundedLT.induction generalizing D f with | ind N ih
-  refine cancel D hD f fun j ↦ ?_
-  rcases h_exp : N j with _ | n
-  · simpa [h_exp] using mul_mem_formSpan_succ j (hN j)
-  · -- Apply the induction hypothesis to `f * x j`, with `N j` lowered by one.
-    refine ih (Function.update N j n) (update_lt_self_iff.2 (by lia)) (D + 1) (by lia) (f * x j)
-      fun i ↦ ?_
-    obtain rfl | hij := eq_or_ne i j
-    · rw [Function.update_self, mul_assoc, ← pow_succ', add_right_comm, add_assoc, ← h_exp]
-      exact hN i
-    · rw [Function.update_of_ne hij, mul_right_comm, add_right_comm]
-      exact mul_mem_formSpan_succ j (hN i)
-
-end FormSpanSaturation
 
 /-- The transition functions of the `m`-th power of `L` are products of `m` transition functions
 of `L`. -/
@@ -324,12 +228,12 @@ private lemma eventually_span_coordSection_of_dominant {k ι : Type} [CommRing k
       span k (range (coordSection h)) = ⊤ := by
   -- Evaluation at `ξ` embeds `H⁰` in `B`, and the values of the coordinates span the forms of
   -- degree `m` in the `x j = L.transition i j B ξ`. A section times a power of any `x j` is a
-  -- form, so by `eventually_mem_formSpan_of_mul_pow` the section itself is one.
+  -- form, so by `TauCeti.eventually_mem_span_range_pow_of_mul_pow` the section itself is one.
   let : Algebra k B := (Spec.preimage (ξ ≫ X.hom)).hom.toAlgebra
   -- `x` gives the affine coordinates of `ξ` in the chart `i`.
   let x (j : ι) : B := L.transition i j B ξ
-  filter_upwards [eventually_mem_formSpan_of_mul_pow (k := k) x (transition_self _ _ _ _ hi)] with
-    m h_sat h
+  filter_upwards [TauCeti.eventually_mem_span_range_pow_of_mul_pow (k := k) x
+    (subset_span ⟨i, transition_self _ _ _ _ hi⟩)] with m h_sat h
   -- `ev` is evaluation at `ξ` in the chart `i`.
   let ev : (L.pow m).H0 k →ₗ[k] B :=
     { toFun s := (s : (Fin m → ι) → PointFn X.left) (fun _ ↦ i) B ξ
@@ -351,8 +255,28 @@ private lemma eventually_span_coordSection_of_dominant {k ι : Type} [CommRing k
     exact ⟨1, by simp [x, h_zero]⟩
   -- Otherwise `x j` is a unit, so `ξ` lies in the chart `j` as well.
   have hj : LandsIn ξ (L.opens j) :=
-    ((hL.isLinearSystem.isHomogeneousCoords_transition hi).landsIn_iff_isUnit j).mpr hx_unit
+    (hL.isLinearSystem.landsIn_iff_isUnit_transition hi j).mpr hx_unit
   exact exists_mul_pow_mem_formSpan_of_isSection hL ht rfl hi hj
+
+/-- Pulling back a quasi-compact scheme-theoretically dominant point `ζ : Spec K ⟶ A.left` along a
+base change `p : A'.left ⟶ A.left` over a field `F` yields a quasi-compact scheme-theoretically
+dominant affine point `ξ : Spec B ⟶ A'.left` forming a pullback square with `p` and `ζ`. -/
+private lemma exists_dominant_pullback_of_isPullback {k F : Type} [CommRing k] [Field F]
+    {A : Over (Spec (CommRingCat.of F))} (A' : Over (Spec (CommRingCat.of k)))
+    {p : A'.left ⟶ A.left} {b : Spec (CommRingCat.of k) ⟶ Spec (CommRingCat.of F)}
+    (h_pb : IsPullback p A'.hom A.hom b) {K : CommRingCat} (ζ : Spec K ⟶ A.left)
+    [IsSchemeTheoreticallyDominant ζ] [QuasiCompact ζ] :
+    ∃ (B : CommRingCat) (φ : K ⟶ B) (ξ : Spec B ⟶ A'.left),
+      IsPullback ξ (Spec.map φ) p ζ ∧ IsSchemeTheoreticallyDominant ξ ∧ QuasiCompact ξ := by
+  have : IsAffineHom p := of_isPullback h_pb.flip inferInstance
+  have : Flat p := of_isPullback h_pb.flip inferInstance
+  obtain ⟨B, φ, ξ, hξ : IsPullback ξ (Spec.map φ) p ζ⟩ := exists_isPullback_SpecMap p ζ
+  -- `ξ` is scheme-theoretically dominant by flat base change.
+  have h_dom : IsSchemeTheoreticallyDominant ξ := by
+    rw [← hξ.isoPullback_hom_fst]
+    infer_instance
+  have h_qc : QuasiCompact ξ := of_isPullback hξ.flip inferInstance
+  exact ⟨B, φ, ξ, hξ, h_dom, h_qc⟩
 
 /-- For a linear system `N` on an integral scheme `A` over a field `F` and a base change
 `p : A' ⟶ A` along `b : Spec k ⟶ Spec F`, pulling back the generic point of `A` yields a
@@ -370,14 +294,8 @@ private lemma exists_dominant_baseChange_point {k F ι : Type} [CommRing k] [Fie
   have : IsDominant ζ :=
     ⟨by simp [DenseRange, ζ, η, dense_iff_closure_eq, range_fromSpecResidueField]⟩
   have : IsSchemeTheoreticallyDominant ζ := .of_isDominant ζ
-  have : IsAffineHom p := of_isPullback h_pb.flip inferInstance
-  have : Flat p := of_isPullback h_pb.flip inferInstance
-  obtain ⟨B, φ, ξ, hξ : IsPullback ξ (Spec.map φ) p ζ⟩ := exists_isPullback_SpecMap p ζ
-  -- `ξ` is scheme-theoretically dominant by flat base change.
-  have h_dom : IsSchemeTheoreticallyDominant ξ := by
-    rw [← hξ.isoPullback_hom_fst]
-    infer_instance
-  have h_qc : QuasiCompact ξ := of_isPullback hξ.flip inferInstance
+  -- `ξ` is scheme-theoretically dominant and quasi-compact by flat base change.
+  obtain ⟨B, φ, ξ, hξ, h_dom, h_qc⟩ := exists_dominant_pullback_of_isPullback A' h_pb ζ
   obtain ⟨i, hζi⟩ := N.exists_landsIn ζ
   have hi : LandsIn ξ ((N.pull p).opens i) := by
     change LandsIn (ξ ≫ p) (N.opens i)

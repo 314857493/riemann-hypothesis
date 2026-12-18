@@ -1,7 +1,9 @@
 module
 
+public import Mathlib.AlgebraicGeometry.Morphisms.Finite
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.AlgebraicGeometry.ProjectiveSpectrum.Basic
+import Mathlib.AlgebraicGeometry.AffineSpace
 import Mathlib.AlgebraicGeometry.Modules.Sheaf
 import Mathlib.AlgebraicGeometry.ZariskisMainTheorem
 import Mathlib.CategoryTheory.EffectiveEpi.Comp
@@ -41,6 +43,10 @@ that such embeddings determine morphisms and pass to closed subschemes and compo
 * `New.LineBundle.isProjEmbedding_pi` (Segre), `New.LineBundle.IsProjEmbedding.pow` (Veronese): a
   proper scheme with finitely many jointly separating maps to embedded schemes embeds, and the
   `m`-th tensor power of a projective embedding is one for `m ≠ 0`.
+* `New.Variety.coordSection`, `New.Variety.H0_ext`, `New.Variety.H0_smul`: the coordinate global
+  sections of a linear system and basic extensionality and scalar-action lemmas for `H0`.
+* `New.ThetaTori.formSpan`, `New.ThetaTori.map_homogeneousSubmodule_eq_formSpan`: the `R`-span of
+  degree-`m` homogeneous forms evaluated at a family `x : ι → A`.
 
 Notions from other files:
 * `New.PointFn`: a function on ring-valued points of X attaches an element of A to every point Spec
@@ -152,7 +158,7 @@ lemma ProjSpace.landsIn_chart_iff_isUnit {t : Spec A ⟶ ProjSpace ι}
   -- The prime ideal of `y` in the ring of sections over the chart does not contain `X j / X i`.
   have h_prime : y ∈ Scheme.Opens.toSpecΓ _ ⁻¹ᵁ PrimeSpectrum.basicOpen (coordSection i j) :=
     (Scheme.Opens.toSpecΓ_preimage_basicOpen _ _).ge
-      ((landsIn_basicOpen ht (coordSection i j)).2 h_unit hx)
+      ((landsIn_basicOpen (coordSection i j)).2 h_unit hx)
   -- A fraction lies in that prime exactly when its numerator lies in the homogeneous prime `y`.
   change .X j ∉ (t x).asHomogeneousIdeal
   rw [← pow_one (MvPolynomial.X j)]
@@ -217,6 +223,14 @@ lemma _root_.New.ProjSpace.isLinearSystem_hyperplaneBundle :
     rw [eq_mul_inverse_iff_mul_eq _ _ _ h_unit, mul_comm]
     exact coordRatio_mul i j k t (le_inf ht ((landsIn_chart_iff_isUnit ht).2 h_unit))
 
+/-- For a point `t` in the `i`-th chart of a linear system `L`, the values `L.transition i j A t`
+are homogeneous coordinates of `t` (`isHomogeneousCoords_transition`), so `t` lies in the `j`-th
+chart exactly when the `j`-th value is a unit. -/
+lemma IsLinearSystem.landsIn_iff_isUnit_transition (hL : L.IsLinearSystem) {A : CommRingCat}
+    {i : ι} {t : Spec A ⟶ X} (ht : LandsIn t (L.opens i)) (j : ι) :
+    LandsIn t (L.opens j) ↔ IsUnit (L.transition i j A t) :=
+  (hL.isHomogeneousCoords_transition ht).landsIn_iff_isUnit j
+
 /-- Two linear systems L, M on X with one index set are equal if g^M_jk = g^M_ji · g^L_ik for all k
 at every point landing in U_i of L and in U_j of M. -/
 lemma IsLinearSystem.ext_of_transition_eq_mul (hL : L.IsLinearSystem) (hM : M.IsLinearSystem)
@@ -231,9 +245,9 @@ lemma IsLinearSystem.ext_of_transition_eq_mul (hL : L.IsLinearSystem) (hM : M.Is
   have hU : M.opens = L.opens := by
     refine le_antisymm (fun i ↦ le_of_cover L.isOpenCover fun j A t hLt hMt ↦ ?_)
       fun i ↦ le_of_cover M.isOpenCover fun j A t hMt hLt ↦ ?_
-    · exact ((hL.isHomogeneousCoords_transition hLt).landsIn_iff_isUnit i).2
+    · exact (hL.landsIn_iff_isUnit_transition hLt i).2
         (.of_mul_eq_one_right _ (h_one j i hLt hMt))
-    · exact ((hM.isHomogeneousCoords_transition hMt).landsIn_iff_isUnit i).2
+    · exact (hM.landsIn_iff_isUnit_transition hMt i).2
         (.of_mul_eq_one _ (h_one i j hLt hMt))
   refine LineBundle.ext hU ?_
   funext i k A t
@@ -398,13 +412,11 @@ lemma _root_.New.ProjSpace.surjective_eval₂Hom_coordFraction (i : ι) :
       (castRingHom (HomogeneousLocalization.Away (homogeneousSubmodule ι ℤ) (MvPolynomial.X i)))
       fun j : ι ↦ coordFraction i j) := by
   have h := TauCeti.MvPolynomial.adjoin_range_awayXRatio (R := ℤ) i
-  rw [Algebra.adjoin_range_eq_range_aeval] at h
-  intro x
-  obtain ⟨p, rfl⟩ := (SetLike.ext_iff.1 h x).2 trivial
-  refine ⟨p, ?_⟩
-  simp only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, aeval_eq_eval₂Hom, coordFraction,
-    TauCeti.MvPolynomial.isLocalizationElem_X]
-  exact congrArg (eval₂Hom · _ p) (Subsingleton.elim _ _)
+  rw [Algebra.adjoin_range_eq_range_aeval, AlgHom.range_eq_top] at h
+  have hcast : algebraMap ℤ _ = castRingHom (HomogeneousLocalization.Away
+      (homogeneousSubmodule ι ℤ) (X i)) := Subsingleton.elim _ _
+  simpa only [Function.Surjective, aeval_eq_eval₂Hom, coordFraction,
+    TauCeti.MvPolynomial.isLocalizationElem_X, hcast] using h
 
 /-- Two ring maps from the sections over the chart D₊(X_i) that agree on all X_j/X_i are equal. -/
 lemma _root_.New.ProjSpace.hom_ext_of_coordSection_eq
@@ -443,6 +455,31 @@ lemma _root_.New.isProjEmbedding_projSpace [Finite κ] :
 
 /-! ### Maps to projective space -/
 
+/-- Compatibility on chart overlaps for gluing points with homogeneous coordinates given by sections
+`s j` of `L`: if `x` over `t` has coordinates `s · i₁` in chart `i₁` (with `s j₁ i₁` a unit) and
+`y` over `Spec.map φ ≫ t` has coordinates `s · i₂` in chart `i₂` (with `s j₂ i₂` a unit), then
+`y = Spec.map φ ≫ x`. -/
+private lemma eq_comp_of_isHomogeneousCoords_section [Finite κ] {s : κ → ι → PointFn X}
+    (hs : ∀ j : κ, L.IsSection (s j)) {i₁ i₂ : ι} {j₁ j₂ : κ} {A B : CommRingCat} {φ : A ⟶ B}
+    {t : Spec A ⟶ X} {x : Spec A ⟶ ProjSpace κ ⨯ X} {y : Spec B ⟶ ProjSpace κ ⨯ X}
+    (hx_snd : x ≫ snd = t) (hy_snd : y ≫ snd = Spec.map φ ≫ t)
+    (hi₁ : LandsIn t (L.opens i₁)) (hi₂ : LandsIn (Spec.map φ ≫ t) (L.opens i₂))
+    (hj₁ : IsUnit (s j₁ i₁ A t)) (hj₂ : IsUnit (s j₂ i₂ B (Spec.map φ ≫ t)))
+    (hx : ((hyperplaneBundle κ).pull fst).IsHomogeneousCoords x fun k : κ ↦ s k i₁ A t)
+    (hy : ((hyperplaneBundle κ).pull fst).IsHomogeneousCoords y fun k : κ ↦
+      s k i₂ B (Spec.map φ ≫ t)) :
+    y = Spec.map φ ≫ x := by
+  obtain ⟨h_reg, h_trans⟩ := forall_and.1 hs
+  have hH : ((hyperplaneBundle κ).pull fst).IsProjEmbedding (snd (X := ProjSpace κ) (Y := X)) :=
+    isProjEmbedding_projSpace
+  have haL : LandsIn (Spec.map φ ≫ t) (L.opens i₁) := hi₁.comp _
+  have h_scale : (fun k ↦ s k i₂ B (Spec.map φ ≫ t)) =
+      L.transition i₂ i₁ B (Spec.map φ ≫ t) • (φ ∘ fun k ↦ s k i₁ A t) :=
+    funext fun k ↦ by simp [h_trans k i₂ i₁ B _ hi₂ haL, h_reg k i₁ φ t hi₁]
+  refine hH.eq_of_isHomogeneousCoords (by simp [hx_snd, hy_snd]) hy ?_
+    ⟨j₂, (hy.landsIn_iff_isUnit j₂).2 hj₂⟩
+  simpa only [h_scale] using (hx.map hH.isLinearSystem hj₁ φ).smul (L.isUnit_transition hi₂ haL)
+
 /-- Gluing of points with given coordinates. Let `s j` (`j : κ`, with `κ` finite) be sections of
 the line bundle `L`, where `s j i` is the function of `s j` on `L.opens i`. Let `C` be a line bundle
 indexed by pairs, used only for its cover, such that `C.opens (i, j)` lies in `L.opens i` and
@@ -456,9 +493,7 @@ lemma exists_hom_isHomogeneousCoords_of_cover [Finite κ] {s : κ → ι → Poi
       LandsIn t (C.opens a) → IsUnit (s a.2 a.1 A t)) :
     ∃ f : X ⟶ ProjSpace κ, ∀ (a : ι × κ) (A : CommRingCat) (t : Spec A ⟶ X), LandsIn t (C.opens a) →
       (hyperplaneBundle κ).IsHomogeneousCoords (t ≫ f) fun k : κ ↦ s k a.1 A t := by
-  obtain ⟨h_reg, h_trans⟩ := forall_and.1 hs
   let H : LineBundle (ProjSpace κ ⨯ X) κ := (hyperplaneBundle κ).pull fst
-  have hH : H.IsProjEmbedding snd := isProjEmbedding_projSpace
   have h_local (a : ι × κ) (A : CommRingCat) (t : Spec A ⟶ X) (ht : LandsIn t (C.opens a)) :
       ∃ x : Spec A ⟶ ProjSpace κ ⨯ X, x ≫ snd = t ∧ H.IsHomogeneousCoords x fun k ↦ s k a.1 A t :=
     exists_isHomogeneousCoords (i := a.2) t (hC_unit ht)
@@ -466,15 +501,9 @@ lemma exists_hom_isHomogeneousCoords_of_cover [Finite κ] {s : κ → ι → Poi
   -- On overlaps the coordinate vectors differ by the unit `L.transition`, so the points agree.
   have h_compat (a b : ι × κ) (A B : CommRingCat) (φ : A ⟶ B) (t : Spec A ⟶ X)
       (ha : LandsIn t (C.opens a)) (hb : LandsIn (Spec.map φ ≫ t) (C.opens b)) :
-      F b B (Spec.map φ ≫ t) hb = Spec.map φ ≫ F a A t ha := by
-    have haL : LandsIn (Spec.map φ ≫ t) (L.opens a.1) := (hC_le ha).comp _
-    have h_scale : (fun k ↦ s k b.1 B (Spec.map φ ≫ t)) =
-        L.transition b.1 a.1 B (Spec.map φ ≫ t) • (φ ∘ fun k ↦ s k a.1 A t) :=
-      funext fun k ↦ by simp [h_trans k b.1 a.1 B _ (hC_le hb) haL, h_reg k a.1 φ t (hC_le ha)]
-    refine hH.eq_of_isHomogeneousCoords (by simp [hF_snd]) (hF b B _ hb) ?_
-      ⟨b.2, ((hF b B _ hb).landsIn_iff_isUnit b.2).2 (hC_unit hb)⟩
-    simpa only [h_scale] using ((hF a A t ha).map hH.isLinearSystem (hC_unit ha) φ).smul
-      (L.isUnit_transition (hC_le hb) haL)
+      F b B (Spec.map φ ≫ t) hb = Spec.map φ ≫ F a A t ha :=
+    eq_comp_of_isHomogeneousCoords_section hs (hF_snd a A t ha) (hF_snd b B _ hb) (hC_le ha)
+      (hC_le hb) (hC_unit ha) (hC_unit hb) (hF a A t ha) (hF b B _ hb)
   obtain ⟨f, hf⟩ := exists_hom_of_cover C.isOpenCover F h_compat
   refine ⟨f ≫ fst, fun a A t ht ↦ ?_⟩
   simpa only [← Category.assoc, hf a A t ht] using IsHomogeneousCoords.pull_iff.1 (hF a A t ht)
@@ -495,7 +524,7 @@ lemma exists_landsIn_opens_iff_isUnit (p : Y ⟶ X) [hp : Surjective p] {s : κ 
     -- On `L.opens i` the function `s j i` is that of the section `σ`; take its basic open.
     refine ⟨X.basicOpen σ, fun {A t} ↦ ?_⟩
     rw [← and_iff_right_of_imp fun ht : LandsIn t _ ↦ ht.mono (X.basicOpen_le σ)]
-    exact and_congr_right fun ht ↦ by rw [landsIn_basicOpen ht, hσ A t ht]
+    exact and_congr_right fun ht ↦ by rw [landsIn_basicOpen, hσ A t ht]
   choose W hW using h_open
   -- At the residue field of a point `y` of `Y` some `s j i` is nonzero, so a unit.
   have h_mem (y : Y) : ∃ (i : ι) (j : κ), p y ∈ W i j := by
@@ -613,6 +642,8 @@ system, so that `L.transition i j` is the affine coordinate `x_j / x_i` on the c
 The morphism `s : X ⟶ S` is proper. Two ring-valued points of one chart with the same coordinates
 and the same image in `S` are equal.
 
+* `New.LineBundle.IsProjEmbedding.isFinite_of_picClass_eq_zero`: a projective embedding whose Picard
+  class vanishes has finite structure morphism.
 * `New.LineBundle.IsProjEmbedding.exists_affine_chart`: over an affine base the charts are affine,
   with coordinate rings generated by the coordinates.
 -/
@@ -664,6 +695,79 @@ lemma mul {N : LineBundle S κ} {b : S ⟶ Y} (hL : L.IsProjEmbedding s) (hN : N
     simpa [transition_self, hxN, hyN] using h_coord (j, k)
   exact hL.eq_of_transition_eq hxL hyL hL_coord (hN.eq_of_transition_eq hxN hyN hN_coord (by simpa))
 
+section FiniteOfTrivial
+
+open AffineSpace
+
+/-- If `L : LineBundle X ι` is a projective embedding, with charts indexed by `ι`, of `X` over `S`
+along `s : X ⟶ S`, and its transition functions `L.transition i j` equal
+`PointFn.ofSection (a j) * u i` on the chart `L.opens i` for global functions
+`a : ι → Γ(X, ⊤)` and point functions `u : ι → PointFn X`, then
+`homOfVector s a : X ⟶ 𝔸(ι; S)` is a monomorphism. -/
+private lemma mono_homOfVector {u : ι → PointFn X} {a : ι → Γ(X, ⊤)}
+    (hL : L.IsProjEmbedding s)
+    (ha : ∀ (j i : ι) (R : CommRingCat) (t : Spec R ⟶ X), LandsIn t (L.opens i) →
+      L.transition i j R t = (ofSection (a j) * u i) R t) :
+    Mono (homOfVector s a) := by
+  -- Two points with the same image pull back the same system, and `L` separates points.
+  have h_lin : L.IsLinearSystem := hL.isLinearSystem
+  refine ⟨fun {Z} x y hxy ↦ ?_⟩
+  have h_val (l : ι) (R : CommRingCat) (t : Spec R ⟶ Z) :
+      ofSection (a l) R (t ≫ x) = ofSection (a l) R (t ≫ y) := by
+    rw [← homOfVector_appTop_coord s a l, ofSection_appTop, ofSection_appTop,
+      Category.assoc, Category.assoc, hxy]
+  have h_base : x ≫ s = y ≫ s := by
+    rw [← homOfVector_over s a, reassoc_of% hxy]
+  suffices h_pull : L.pull x = L.pull y from hL.ext h_pull h_base
+  refine (h_lin.pull _).ext_of_transition_eq_mul (h_lin.pull _) fun i j k R t hi hj ↦ ?_
+  simp only [pull_opens, landsIn_preimage, pull_transition, PointFn.pull, Pi.mul_apply]
+    at ha hi hj ⊢
+  have h_one : ofSection (a i) R (t ≫ y) * u i R (t ≫ y) = 1 := by
+    rw [← ha i i R (t ≫ y) hi, L.transition_self i R _ hi]
+  change L.transition j k R (t ≫ x) =
+    L.transition j i R (t ≫ x) * L.transition i k R (t ≫ y)
+  rw [ha k j R (t ≫ x) hj, ha i j R (t ≫ x) hj, ha k i R (t ≫ y) hi, h_val k, h_val i]
+  linear_combination -(ofSection (a k) R (t ≫ y) * u j R (t ≫ x)) * h_one
+
+/-- If `L` is a projective embedding of `X` over `S` along `s : X ⟶ S` whose transition functions
+`L.transition i j` equal `PointFn.ofSection (a j) * u i` on `L.opens i` for global functions
+`a : ι → Γ(X, ⊤)` and point functions `u : ι → PointFn X`, then `homOfVector s a : X ⟶ 𝔸(ι; S)`
+is a closed immersion. -/
+private lemma isClosedImmersion_homOfVector (hL : L.IsProjEmbedding s) {u : ι → PointFn X}
+    {a : ι → Γ(X, ⊤)}
+    (ha : ∀ (j i : ι) (R : CommRingCat) (t : Spec R ⟶ X), LandsIn t (L.opens i) →
+      L.transition i j R t = (ofSection (a j) * u i) R t) :
+    IsClosedImmersion (homOfVector s a) := by
+  have h_mono : Mono (homOfVector s a) := hL.mono_homOfVector ha
+  have hs_proper : IsProper (homOfVector s a ≫ (𝔸(ι; S) ↘ S)) := by
+    rw [homOfVector_over]
+    exact hL.isProper
+  have h_proper : IsProper (homOfVector s a) := IsProper.of_comp _ (𝔸(ι; S) ↘ S)
+  exact (IsClosedImmersion.iff_isProper_and_mono _).mpr ⟨h_proper, h_mono⟩
+
+/-- If `L` is a projective embedding of `X` over `S` along `s : X ⟶ S` and its Picard class
+vanishes (`L.picClass = 0`), then `s` is finite. -/
+lemma isFinite_of_picClass_eq_zero (hL : L.IsProjEmbedding s) (h_class : L.picClass = 0) :
+    IsFinite s := by
+  have hs_proper : IsProper s := hL.isProper
+  refine IsFinite.iff_isProper_and_isAffineHom.mpr ⟨hs_proper, ?_⟩
+  obtain ⟨u, hu⟩ : ∃ u : ι → PointFn X, L.IsFrame u :=
+    exists_isFrame_of_picClass_eq_zero h_class
+  -- The `j`-th section of the system is a global function `a j` times the frame `u`.
+  have h_coords (j : ι) : ∃ a : Γ(X, ⊤), ∀ (i : ι) (R : CommRingCat)
+      (t : Spec R ⟶ X), LandsIn t (L.opens i) →
+        L.transition i j R t = (ofSection a * u i) R t :=
+    hu.exists_eq_mul (hL.isLinearSystem.isSection j)
+  choose a ha using h_coords
+  -- `s` factors as `homOfVector s a` followed by the structure map of affine space.
+  rw [← homOfVector_over s a]
+  have h_closed_imm : IsClosedImmersion (homOfVector s a) :=
+    hL.isClosedImmersion_homOfVector ha
+  -- A closed immersion followed by the structure map of affine space is affine.
+  infer_instance
+
+end FiniteOfTrivial
+
 variable [Finite ι]
 
 /-- If `L`, with a finite set `ι` of coordinates, is a projective embedding for `s : X ⟶ S`, then
@@ -681,6 +785,52 @@ lemma exists_isClosedImmersion (h : L.IsProjEmbedding s) :
     h.ext (by simp only [← hj_pull, ← pull_comp _ j, hab]) (by rw [← hj_snd, reassoc_of% hab])⟩
   exact ⟨j, (IsClosedImmersion.iff_isProper_and_mono j).2 ⟨.of_comp j snd, h_mono⟩, hj_snd, hj_pull⟩
 
+/-- The pull-back of the hyperplane bundle on `ProjSpace ι` to `ProjSpace ι ⨯ Spec R`. -/
+private noncomputable abbrev hyperplanePull (ι : Type) (R : CommRingCat) :
+    LineBundle (ProjSpace ι ⨯ Spec R) ι :=
+  (hyperplaneBundle ι).pull (fst (Y := Spec R))
+
+/-- The evaluation homomorphism `R[X_j] → A` sending each `X_j` to the `j`-th transition
+coordinate of `t₀ : Spec A ⟶ X` on chart `i` of `(hyperplanePull ι R).pull f`. -/
+private noncomputable abbrev transitionEvalHom {R A : CommRingCat} {s : X ⟶ Spec R}
+    {f : X ⟶ ProjSpace ι ⨯ Spec R} (i : ι) (t₀ : Spec A ⟶ X) :
+    of (MvPolynomial ι R) ⟶ A :=
+  ofHom (eval₂Hom (preimage (t₀ ≫ s)).hom fun j ↦
+    ((hyperplanePull ι R).pull f).transition i j A t₀)
+
+/-- Given a morphism `f : X ⟶ ProjSpace ι ⨯ Spec R` over `s : X ⟶ Spec R` and a point
+`t₀ : Spec A ⟶ X` landing in chart `i` of `(hyperplanePull ι R).pull f`, there is a point `t` of
+the standard chart `i` of `ProjSpace ι ⨯ Spec R` over `R[X_j]` whose pull-back along
+`transitionEvalHom i t₀` equals `t₀ ≫ f`. -/
+private lemma exists_specMap_eval₂Hom_comp_eq {R A : CommRingCat} {s : X ⟶ Spec R} (i : ι)
+    {f : X ⟶ ProjSpace ι ⨯ Spec R} (hf_snd : f ≫ snd = s) {t₀ : Spec A ⟶ X}
+    (ht₀ : LandsIn t₀ (((hyperplanePull ι R).pull f).opens i)) :
+    ∃ t : Spec (of (MvPolynomial ι R)) ⟶ ProjSpace ι ⨯ Spec R,
+      LandsIn t ((hyperplanePull ι R).opens i) ∧
+      Spec.map (transitionEvalHom (s := s) (f := f) i t₀) ≫ t = t₀ ≫ f := by
+  classical
+  have hN : (hyperplanePull ι R).IsProjEmbedding snd := isProjEmbedding_projSpace
+  -- Let `t` be the point of `(hyperplanePull ι R).opens i` over `R[X]` with coordinates `X j`
+  -- (and `1` at `i`).
+  obtain ⟨t, ht_snd, ht⟩ : ∃ t : Spec (of (MvPolynomial ι R)) ⟶ ProjSpace ι ⨯ Spec R,
+      t ≫ snd = specMap C ∧ (hyperplanePull ι R).IsHomogeneousCoords t (update .X i 1) :=
+    exists_isHomogeneousCoords (i := i) _ (by simp)
+  have ht_in : LandsIn t ((hyperplanePull ι R).opens i) := (ht.landsIn_iff_isUnit i).2 (by simp)
+  -- Its image under `transitionEvalHom` is `t₀ ≫ f`: both points have the affine coordinates
+  -- `transitionEvalHom (update X i 1 k)` in the chart `(hyperplanePull ι R).opens i`.
+  have h_eq (k : ι) :
+      (hyperplanePull ι R).transition i k A
+          (Spec.map (transitionEvalHom (s := s) (f := f) i t₀) ≫ t) =
+        ((hyperplanePull ι R).pull f).transition i k A t₀ := by
+    rw [hN.isLinearSystem.isRegularOn_transition i k _ t ht_in,
+      ht.transition_eq_mul_inverse (by simp) k]
+    obtain rfl | hk := eq_or_ne k i
+    · rw [((hyperplanePull ι R).pull f).transition_self k A t₀ ht₀]
+      simp
+    · simp [transitionEvalHom, hk]
+  exact ⟨t, ht_in, hN.eq_of_transition_eq (ht_in.comp _) ht₀ h_eq
+    (by simp [ht_snd, hf_snd, ← map_comp, ← ofHom_comp])⟩
+
 /-- Let `R` be a ring, `X` a scheme with a morphism `s : X ⟶ Spec R`, `ι` a finite coordinate set,
 `N` the hyperplane bundle pulled back to `ProjSpace ι ⨯ Spec R`, and `f : X ⟶ ProjSpace ι ⨯ Spec R`
 a closed immersion over `s`. For a chart index `i`, if the standard chart `N.opens i` and its
@@ -696,35 +846,17 @@ private lemma surjective_eval₂Hom_transition {R : CommRingCat} {s : X ⟶ Spec
     Function.Surjective
       (eval₂Hom (preimage (hU.fromSpec ≫ s)).hom fun j ↦
         (((hyperplaneBundle ι).pull (fst (Y := Spec R))).pull f).transition i j _ hU.fromSpec) := by
-  classical
-  let N : LineBundle (ProjSpace ι ⨯ Spec R) ι := (hyperplaneBundle ι).pull (fst (Y := Spec R))
-  have hN : N.IsProjEmbedding snd := isProjEmbedding_projSpace
-  revert hU hU_in
-  set L : LineBundle X ι := N.pull f
-  intro hU hU_in
-  let φ : of (MvPolynomial ι R) ⟶ Γ(X, L.opens i) :=
-    ofHom (eval₂Hom (preimage (hU.fromSpec ≫ s)).hom fun j ↦ L.transition i j _ hU.fromSpec)
-  -- Let `t` be the point of `N.opens i` over `R[X]` with coordinates `X j` (and `1` at `i`).
-  obtain ⟨t, ht_snd, ht⟩ : ∃ t : Spec (of (MvPolynomial ι R)) ⟶ ProjSpace ι ⨯ Spec R,
-      t ≫ snd = specMap C ∧ N.IsHomogeneousCoords t (update .X i 1) :=
-    exists_isHomogeneousCoords (i := i) _ (by simp)
-  have ht_in : LandsIn t (N.opens i) := (ht.landsIn_iff_isUnit i).2 (by simp)
-  -- Its image under `φ` is the tautological point of `L.opens i`, followed by `f`: both points
-  -- have the affine coordinates `φ (update X i 1 k)` in the chart `N.opens i`.
-  have h_eq (k : ι) : N.transition i k _ (Spec.map φ ≫ t) = L.transition i k _ hU.fromSpec := by
-    rw [hN.isLinearSystem.isRegularOn_transition i k φ t ht_in,
-      ht.transition_eq_mul_inverse (by simp) k]
-    obtain rfl | hk := eq_or_ne k i
-    · simp [L.transition_self k _ _ hU_in]
-    · simp [φ, hk]
-  have h_image : Spec.map φ ≫ t = hU.fromSpec ≫ f := hN.eq_of_transition_eq (ht_in.comp _) hU_in
-    h_eq (by simp [φ, ht_snd, hf_snd, ← map_comp, ← ofHom_comp])
-  -- Sections over `L.opens i` lift to sections `r` over `N.opens i`, and `φ (r t)` is the
-  -- pull-back of `r`.
+  obtain ⟨t, ht_in, h_image⟩ : ∃ t : Spec (of (MvPolynomial ι R)) ⟶ ProjSpace ι ⨯ Spec R,
+      LandsIn t ((hyperplanePull ι R).opens i) ∧
+      Spec.map (transitionEvalHom (s := s) (f := f) i hU.fromSpec) ≫ t = hU.fromSpec ≫ f :=
+    exists_specMap_eval₂Hom_comp_eq i hf_snd hU_in
+  -- Sections over `((hyperplanePull ι R).pull f).opens i` lift to sections `r` over
+  -- `(hyperplanePull ι R).opens i`, and `transitionEvalHom (r t)` is the pull-back of `r`.
   refine (f.app_surjective _ hW).forall.2 fun r ↦ ⟨ofSection r _ t, ?_⟩
-  change φ (ofSection r _ t) = f.app (N.opens i) r
-  rw [← isRegularOn_ofSection r φ t ht_in, h_image, ← Category.id_comp hU.fromSpec, ← Spec.map_id]
-  exact ofSection_map_fromSpec hU (f.app (N.opens i) r) (𝟙 _)
+  change transitionEvalHom (s := s) (f := f) i hU.fromSpec (ofSection r _ t) =
+    f.app ((hyperplanePull ι R).opens i) r
+  rw [← isRegularOn_ofSection r _ t ht_in, h_image, ← Category.id_comp hU.fromSpec, ← Spec.map_id]
+  exact ofSection_map_fromSpec hU (f.app ((hyperplanePull ι R).opens i) r) (𝟙 _)
 
 /-- Let `L`, with finitely many coordinates, embed `X` projectively over `Spec R`. Then each chart
 `L.opens i` is affine and there is a ring map `φ` from `R[X_j]` to the sections over it that (a)
@@ -882,5 +1014,78 @@ lemma IsProjEmbedding.pow {s : X ⟶ S} (h : L.IsProjEmbedding s) {m : ℕ} (hm 
     fun hxy ↦ by simpa using hxy ⟨0, hm.pos⟩
 
 end New.LineBundle
+
+/-! ## Global coordinate sections of a linear system -/
+
+namespace New.Variety
+
+section GlobalSections
+
+open CategoryTheory AlgebraicGeometry LineBundle Spec
+
+variable {R : Type} [CommRing R] {X : Over (Spec (CommRingCat.of R))} {ι : Type}
+  {L : LineBundle X.left ι} (h : L.IsLinearSystem)
+
+/-- For a linear system `L` on an `R`-scheme and an index `j`, the `j`-th coordinate as an element
+of the `R`-module `H⁰(L)` of global sections. -/
+def coordSection (j : ι) : L.H0 R :=
+  ⟨fun i ↦ L.transition i j, h.isSection j, fun _ _ _ ht ↦ h.transition_eq_zero j ht⟩
+
+/-- On the `i`-th chart, the `j`-th coordinate section `coordSection h j` is the transition
+function `L.transition i j`. -/
+lemma coordSection_val (i j : ι) : (coordSection h j).val i = L.transition i j :=
+  rfl
+
+/-- Two sections of `L` are equal if they agree on each chart `L.opens i`. Only charts on which both
+`i`-th components are regular need to be checked, and there they must agree at all points that land
+in the chart. -/
+lemma H0_ext {r s : L.H0 R}
+    (h_agree : ∀ {i : ι}, (r.val i).IsRegularOn (L.opens i) → (s.val i).IsRegularOn (L.opens i) →
+      ∀ (B : CommRingCat) (t : Spec B ⟶ X.left), LandsIn t (L.opens i) →
+        r.val i B t = s.val i B t) :
+    r = s := by
+  obtain ⟨⟨hr_reg, -⟩, hr_zero⟩ := r.prop
+  obtain ⟨⟨hs_reg, -⟩, hs_zero⟩ := s.prop
+  ext i B t
+  -- on `L.opens i` this is `h_agree`; off it the `i`-th components of both sections vanish
+  by_cases ht : LandsIn t (L.opens i)
+  · exact h_agree (hr_reg i) (hs_reg i) B t ht
+  · rw [hr_zero i B t ht, hs_zero i B t ht]
+
+/-- Scalar multiplication on `L.H0 R` acts pointwise on each chart via the structure map
+`R → B` of the point `t : Spec B ⟶ X.left`. -/
+lemma H0_smul (a : R) (s : L.H0 R) (i : ι) (B : CommRingCat) (t : Spec B ⟶ X.left) :
+    (a • s).val i B t = (preimage (t ≫ X.hom)).hom a * s.val i B t :=
+  rfl
+
+end GlobalSections
+
+end New.Variety
+
+/-! ## Values of homogeneous forms -/
+
+namespace New.ThetaTori
+
+open Submodule MvPolynomial Set
+
+section FormSpan
+
+variable {ι : Type} (R : Type*) {A : Type*} [CommRing R] [CommRing A] [Algebra R A]
+  (x : ι → A) (m : ℕ)
+
+/-- The `m`-th power of the `R`-span of the `x_i` in `A`, that is, the values at `x` of the forms
+of degree `m` over `R`. -/
+abbrev formSpan : Submodule R A := span R (range x) ^ m
+
+/-- Evaluation at `x` maps the homogeneous polynomials of degree `m` over `R` onto
+`New.ThetaTori.formSpan R x m`. -/
+lemma map_homogeneousSubmodule_eq_formSpan :
+    (homogeneousSubmodule ι R m).map (aeval x).toLinearMap = formSpan R x m := by
+  simp [Submodule.map_pow, ← homogeneousSubmodule_one_pow R m, map_span,
+    homogeneousSubmodule_one_eq_span_X, ← range_comp']
+
+end FormSpan
+
+end New.ThetaTori
 
 end

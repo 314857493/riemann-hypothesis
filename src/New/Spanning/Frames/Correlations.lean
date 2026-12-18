@@ -208,13 +208,8 @@ namespace PlaceData
 @[simp]
 lemma isNear_mul_iff (hξ : ξ ∈ partialUnitriangularGroup j) :
     F.IsNear j (ξ * g) ↔ F.IsNear j g := by
-  constructor
-  · rintro ⟨η, hη, h_box⟩
-    refine ⟨η * ξ, mul_mem hη hξ, ?_⟩
-    rwa [mul_assoc]
-  · rintro ⟨η, hη, h_box⟩
-    refine ⟨η * ξ⁻¹, mul_mem hη (inv_mem hξ), ?_⟩
-    rwa [mul_assoc, inv_mul_cancel_left]
+  refine (Equiv.mulRight ξ).exists_congr fun η ↦ ?_
+  simp only [Equiv.coe_mulRight, mul_mem_cancel_right hξ, mul_assoc]
 
 /-- If g is near at i (an element of `partialUnitriangularGroup i` moves it into `F.boxSet`), it is
 near at every j ≤ i, since these groups decrease with i. -/
@@ -230,6 +225,19 @@ lemma IsNear.of_floorGroup_mul (h_near : F.IsNear i (x * g)) (hx : x ∈ floorGr
   (isNear_mul_iff (mem_partialUnitriangularGroup_of_mem_floorGroup hx)).mp (h_near.anti hji)
 
 open Pointwise in
+/-- The pointwise product of a subgroup `H` with a set `S` consists of the elements `g` for which
+some `ξ ∈ H` moves `g` into `S`. -/
+private lemma subgroup_mul_eq_setOf_exists_mul {G : Type*} [Group G] (H : Subgroup G) (S : Set G) :
+    (H : Set G) * S = {g : G | ∃ ξ ∈ H, ξ * g ∈ S} := by
+  ext g
+  constructor
+  · rintro ⟨ξ, hξ, x, hx, rfl⟩
+    refine ⟨ξ⁻¹, inv_mem hξ, ?_⟩
+    rwa [inv_mul_cancel_left]
+  · rintro ⟨ξ, hξ, hξ_mem⟩
+    exact ⟨ξ⁻¹, inv_mem hξ, ξ * g, hξ_mem, inv_mul_cancel_left ξ g⟩
+
+open Pointwise in
 /-- The set of points of the unitary group that are near at `j` for the place datum `F` (some
 element of `partialUnitriangularGroup j` moves them into the compact set `F.boxSet`) is
 measurable. -/
@@ -239,16 +247,22 @@ lemma measurableSet_isNear : MeasurableSet {g : T.G | F.IsNear j g} := by
   have h_closed : IsClosed (T.partialUnitriangularGroup j : Set T.G) :=
     isClosed_of_entries_eq_one (H := partialUnitriangularGroup j) .rfl
   have h_box : IsCompact F.boxSet := F.isCompact_boxSet_and_measurableSet_positions.1
-  have h_eq : (T.partialUnitriangularGroup j : Set T.G) * F.boxSet = {g : T.G | F.IsNear j g} := by
-    ext g
-    constructor
-    · rintro ⟨ξ, hξ, x, _, rfl⟩
-      refine ⟨ξ⁻¹, inv_mem hξ, ?_⟩
-      rwa [inv_mul_cancel_left]
-    · rintro ⟨ξ, hξ, hξ_box⟩
-      exact ⟨ξ⁻¹, inv_mem hξ, ξ * g, hξ_box, inv_mul_cancel_left ξ g⟩
+  have h_eq : (T.partialUnitriangularGroup j : Set T.G) * F.boxSet = {g : T.G | F.IsNear j g} :=
+    subgroup_mul_eq_setOf_exists_mul (T.partialUnitriangularGroup j) F.boxSet
   rw [← h_eq]
   exact (h_closed.mul_right_of_isCompact h_box).measurableSet
+
+/-- If `l < 𝔰.n` and `y` is not near at floor `l + 1`, then almost no point `x` for
+`F.quotientMeasureFrom (l + 1)` makes `x * y` near at `𝔰.ϱ + 2`, so
+`{x | F.IsNear (𝔰.ϱ + 2) (x * y)}` has measure zero. -/
+private lemma quotientMeasureFrom_isNear_eq_zero {l : ℕ} (hl : l < 𝔰.n) {y : T.G}
+    (hy : ¬ F.IsNear (l + 1) y) :
+    F.quotientMeasureFrom (l + 1) {x : T.G | F.IsNear (𝔰.ϱ + 2) (x * y)} = 0 := by
+  have h_ae : ∀ᵐ x : T.G ∂F.quotientMeasureFrom (l + 1), x ∈ floorGroup (l + 1) :=
+    ae_descConv_mem ae_floorMeasure_mem
+  refine measure_eq_zero_iff_ae_notMem.2 ?_
+  filter_upwards [h_ae] with x hx_floor hx
+  exact hy (IsNear.of_floorGroup_mul hx hx_floor)
 
 /-- Peeling off one floor in `quotientMeasureFrom`: if `l < 𝔰.n`, the `l`-th floor gives
 `{σ | F.IsNear (l + 1) (σ * c)}` mass at most `V`, and for every `σ` the higher floors from `l + 1`
@@ -265,12 +279,8 @@ private lemma quotientMeasureFrom_isNear_le_mul {V C : ℝ≥0∞} {l : ℕ} (hl
     F.quotientMeasureFrom (l + 1) {x : T.G | F.IsNear (𝔰.ϱ + 2) (x * (σ * c))}
   let N : Set T.G := {σ : T.G | F.IsNear (l + 1) (σ * c)}
   -- if `σ * c` is not near at `l + 1`, no point `x * σ * c` with `x` on the higher floors is near
-  have h_support : support mass ⊆ N := by
-    have h_ae : ∀ᵐ x : T.G ∂F.quotientMeasureFrom (l + 1), x ∈ floorGroup (l + 1) :=
-      ae_descConv_mem ae_floorMeasure_mem
-    refine support_subset_iff'.2 fun σ hσ ↦ measure_eq_zero_iff_ae_notMem.2 ?_
-    filter_upwards [h_ae] with x hx_floor hx
-    exact hσ (IsNear.of_floorGroup_mul hx hx_floor)
+  have h_support : support mass ⊆ N :=
+    support_subset_iff'.2 fun σ hσ ↦ F.quotientMeasureFrom_isNear_eq_zero hl hσ
   calc F.quotientMeasureFrom l {g : T.G | F.IsNear (𝔰.ϱ + 2) (g * c)}
     _ = ∫⁻ σ : T.G, mass σ ∂F.floorMeasure l := by
       rw [quotientMeasureFrom_eq_succ_mconv, mconv_apply_eq_lintegral h_meas]

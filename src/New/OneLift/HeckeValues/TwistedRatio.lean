@@ -119,55 +119,9 @@ lemma vacuumScale_pow_mul_pow_rowLengthSum_ne_zero (k : ℕ) :
       0 := by
   simp
 
-variable (p) in
-/-- For a critical pair `p : D.CriticalPair`, `(1 : ℝ) ≤ p.z`. -/
-lemma one_le_cast_z : (1 : ℝ) ≤ p.z := mod_cast p.z_mem.left
-
-variable (p) in
-/-- The weight `-c` of the character `ν` of a pair `p = (ν, z)`, that is, the function
-`v ↦ -(p.negWeight v)` on `D.Φ` with `c = p.negWeight`, is not zero, as `1 ≤ z ≤ c(v)` for every
-`v`. -/
-lemma neg_negWeight_ne_zero : (fun v : D.Φ ↦ -(p.negWeight v : ℤ)) ≠ 0 := by
-  refine Function.ne_iff.2 ⟨1, ?_⟩
-  simpa [Nat.one_le_iff_ne_zero] using p.z_mem.left.trans (p.le_negWeight 1)
-
-variable (p) in
-/-- Let `p = (ν, z)` be a pair, `ϑ` a tame character and `s` an integer. The `L`-function of
-`(ν ϑ ^ s)⁻¹`, without the Euler factors at the chosen places, the modulus `ϑ.Q` and their
-conjugates, is not zero at `z`. -/
-lemma L_mul_zpow_inv_ne_zero (s : ℤ) :
-    (p.character * ϑ.toAutChar ^ s)⁻¹.L ({w : FinPlace D.E | D.IsChosen w} ∪ ϑ.Q) p.z ≠ 0 := by
-  -- As `ϑ` has weight zero, `(ν ϑ ^ s)⁻¹` has weight `c ≠ 0`.
-  refine (p.hasWeight.mul (ϑ.hasWeight.zpow s)).inv.L_ne_zero
-    (D.finite_isChosen.union ϑ.Q.finite_toSet) ?_ p.one_le_cast_z
-  simpa using p.neg_negWeight_ne_zero
-
 /-- The norm `ϑ.normQ = ∏ w ∈ ϑ.Q, w.q` of the modulus of a tame character `ϑ` is positive. -/
 private lemma normQ_pos : 0 < ϑ.normQ :=
   Nat.pos_of_ne_zero (by simp [Finset.prod_eq_zero_iff, IsDedekindDomain.HeightOneSpectrum.ne_bot])
-
-/-- Let `p = (ν, z)` be a critical pair with `z ≥ 2` and `ϑ` a tame character. The lift
-`trivialLift H ϑ` of the character `ν ϑ`, from U(1) to the definite `U(2 z)`, is nonzero. -/
-@[simp]
-lemma trivialLift_ne_zero : trivialLift H ϑ ≠ 0 := by
-  obtain ⟨C, hC, h_norm_sq⟩ := exists_norm_sq_trivialLift_eq_mul_L H
-  -- The squared norm of the unscaled lift is a product of nonzero numbers.
-  have h_ne : (‖(lValueData H ϑ).trivialLift‖ : ℂ) ^ 2 ≠ 0 := by
-    rw [h_norm_sq]
-    exact mul_ne_zero (mul_ne_zero hC (by simpa [-mul_inv_rev] using p.L_mul_zpow_inv_ne_zero ϑ 1))
-      (pow_ne_zero _ (Nat.cast_ne_zero.2 (normQ_pos ϑ).ne'))
-  rw [trivialLift]
-  exact smul_ne_zero (p.vacuumScale_pow_mul_pow_rowLengthSum_ne_zero (card n)) (by simpa using h_ne)
-
-open scoped ComplexOrder in
-/-- Let `p = (ν, z)` be a critical pair and `H` the hypothesis that the index set `n` has `2 z`
-elements, with `z ≥ 2`, and let `ϑ` be a tame character. The algebraic part `algPart H
-ϑ = ‖trivialLift H ϑ‖ ^ 2 / N(Q) ^ (card n - 1)` is a positive real number. -/
-lemma algPart_pos : 0 < algPart H ϑ := by
-  have h_norm : 0 < ‖trivialLift H ϑ‖ := norm_pos_iff.2 (trivialLift_ne_zero H ϑ)
-  have h_level : 0 < ϑ.normQ := normQ_pos ϑ
-  rw [algPart]
-  exact_mod_cast (show (0 : ℝ) < ‖trivialLift H ϑ‖ ^ 2 / ϑ.normQ ^ (card n - 1) by positivity)
 
 /-- Let `p = (ν, z)` be a critical pair and `H : p.HasLiftRank n` the hypothesis that the index set
 `n` has `2 z` elements, with `z ≥ 2`. For a tame character `ϑ` of modulus `Q`, `algPart H ϑ` is the
@@ -193,6 +147,28 @@ theorem exists_ne_zero_algPart_eq_mul_L :
         ring
     _ = ‖scale‖ ^ 2 * C * (p.character * ϑ.toAutChar)⁻¹.L ({w | D.IsChosen w} ∪ ϑ.Q) p.z := by
         rw [h_norm_sq, mul_div_cancel_right₀ _ (pow_ne_zero _ h_level), ← mul_assoc]
+
+/-- Let `p = (ν, z)` be a critical pair with `z ≥ 2` and `ϑ` a tame character. The lift
+`trivialLift H ϑ` of the character `ν ϑ`, from U(1) to the definite `U(2 z)`, is nonzero. -/
+@[simp]
+lemma trivialLift_ne_zero : trivialLift H ϑ ≠ 0 := by
+  obtain ⟨A, hA, h_value⟩ := exists_ne_zero_algPart_eq_mul_L H
+  -- The normalized squared norm is a nonzero multiple of a nonzero L-value.
+  have h_ne : algPart H ϑ ≠ 0 := by
+    rw [h_value]
+    exact mul_ne_zero hA (by simpa [-mul_inv_rev] using p.L_mul_zpow_inv_ne_zero ϑ 1)
+  intro h_zero
+  exact h_ne (by simp [algPart, h_zero])
+
+open scoped ComplexOrder in
+/-- Let `p = (ν, z)` be a critical pair and `H` the hypothesis that the index set `n` has `2 z`
+elements, with `z ≥ 2`, and let `ϑ` be a tame character. The algebraic part `algPart H
+ϑ = ‖trivialLift H ϑ‖ ^ 2 / N(Q) ^ (card n - 1)` is a positive real number. -/
+lemma algPart_pos : 0 < algPart H ϑ := by
+  have h_norm : 0 < ‖trivialLift H ϑ‖ := norm_pos_iff.2 (trivialLift_ne_zero H ϑ)
+  have h_level : 0 < ϑ.normQ := normQ_pos ϑ
+  rw [algPart]
+  exact_mod_cast (show (0 : ℝ) < ‖trivialLift H ϑ‖ ^ 2 / ϑ.normQ ^ (card n - 1) by positivity)
 
 open scoped ComplexOrder in
 /-- The sign in `p.ratio ϑ` is the default `1`, so this is the ratio of the absolute values of the
@@ -244,21 +220,6 @@ lemma ratio_eq_integralAlgebraicPart_div :
   rw [ratio_eq_algPart_div H, integralAlgebraicPart, integralAlgebraicPart,
     mul_div_mul_left _ _ p.cast_chosenGroupOrder_mul_denomBound_sq_ne_zero]
 
-variable (p) in
-/-- For a pair `p = (ν, z)`, a tame character `ϑ` and a sign `s = ±1`, the ratio `p.ratio ϑ s` of
-the absolute values of the `L`-values at `z` of `(ν ϑ ^ s)⁻¹` and of `ν⁻¹` is nonzero. -/
-lemma ratio_ne_zero (s : ℤˣ) : p.ratio ϑ s ≠ 0 := by
-  have h_den : p.character⁻¹.L {w | D.IsChosen w} p.z ≠ 0 := by
-    simpa [toAutChar_one_and_toTwist_one_and_Q_one] using p.L_mul_zpow_inv_ne_zero .one 0
-  simpa [ratio, -mul_inv_rev] using ⟨p.L_mul_zpow_inv_ne_zero ϑ s, h_den⟩
-
-variable (p) in
-/-- For a pair `p`, a tame character `ϑ` and a sign `s = ±1`, the ratio `p.ratio ϑ s`, a quotient
-of absolute values, is real: complex conjugation fixes it. -/
-lemma star_ratio (s : ℤˣ) :
-    star (p.ratio ϑ s) = p.ratio ϑ s := by
-  simp [ratio]
-
 end New.Data.CriticalPair
 
 namespace New
@@ -288,53 +249,13 @@ end
 
 end New
 
-/-!
-## Products of squared L-values of a twist
-
-The section opens with `New.Data.IsRegularFamily.heightLe_of_eq_zpow_mul`: for a family of twists
-with `IsRegularFamily`, a bound on the height of a family of numbers survives multiplication by
-powers of the norms of the moduli, such as the power in
-`New.Data.CriticalPair.lValueProd_eq_mul_prod_ratio_sq`.
--/
+/-! ## Products of squared L-values of a twist -/
 
 namespace New.Data
 
 open Finset Exchange
 
 variable {P : Parameters} {D : Data P}
-
-/-- For each pair `ι` of a prime `ℓ` and an isomorphism `ℂ ≃ ℚ̄_ℓ` let `θ ι` be an `m`-fold twist
-(`New.Data.MFoldTwist`: a twist whose tame part has nontrivial powers of exponent `1, …, m` at the
-places of its modulus, for the number `m = D.m` fixed by the data `D`). Assume that the
-family is regular (`New.Data.IsRegularFamily`: small ratios and bounded denominators), so that the
-norm of the modulus of `θ ι` is prime to `ℓ`. Height at most `c` (`TauCeti.PrimePadicIso.HeightLe`)
-means that there are `H ≠ 0`, a real `α` and reals `h ℓ ≥ 0` with `‖σ H‖ ≤ exp α` for every
-automorphism `σ` of `ℂ`, with `ℓ`-adic absolute value of `H * y ι` at most `ℓ ^ h ℓ` for every `ι`,
-and with `α + ∑ ℓ ∈ T, h ℓ * log ℓ ≤ c` for every finite set `T` of primes. If the family `y` has
-height at most `c ≤ c'`, and each `y' ι` is zero or is `y ι` times an integer power of that norm,
-then `y'` has height at most `c'`. -/
-lemma IsRegularFamily.heightLe_of_eq_zpow_mul {c c' : ℝ} {y y' : PrimePadicIso → ℂ}
-    {θ : PrimePadicIso → D.MFoldTwist} (hθ : D.IsRegularFamily θ) (h_height : HeightLe y c)
-    (hc : c ≤ c') (hy : ∀ ι : PrimePadicIso, y' ι ≠ 0 → ∃ k : ℤ, y' ι = (θ ι).normQ ^ k * y ι) :
-    HeightLe y' c' := by
-  choose! k hk using hy
-  -- Multiplying by powers of numbers prime to `ℓ` keeps the bound on the height.
-  refine (h_height.rpow_mul _ (fun ι ↦ k ι) hθ.coprime).mono hc fun ι ↦ ?_
-  by_cases h_zero : y' ι = 0
-  · simp only [h_zero, map_zero, norm_zero, norm_nonneg]
-  · rw [hk ι h_zero, Rat.cast_intCast, Real.rpow_intCast, Complex.ofReal_zpow,
-      Complex.ofReal_natCast]
-
-/-- The pair with the same character as `p` and the point `max 1 (min z p.z)`; for `1 ≤ z ≤ p.z`
-this is `z`. Clamping makes the definition total. -/
-def CriticalPair.lowerPoint (p : D.CriticalPair) (z : ℕ) : CriticalPair D :=
-  { p with
-    z := 1 ⊔ z ⊓ p.z
-    z_mem :=
-      ⟨le_sup_left,
-        sup_le (p.z_mem.left.trans p.z_mem.right) (inf_le_right.trans p.z_mem.right)⟩
-    le_negWeight := fun v ↦ sup_le (p.z_mem.left.trans (p.le_negWeight v))
-      (inf_le_right.trans (p.le_negWeight v)) }
 
 /-- No place of the modulus `Q` of a tame character `ϑ` is a chosen place. -/
 lemma TameChar.disjoint_isChosen_Q (ϑ : D.TameChar) :
@@ -346,15 +267,16 @@ namespace CriticalPair
 
 variable (p : D.CriticalPair) (s : ℤˣ) (ϑ : D.TameChar)
 
-/-- For `1 ≤ z ≤ p.z`, the ratio of the pair `p.lowerPoint z = (ν, z)` at a tame character `ϑ` and
-a sign `s` is the quotient of the absolute values of the `L`-values at `z` of `(ν ϑ ^ s)⁻¹` and of
-`ν⁻¹`. -/
-lemma ratio_lowerPoint {z : ℕ} (hz : z ∈ Icc 1 p.z) :
-    (p.lowerPoint z).ratio ϑ s =
-      ‖(p.character * ϑ.toAutChar ^ (s : ℤ))⁻¹.L ({w : FinPlace D.E | D.IsChosen w} ∪ ϑ.Q) z‖ /
-        ‖p.character⁻¹.L {w : FinPlace D.E | D.IsChosen w} z‖ := by
-  simp only [ratio, lowerPoint, inf_of_le_left (mem_Icc.1 hz).right,
-    sup_of_le_right (mem_Icc.1 hz).left]
+/-- For `1 ≤ z ≤ p.z`, the squared absolute value of the twisted `L`-value at `z` equals the
+squared absolute value of the untwisted `L`-value times the square of
+`(p.lowerPoint z).ratio ϑ s`. -/
+private lemma norm_sq_L_eq_mul_ratio_lowerPoint_sq {z : ℕ} (hz : z ∈ Icc 1 p.z) :
+    (‖(p.character * ϑ.toAutChar ^ (s : ℤ))⁻¹.L ({w | D.IsChosen w} ∪ ϑ.Q) z‖ : ℂ) ^ 2 =
+      ‖p.character⁻¹.L {w | D.IsChosen w} z‖ ^ 2 * (p.lowerPoint z).ratio ϑ s ^ 2 := by
+  -- As the ratio is not zero, neither is its denominator.
+  have h_ratio : (p.lowerPoint z).ratio ϑ s ≠ 0 := (p.lowerPoint z).ratio_ne_zero ϑ s
+  rw [p.ratio_lowerPoint s ϑ hz] at h_ratio ⊢
+  rw [← mul_pow, mul_div_cancel₀ _ (div_ne_zero_iff.1 h_ratio).right]
 
 /-- Let `p` be a pair with character `ν`, let `ϑ` be a tame character of modulus `Q` and `s` a sign.
 Recall `lValueProd S χ e = ∏_{w ∈ S} q_w ^ e ^ 2 * ∏_{1 ≤ z ≤ e} |L^S(z, χ)| ^ 2`. This product up
@@ -374,11 +296,8 @@ lemma lValueProd_eq_mul_prod_ratio_sq :
       finprod_mem_coe_finset]
   have h_factor (z : ℕ) (hz : z ∈ Icc 1 p.z) :
       (‖(p.character * ϑ.toAutChar ^ (s : ℤ))⁻¹.L ({w | D.IsChosen w} ∪ ϑ.Q) z‖ : ℂ) ^ 2 =
-        ‖p.character⁻¹.L {w | D.IsChosen w} z‖ ^ 2 * (p.lowerPoint z).ratio ϑ s ^ 2 := by
-    -- As the ratio is not zero, neither is its denominator.
-    have h_ratio : (p.lowerPoint z).ratio ϑ s ≠ 0 := (p.lowerPoint z).ratio_ne_zero ϑ s
-    rw [p.ratio_lowerPoint s ϑ hz] at h_ratio ⊢
-    rw [← mul_pow, mul_div_cancel₀ _ (div_ne_zero_iff.1 h_ratio).right]
+        ‖p.character⁻¹.L {w | D.IsChosen w} z‖ ^ 2 * (p.lowerPoint z).ratio ϑ s ^ 2 :=
+    p.norm_sq_L_eq_mul_ratio_lowerPoint_sq s ϑ hz
   rw [lValueProd, lValueProd, h_norm]
   push_cast [prod_congr rfl h_factor, prod_mul_distrib]
   ring

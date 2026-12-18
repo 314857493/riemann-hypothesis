@@ -55,6 +55,8 @@ namespace New.Data
 
 variable {P : Parameters} {D : Data P} (ϑ : D.TameChar)
 
+/-- The basis index type `D.Y j` of the space `Y_j` is nonempty for every `j`, as it contains the
+first block `D.RowIndex` via `BlockIndex.firstBlock j`. -/
 instance (j : ℕ) : Nonempty (D.Y j) := .map (BlockIndex.firstBlock j) inferInstance
 
 /-- The forms on U(Y_j) of the type given by the parameter `New.Data.paramY` and the signs of Y_j,
@@ -131,10 +133,7 @@ def liftY (j : ℕ) : D.FormY j →ₗ[ℂ] D.FormY (j + 1) :=
 /-- The group of reductions that cuts out the level on Y_m: the families in ∏_w GL(Y_m mod w), w
 over the level places, that are 1 at the chosen places above p₀, p₁ (the left summand) and block
 upper triangular at the places of Q (the right summand). -/
-def lastResidueLevel :
-    Subgroup
-      (∀ x : (D.levelPlaces ϑ).ChosenIndex ⊕ (D.levelPlaces ϑ).TwistIndex,
-        GL (D.Y D.m) (ResField ((D.levelPlaces ϑ).placeAt x))) :=
+def lastResidueLevel : Subgroup (LevelReductionsY ϑ D.m) :=
   Subgroup.pi Set.univ fun
     | Sum.inl _ => ⊥
     | Sum.inr _ => parabolic (blockNumber D.m)

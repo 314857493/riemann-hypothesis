@@ -8,10 +8,12 @@ name: inbox review
 #
 # The job is skipped when the review cannot change anything: the pull request is neither in the
 # inbox nor labelled `need human` and the review does not ask for a maintainer's decision, or a bot
-# or the author wrote the review. The script reads the verdict itself: the review's text is only
-# searched here, to start fewer runs. On a pull request by a first-time contributor GitHub
-# may hold the run for approval. It does not need approving: the inbox workflow follows it anyway,
-# and the sweep catches the review in any case.
+# or the author wrote the review. An author's own review, such as a reply to a review comment, is
+# relayed when the pull request is labelled `awaiting-author`, since it puts the pull request back
+# in the inbox. The script reads the verdict itself: the review's text is only searched here, to
+# start fewer runs. On a pull request by a first-time contributor GitHub may hold the run for
+# approval. It does not need approving: the inbox workflow follows it anyway, and the sweep catches
+# the review in any case.
 #
 # GitHub runs this file as it is in the pull request's merge commit, which it makes again only now
 # and then, and not while the pull request conflicts with its base. A pull request whose merge
@@ -39,11 +41,13 @@ concurrency:
 jobs:
   relay:
     if: >-
-      ${{ (contains(github.event.pull_request.labels.*.name, 'inbox') ||
-           contains(github.event.pull_request.labels.*.name, 'need human') ||
-           contains(github.event.review.body, 'needs maintainer decision')) &&
-          github.event.sender.type != 'Bot' &&
-          github.event.sender.login != github.event.pull_request.user.login }}
+      ${{ github.event.sender.type != 'Bot' && (
+          ((contains(github.event.pull_request.labels.*.name, 'inbox') ||
+            contains(github.event.pull_request.labels.*.name, 'need human') ||
+            contains(github.event.review.body, 'needs maintainer decision')) &&
+           github.event.sender.login != github.event.pull_request.user.login) ||
+          (contains(github.event.pull_request.labels.*.name, 'awaiting-author') &&
+           github.event.sender.login == github.event.pull_request.user.login)) }}
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:

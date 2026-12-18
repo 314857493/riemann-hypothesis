@@ -139,7 +139,7 @@ lemma four_dvd_cyclotomicChar_sub_one {ℓ : ℕ} [ThePrime ℓ] {E : Type} [Fie
     [CMFieldWithRoot5040 E] (a : Gal(Ω/E)) :
     (2 ^ 2 : ℤ_[ℓ]) ∣ (cyclotomicChar Ω ℓ a).val - 1 := by
   -- `E` contains a primitive `5040`-th root of unity, which `a` fixes, and `4 ∣ 5040`.
-  obtain ⟨ζ, hζ⟩ := HasPrimitiveRoot5040.exists_primitive_root (E := E)
+  obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot E 5040
   have h_fix : (cyclotomicCharMod Ω 5040 a).val = (1 : ℕ) :=
     cyclotomicCharMod_eq_of_isPrimitiveRoot (hζ.map_of_injective (algebraMap E Ω).injective)
       (by simp)
@@ -219,6 +219,18 @@ end New.Selmer
 
 /-! ## Detecting even classes modulo ℓ^ν -/
 
+/-- For an additive map `u : M →+ ZMod (ℓ ^ ν)` from a `ℤ_[ℓ]`-module `M`, the `e`-th power of
+the `ℓ`-adic cyclotomic character at `g⁻¹` acts through `u` as multiplication by
+`cyclotomicCharMod Ω (ℓ ^ ν) (g ^ e)⁻¹`. -/
+private lemma New.Selmer.map_cyclotomicChar_pow_smul {ℓ : ℕ} [ThePrime ℓ] {E : Type} [Field E]
+    [EmbeddedNumberField E] {M : Type*} [AddCommGroup M] [Module ℤ_[ℓ] M] {ν e : ℕ}
+    (u : M →+ ZMod (ℓ ^ ν)) (g : Gal(Ω/E)) (x : M) :
+    u ((cyclotomicChar Ω ℓ g⁻¹).val ^ e • x) =
+      (cyclotomicCharMod Ω (ℓ ^ ν) (g ^ e)⁻¹).val * u x := by
+  rw [← Units.val_pow_eq_pow_val, ← map_pow, inv_pow,
+    map_cyclotomicChar_smul u ν (fun y ↦ by simp [CharP.cast_eq_zero]), nsmul_eq_mul,
+    ZMod.natCast_zmod_val]
+
 /-- Let `c` be an even class of exponent `e`: a locally constant cocycle of `Gal(Ω/E)` in
 `O / ℓ ^ ν` for the `-e`-th power of the cyclotomic character, unramified outside `ℓ`, `S` and their
 conjugates, invariant under conjugation by complex conjugation, and zero on the kernel of the
@@ -250,9 +262,7 @@ lemma New.Selmer.eq_zero_of_forall_mem_Z1_of_mem_evenClasses {ℓ : ℕ} [ThePri
   -- The `ℓ`-adic character acts on `ℤ/ℓ ^ ν` through the one modulo `ℓ ^ ν`; both are taken
   -- at `g⁻¹ ^ e`.
   have h_twist : u ((cyclotomicChar Ω ℓ g⁻¹).val ^ e • c g') =
-      (cyclotomicCharMod Ω (ℓ ^ ν) (g ^ e)⁻¹).val * u (c g') := by
-    rw [← Units.val_pow_eq_pow_val, ← map_pow, inv_pow,
-      map_cyclotomicChar_smul u ν (fun y ↦ by simp [CharP.cast_eq_zero]), nsmul_eq_mul,
-      ZMod.natCast_zmod_val]
+      (cyclotomicCharMod Ω (ℓ ^ ν) (g ^ e)⁻¹).val * u (c g') :=
+    map_cyclotomicChar_pow_smul u g (c g')
   simpa [h_cocycle, tateTwist, cyclotomicInv, charRep, ← map_pow, ← map_inv, -map_smul] using
     h_twist

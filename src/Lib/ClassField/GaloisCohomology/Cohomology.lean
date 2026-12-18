@@ -54,7 +54,10 @@ section
 variable [IsTopologicalGroup Γ]
 
 /-- The continuous cohomology `Hⁿ(Γ, A)` of a discrete module `A`: Mathlib's
-`continuousCohomology n` of `A` as a topological representation over `ℤ`. -/
+`continuousCohomology n` of `A` as a topological representation over `ℤ`.
+
+Reference: [Neukirch, Schmidt and Wingberg, *Cohomology of Number Fields*
+(Chapter I, §2, Definition (1.2.2))][neukirch-schmidt-wingberg2008]. -/
 def H (n : ℕ) : Type := continuousCohomology n A.toTopRep
 
 instance (n : ℕ) : AddCommGroup (A.H n) :=
@@ -96,7 +99,10 @@ theorem length_eq_length_map_π₁_add_length_inf_B1 (W : Submodule R (Z1 A.ρ))
     length R W = length R (W.map A.π₁) + length R ↥(W ⊓ B1 A.ρ) :=
   length_eq_length_map_add_length_inf_B1 A.π₁ A.ker_π₁ W
 
-/-- The explicit `H¹`, continuous 1-cocycles modulo coboundaries, is `H¹(Γ, A)`, `R`-linearly. -/
+/-- The explicit `H¹`, continuous 1-cocycles modulo coboundaries, is `H¹(Γ, A)`, `R`-linearly.
+
+Reference: [Neukirch, Schmidt and Wingberg, *Cohomology of Number Fields*
+(Chapter I, §2, the group H^1(G, A), p. 15)][neukirch-schmidt-wingberg2008]. -/
 def quotEquivH1 : (Z1 A.ρ ⧸ B1 A.ρ) ≃ₗ[R] A.H 1 :=
   (Submodule.quotEquivOfEq _ _ A.ker_π₁.symm).trans (A.π₁.quotKerEquivOfSurjective A.π₁_surjective)
 
@@ -173,10 +179,7 @@ variable [IsTopologicalGroup Γ] [LocallyCompactSpace Γ]
 explicit `H²`. -/
 def classMap₂ : Z2 A.ρ →+ continuousCohomology 2 A.toTopRep :=
   (explicitH2AddEquivContinuousCohomology Γ A).toAddMonoidHom.comp <|
-    (QuotientAddGroup.mk' _).comp
-      { toFun z := ⟨z, A.Z2_toAddSubgroup ▸ z.property⟩
-        map_zero' := rfl
-        map_add' _ _ := rfl }
+    (QuotientAddGroup.mk' _).comp (AddSubgroup.inclusion A.Z2_toAddSubgroup.le)
 
 /-- The `R`-linear map sending a continuous 2-cocycle of `A` to its class in `H²(Γ, A)`. -/
 def π₂ : Z2 A.ρ →ₗ[R] A.H 2 where
@@ -207,7 +210,10 @@ lemma ker_π₂ : LinearMap.ker A.π₂ = (B2 A.ρ).comap (Z2 A.ρ).subtype := b
   rfl
 
 /-- The explicit `H²(Γ, A)`, continuous 2-cocycles modulo coboundaries, is the cohomology
-`H²(Γ, A)`. -/
+`H²(Γ, A)`.
+
+Reference: [Neukirch, Schmidt and Wingberg, *Cohomology of Number Fields*
+(Chapter I, §2, inhomogeneous cochains, p. 14)][neukirch-schmidt-wingberg2008]. -/
 def H2EquivH : A.H2 ≃ₗ[R] A.H 2 :=
   (Submodule.quotEquivOfEq _ _ A.ker_π₂.symm).trans
     (A.π₂.quotKerEquivOfSurjective A.π₂_surjective)

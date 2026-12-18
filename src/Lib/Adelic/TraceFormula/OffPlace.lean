@@ -63,6 +63,7 @@ noncomputable def offPlace (hv : v.IsSplit) : Gf E n →* Gf E n :=
 lemma offPlace_apply (hv : v.IsSplit) (g : Gf E n) :
     offPlace hv g = g * (ofSplitPlace hv (g.atPlace v))⁻¹ := rfl
 
+/-- The component of `offPlace hv g` at the split place `v` is `1`. -/
 @[simp] lemma atPlace_offPlace (hv : v.IsSplit) (g : Gf E n) : (offPlace hv g).atPlace v = 1 := by
   simp [offPlace_apply]
 

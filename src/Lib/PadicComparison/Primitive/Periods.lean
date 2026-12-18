@@ -1,7 +1,7 @@
 module
 
 import Mathlib.RingTheory.Coalgebra.CoassocSimps
-import TauCeti.NumberTheory.Padics.PadicIntegers
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
 public import Lib.Cohomology.Etale.EllAdicCohomology
 public import Lib.PadicComparison.Primitive.PeriodCoefficients
 import Lib.PadicComparison.Descent.TestCovers
@@ -94,7 +94,8 @@ noncomputable def wittIncludeRight (A : TestRing) :
     (wittLocConst p).obj A →ₐ[ℤ_[p]]
       (oFlatLocConst ⋙ wittFunctor ⋙ algBaseChange S ⋙ restrictAlg ℤ_[p] S).obj A := by
   open Algebra.TensorProduct in
-    refine ⟨includeRight.toRingHom.comp (map includeRight.toRingHom), fun z ↦ ?_⟩
+    refine { toRingHom := includeRight.toRingHom.comp (map includeRight.toRingHom)
+             commutes' := fun z ↦ ?_ }
     -- Compare Witt coordinates, which come from `ZMod p`.
     have h_coord :
         WittVector.map includeRight.toRingHom (algebraMap ℤ_[p] ((wittLocConst p).obj A) z) =
@@ -184,7 +185,7 @@ private noncomputable def tensorModPEquiv (B : CommAlg (ZMod p)) :
     .of_algebraMap_surjective _ _ (ringHom_surjective _)
   -- `A_inf ⊗ B = O♭ ⊗ B` over `ℤ_[p]`, because `p` kills `B` and `f` is reduction modulo `p`.
   have hf_bij : Function.Bijective (rTensor ℤ_[p] B f) :=
-    (isReductionMod_constantCoeff_and_isCompleteTorsionFree OFlat _).left.bijective_rTensor
+    (isReductionMod_constantCoeff OFlat _).bijective_rTensor
       (f.restrictScalars ℤ_[p]) (ZModModule.char_nsmul_eq_zero p)
   (cancelBaseChange ℤ_[p] Ainf S S B).symm ≪≫ₗ congr (.refl S S)
     (.ofBijective (rTensor ℤ_[p] B f) hf_bij ≪≫ₗ
@@ -194,6 +195,24 @@ private noncomputable def tensorModPEquiv (B : CommAlg (ZMod p)) :
 private lemma tensorModPEquiv_tmul (B : CommAlg (ZMod p)) (s : S) (x : B) :
     tensorModPEquiv S B (s ⊗ₜ x) = s ⊗ₜ (1 ⊗ₜ x) := by
   change s ⊗ₜ (Algebra.linearMap Ainf OFlat 1 ⊗ₜ x) = s ⊗ₜ (1 ⊗ₜ x)
+  simp
+
+/-- The zeroth Witt coordinate `W(LC(A)) → LC(A)` as a `ℤ_[p]`-algebra map. -/
+private noncomputable abbrev wittLocConstZeroCoord (A : TestRing) :
+    (wittLocConst p).obj A →ₐ[ℤ_[p]] locConstAlg.obj A.obj :=
+  { toRingHom := constantCoeff, commutes' := fun _ ↦ congrArg (algebraMap _ _) (cast_id p _) }
+
+/-- The base-change map `wittLocConstBaseChange S` intertwines the zeroth Witt coordinates on
+`S ⊗ W(LC(A))` and `S ⊗ W(O♭ ⊗ LC(A))` through `tensorModPEquiv S (locConstAlg.obj A.obj)`. -/
+private lemma wittConstCoeff_comp_wittLocConstBaseChange (A : TestRing) :
+    (wittConstCoeff (oFlatLocConst.obj A)).baseChange S ∘ₗ
+        ((wittLocConstBaseChange S).app A).hom.toLinearMap =
+      (tensorModPEquiv S (locConstAlg.obj A.obj)).toLinearMap ∘ₗ
+        (wittLocConstZeroCoord A).toLinearMap.baseChange S := by
+  refine ext fun a x ↦ ?_
+  change _ ⊗ₜ (_ ⊗ₜ _) = tensorModPEquiv S (locConstAlg.obj A.obj) (a ⊗ₜ wittLocConstZeroCoord A x)
+  rw [tensorModPEquiv_tmul]
+  congr 1
   simp
 
 /-- Let `S` be an `A_inf`-algebra, `A` a test ring and `L` the ring of locally constant functions
@@ -208,29 +227,16 @@ lemma IsReductionMod.comp_wittLocConstBaseChange (A : TestRing) {Y : Type} [AddC
   have h_perfect : PerfectRing (oFlatLocConst.obj A) p :=
     (isPerfectTorsionFree_oFlatLocConst A).1
   let B : CommAlg (ZMod p) := locConstAlg.obj A.obj
-  -- `g` takes the zeroth Witt coordinate.
-  let g : (wittLocConst p).obj A →ₐ[ℤ_[p]] B :=
-    ⟨constantCoeff, fun _ ↦ congrArg (algebraMap _ _) (cast_id p _)⟩
-  have h_source : IsReductionMod p (g.toLinearMap.lTensor S) :=
-    (isReductionMod_constantCoeff_and_isCompleteTorsionFree (ZMod p) _).left.lTensor
+  have h_source : IsReductionMod p ((wittLocConstZeroCoord A).toLinearMap.lTensor S) :=
+    (isReductionMod_constantCoeff (ZMod p) _).lTensor
   have h_target : IsReductionMod p ((wittConstCoeff (oFlatLocConst.obj A)).lTensor S) :=
-    (isReductionMod_constantCoeff_and_isCompleteTorsionFree OFlat _).left.lTensor
+    (isReductionMod_constantCoeff OFlat _).lTensor
   let E : S ⊗[ℤ_[p]] B ≃ₗ[S] S ⊗[Ainf] (OFlat ⊗[ZMod p] B) := tensorModPEquiv S B
-  -- The map followed by the reduction of the target is the reduction of the source followed by `E`.
-  have h_square :
-      (wittConstCoeff (oFlatLocConst.obj A)).baseChange S ∘ₗ
-          ((wittLocConstBaseChange S).app A).hom.toLinearMap =
-        E.toLinearMap ∘ₗ g.toLinearMap.baseChange S := by
-    refine ext fun a x ↦ ?_
-    change _ ⊗ₜ (_ ⊗ₜ _) = E (a ⊗ₜ g x)
-    rw [tensorModPEquiv_tmul]
-    congr 1
-    simp
   -- `baseChange S` and `lTensor S` are the same function.
   have h_comp :
       (wittConstCoeff (oFlatLocConst.obj A)).lTensor S ∘ (wittLocConstBaseChange S).app A =
-        E ∘ g.toLinearMap.lTensor S :=
-    congrArg DFunLike.coe h_square
+        E ∘ (wittLocConstZeroCoord A).toLinearMap.lTensor S :=
+    congrArg DFunLike.coe (wittConstCoeff_comp_wittLocConstBaseChange (S := S) A)
   exact hq.comp_of_exact_of_comp
     (π := ((wittConstCoeff (oFlatLocConst.obj A)).lTensor S).toAddMonoidHom) h_target.right
     (by

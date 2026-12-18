@@ -8,14 +8,18 @@ import Lib.ClassField.HeckeCharacter.SplitTameCharacters
 # Vacuum coefficients and coset representatives
 
 This file defines the coefficients of the vacuum `New.SiegelWeil.vacuumCoeff`, the representatives
-`New.SiegelWeil.cosetRep` of the cosets of `localLevel n A` and the series
-`New.SiegelWeil.rallisSeries`. It shows that the coefficients and the cosets are multiplicative over
-two sets of places with disjoint supports.
+`New.SiegelWeil.cosetRep` of the cosets of `localLevel n A`, the series
+`New.SiegelWeil.rallisSeries`, and the coefficient sum `New.SiegelWeil.vacuumSum`. It proves the
+basic translation and level-invariance identities for `rallisSeries` and shows that the
+coefficients and the cosets are multiplicative over two sets of places with disjoint supports.
 
 ## Main definitions and results
 
-* `New.SiegelWeil.vacuumCoeff`, `New.SiegelWeil.cosetRep`, `New.SiegelWeil.rallisSeries`: the
-  coefficients, the representatives of the cosets and the series.
+* `New.SiegelWeil.vacuumCoeff`, `New.SiegelWeil.cosetRep`, `New.SiegelWeil.rallisTerm`,
+  `New.SiegelWeil.rallisSeries`, `New.SiegelWeil.vacuumSum`: the coefficients, the coset
+  representatives, the summands, the series, and the coefficient sum.
+* `New.SiegelWeil.rallisSeries_comp_mul_left`, `New.SiegelWeil.hasLevel_rallisSeries`: left
+  translation and level-invariance identities for `rallisSeries`, with no convergence hypothesis.
 
 Notions from other files:
 * `localLevel n A`: the points of `Gf E n` integral at the places of `A`; `stdLevel E n`: the points
@@ -122,6 +126,20 @@ lemma _root_.New.AutChar.HasWeight.isUnramifiedOn {γ : InfinitePlace E → ℤ}
     (hψ : ∀ w ∈ A.conjClosure, ψ w = 1) : IsUnramifiedOn b n A :=
   fun _k hk ↦ hb.apply_det_eq_one_of_supportedOn hψ hk
 
+/-- If `b ∘ det` is unramified on the set `A` of finite places (`IsUnramifiedOn b n A`), then it is
+unramified on every subset `A'` of `A`. -/
+lemma IsUnramifiedOn.mono (hb : IsUnramifiedOn b n A) {A' : Set (FinPlace E)} (h_sub : A' ⊆ A) :
+    IsUnramifiedOn b n A' :=
+  fun k hk ↦ hb k (inf_le_inf_left (stdLevel E n) (supportedOn_mono h_sub) hk)
+
+/-- Every character `b` is unramified on the empty set of finite places: the only finite point
+supported on `∅` is `1`, whose determinant is `1`. -/
+lemma IsUnramifiedOn.empty (b : AutChar E) (n : Type) [Fintype n] [DecidableEq n] :
+    IsUnramifiedOn b n ∅ := by
+  rintro k ⟨-, hk_supp⟩
+  have hk_one : k = 1 := eq_of_supportedOn hk_supp (one_mem _) (by simp)
+  simp [hk_one, Prod.mk_one_one]
+
 section
 
 variable [WeilData E]
@@ -161,6 +179,13 @@ lemma vacuumCoeff_mul_of_atPlace (M : ℕ) (b : AutChar E) {g g' : Gf E n}
     map_mul, Circle.coe_mul]
   ring
 
+/-- The summand `mc(q) · R(q) y(g)` of `rallisSeries M b A y g` at a coset `q` modulo
+`localLevel n A`: the right translate of `y` at `g` by the supported representative `cosetRep q`,
+weighted by the vacuum matrix coefficient `vacuumCoeff M b (cosetRep q)`. -/
+abbrev rallisTerm (M : ℕ) (b : AutChar E) (A : Set (FinPlace E)) (y : G E s → ℂ) (g : G E s)
+    (q : Gf E n ⧸ localLevel n A) : ℂ :=
+  vacuumCoeff M b (cosetRep q).val * y (g * (1, (cosetRep q).val))
+
 /-- The series `∑ mc(q) R(q) y` of right translates of a function `y` on the adelic points. The sum
 is over the cosets `q`, in the finite points, of the subgroup of the points integral at `A`. The
 coefficient of the vacuum `mc = vacuumCoeff M b` and the right translation `R` are taken at the
@@ -169,7 +194,7 @@ representative `cosetRep q`, which is supported on `A` and its conjugate; see
 `vacuumCoeff_mul_apply_cosetRep` for conditions under which the choice does not matter. The value
 is `0` where the terms are not summable. -/
 def rallisSeries (M : ℕ) (b : AutChar E) (A : Set (FinPlace E)) (y : G E s → ℂ) (g : G E s) : ℂ :=
-  ∑' q : Gf E n ⧸ localLevel n A, vacuumCoeff M b (cosetRep q).val * y (g * (1, (cosetRep q).val))
+  ∑' q : Gf E n ⧸ localLevel n A, rallisTerm M b A y g q
 
 end
 
@@ -205,15 +230,14 @@ term of the coset of a point `u` supported on `A` and its conjugate may be compu
 lemma vacuumCoeff_mul_apply_cosetRep (hb : IsUnramifiedOn b n A) (M : ℕ)
     (hy : HasLevel y (stdLevel E n ⊓ supportedOn n A)) {u : Gf E n} (hu : u ∈ supportedOn n A)
     (g : G E s) :
-    vacuumCoeff M b (cosetRep (u : Gf E n ⧸ localLevel n A)).val *
-        y (g * (1, (cosetRep (u : Gf E n ⧸ localLevel n A)).val)) =
+    rallisTerm M b A y g (u : Gf E n ⧸ localLevel n A) =
       vacuumCoeff M b u * y (g * (1, u)) := by
   -- The representative is `u * j` with `j` integral and supported on `A` and its conjugate.
   let j : Gf E n := u⁻¹ * (cosetRep (u : Gf E n ⧸ localLevel n A)).val
   have h_assoc : g * (1, u * j) = g * (1, u) * (1, j) := by simp [mul_assoc]
   have h_rep : (cosetRep (u : Gf E n ⧸ localLevel n A)).val = u * j :=
     (mul_inv_cancel_left u _).symm
-  rw [vacuumCoeff_cosetRep_mk hb M hu, h_rep, h_assoc, hy j (inv_mul_cosetRep_mem hu)]
+  rw [rallisTerm, vacuumCoeff_cosetRep_mk hb M hu, h_rep, h_assoc, hy j (inv_mul_cosetRep_mem hu)]
 
 /-- The modulus of the coefficient of the vacuum at `g` is `‖finMultiplier g‖ ^ (-M)`; it does not
 depend on the character. -/
@@ -230,6 +254,106 @@ lemma finMultiplier_cosetRep_mk {u : Gf E n} (hu : u ∈ supportedOn n A) :
       finMultiplier u :=
     finMultiplier_mul_mul_of_mem_stdLevel (one_mem _) h_int u
   rwa [one_mul, mul_inv_cancel_left] at h_mult
+
+/-! ### Translation, level invariance and the vacuum sum -/
+
+/-- The series `rallisSeries M b A y` is `∑_q vacuumCoeff M b (cosetRep q) · R(cosetRep q) y`, a sum
+of right translates of a function `y` on the adelic points `G E s`. The sum runs over the cosets
+`q`, in the finite points, of the subgroup of points integral at `A`, with representatives supported
+on `A` and its conjugate. The series commutes with left translations with no convergence hypothesis:
+applied to `g' ↦ y (x * g')` and evaluated at `g`, it equals `rallisSeries M b A y` at `x * g`. -/
+lemma rallisSeries_comp_mul_left (M : ℕ) (b : AutChar E) (A : Set (FinPlace E)) (y : G E s → ℂ)
+    (x g : G E s) :
+    rallisSeries M b A (fun g' : G E s ↦ y (x * g')) g = rallisSeries M b A y (x * g) := by
+  simp only [rallisSeries, rallisTerm, mul_assoc]
+
+/-- Translating `g` by `(1, a * d)` with `a` integral and supported on `A` and its conjugate, and
+`d` trivial at `A` and fixing `y`, permutes the terms of `rallisSeries M b A y` by left
+multiplication by `a` on the coset space `Gf E n ⧸ localLevel n A`. -/
+private lemma rallisTerm_mul_eq_smul (hb : IsUnramifiedOn b n A) (M : ℕ)
+    (hy : HasLevel y (stdLevel E n ⊓ supportedOn n A)) {a d : Gf E n}
+    (ha_level : a ∈ stdLevel E n ⊓ supportedOn n A) (hd : d ∈ trivialOn n A)
+    (d_fix : ∀ g : G E s, y (g * (1, d)) = y g) (g : G E s) (q : Gf E n ⧸ localLevel n A) :
+    rallisTerm M b A y (g * (1, a * d)) q = rallisTerm M b A y g (a • q) := by
+  set r : Gf E n := (cosetRep q).val with h_rep
+  have hr : r ∈ supportedOn n A := (cosetRep q).property
+  have h_coset : a • q = (a * r : Gf E n) := by
+    rw [← smul_eq_mul, ← MulAction.Quotient.smul_mk, mk_cosetRep]
+  have h_coeff : vacuumCoeff M b (a * r) = vacuumCoeff M b r := by
+    simpa using vacuumCoeff_mul_mul_of_mem hb M ha_level (one_mem _) r
+  have h_comm : g * (1, a * d) * (1, r) = g * (1, a * r) * (1, d) := by
+    simp [mul_assoc, (commute_supportedOn_trivialOn hr hd).eq]
+  simp only [h_coset, vacuumCoeff_mul_apply_cosetRep hb M hy (mul_mem ha_level.2 hr), rallisTerm,
+    ← h_rep, h_coeff, h_comm, d_fix]
+
+/-- Let `b ∘ det` be trivial on the integral points supported on `A` and its conjugate, and let `y`
+be fixed by these points. A finite point `k` integral at `A` that fixes `y` also fixes
+`rallisSeries M b A y`, the series of translates of `y` weighted by the coefficients of the
+vacuum. -/
+lemma rallisSeries_mul_of_mem_localLevel (hb : IsUnramifiedOn b n A) (M : ℕ)
+    (hy : HasLevel y (stdLevel E n ⊓ supportedOn n A)) {k : Gf E n} (hk : k ∈ localLevel n A)
+    (hk_fix : ∀ g : G E s, y (g * (1, k)) = y g) (g : G E s) :
+    rallisSeries M b A y (g * (1, k)) = rallisSeries M b A y g := by
+  -- Write `k = a * d` with `a` supported on `A` and its conjugate and `d` trivial at `A`. Both fix
+  -- `y`; `d` commutes with the representatives, and `a` permutes the cosets.
+  obtain ⟨a, ha : a ∈ supportedOn n A, d, hd : d ∈ trivialOn n A, rfl : k = a * d, -⟩ :=
+    k.exists_supportedOn_mul_trivialOn A
+  have d_int : d ∈ localLevel n A := fun w hw ↦ by simp [mem_trivialOn.1 hd w hw]
+  have a_int : a ∈ localLevel n A := (mul_mem_cancel_right d_int).1 hk
+  have a_level : a ∈ stdLevel E n ⊓ supportedOn n A :=
+    Subgroup.mem_inf.2 ⟨(mem_stdLevel_iff_of_supportedOn ha).2 a_int, ha⟩
+  have d_fix (g : G E s) : y (g * (1, d)) = y g := by
+    rw [show g * (1, d) = g * (1, a⁻¹) * (1, a * d) by simp [mul_assoc], hk_fix,
+      hy a⁻¹ (inv_mem a_level)]
+  rw [rallisSeries, rallisSeries]
+  calc ∑' q, rallisTerm M b A y (g * (1, a * d)) q
+      = ∑' q, rallisTerm M b A y g (a • q) :=
+        tsum_congr (rallisTerm_mul_eq_smul hb M hy a_level hd d_fix g)
+    _ = ∑' q, rallisTerm M b A y g q := (MulAction.toPerm a).tsum_eq (rallisTerm M b A y g)
+
+/-- The series `rallisSeries M b A y` (the sum over cosets `q` of the points integral at `A` of the
+right translates `R(cosetRep q) y`, weighted by `vacuumCoeff M b (cosetRep q)`) keeps the level. Let
+`b ∘ det` be trivial on the integral points supported on `A` and its conjugate (`IsUnramifiedOn`).
+Let the subgroup `J` of the finite points contain those points and lie in `localLevel n A`, the
+points integral with integral inverse at each place of `A`; then if `y` is right invariant under
+`J`, so is `rallisSeries M b A y`. -/
+lemma hasLevel_rallisSeries (hb : IsUnramifiedOn b n A) (M : ℕ) {J : Subgroup (Gf E n)}
+    (h_ge : stdLevel E n ⊓ supportedOn n A ≤ J) (h_le : J ≤ localLevel n A) (hy : HasLevel y J) :
+    HasLevel (rallisSeries M b A y) J := fun k hk ↦
+  rallisSeries_mul_of_mem_localLevel hb M (fun j hj ↦ hy j (h_ge hj)) (h_le hk) (hy k hk)
+
+variable (n) in
+/-- The sum `∑ mc(q)` of the coefficients of the vacuum `mc = vacuumCoeff M b` over the cosets `q`,
+in the finite points, of the subgroup of the points integral at `A`, taken at the representatives
+`cosetRep q`. It is the value of the series of the constant function `1` (`rallisSeries_const`),
+and it is `0` if the terms are not summable. -/
+def vacuumSum (M : ℕ) (b : AutChar E) (A : Set (FinPlace E)) : ℂ :=
+  ∑' q : Gf E n ⧸ localLevel n A, vacuumCoeff M b (cosetRep q).val
+
+/-- Translations fix a constant function, so its series is the constant times the sum of the
+coefficients of the vacuum. -/
+lemma rallisSeries_const (M : ℕ) (b : AutChar E) (A : Set (FinPlace E)) (c : ℂ) :
+    rallisSeries M b A (fun _ : G E s ↦ c) = fun _ : G E s ↦ vacuumSum n M b A * c :=
+  funext fun _ ↦ tsum_mul_right
+
+/-- Let `b ∘ det` be unramified on `A`. The sum `vacuumSum` may be computed with any points `r γ`
+that are supported on `A` and its conjugate and represent the cosets of the points integral at
+`A`. -/
+lemma vacuumSum_eq_tsum (hb : IsUnramifiedOn b n A) (M : ℕ) {ι : Type*} {r : ι → Gf E n}
+    (h_supp : ∀ γ : ι, r γ ∈ supportedOn n A)
+    (h_rep : ∀ g : Gf E n, ∃! γ : ι, (r γ)⁻¹ * g ∈ localLevel n A) :
+    vacuumSum n M b A = ∑' γ : ι, vacuumCoeff M b (r γ) := by
+  have h_bij : Function.Bijective fun γ : ι ↦ (r γ : Gf E n ⧸ localLevel n A) := by
+    rw [Function.bijective_iff_existsUnique, QuotientGroup.forall_mk]
+    simpa only [QuotientGroup.eq] using h_rep
+  rw [vacuumSum, ← (Equiv.ofBijective _ h_bij).tsum_eq]
+  exact tsum_congr fun γ ↦ vacuumCoeff_cosetRep_mk hb M (h_supp γ)
+
+/-- Over the empty set of places there is one coset, and the sum `vacuumSum` is `1`. -/
+lemma vacuumSum_empty (M : ℕ) (b : AutChar E) : vacuumSum n M b ∅ = 1 := by
+  have hb : IsUnramifiedOn b n ∅ := IsUnramifiedOn.empty b n
+  rw [vacuumSum_eq_tsum hb M (r := fun _ : Unit ↦ 1) (fun _ ↦ one_mem _) (by simp [mem_localLevel]),
+    vacuumCoeff_eq_one_of_mem hb M (one_mem _), tsum_const, Nat.card_unique, one_smul]
 
 end
 
@@ -262,11 +386,11 @@ lemma mk_mul_eq_mk_iff {u₁ u₂ : Gf E n} (hu₁ : u₁ ∈ supportedOn n A₁
     mem_trivialOn.1 (supportedOn_le_trivialOn_left h_disj hu₂)
   have h_right : ∀ w ∈ A₂, u₁.atPlace w = 1 :=
     mem_trivialOn.1 (supportedOn_le_trivialOn_right h_disj hu₁)
-  have h_at₁ : ∀ w ∈ A₁, ((u₁ * u₂)⁻¹ * g).atPlace w = (u₁⁻¹ * g).atPlace w :=
-    fun w hw ↦ by simp [h_left w hw]
-  have h_at₂ : ∀ w ∈ A₂, ((u₁ * u₂)⁻¹ * g).atPlace w = (u₂⁻¹ * g).atPlace w :=
-    fun w hw ↦ by simp [h_right w hw]
-  simp +contextual only [QuotientGroup.eq, mem_localLevel, Set.mem_union, or_imp, forall_and,
+  have h_at₁ (w) (hw : w ∈ A₁) : ((u₁ * u₂)⁻¹ * g).atPlace w = (u₁⁻¹ * g).atPlace w := by
+    simp [h_left w hw]
+  have h_at₂ (w) (hw : w ∈ A₂) : ((u₁ * u₂)⁻¹ * g).atPlace w = (u₂⁻¹ * g).atPlace w := by
+    simp [h_right w hw]
+  simp +contextual only [QuotientGroup.eq, localLevel_union, Subgroup.mem_inf, mem_localLevel,
     h_at₁, h_at₂]
 
 /-- Let `A₂` be disjoint from `A₁` and its conjugate. The cosets at `A₁ ∪ A₂` are the products of a

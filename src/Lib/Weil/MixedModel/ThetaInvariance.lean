@@ -67,6 +67,11 @@ Segal Algebras, LNM 1382 (1989) (space of data, after H. Feichtinger, On a new S
 Monatsh. Math. 92 (1981)); E. Zelenov, p-adic Heisenberg group and Maslov index, Comm. Math. Phys.
 155 (1993) 489-502, Prop. 4 (cocycle of three lattices); Robinson and Rawnsley, Mem. AMS 410 (1989)
 (real normalisation).
+
+## References
+
+* [Weil, *Sur certains groupes d'opérateurs unitaires*
+  (Chapitre I, n° 19, Théorème 4, p. 168)][weil1964]
 -/
 
 @[expose] public section
@@ -268,7 +273,7 @@ lemma exists_zeroTerm_omega_eq_smul :
     trans (L ∘L V.ϱ (D.lAdelic *ᵥ 0)) (V.ϱ (k.adeleMatrix *ᵥ y) (V.ω k V.vacElem))
     · simp [omega_rho]
     · rw [h_law]
-      simp [↓hc, hc', smul_smul, ← slice_zero, omega_rho, mul_left_comm]
+      simp [↓hc, hc', smul_smul, ← slice_zero, omega_rho, mul_left_comm _ (c / c')]
   simpa [L, rep_apply_apply] using congrArg (V₀.ω g₀) (DFunLike.congr_fun hL f)
 
 omit [WeilData E] in
@@ -331,18 +336,19 @@ lemma levi_mulVec_lAdelic_mulVec_conjTranspose_mulVec (x : p → 𝔸 E) :
     (D.levi (a, g₀)).adeleMatrix *ᵥ D.lAdelic *ᵥ a.valᴴ *ᵥ x = D.lAdelic *ᵥ x := by
   simp [levi_mul_lAdelic, ← Matrix.mul_assoc, Matrix.mul_assoc D.lAdelic, ← conjTranspose_mul]
 
-/-- For the Levi element `D.levi (a, g₀)` attached to `a ∈ GL_p(𝔸)` and `g₀` in the group of `V₀`,
-one has ev ω(`D.levi (a, g₀)`) = χ_𝔸(det a)⁻¹ ω(g₀) ev. Here ev is the zero term
-`New.Space.Splitting.zeroTerm`, and `χ_𝔸 = υ |·|^(-1/2)`. -/
-lemma zeroTerm_omega_levi (f : 𝒮 V) :
-    D.zeroTerm (V.ω (D.levi (a, g₀)) f) = (chiAdelic a.det)⁻¹ • V₀.ω g₀ (D.zeroTerm f) := by
-  -- The scalar `c` of `exists_zeroTerm_omega_eq_smul` is found from `integral_dataInner_slice`
-  -- for `u = ω(k) vacElem`, `k` adapted, and `v = ω(g) u`: the pair `(v, v)` gives
-  -- `‖c‖ ^ 2 = |det a|`, the pair `(u, v)` gives its phase.
-  set g : G E s := D.levi (a, g₀) with hg
-  obtain ⟨c, hc⟩ : ∃ c : ℂ, ∀ f : 𝒮 V, D.zeroTerm (V.ω g f) = c • V₀.ω g₀ (D.zeroTerm f) :=
-    D.exists_zeroTerm_omega_eq_smul g₀ (by simp [hg, levi_mul_iAdelic]) a (D.actsOnFrame_levi a g₀)
-  obtain ⟨g₁, h_sign, hg₁⟩ := exists_hyperbolic_levi_multiplier_nonneg a
+/-- If `D.zeroTerm (V.ω (D.levi (a, g₀)) f) = c • V₀.ω g₀ (D.zeroTerm f)` for all `f` and `g₁`
+realises the Levi action of `a` on the hyperbolic space, then `‖c‖ ^ 2 = ideleAbs a.det` and
+`c * J * star (weilMultiplier g₁) = I` for some reals `I > 0` and `J ≥ 0`. -/
+private lemma exists_norm_sq_and_phase_of_zeroTerm_omega_levi {c : ℂ}
+    (hc : ∀ f : 𝒮 V, D.zeroTerm (V.ω (D.levi (a, g₀)) f) = c • V₀.ω g₀ (D.zeroTerm f))
+    {g₁ : G E (hyperbolicSigns p)}
+    (hg₁ : g₁.adeleMatrix = (hyperbolicSpace E p).x⁻¹.val *
+      fromBlocks (a⁻¹.val)ᴴ 0 0 a.val * (hyperbolicSpace E p).x.val) :
+    ∃ I J : ℝ, 0 < I ∧ 0 ≤ J ∧ ‖c‖ ^ 2 = ideleAbs a.det ∧
+      c * J * star (weilMultiplier g₁) = I := by
+  -- Evaluate `integral_dataInner_slice` on `u = ω(k) vacElem` (`k` adapted) and `v = ω(g) u`:
+  -- the pair `(v, v)` gives `‖c‖ ^ 2 = |det a|`, and `(u, v)` gives the phase relation.
+  set g : G E s := D.levi (a, g₀)
   obtain ⟨k, h_adapted, e, hs, h_frame⟩ := D.exists_isAdapted_and_frame_eq 1
   let u : 𝒮 V := V.ω k V.vacElem
   let v : 𝒮 V := V.ω g u
@@ -395,8 +401,22 @@ lemma zeroTerm_omega_levi (f : 𝒮 V) :
     simpa [field, hw, weilMultiplier_ne_zero g₁, weilMultiplier_ne_zero g₀] using h_uv
   have h_abs : ‖c‖ ^ 2 = ideleAbs a.det := by
     simpa [field, mul_conj, hw, normSq_eq_norm_sq, -ofReal_pow] using h_vv
-  rw [hc, eq_inv_chiAdelic_of_norm_sq_of_phase a hI (integral_nonneg fun x ↦ by positivity) h_abs
-    h_phase h_sign]
+  exact ⟨I, J, hI, integral_nonneg fun x ↦ by positivity, h_abs, h_phase⟩
+
+/-- For the Levi element `D.levi (a, g₀)` attached to `a ∈ GL_p(𝔸)` and `g₀` in the group of `V₀`,
+one has ev ω(`D.levi (a, g₀)`) = χ_𝔸(det a)⁻¹ ω(g₀) ev. Here ev is the zero term
+`New.Space.Splitting.zeroTerm`, and `χ_𝔸 = υ |·|^(-1/2)`. -/
+lemma zeroTerm_omega_levi (f : 𝒮 V) :
+    D.zeroTerm (V.ω (D.levi (a, g₀)) f) = (chiAdelic a.det)⁻¹ • V₀.ω g₀ (D.zeroTerm f) := by
+  -- The scalar `c` of `exists_zeroTerm_omega_eq_smul` is determined by its modulus and phase
+  -- against an adapted translate of the vacuum, giving `c = (chiAdelic a.det)⁻¹`.
+  obtain ⟨c, hc⟩ : ∃ c : ℂ,
+      ∀ f : 𝒮 V, D.zeroTerm (V.ω (D.levi (a, g₀)) f) = c • V₀.ω g₀ (D.zeroTerm f) :=
+    D.exists_zeroTerm_omega_eq_smul g₀ (by simp [levi_mul_iAdelic]) a (D.actsOnFrame_levi a g₀)
+  obtain ⟨g₁, h_sign, hg₁⟩ := exists_hyperbolic_levi_multiplier_nonneg a
+  obtain ⟨I, J, hI, hJ, h_abs, h_phase⟩ :=
+    exists_norm_sq_and_phase_of_zeroTerm_omega_levi D g₀ a hc hg₁
+  rw [hc, eq_inv_chiAdelic_of_norm_sq_of_phase a hI hJ h_abs h_phase h_sign]
 
 /-- The Levi element with parts `a` (on the isotropic frame) and `g₀` (on `V₀`) acts on the slices
 `x ↦ D.slice x f` by the substitution `x ↦ aᴴ x`, the operator `ω(g₀)` on the values and the
@@ -567,13 +587,9 @@ lemma exists_theta_boxProd_eq_mul (y : 𝒮 V') :
     rintro _ ⟨x, rfl⟩ (f : 𝒮 V)
     have h_act : boxProd signs_comp_refl (V.ϱ (V.vecAtPoint x) f) y =
         (V.sum V').ϱ ((V.sum V').vecAtPoint (x ⊕ᵥ 0)) (boxProd signs_comp_refl f y) := by
-      rw [sum_vecAtPoint, rho_boxProd]
-      simp [Function.comp_def, ← Pi.zero_def]
-    calc ℓ (V.ϱ (V.vecAtPoint x) f)
-      _ = (V.sum V').rawTheta
-            ((V.sum V').ϱ ((V.sum V').vecAtPoint (x ⊕ᵥ 0)) (boxProd signs_comp_refl f y)) :=
-        congrArg (V.sum V').rawTheta h_act
-      _ = ℓ f := h_sum _ ⟨x ⊕ᵥ 0, rfl⟩ _
+      simpa [sum_vecAtPoint] using
+        (V.sum V').boxProd_rho signs_comp_refl (V.vecAtPoint x) 0 f y
+    exact (congrArg (V.sum V').rawTheta h_act).trans (h_sum _ ⟨x ⊕ᵥ 0, rfl⟩ _)
   obtain ⟨c, hc⟩ : ∃ c : ℂ, ℓ = c • V.rawTheta := V.isThetaFunctional_rawTheta.eq_smul h_inv
   exact ⟨c, fun f ↦ by simpa [ℓ, theta_eq_rawTheta] using DFunLike.congr_fun hc f⟩
 
@@ -595,7 +611,10 @@ variable (γ : U V.J) (f : 𝒮 V)
 rational unitary group of V and every f in 𝒮(V), where ω is the Weil representation.
 
 A case of Weil's invariance of the theta distribution under rational points, for the unitary group
-of a hermitian space V with a point, with the representation ω and the functional θ on 𝒮(V). -/
+of a hermitian space V with a point, with the representation ω and the functional θ on 𝒮(V).
+
+This is a special case of [Weil, *Sur certains groupes d'opérateurs unitaires*
+(Chapitre III, n° 41, Théorème 6, p. 193)][weil1964]. -/
 lemma theta_omega_ratEmbed : V.θ (V.ω (V.ratEmbed γ) f) = V.θ f := by
   -- Doubling. The space `V ⊕ V⁻` is split, so `(γ, 1)` fixes its theta functional, and with it
   -- the functionals `θ (· ⊠ y)`. These are multiples of the `θ` of `V`, not all zero.

@@ -4,7 +4,7 @@ public import New.Derivatives.FormalGroup.Resolution
 public import New.Derivatives.Vacuum.IntegralVacuum
 public import Lib.Adelic.AutomorphicForms.SmoothAlgebraicForms
 import Lib.CM.Integrality.IsogenyIntegrality
-import New.UpperBound.Seesaw.AdmissibleCombinations
+import New.UpperBound.Seesaw.AdmissibleCalculus
 
 /-!
 # Integrality of jets of theta products and stability of standard data
@@ -277,13 +277,10 @@ lemma map_mem_standardData {T : 𝒮 V →L[ℂ] 𝒮 V}
     (hT : ∀ x ∈ integralAfter δ fun w : FinPlace (P.E s) ↦ ↑p ∈ w.asIdeal,
       T (V.finHeisenbergOp x (intVacuum V)) ∈ standardData V δ)
     (hf : f ∈ standardData V δ) : T f ∈ standardData V δ := by
-  induction hf using span_induction with
-  | mem _ h_gen =>
-    obtain ⟨x, hx, rfl⟩ := h_gen
-    exact hT x hx
-  | zero => simp
-  | add f f' _ _ hf hf' => simpa using add_mem hf hf'
-  | smul c f _ hf => simpa using smul_mem _ c hf
+  refine (span_le (p := (standardData V δ).comap (T.toLinearMap.restrictScalars embValRing))).2
+    ?_ hf
+  rintro _ ⟨x, hx, rfl⟩
+  exact hT x hx
 
 /-- The standard data `standardData V δ` are the span of the translates of the integral vacuum by
 the points that `δ` makes integral above `p`. The integral vacuum is the vacuum of `𝒮 V` times
@@ -304,15 +301,12 @@ vacuum by the `g y`, where `y` runs over integral vectors modulo those that `g` 
 `finMultiplier` is the finite part of the scalar factor `weilMultiplier` in the definition of the
 Weil operators. -/
 lemma omega_finHeisenbergOp_intVacuum (g : Gf (P.E s) n) (x : n → 𝔸f (P.E s)) :
-    let L : AddSubgroup (n → 𝔸f (P.E s)) := stdLattice (P.E s) n
     let M : Matrix n n (𝔸f (P.E s)) := g
     V.ω (1, g) (V.finHeisenbergOp x (intVacuum V)) =
       (finMultiplier g⁻¹)⁻¹ • V.finHeisenbergOp (M *ᵥ x)
-        (∑ᶠ y : L ⧸ (L.comap M.mulVecLin).addSubgroupOf L,
+        (∑ᶠ y : stdLattice (P.E s) n ⧸ stdLattice.keptBy g,
           V.finHeisenbergOp (M *ᵥ y.out.val) (intVacuum V)) := by
-  have h_coeff : finMultiplier g / (‖finMultiplier g‖ : ℂ) ^ 2 = (finMultiplier g⁻¹)⁻¹ := by
-    rw [finMultiplier_inv, ← mul_conj', div_mul_cancel_left₀ (finMultiplier_ne_zero g)]
-  simp [← h_coeff, intVacuum, omega_vacElem_sum, ← smul_finsum,
+  simp [← finMultiplier_div_norm_sq, intVacuum, omega_vacElem_sum, ← smul_finsum,
     smul_comm (P.vacuumScale s ^ Fintype.card n)]
 
 /-- Standard data of level `δ` are stable under the Weil operator `ω(1, g)` of a finite unitary

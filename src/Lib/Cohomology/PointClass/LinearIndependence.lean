@@ -96,14 +96,15 @@ inside `ker ζ`, kills exactly the `x` with `x * γ = 0`, and does not kill `γ`
 private lemma exists_residueField_algHom_ker_le {A : Type} [Field k] [CommRing A]
     [Algebra k A] [Algebra.FiniteType k A] [IsReduced A] (ζ : A →ₐ[k] k) :
     ∃ (q : Ideal A) (_ : q.IsPrime) (γ : A) (ψ : A →ₐ[k] q.ResidueField),
-      ker ψ ≤ ker ζ ∧ (∀ x : A, ψ x = 0 ↔ x * γ = 0) ∧ ψ γ ≠ 0 := by
+      ker (ψ : A →+* q.ResidueField) ≤ ker (ζ : A →+* k) ∧ (∀ x : A, ψ x = 0 ↔ x * γ = 0) ∧
+        ψ γ ≠ 0 := by
   have h_noetherian : IsNoetherianRing A := FiniteType.isNoetherianRing k A
-  have h_ker_prime : (ker ζ).IsPrime := ker_isPrime ζ
-  obtain ⟨q, hq, hζ⟩ : ∃ q ∈ (colon (⊥ : Ideal A) {1}).minimalPrimes, q ≤ ker ζ :=
+  have h_ker_prime : (ker (ζ : A →+* k)).IsPrime := ker_isPrime _
+  obtain ⟨q, hq, hζ⟩ : ∃ q ∈ (colon (⊥ : Ideal A) {1}).minimalPrimes, q ≤ ker (ζ : A →+* k) :=
     exists_minimalPrimes_le fun x hx ↦ by simp_all
   have h_q_prime : q.IsPrime := Ideal.IsMinimalPrime.isPrime hq
   obtain ⟨γ, hγ⟩ := Submodule.exists_eq_colon_of_mem_minimalPrimes hq
-  obtain ⟨ψ, hψ⟩ : ∃ ψ : A →ₐ[k] q.ResidueField, q = ker ψ :=
+  obtain ⟨ψ, hψ⟩ : ∃ ψ : A →ₐ[k] q.ResidueField, q = ker (ψ : A →+* q.ResidueField) :=
     ⟨algHom .., q.ker_algebraMap_residueField.symm⟩
   have hψ_iff (x : A) : ψ x = 0 ↔ x * γ = 0 := by simpa [hψ] using Ideal.ext_iff.mp hγ x
   refine ⟨q, h_q_prime, γ, ψ, hψ ▸ hζ, hψ_iff, ?_⟩
@@ -163,7 +164,7 @@ lemma exists_generic_chart [Field k] [CharZero k] [Algebra R.carrier k]
     rw [← ht]
     exact IsHomogeneousSolution.smul (AlgHom.id k _) _ .refl
   exact ⟨a.away β, q.ResidueField, inferInstance, inferInstance, κ, w, n, Λ, ζ ∘ w₀, hκ, hw, hw₁,
-    hΛw, hw₀.comp ζ, .of_ker _ _ hζ h_cone⟩
+    hΛw, hw₀.comp ζ, .of_ker (φ := κ.hom'.comp (toAway β).hom') _ (fun _ hr ↦ hζ hr) h_cone⟩
 
 /-- If `Λ` is a Noether normalisation of the image of `w` in a field and `Λ 0` is `1` at `w`, then
 the values of `Λ 1`, …, `Λ n` at `w` are algebraically independent. -/
@@ -294,6 +295,37 @@ private lemma exists_etale_away_of_isAlgebraic [Field k]
     exact .comp S (FractionRing S) (FractionRing A)
   simpa only [Ideal.mem_bot] using exists_etale_of_isEtaleAt (R := S) (A := A) ⊥
 
+/-- The `k`-algebra map `MvPolynomial (Fin n) k →ₐ[k] A` sending the variables to
+`evalForms Λ w 1, …, evalForms Λ w n`. -/
+private noncomputable abbrev evalTailHom [CommRing k] {A : Type} [CommRing A] [Algebra k A]
+    (Λ : Fin (n + 1) → homogeneousSubmodule ι k 1) (w : ι → A) :
+    MvPolynomial (Fin n) k →ₐ[k] A :=
+  aeval (evalForms Λ w ∘ succ)
+
+/-- Under the `MvPolynomial (Fin n) k`-algebra structure on `c.coordRing` given by `evalTailHom`, if
+`κ` embeds `c.coordRing` into a field `F` and `Λ` is a Noether normalisation of `κ ∘ w` with
+`evalForms Λ w 0 = 1`, then `c.coordRing` is algebraic over `MvPolynomial (Fin n) k`. -/
+private lemma isAlgebraic_of_isNoetherNormalization [Field k] [Algebra R k] [Finite ι]
+    [Fact (L.IsProjEmbedding Y.hom)] (c : EtaleChart d (algPointsOf k R Y)) [Field F] [Algebra k F]
+    {κ : c.coordRing ⟶ of k F} {w : ι → c.coordRing} {Λ : Fin (n + 1) → homogeneousSubmodule ι k 1}
+    (hκ : Function.Injective κ) (hw : IsCoordsWithUnit L c.point w) (hw₁ : evalForms Λ w 0 = 1)
+    (hΛ : IsNoetherNormalization Λ (κ ∘ w)) :
+    letI : Algebra (MvPolynomial (Fin n) k) c.coordRing := (evalTailHom Λ w).toRingHom.toAlgebra
+    Algebra.IsAlgebraic (MvPolynomial (Fin n) k) c.coordRing := by
+  let S : Type := MvPolynomial (Fin n) k
+  let y : MvPolynomial (Fin n) k →ₐ[k] c.coordRing := evalTailHom Λ w
+  algebraize [y.toRingHom, (κ.hom.comp y).toRingHom, κ.hom'.toRingHom,
+    κ.hom'.toRingHom.comp y.toRingHom]
+  obtain ⟨-, h_integral⟩ := hΛ
+  -- The coordinates are integral over `S`, so `c.coordRing` lands in the algebraic closure `M` of
+  -- `S`.
+  let M : IntermediateField k F :=
+    { (Subalgebra.algebraicClosure S F).restrictScalars k with inv_mem' := fun _ h ↦ h.inv }
+  have h_forms : evalForms Λ (κ ∘ w) = (κ.hom.comp y) ∘ cons 1 X := by
+    simp [funext_iff, forall_fin_succ, y, evalTailHom, hw₁]
+  have h_mem (i : ι) : κ (w i) ∈ M := IsIntegral.isAlgebraic (h_integral _ _ _ .refl h_forms i)
+  exact ⟨fun r ↦ (isAlgebraic_algebraMap_iff hκ).mp (c.apply_mem_of_coords_mem hw M h_mem r)⟩
+
 /-- Let `k` have characteristic zero and let `Y` over Spec `R` be embedded in projective space by
 `L`. Let `c` be an étale chart of `Y` (a `k`-algebra `c.coordRing` with `d` étale coordinates and a
 point of `Y` with values in it that embeds Spec `c.coordRing` as an open subfunctor). Let `κ` embed
@@ -310,25 +342,15 @@ lemma exists_etale_projection [Field k] [CharZero k] [Algebra R k] [Finite ι]
     n = d ∧ ∃ (U : EtaleChart n (algPointsOf k R Y)) (w' : ι → U.coordRing) (q : Fin n → k),
       IsEtaleProjection L (κ ∘ w) Λ U w' q := by
   have h_domain : IsDomain c.coordRing := hκ.isDomain κ.hom'.toRingHom
-  -- Make `c.coordRing` an algebra over the polynomial ring `S` by the values of `Λ 1`, …, `Λ n`,
-  -- and make `F` an algebra over `c.coordRing` and `S` by `κ`.
+  -- Make `c.coordRing` an algebra over the polynomial ring `S` by the values of `Λ 1`, …, `Λ n`.
   let S : Type := MvPolynomial (Fin n) k
-  let y : MvPolynomial (Fin n) k →ₐ[k] c.coordRing := aeval (evalForms Λ w ∘ succ)
-  algebraize [y.toRingHom, (κ.hom.comp y).toRingHom, κ.hom'.toRingHom,
-    κ.hom'.toRingHom.comp y.toRingHom]
+  let y : MvPolynomial (Fin n) k →ₐ[k] c.coordRing := evalTailHom Λ w
+  algebraize [y.toRingHom]
   have h_faithful : FaithfulSMul S c.coordRing :=
     (faithfulSMul_iff_algebraMap_injective S c.coordRing).mpr
       (injective_aeval_of_isNoetherNormalization κ.hom' hw₁ hΛ)
-  obtain ⟨-, h_integral⟩ := hΛ
-  -- The coordinates are integral over `S`, so `c.coordRing` lands in the algebraic closure `M` of
-  -- `S`.
-  let M : IntermediateField k F :=
-    { (Subalgebra.algebraicClosure S F).restrictScalars k with inv_mem' := fun _ h ↦ h.inv }
-  have h_forms : evalForms Λ (κ ∘ w) = (κ.hom.comp y) ∘ cons 1 X := by
-    simp [funext_iff, forall_fin_succ, y, hw₁]
-  have h_mem (i : ι) : κ (w i) ∈ M := IsIntegral.isAlgebraic (h_integral _ _ _ .refl h_forms i)
   have h_alg : Algebra.IsAlgebraic S c.coordRing :=
-    ⟨fun r ↦ (isAlgebraic_algebraMap_iff hκ).mp (c.apply_mem_of_coords_mem hw M h_mem r)⟩
+    isAlgebraic_of_isNoetherNormalization c hκ hw hw₁ hΛ
   -- In characteristic zero `c.coordRing` is generically étale over `S`, so it becomes étale after
   -- inverting some `δ ≠ 0`.
   obtain ⟨δ, hδ, h_etale⟩ := exists_etale_away_of_isAlgebraic (k := k) (S := S) h_alg
@@ -426,10 +448,10 @@ lemma isOpenSubfunctor_fieldLocus_eq_imp_mem [CommRing k] {W X : CommAlg k ⥤ T
   refine isOpenSubfunctor_fieldLocus fun A x ↦ ?_
   obtain ⟨J, hJ⟩ := IsSeparatedFunctor.exists_ideal_coincidence u u' x
   obtain ⟨I, hI⟩ : ∃ I : Ideal A, ∀ (B : CommAlg k) (φ : A ⟶ B),
-      W.map φ x ∈ V.obj B ↔ I.map φ.hom = ⊤ := hV A x
+      W.map φ x ∈ V.obj B ↔ I.map (φ.hom : A →+* B) = ⊤ := hV A x
   -- Over a field: `φ` kills `J` exactly at a coincidence, and does not kill `I` exactly on `V`.
   refine ⟨I ⊔ J, fun K φ hK ↦ ?_⟩
-  have h_mem : W.map φ x ∈ V.obj K ↔ ¬I ≤ ker φ.hom :=
+  have h_mem : W.map φ x ∈ V.obj K ↔ ¬I ≤ ker (φ.hom : A →+* K) :=
     (hI K φ).trans (map_eq_top_iff_not_le_ker_of_isField I φ hK)
   rw [hJ K φ, h_mem, sup_le_iff, not_and]
   exact imp_not_comm
@@ -529,6 +551,41 @@ lemma isSeparatedFunctor_of_injective [CommRing k] {W X : CommAlg k ⥤ Type 1}
     simpa only [← (hj _).eq_iff, j.naturality_apply] using
       hX.exists_ideal A (j.app A y) (j.app A y')⟩
 
+/-- Let `proj : W ⟶ ℙⁿ` and let `C` be an étale chart of `W` whose coordinates are the affine
+ratios `v i.succ` (with `v 0 = 1`) of `proj` on `C.point`. If every point of `W` over
+`Q = projSpace.affinePoint 0 q` lies in `C`, then the fibre of `proj` over `Q` is a finite reduced
+coincidence set (`IsCoincidenceSet (constMap Q) proj t`). -/
+private lemma exists_isCoincidenceSet_of_etaleChart [Field k] [IsAlgClosed k]
+    {W : CommAlg k ⥤ Type 1} (proj : W ⟶ projSpace k n) (C : EtaleChart n W) (q : Fin n → k)
+    {v : Fin (n + 1) → C.coordRing} (hv₀ : v 0 = 1) (hC : C.coordinate = v ∘ Fin.succ)
+    {h_span : Ideal.span (Set.range v) = ⊤}
+    (h_proj : proj.app C.coordRing C.point = projSpace.mk v h_span)
+    (h_over : ∀ {A : CommAlg k} {y : W.obj A},
+      proj.app A y = (projSpace k n).map structureMap (projSpace.affinePoint 0 q) →
+        y ∈ C.locus.obj A) :
+    ∃ t : Finset (W.obj (of k k)),
+      IsCoincidenceSet (constMap (projSpace.affinePoint 0 q)) proj t := by
+  refine exists_isCoincidenceSet _ _ (fun y hy ↦ ?_) ![C] fun _ _ _ hy ↦ ⟨0, h_over hy⟩
+  obtain ⟨⟨ψ : C.coordRing ⟶ _⟩, ⟨⟩⟩ : y ∈ C.locus.obj (of k (DualNumber k)) := h_over hy
+  have hy' : projSpace.mk (ψ ∘ v) (span_eq_top_of_isUnit 0 (by simp [hv₀])) =
+      (projSpace k n).map structureMap (projSpace.affinePoint 0 q) := by
+    have hnat := (proj.naturality_apply ψ C.point).symm.trans hy
+    rw [h_proj] at hnat
+    exact hnat
+  have hψ : (ψ ≫ SqZeroExt.fst) ≫ structureMap = ψ := by
+    refine C.lift_unique (π := SqZeroExt.fst) fst_surjective_and_kerIdeal_sq_eq_bot (by rfl)
+      fun i ↦ ?_
+    have h_coord : ψ (v i.succ) = algebraMap k _ (q i) := by
+      simpa [hv₀, hC] using mk_eq_mk_iff_cross_mul (v := ψ ∘ v).mp hy' i.succ 0
+    simp [hC, h_coord]
+  let A := of k (DualNumber k)
+  let σ : A ⟶ A := SqZeroExt.fst ≫ structureMap
+  let α := pointMap C.point
+  have h_comp : ψ ≫ σ = ψ := (Category.assoc ψ SqZeroExt.fst structureMap).symm.trans hψ
+  have h_nat := α.naturality_apply σ (⟨ψ⟩ : (reprBy C.coordRing).obj A)
+  change α.app A ⟨ψ ≫ σ⟩ = _ at h_nat
+  exact (congrArg (fun f : C.coordRing ⟶ A ↦ α.app A ⟨f⟩) h_comp).symm.trans h_nat
+
 variable (L) in
 /-- Let `k` be algebraically closed of characteristic zero with an embedding in Q̄_p, and let `Y` be
 a scheme over Spec `R`, embedded in projective space by `L` and having an atlas of étale charts of
@@ -592,22 +649,8 @@ lemma exists_map_separating_class {p : ℕ} [Field k] [EmbeddedInQpBar p k] [IsA
   let proj : O.toFunctor ⟶ projSpace k n :=
     O.ι ≫ Γ.ι ≫ SemiCartesianMonoidalCategory.snd (algPointsOf k R Y) (projSpace k n)
   obtain ⟨t, ht⟩ :
-      ∃ t : Finset (O.toFunctor.obj (of k k)), IsCoincidenceSet (constMap Q) proj t := by
-    refine exists_isCoincidenceSet _ _ (fun y hy ↦ ?_) ![C] fun _ _ _ hy ↦ ⟨0, h_over hy⟩
-    obtain ⟨⟨ψ : U.coordRing ⟶ _⟩, ⟨⟩⟩ : y ∈ C.locus.obj (of k (DualNumber k)) := h_over hy
-    have hψ : (ψ ≫ SqZeroExt.fst) ≫ structureMap = ψ := by
-      refine U.lift_unique (π := SqZeroExt.fst) fst_surjective_and_kerIdeal_sq_eq_bot (by rfl)
-        fun i ↦ ?_
-      have h_coord : ψ (evalForms Λ w i.succ) = algebraMap k _ (q i) := by
-        simpa [hw₁, hU] using mk_eq_mk_iff_cross_mul (v := ψ ∘ _).mp hy i.succ 0
-      simp [hU, h_coord]
-    let A := of k (DualNumber k)
-    let σ : A ⟶ A := SqZeroExt.fst ≫ structureMap
-    let α := pointMap C.point
-    have h_comp : ψ ≫ σ = ψ := (Category.assoc ψ SqZeroExt.fst structureMap).symm.trans hψ
-    have h_nat := α.naturality_apply σ (⟨ψ⟩ : (reprBy C.coordRing).obj A)
-    change α.app A ⟨ψ ≫ σ⟩ = _ at h_nat
-    exact (congrArg (fun f : U.coordRing ⟶ A ↦ α.app A ⟨f⟩) h_comp).symm.trans h_nat
+      ∃ t : Finset (O.toFunctor.obj (of k k)), IsCoincidenceSet (constMap Q) proj t :=
+    exists_isCoincidenceSet_of_etaleChart proj C q hw₁ hU rfl h_over
   have h_sep : IsSeparatedFunctor O.toFunctor := isSeparatedFunctor_of_injective j hj
   -- Pull-back along `proj` is injective, by the Noether normalisation `Λ`.
   have h_inj :

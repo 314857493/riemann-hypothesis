@@ -439,6 +439,24 @@ def realMap :
     Model (realHeisenberg (realSigns E s₁)) →SL[σ] Model (realHeisenberg (realSigns E s)) :=
   IsVacuum.transport D.beta_realEquiv D.vac_realEquiv
 
+omit [RingHomIsometric σ] in
+/-- For a real vector `y`, `D.φ` carries `(adelicSum E s).equiv (y, 0)` to
+`(adelicSum E s₁).equiv (D.realEquiv y, 0)`. -/
+private lemma apply_adelicSum_real (y : NumberField.InfinitePlace E × n → ℂ) :
+    (adelicSum E s₁).equiv (D.realEquiv y, 0) = D.φ ((adelicSum E s).equiv (y, 0)) := by
+  have h_zero : D.finEquiv 0 = 0 := D.finEquiv.toAddEquiv.map_zero
+  rw [D.apply_adelicSum (y, 0), h_zero]
+
+/-- For a real vector `y`, `f : 𝒮 V₁`, and `x : n → 𝔸 E`, twisting the value at `D.φ x` of
+`V₁.ϱ ((adelicSum E s₁).equiv (D.realEquiv y, 0)) f` by `σ` gives the value at `x` of
+`V.ϱ ((adelicSum E s).equiv (y, 0)) (D.map f)`. -/
+private lemma map_rho_adelicSum_real (y : NumberField.InfinitePlace E × n → ℂ) (f : 𝒮 V₁)
+    (x : n → 𝔸 E) :
+    σ ((V₁.ϱ ((adelicSum E s₁).equiv (D.realEquiv y, 0)) f).val (D.φ x)) =
+      (V.ϱ ((adelicSum E s).equiv (y, 0)) (D.map f)).val x := by
+  rw [D.apply_adelicSum_real y]
+  exact congrArg (fun g : 𝒮 V ↦ g.val x) (D.map_rho ((adelicSum E s).equiv (y, 0)) f)
+
 /-- Transport respects the insertion of a real vector: the transport of v ⊗ f is the transported
 Fock vector `D.realMap v` inserted into the transport of f. -/
 lemma map_integrated (v : Model (realHeisenberg (realSigns E s₁))) (f : 𝒮 V₁) :
@@ -462,19 +480,11 @@ lemma map_integrated (v : Model (realHeisenberg (realSigns E s₁))) (f : 𝒮 V
     (realHeisenberg (realSigns E s)) D.vac_realEquiv).1]
   -- the integrands agree: `D.φ` acts on a real vector `y` by `A`, and `D.map` respects `ϱ`
   refine MeasureTheory.integral_congr_ae (.of_forall fun y ↦ ?_)
-  have h_real : (adelicSum E s₁).equiv (D.realEquiv y, 0) = D.φ ((adelicSum E s).equiv (y, 0)) := by
-    have h_zero : D.finEquiv 0 = 0 :=
-      add_left_cancel ((D.finEquiv.map_add 0 0).symm.trans (by rw [add_zero, add_zero]))
-    rw [D.apply_adelicSum (y, 0), h_zero]
-  have h_rho : σ ((V₁.ϱ ((adelicSum E s₁).equiv (D.realEquiv y, 0)) f).val (D.φ x)) =
-      (V.ϱ ((adelicSum E s).equiv (y, 0)) (D.map f)).val x := by
-    rw [h_real]
-    exact congrArg (fun g : 𝒮 V ↦ g.val x) (D.map_rho ((adelicSum E s).equiv (y, 0)) f)
   dsimp only [Rep.left, realMap, transport_apply]
   rw [smul_eq_mul, smul_eq_mul, map_mul]
   change σ (v (D.realEquiv y)) * σ ((V₁.ϱ _ f).val (D.φ x)) =
     σ (v (D.realEquiv y)) * (V.ϱ _ (D.map f)).val x
-  rw [h_rho]
+  rw [D.map_rho_adelicSum_real y f x]
 
 /-- For a bijection e, units u_i of a semiring R with continuous multiplication and a continuous
 involution `star`, the topological additive isomorphism sending x to (u_i · star x_{e(i)})_i. -/

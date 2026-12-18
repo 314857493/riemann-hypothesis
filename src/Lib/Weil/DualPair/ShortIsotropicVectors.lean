@@ -74,7 +74,6 @@ lemma Space.mul_coordMatrix_ne_zero (hc : c ≠ 0) (X : GL p (𝔸 E)) {M : Matr
     (X.val.map snd)ᴴ * (M * (S.coordMatrix g c).map snd) ≠ 0 := by
   -- Apply `φ`. Then `Xᴴ`, `M` and the inverse of `S.x * g` all have left inverses and cancel, and
   -- what is left is the image of `c` under an injective map out of the field `E`.
-  obtain ⟨L, hL⟩ := hM
   intro h_zero
   let ψ : 𝔸 E →+* R := φ.comp (RingHom.snd (NumberField.InfinitePlace E → ℂ) (𝔸f E))
   let u : GL n R := (S.x * g.toUnitary.val).map ψ
@@ -84,10 +83,10 @@ lemma Space.mul_coordMatrix_ne_zero (hc : c ≠ 0) (X : GL p (𝔸 E)) {M : Matr
     rw [← Matrix.map_mul, coordMatrix, _root_.mul_inv_rev, Units.val_mul, Matrix.mul_assoc]
     rfl
   refine hc (map_injective (ψ.comp toAdele).injective ?_)
-  have h_map := congrArg (fun A => u.val * (L * (Y⁻¹.val * A.map φ))) h_zero
-  simpa [Matrix.map_mul, h_coord, show (X.val.map snd)ᴴ.map φ = Y.val from rfl,
-    ← Matrix.mul_assoc Y⁻¹.val, ← Matrix.mul_assoc L, ← Matrix.mul_assoc u.val,
-    Units.inv_mul, Units.mul_inv, hL, Matrix.map_zero _ φ.map_zero] using h_map
+  obtain ⟨L, hL⟩ := HasLeftInv.mul (X := Y.val) ⟨_, Y.inv_mul⟩ (hM.mul ⟨_, u.mul_inv⟩)
+  apply mul_right_injective_of_inv _ _ hL
+  simpa [Matrix.map_mul, h_coord, Matrix.mul_assoc, Matrix.map_zero _ φ.map_zero] using!
+    congrArg (·.map φ) h_zero
 
 /-- Let `c ≠ 0` be a matrix over `E` with coordinates `c'` at `g`, let `X` be an invertible adelic
 matrix, and let `M` be a finite adelic matrix that has a right inverse after a ring map `φ` from the
@@ -98,7 +97,7 @@ lemma Space.coordMatrix_mul_ne_zero (hc : c ≠ 0) (X : GL p (𝔸 E)) {M : Matr
     ((S.coordMatrix g c).map snd)ᴴ * (M * X.val.map snd) ≠ 0 := by
   -- The conjugate transpose of `mul_coordMatrix_ne_zero`, for `φ` composed with conjugation.
   have hM' : HasLeftInv (Mᴴ.map (φ.comp starRingAut.toRingHom)) := by
-    simpa [conjTranspose, Function.comp_def, transpose_map] using hM
+    simpa [conjTranspose, Function.comp_def, transpose_map, starRingEnd_apply] using hM
   have h_ne : ((X.val.map snd)ᴴ * (Mᴴ * (S.coordMatrix g c).map snd))ᴴ ≠ 0 :=
     conjTranspose_eq_zero.ne.2 (S.mul_coordMatrix_ne_zero hc X hM')
   simpa [Matrix.mul_assoc] using h_ne
@@ -215,6 +214,7 @@ noncomputable abbrev shiftMatrix (s : n → ℤˣ) (X : Matrix n' p (𝔸 E)) (Y
     Matrix (n' × n) (p × q) (𝔸 E) :=
   X ⊗ₖ (Yᴴ * stdForm E s)ᵀ
 
+omit [DecidableEq p] in
 /-- Let `Ψ` be Schwartz–Bruhat above a set `P` of finite places disjoint from its conjugate. Let
 `ℓ` be a bounded functional on the data space of Hom(S, T) that is invariant under the Heisenberg
 operators `ϱ (X z Yᴴ ε)` for all adelic `z` (`shiftMatrix`; `ε` is the standard form). If the finite
