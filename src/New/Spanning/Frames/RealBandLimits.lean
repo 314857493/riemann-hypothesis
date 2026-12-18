@@ -343,7 +343,7 @@ lemma sq_lintegral_enorm_inner_le {A B : 𝔰.G₁ → EuclideanSpace ℂ I} (hA
   rw [← h_translate]
   refine sq_lintegral_le (by fun_prop) (by fun_prop) fun y ↦ ?_
   rw [← mul_pow]
-  exact pow_le_pow_left' (coe_mono (nnNorm_inner_le_nnNorm ..)) 2
+  exact pow_le_pow_left (coe_mono (nnNorm_inner_le_nnNorm ..)) 2
 
 /-!
 ## The mass on the bottom floor, decay, and the local bounds
@@ -586,7 +586,7 @@ lemma setLIntegral_quotientPairing_sq_le :
     grw [setLIntegral_le_lintegral, h_coeff, α_sq]
   calc
     _ ≤ ∫⁻ x in C, (‖quotientPairing W W x‖ₑ + 2 * (ε * card I)) ^ 2 := by
-      refine lintegral_mono fun x ↦ pow_le_pow_left' ?_ 2
+      refine lintegral_mono fun x ↦ pow_le_pow_left ?_ 2
       grw [← hF.enorm_quotientPairing_sub_le x, ← eNorm_add_le, add_sub_cancel]
     _ ≤ (α + .ofReal (b⁻¹ ^ 12) * α) ^ 2 :=
       lintegral_add_sq_le (by fun_prop) aemeasurable_const h_schur
