@@ -421,7 +421,6 @@ lemma hasLineFormula_of_lerayHirsch_ne_zero
       ¬∀ y : TotalH (freeAb.obj (onePointFunctor C)) M.functor,
         lerayHirsch M.lineBasis (freeAb (onePointFunctor C)) (Finsupp.single false y) = 0) :
     (Theory.locallyConstant (A := A)).HasLineFormula := by
-  classical
   -- Reduce to a test `k` over `A` that is a field, and then to the theory `Θ` on tests over `k`.
   -- There a Künneth basis contains η unless η · 1 = 0 over `k`; that vanishing would spread to the
   -- generic point of `A` and kill y · η for every class y of `M`, against `h_ne`.
