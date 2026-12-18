@@ -8,10 +8,10 @@ usage: fetch-artifacts.py <map.jsonl> <cache-dir> [--sha256 <file> [--verify-exi
                           [--base-url <url>] [--user-agent <agent>] [--report <file>]
 Stock Lake 4.37 does not download artifacts lazily during `lake build`: a mapped module whose
 artifact is absent locally is simply compiled. So restores must prefetch. One curl process
-downloads up to 64 files at a time (fd soft limit raised) and retries timeouts, HTTP 408, 429
-and 5xx with its own backoff; other failures, such as a 403 from the CDN's DDoS protection, wait
-for the next pass. Files land in <cache-dir>/artifacts/<hash16>.ltar atomically, so a file
-there is always complete. Objects are content-addressed and write-once (If-None-Match) in R2.
+downloads up to 64 files at a time (fd soft limit raised) and retries selected transient HTTP
+statuses (such as 429 and 503, honouring Retry-After) and timeouts with its own backoff; other
+failures, such as a 403 from the CDN's DDoS protection or a 404, are left for the next pass.
+Files land in <cache-dir>/artifacts/<hash16>.ltar atomically, so a file there is always complete. Objects are content-addressed and write-once (If-None-Match) in R2.
 --sha256 names a JSON object {"<hash16>.ltar": "<sha256>"} (e.g. from a CI module manifest):
 those downloads are verified before they are moved into the cache, and a mismatch is discarded
 and downloaded again. With --verify-existing, artifacts already in the cache are checked too
