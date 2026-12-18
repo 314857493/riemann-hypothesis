@@ -155,7 +155,7 @@ the normal form, and the count of the divisibility of series in normal form appl
 
 section StandardDataNormalForm
 
-open NumberField ComplexConjugate Finset Fintype
+open NumberField Fintype
 
 namespace New.Parameters
 variable {P : Parameters} {s : ℕ} {n : Type} {p : ℕ} [Fact p.Prime]
