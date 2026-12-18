@@ -1,9 +1,6 @@
 module
 
-public import Aesop.BuiltinRules
-public import Mathlib.NumberTheory.Padics.Complex
 public import TauCeti.NumberTheory.Height.FamilyOverPairs.Basic
-public import Lib.General.NumberTheory.ImaginaryQuadraticField
 
 /-!
 # Height bounds for families over pairs
