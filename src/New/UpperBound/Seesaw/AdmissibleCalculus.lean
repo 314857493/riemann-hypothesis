@@ -213,7 +213,7 @@ lemma bind {v' : α' → Z} {e : ℕ} {C : ℝ} (hz : IsAdmissibleCombination v 
       v x = linearCombination ℂ v' r := fun x hx ↦ hv x (hc.support_subset x hx)
   choose! r hr hv_eq using h_coeffs
   let t : α' →₀ ℂ := ∑ x ∈ c.support, c x • r x
-  have ht (y : α') : t y = ∑ x ∈ c.support, c x * r x y := finsetSum_apply _ _ _
+  have ht (y : α') : t y = ∑ x ∈ c.support, c x * r x y := sum_apply _ _ _
   refine ⟨t, ⟨fun y hy ↦ ?_, fun y ↦ ?_, fun hp σ ↦ ?_⟩, ?_⟩
   · -- A point `y` of the support lies in the support of some `r x`, so `y ∈ A'`.
     obtain ⟨x, hx, hy_mem⟩ := mem_support_finsetSum y hy
@@ -327,7 +327,8 @@ lemma normUnit_smul {C : ℂ} (a : ℂ) (hd : d ≠ 0)
   let z₀ : Z := r.sum fun x c ↦ c • v x
   have h_comb : IsAdmissibleCombination v A n 1 p (d * B) ((d : ℂ) • z₀) := by
     refine ⟨d • r, ⟨fun x hx ↦ h_supp x (support_smul hx), fun x ↦ ?_, fun hp σ ↦ ?_⟩, ?_⟩
-    · simpa only [Nat.cast_one, coe_smul, Pi.smul_apply, nsmul_eq_mul, one_mul] using h_int x
+    · simpa only [Nat.cast_one, FunLike.coe_smul, Pi.smul_apply, nsmul_eq_mul, one_mul] using
+        h_int x
     · simpa only [map_zero, norm_zero, implies_true, sum_smul_index', nsmul_eq_mul, map_mul,
         map_natCast, Complex.norm_mul, RCLike.norm_natCast, ← mul_sum, Nat.cast_pos, hd.pos,
         mul_le_mul_iff_right₀] using h_size hp σ
