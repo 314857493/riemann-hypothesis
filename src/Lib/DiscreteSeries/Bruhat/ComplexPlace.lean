@@ -203,9 +203,9 @@ def cellBoost (a : ℂ) (ha : 1 ≤ ‖a‖) : 𝔰.G₁ :=
     fromBlocks (diagonal (update 1 𝔰.k₀ (conj a))) (replicateCol Unit s) (-replicateRow Unit s)
       (of fun _ _ ↦ -a)
   U.of IsHermitianUnit.isUnit (fromBlocks 1 0 0 (fromBlocks boost 0 0 1)) <| by
-    simp [boost, s, splitGram, middleGram, ← ext_iff, diagonal_apply, update_apply, apply_ite conj,
-      ← ofReal_mul, RCLike.star_def, ha, fromBlocks_conjTranspose, fromBlocks_multiply,
-      Matrix.one_apply, Matrix.mul_apply, Pi.single_apply, conj_mul']
+    simp [boost, s, splitGram, middleGram, ← ext_iff, diagonal_apply, update_apply, ← ofReal_mul,
+      RCLike.star_def, ha, fromBlocks_conjTranspose, fromBlocks_multiply, Matrix.one_apply,
+      Matrix.mul_apply, Pi.single_apply, conj_mul']
     grind [conj_mul']
 
 /-- The boost depends continuously on its parameter. -/
