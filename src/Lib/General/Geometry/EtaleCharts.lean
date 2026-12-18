@@ -9,6 +9,7 @@ import Mathlib.RingTheory.TensorProduct.IsBaseChangeFree
 import Mathlib.RingTheory.TotallySplit
 public import Lib.Cohomology.Etale.BijectiveComparisons
 import Lib.Cohomology.Etale.DenseSubfunctors
+import TauCeti.Algebra.Category.CommAlgCat.Quotient
 import TauCeti.RingTheory.Etale.Coordinates
 
 /-!
@@ -235,17 +236,8 @@ lemma map_eq_top_iff_not_le_ker_of_isField {K : CommAlg k} (φ : A ⟶ K) (hK : 
 no map from `B` to a field kills it. -/
 lemma map_eq_top_iff_forall_isField (φ : A ⟶ B) :
     I.map (φ.hom : A →+* B) = ⊤ ↔
-      ∀ (K : CommAlg k) (ψ : B ⟶ K), IsField K → ¬I ≤ ker ((φ ≫ ψ).hom : A →+* K) := by
-  constructor
-  · intro h_top K ψ hK
-    exact (map_eq_top_iff_not_le_ker_of_isField I (φ ≫ ψ) hK).1
-      (by simp [← map_mapₐ, h_top, Ideal.map_top])
-  · -- A proper ideal lies in a maximal ideal `m`, and dies in the residue field.
-    intro h_fields
-    by_contra h_ne
-    obtain ⟨m, hm, h_le⟩ := exists_le_maximal _ h_ne
-    refine h_fields (CommAlgCat.of k (B ⧸ m)) (ofHom (mkₐ k m)) (Quotient.field m).toIsField ?_
-    simpa [← map_eq_bot_iff_le_ker, ← map_mapₐ] using! map_mk_eq_bot_of_le h_le
+      ∀ (K : CommAlg k) (ψ : B ⟶ K), IsField K → ¬I ≤ ker ((φ ≫ ψ).hom : A →+* K) :=
+  Ideal.map_eq_top_iff_forall_isField_not_le_ker I φ
 
 /-- An ideal is the unit ideal exactly when no map to a field kills it. -/
 lemma eq_top_iff_forall_isField :
