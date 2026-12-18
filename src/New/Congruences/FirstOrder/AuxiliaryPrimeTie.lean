@@ -313,7 +313,7 @@ theorem exists_deformed_norm_family (hQ : ∀ j : J, D.IsOffLevel (ℓ := ℓ) !
   induction hG using Submodule.span_induction generalizing G' with
   | zero => simp
   | add G₁ G₂ _ _ h₁ h₂ =>
-    simp only [mul_add, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, map_add, sum_add_distrib, h₁,
+    simp only [mul_add, AddMonoidAlgebra.coeff_add, add_apply, map_add, sum_add_distrib, h₁,
       h₂, add_zero]
   | smul G₁ G₂ _ h =>
     rw [smul_eq_mul, ← mul_assoc]
