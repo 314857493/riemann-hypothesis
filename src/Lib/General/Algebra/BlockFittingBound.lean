@@ -28,7 +28,7 @@ General linear algebra over a discrete valuation ring (elementary divisors).
 
 @[expose] public section
 
-open IsDiscreteValuationRing Matrix Module Submodule Fintype Ideal LinearMap
+open IsDiscreteValuationRing Matrix Module Submodule LinearMap
 
 namespace New.Selmer
 
