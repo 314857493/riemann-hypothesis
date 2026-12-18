@@ -373,6 +373,35 @@ private lemma lValueLevelModulus_le_untwisted {j : ℕ} (hp : p.IsMainPair j) (�
     ↓prod_of_isEmpty, Ideal.mul_le_left.trans]
 
 open Ideal.Quotient LevelPlaces in
+/-- At a chosen place `i`, the reduction of an integral column `T` modulo `lValueLevelModulus hp ϑ`
+agrees with `testColumn hq hp ϑ x₀ i` if and only if its four vertical blocks agree with `x₀` and
+the three inclusion columns modulo the residue field at `D.chosenPlace i`. -/
+private lemma map_levelResidueAt_eq_testColumn_iff (hq : q.HasEmptyRow (Fin (2 * p.z - 20)))
+    {j : ℕ} (hp : p.IsMainPair j) (ϑ : D.Twist)
+    (x₀ : Matrix (Fin 12) Unit ((lValueData hp.hasLiftRank ϑ).levelModulus 1 false).ResidueRing)
+    (T : Matrix (RankOneIndex p.z) Unit (NumberField.RingOfIntegers D.E))
+    (i : (k : Fin 2) × D.ChosenPlace k) :
+    (T.map (Ideal.Quotient.mk (lValueLevelModulus hp ϑ).ideal)).map
+        (levelResidueAt (S := (lValueData hp.hasLiftRank ϑ).toLevelPlaces) (.inl i)) =
+      testColumn hq hp ϑ x₀ i ↔
+      (T.submatrix (.inl ∘ .inl) id).map (algebraMap _ (ResField (D.chosenPlace i))) =
+          x₀.map (modulusResidue ((lValueData hp.hasLiftRank ϑ).levelModulus 1 false)
+            (Modulus.mem_places_of_ideal_eq_prod
+              (lValueData hp.hasLiftRank ϑ).ideal_levelModulus_one_false i)) ∧
+        (T.submatrix ((.inl ∘ .inr) ∘ .inl) id).map
+            (algebraMap _ (ResField (D.chosenPlace i))) =
+          inclMatrix _ arbitraryIndexEmbedding ∧
+        (T.submatrix ((.inl ∘ .inr) ∘ .inr) id).map
+            (algebraMap _ (ResField (D.chosenPlace i))) =
+          inclMatrix _ arbitraryIndexEmbedding ∧
+        (T.submatrix .inr id).map (algebraMap _ (ResField (D.chosenPlace i))) =
+          inclMatrix _ (lValueData hq.hasLiftRank .one).descentPair.incl := by
+  simp only [← Matrix.ext_iff, testColumn, Matrix.map_apply, Matrix.submatrix_apply, id_eq,
+    Function.comp_apply, Matrix.fromRows_apply_inl, Matrix.fromRows_apply_inr, Sum.forall]
+  exact ⟨fun ⟨⟨h0, h2, h3⟩, h1⟩ ↦ ⟨Matrix.ext_iff.mp h0, h2, h3, h1⟩,
+    fun ⟨h0, h2, h3, h1⟩ ↦ ⟨⟨Matrix.ext_iff.mpr h0, h2, h3⟩, h1⟩⟩
+
+open Ideal.Quotient LevelPlaces in
 /-- For a main pair `p` and flat pairs `q₂`, `q₃`, `q` on the last three blocks of
 `RankOneIndex p.z`, the datum `pointFormDatum` of the point form with `testColumn` and `twistRow`
 modulo `lValueLevelModulus hp ϑ` factors as the product of the indicator of `x₀` on the `Fin 12`
@@ -410,29 +439,12 @@ private lemma pointFormDatum_testColumn_eq_mul (hq : q.HasEmptyRow (Fin (2 * p.z
   · refine propext ?_
     rw [Modulus.matrix_eq_iff_map_modulusResidue_eq X.isConjApart_chosenPlace.injective
       X.ideal_levelModulus_one_false]
-    have h_test_eq (i : (k : Fin 2) × D.ChosenPlace k) :
-        (T.map (Ideal.Quotient.mk (lValueLevelModulus hp ϑ).ideal)).map
-            (levelResidueAt (S := X.toLevelPlaces) (.inl i)) =
-          testColumn hq hp ϑ x₀ i ↔
-          (((T.submatrix (.inl ∘ .inl) id).map (algebraMap _ (ResField (D.chosenPlace i))) =
-                x₀.map (modulusResidue (X.levelModulus 1 false)
-                  (Modulus.mem_places_of_ideal_eq_prod X.ideal_levelModulus_one_false i)) ∧
-              ((T.submatrix ((.inl ∘ .inr) ∘ .inl) id).map
-                  (algebraMap _ (ResField (D.chosenPlace i))) =
-                inclMatrix _ arbitraryIndexEmbedding ∧
-              (T.submatrix ((.inl ∘ .inr) ∘ .inr) id).map
-                  (algebraMap _ (ResField (D.chosenPlace i))) =
-                inclMatrix _ arbitraryIndexEmbedding)) ∧
-            (T.submatrix .inr id).map (algebraMap _ (ResField (D.chosenPlace i))) =
-              inclMatrix _ (lValueData hq.hasLiftRank .one).descentPair.incl) := by
-      simp only [← Matrix.ext_iff, testColumn, Matrix.map_apply, Matrix.submatrix_apply, id_eq,
-        Function.comp_apply, Matrix.fromRows_apply_inl, Matrix.fromRows_apply_inr, Sum.forall]
-      exact and_congr (and_congr Matrix.ext_iff .rfl) .rfl
+    have h_test_eq := map_levelResidueAt_eq_testColumn_iff hq hp ϑ x₀ T
     refine ⟨fun h ↦ ?_, fun ⟨h1, ⟨h3, h2⟩, h0⟩ i ↦ ?_⟩
-    · exact ⟨fun i ↦ ((h_test_eq i).1 (h i)).2,
-        ⟨fun i ↦ ((h_test_eq i).1 (h i)).1.2.2, fun i ↦ ((h_test_eq i).1 (h i)).1.2.1⟩,
-        fun i ↦ ((h_test_eq i).1 (h i)).1.1⟩
-    · exact (h_test_eq i).2 ⟨⟨h0 i, h2 i, h3 i⟩, h1 i⟩
+    · exact ⟨fun i ↦ ((h_test_eq i).1 (h i)).2.2.2,
+        ⟨fun i ↦ ((h_test_eq i).1 (h i)).2.2.1, fun i ↦ ((h_test_eq i).1 (h i)).2.1⟩,
+        fun i ↦ ((h_test_eq i).1 (h i)).1⟩
+    · exact (h_test_eq i).2 ⟨h0 i, h2 i, h3 i, h1 i⟩
   · refine Finset.prod_congr rfl fun i _ ↦ ?_
     have h_tw : ((T.map (Ideal.Quotient.mk (lValueLevelModulus hp ϑ).ideal)).map
           (levelResidueAt (.inr i))).submatrix
