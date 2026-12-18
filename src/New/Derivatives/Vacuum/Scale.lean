@@ -35,7 +35,7 @@ The modulus of `jetScale` is computed from the formula of Chowla and Selberg,
 
 @[expose] public section
 
-open NumberField ComplexConjugate MvPolynomial
+open NumberField MvPolynomial
 
 namespace New
 
