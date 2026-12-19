@@ -4,7 +4,6 @@ public import Lib.Adelic.AutomorphicForms.AutomorphicAsAlgebraic
 public import New.Determinant.AuxiliaryForms.PathData
 import Lib.Adelic.AutomorphicForms.BlockPeriods
 import New.Determinant.AuxiliaryForms.RegularParameters
-import New.UpperBound.Kernels.JetConjugatesAndBounds
 
 /-!
 # Branching pairing of interlacing weights of GL(n+1) and GL(n)

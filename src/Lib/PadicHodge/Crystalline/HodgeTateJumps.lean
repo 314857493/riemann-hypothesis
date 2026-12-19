@@ -1,24 +1,18 @@
 module
 
 public import Aesop.BuiltinRules
-import Mathlib.Algebra.Module.StablyFree.Basic
-import Mathlib.Data.Finsupp.Pointwise
 import Mathlib.LinearAlgebra.LinearIndependent.BaseChange
-import Mathlib.RingTheory.Coalgebra.CoassocSimps
-import Mathlib.RingTheory.PiTensorProduct
-import Mathlib.RingTheory.PicardGroup
-import Mathlib.RingTheory.TotallySplit
-import Mathlib.Topology.Separation.CompletelyRegular
-import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.SpanningColumns
 import TauCeti.NumberTheory.Padics.Complex.HodgeTate.BaseChange
+import TauCeti.NumberTheory.Padics.Complex.HodgeTate.DiagonalFrame
+import TauCeti.NumberTheory.Padics.Complex.HodgeTate.Eigenspace
 import TauCeti.NumberTheory.Padics.Complex.HodgeTate.Finite
+import TauCeti.NumberTheory.Padics.Complex.HodgeTate.Subobject
 import TauCeti.NumberTheory.Padics.Complex.HodgeTate.Twist
+import TauCeti.RingTheory.DiscreteValuationRing.ColumnReduction
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
 public import Lib.Adelic.Hecke.ClassSums
 public import Lib.PadicHodge.TateSen
-import Lib.ClassField.Places.DecompositionCompletion
-import Lib.General.Measure.HaarModulus
 import Lib.General.NumberTheory.CoefficientRings
 import Lib.PadicHodge.Crystalline.HodgeTateForms
 
@@ -112,13 +106,9 @@ lemma IsHodgeTateFrame.mulVec_twist {N P : Matrix ι ι ℂ_[p]} {k : ι → ℤ
     (h_frame : IsHodgeTateFrame N P k g) (w : ι → ℂ_[p]) :
     P *ᵥ (fun j : ι ↦ ((cyclotomicGp g ^ (-k j) : ℤ_[p]ˣ) : ℤ_[p]) • g • w j) =
       N *ᵥ (g • (P *ᵥ w)) := by
-  have expand (v : ι → ℂ_[p]) : P *ᵥ v = ∑ j, v j • P.col j :=
-    (vecMul_transpose P v).symm.trans (vecMul_eq_sum ..)
-  rw [expand, expand, smul_sum, mulVec_sum]
-  refine sum_congr rfl fun j _ ↦ ?_
-  have h_g : g • (w j • P.col j) = (g • w j) • (g • P.col j) := by
-    funext i; simp
-  rw [h_g, mulVec_smul, h_frame, IsScalarTower.smul_assoc, smul_comm]
+  have htw := PadicComplex.mulVec_twist_of_col_eq (fun j ↦ by
+    rw [twist_eq_algebraMap_chi, _root_.algebraMap_smul]; exact h_frame j) w
+  simpa only [twist_eq_algebraMap_chi, ← Algebra.smul_def] using htw
 
 variable [DecidableEq ι]
 
@@ -167,90 +157,34 @@ lemma isHodgeTateFrame_of_hodgeMatrix {W : Matrix ι ι BdRPlus} {k : ι → ℤ
   rw [_root_.zpow_neg]
   exact eq_inv_smul_iff.2 h_theta
 
-/-- Every matrix `U` over `B_dR` is `W · diag (t ^ k i)` for a matrix `W` over `B_dR⁺`: write a
-common denominator of the entries of `U` as `u * t ^ d` with `u` a unit, and take `k i = -d`. -/
-lemma exists_eq_hodgeMatrix (U : Matrix ι ι BdR) :
-    ∃ (W : Matrix ι ι BdRPlus) (k : ι → ℤ), U = hodgeMatrix W k := by
-  obtain ⟨b, h_int⟩ : ∃ b : BdRPlus⁰, ∀ il : ι × ι,
-      IsLocalization.IsInteger BdRPlus ((b : BdRPlus) • U.uncurry il) :=
-    IsLocalization.exist_integer_multiples_of_finite BdRPlus⁰ U.uncurry
-  choose W₀ hW₀ using h_int
-  obtain ⟨d, u, hu⟩ : ∃ (d : ℕ) (u : BdRPlusˣ), (b : BdRPlus) = u * tPeriod ^ d :=
-    eq_unit_mul_pow_irreducible (coe_ne_zero b) prime_tPeriod.irreducible
-  refine ⟨of fun i l ↦ (u⁻¹ : BdRPlusˣ) * W₀ (i, l), fun _ : ι ↦ -(d : ℤ), ?_⟩
-  have ht : algebraMap BdRPlus BdR tPeriod ≠ 0 := by simpa using prime_tPeriod.ne_zero
-  simp [← ext_iff, hW₀, hu, tUnit, uncurry, field, hodgeMatrix, diagonal, Matrix.mul_apply,
-    Algebra.smul_def]
-
-/-- The column step of the Hodge frame: let `a` be supported where the weight is `k i`, with
-`W a = t V`. Then replacing the column `i` of the identity by `a` turns `W · diag (t ^ k)` into
-`W' · diag (t ^ k')`, where `W'` is `W` with the column `i` replaced by `V` and `k'` is `k`
-with `k i` raised by one. -/
-lemma hodgeMatrix_mul_map_updateCol {W : Matrix ι ι BdRPlus} {k : ι → ℤ} {i : ι}
-    {a : ι → PadicAlgCl p} {V : ι → BdRPlus} (h_supp : ∀ x : ι, k x = k i ∨ a x = 0)
-    (hV : ∀ m : ι, (W *ᵥ (↑) ∘ a) m = tPeriod * V m) :
-    hodgeMatrix W k * (updateCol 1 i a).map (↑) =
-      hodgeMatrix (W.updateCol i V) (k + Pi.single i 1) := by
-  ext m l
-  by_cases hl : l = i
-  · -- `a` is supported where `k x = k i`, so `t ^ k i` factors out of the sum.
-    calc (hodgeMatrix W k * (updateCol 1 i a).map ((↑) : PadicAlgCl p → BdR)) m l
-        = ∑ x, (W m x : BdR) * ((tUnit ^ k x : BdRˣ) : BdR) * a x := by
-          simp [hl, hodgeMatrix, diagonal, Matrix.mul_apply]
-      _ = ∑ x, ((tUnit ^ k i : BdRˣ) : BdR) * (W m x * a x) := by
-          refine sum_congr rfl fun x _ ↦ ?_
-          obtain h_weight | h_zero := h_supp x
-          · rw [h_weight, mul_comm (W m x : BdR), mul_assoc]
-          · simp [h_zero]
-      _ = ((tUnit ^ k i : BdRˣ) : BdR) * ((tPeriod * V m : BdRPlus) : BdR) := by
-          simp [← hV, ← IsScalarTower.algebraMap_apply, mulVec, dotProduct, mul_sum]
-      _ = hodgeMatrix (W.updateCol i V) (k + Pi.single i 1) m l := by
-          simp [hl, tUnit, zpow_add_one₀, prime_tPeriod.ne_zero, field, hodgeMatrix, diagonal,
-            Matrix.mul_apply]
-  · simp [hl, Matrix.one_apply, hodgeMatrix, diagonal, Matrix.mul_apply]
-
-/-- Let `Γ` map to `Gp p` via `toGp`, let `F` be a filter on `Γ`, and let `U` be a matrix over
-`B_dR` indexed by `ι` with `U * Y = hodgeMatrix W k`, where `Y ∈ SL(ι, ℚ̄_p)` is integral and
-eventually fixed by `toGp` along `F`, `W` is a matrix over `B_dR⁺` with nonzero determinant, and
-`k : ι → ℤ`. If a vector `a : ι → ℚ̄_p` maps into the kernel of `W.map thetaBdR` over `ℂ_p`, has
-integral entries, satisfies `k x = k i` whenever `a x ≠ 0` for a given index `i` with `a i = 1`,
-and has each entry eventually fixed by `toGp` along `F`, then there exist a matrix `W'` over
-`B_dR⁺`, an integral and eventually fixed `Y' ∈ SL(ι, ℚ̄_p)`, and `k' : ι → ℤ` such that
-`U * Y' = hodgeMatrix W' k'` and `W'.det` strictly divides `W.det` (`DvdNotUnit W'.det W.det`). -/
-lemma exists_dvdNotUnit_det_of_mem_ker_thetaBdR {Γ : Type*} [Group Γ] [OverGp Γ p] {F : Filter Γ}
-    {U : Matrix ι ι BdR} {Y : SpecialLinearGroup ι (PadicAlgCl p)} {W : Matrix ι ι BdRPlus}
-    {k : ι → ℤ} (Y_int : (Y : Matrix ι ι (PadicAlgCl p)) ∈ (intQpBar p).matrix)
-    (Y_fix : ∀ᶠ g : Γ in F, (Y : Matrix ι ι (PadicAlgCl p)).map (toGp g) = Y)
-    (hUY : U * (Y : Matrix ι ι (PadicAlgCl p)).map (↑) = hodgeMatrix W k) (det_ne : W.det ≠ 0)
-    {a : ι → PadicAlgCl p} {i : ι}
-    (a_ker : (↑) ∘ a ∈ LinearMap.ker (toLin' (W.map thetaBdR)))
-    (a_int : ∀ x : ι, a x ∈ intQpBar p) (a_supp : ∀ x : ι, k x = k i ∨ a x = 0)
-    (a_one : a i = 1) (a_fix : ∀ x : ι, ∀ᶠ g : Γ in F, toGp g (a x) = a x) :
-    ∃ (W' : Matrix ι ι BdRPlus) (Y' : SpecialLinearGroup ι (PadicAlgCl p)) (k' : ι → ℤ),
-      (Y' : Matrix ι ι (PadicAlgCl p)) ∈ (intQpBar p).matrix ∧
-      (∀ᶠ g : Γ in F, (Y' : Matrix ι ι (PadicAlgCl p)).map (toGp g) = Y') ∧
-      U * (Y' : Matrix ι ι (PadicAlgCl p)).map (↑) = hodgeMatrix W' k' ∧
-      DvdNotUnit W'.det W.det := by
-  -- `θ(W a) = 0` means `W a = t V` (`ker θ` is generated by `xi`, an associate of `t`); Cramer's
-  -- rule gives `det W = t * det W'`, where `W'` is `W` with the column `i` replaced by `V`.
-  have h_t_dvd (m : ι) : ∃ x : BdRPlus, (W *ᵥ (↑) ∘ a) m = tPeriod * x :=
-    associated_xi_tPeriod.dvd'.trans <| thetaBdR_eq_zero_iff.1 <| by
-      simpa [mulVec, dotProduct, toLin'_apply, PadicComplex.coe_eq] using
-        congrFun (LinearMap.mem_ker.1 a_ker) m
-  choose V hV using h_t_dvd
-  have h_mulVec : W *ᵥ ((↑) ∘ a) = tPeriod • V := funext hV
-  have h_det : W.det = tPeriod * (W.updateCol i V).det := by
-    simpa [a_one] using det_mul_apply_eq_mul_det_updateCol_of_mulVec_eq_smul (i := i) h_mulVec
-  -- `W'` occurs in a factorisation: replace the column `i` of `Y` by `Y a` and `k i` by `k i + 1`.
-  refine ⟨W.updateCol i V, ⟨Y * updateCol 1 i a, by simp [← cramer_apply, a_one]⟩,
-    k + Pi.single i 1, mul_mem Y_int fun x ↦ ?_, ?_, ?_, ?_⟩
-  · simp [updateCol_apply, Matrix.one_apply, ite_mem, a_int]
-  · filter_upwards [Y_fix, eventually_all.2 a_fix] with g hY (ha : ∀ l : ι, toGp g (a l) = a l)
-    simp [Matrix.map_mul, map_updateCol, hY, ha, comp_def]
-  · rw [Matrix.map_mul, ← mul_assoc, hUY]
-    exact hodgeMatrix_mul_map_updateCol a_supp hV
-  · exact ⟨right_ne_zero_of_mul (h_det.symm.trans_ne det_ne), tPeriod, prime_tPeriod.not_isUnit,
-      h_det.trans (mul_comm _ _)⟩
+/-- If `W · diag (t ^ k i)` is eventually invariant under `M ↦ N g * g • M` and `W` is not
+invertible over `B_dR⁺`, then `θ(W)` has a nonzero Hodge–Tate-stable kernel, so it contains an
+integral, eventually fixed vector `a` over `ℚ̄_p` supported on a single weight `k i` with
+`a i = 1`. -/
+private lemma exists_hodgeFrame_kernel_vec {Γ : Type*} [Group Γ] [OverGp Γ p] {F : Filter Γ}
+    (hF : nearOne Γ ≤ F) {W : Matrix ι ι BdRPlus} {k : ι → ℤ} {N : Γ → Matrix ι ι A}
+    (h_inv : ∀ᶠ g : Γ in F, (N g).map (↑) * toGp g • hodgeMatrix W k = hodgeMatrix W k)
+    (hW_nu : ¬IsUnit W) :
+    ∃ (i : ι) (a : ι → PadicAlgCl p),
+      (fun x ↦ (a x : ℂ_[p])) ∈ LinearMap.ker (W.map thetaBdR).mulVecLin ∧
+      (∀ x, a x ∈ intQpBar p) ∧
+      (∀ x, k x = k i ∨ a x = 0) ∧
+      a i = 1 ∧
+      ∀ x, ∀ᶠ g : Γ in F, toGp g (a x) = a x := by
+  -- A non-unit `W` over `B_dR⁺` reduces modulo `t` to a singular matrix `θ(W)`, so its kernel is
+  -- nontrivial. Since `h_inv` makes `ker θ(W)` stable under the `-k`-twisted Galois action,
+  -- `le_of_hodgeTate_stable` forces the existence of an integral fixed kernel vector on one weight.
+  by_contra h_no
+  apply hW_nu
+  suffices h_ker : LinearMap.ker (W.map thetaBdR).mulVecLin ≤ ⊥ by
+    rw [isUnit_iff_isUnit_det, BdRPlus.isUnit_iff, AlgHom.map_det, ← Matrix.det_mulVecLin]
+    exact fun h0 ↦ (LinearMap.bot_lt_ker_of_det_eq_zero h0).not_ge h_ker
+  refine le_of_hodgeTate_stable ((nhds_one_le_map_nearOne Γ).trans (map_mono hF)) (-k) _ ⊥
+    (fun v (hv : W.map thetaBdR *ᵥ v = 0) ↦ h_inv.mono fun g hg ↦
+      ((isHodgeTateFrame_of_hodgeMatrix hg).mulVec_twist v).trans <| by simp [hv])
+    fun a i a_ker a_int a_supp a_one a_fix ↦ False.elim <| h_no ⟨i, a, a_ker, a_int,
+      fun x ↦ (a_supp x).imp_left (neg_injective ·), a_one,
+      fun x ↦ eventually_map.mp (a_fix x)⟩
 
 /-- Let `Γ` map to `Gp p` by `j` with open image, let `F` be a filter on `Γ` with `nearOne Γ ≤ F`
 (`nearOne Γ` is the pull-back along `j` of the neighbourhoods of `1`), and let `N g` be matrices
@@ -266,57 +200,60 @@ lemma exists_isHodgeFrame (Γ : Type*) [Group Γ] [OverGp Γ p] {F : Filter Γ} 
     (hU_inv : ∀ᶠ g : Γ in F, (N g).map ((↑) : A → BdR) * U.map (fun x : BdR ↦ toGp g • x) = U) :
     ∃ (Y : SpecialLinearGroup ι (PadicAlgCl p)) (W : Matrix ι ι BdRPlus) (k : ι → ℤ),
       IsHodgeFrame F N U Y W k := by
-  -- Among all factorisations `U * Y = hodgeMatrix W k` with `Y` fixed, integral and of determinant
-  -- `1`, take one with `det W` minimal for divisibility. If `θ(W)` were singular, its kernel would
-  -- contain a fixed vector, and a column operation would divide `det W` by `t`.
-  let S : Set (Matrix ι ι BdRPlus) :=
-    {W | ∃ (Y : SpecialLinearGroup ι (PadicAlgCl p)) (k : ι → ℤ),
-      (Y : Matrix ι ι (PadicAlgCl p)) ∈ (intQpBar p).matrix ∧
-      (∀ᶠ g : Γ in F, (Y : Matrix ι ι (PadicAlgCl p)).map (toGp g) = Y) ∧
-      U * (Y : Matrix ι ι (PadicAlgCl p)).map (↑) = hodgeMatrix W k}
-  -- There is one with `Y = 1`.
-  have h_ne : S.Nonempty := by
-    obtain ⟨W₀, k₀, hU_eq⟩ := exists_eq_hodgeMatrix U
-    exact ⟨W₀, 1, k₀, by simp, by simp, by simp [hU_eq]⟩
-  obtain ⟨W, ⟨Y, k, Y_int, Y_fix, hUY⟩, h_min⟩ :
-      ∃ W ∈ S, ∀ W' ∈ S, ¬DvdNotUnit W'.det W.det :=
-    (InvImage.wf det wellFounded_dvdNotUnit).has_min S h_ne
-  have h_inv : ∀ᶠ g : Γ in F, (N g).map (↑) * toGp g • hodgeMatrix W k = hodgeMatrix W k := by
-    rw [← hUY]
-    filter_upwards [hU_inv, Y_fix] with g hg hY
-    -- `g` acts entrywise, and fixes the entries of `Y`.
-    have h_smul : toGp g • (U * (Y : Matrix ι ι (PadicAlgCl p)).map ((↑) : PadicAlgCl p → BdR)) =
-        U.map (fun x : BdR ↦ toGp g • x) *
-          ((Y : Matrix ι ι (PadicAlgCl p)).map (toGp g)).map ((↑) : PadicAlgCl p → BdR) := by
-      simp [← ext_iff, Matrix.mul_apply, smul_sum]
-    rw [h_smul, hY, ← mul_assoc, hg]
-  have det_ne : W.det ≠ 0 := by
-    intro h_zero
-    apply (hU.map detMonoidHom).ne_zero
-    simpa [← map_det, ← mapMatrix_apply, h_zero, hodgeMatrix] using congrArg det hUY
-  refine ⟨Y, W, k, ?_, Y_fix, hUY, h_inv, Y_int⟩
-  -- `W` is a unit iff `θ(det W) ≠ 0`, that is, iff `θ(W)` has zero kernel.
-  suffices h_ker : LinearMap.ker (toLin' (W.map thetaBdR)) ≤ ⊥ by
-    have h_det : LinearMap.det (toLin' (W.map thetaBdR)) ≠ 0 :=
-      fun h_zero ↦ (LinearMap.bot_lt_ker_of_det_eq_zero h_zero).not_ge h_ker
-    rw [LinearMap.det_toLin'] at h_det
-    rw [isUnit_iff_isUnit_det, BdRPlus.isUnit_iff, AlgHom.map_det]
-    exact h_det
-  -- The kernel is stable under the twisted action (`isHodgeTateFrame_of_hodgeMatrix`), so by
-  -- `le_of_hodgeTate_stable` it is zero unless it contains an algebraic, integral, fixed vector
-  -- `a` with `a i = 1` for some `i` and supported where the weight is `k i`.
-  have hF_nhds : nhds 1 ≤ map toGp F := (nhds_one_le_map_nearOne Γ).trans (map_mono hF)
-  refine le_of_hodgeTate_stable hF_nhds (fun i : ι ↦ -k i) (LinearMap.ker (toLin' (W.map thetaBdR)))
-    ⊥ (fun v (hv : W.map thetaBdR *ᵥ v = 0) ↦ ?_) ?_
-  · refine h_inv.mono fun g hg ↦ ((isHodgeTateFrame_of_hodgeMatrix hg).mulVec_twist v).trans ?_
-    rw [hv, smul_zero, mulVec_zero]
-  intro a i a_ker (a_int : ∀ x : ι, a x ∈ intQpBar p) a_supp a_one a_fix
-  -- By `exists_dvdNotUnit_det_of_mem_ker_thetaBdR`, such a kernel vector yields a factorisation
-  -- with strictly dividing determinant, contradicting the minimality of `det W`.
-  have h_supp (x : ι) : k x = k i ∨ a x = 0 := (a_supp x).imp_left fun h_neg ↦ neg_injective h_neg
-  obtain ⟨W', Y', k', hY'_int, hY'_fix, hUY', h_dvd⟩ :=
-    exists_dvdNotUnit_det_of_mem_ker_thetaBdR Y_int Y_fix hUY det_ne a_ker a_int h_supp a_one a_fix
-  exact absurd h_dvd (h_min W' ⟨Y', k', hY'_int, hY'_fix, hUY'⟩)
+  -- Apply DVR column reduction in the submonoid `H₀` of integral, eventually fixed matrices in
+  -- `SL_ι(ℚ̄_p)`; a singular `θ(W)` has an integral fixed kernel vector giving a column step.
+  let H₀ : Submonoid (SpecialLinearGroup ι (PadicAlgCl p)) :=
+    { carrier := {Z | Z.val ∈ (intQpBar p).matrix ∧ ∀ᶠ g : Γ in F, Z.val.map (toGp g) = Z.val}
+      one_mem' := ⟨by simp, by simp⟩
+      mul_mem' := fun ⟨h1, f1⟩ ⟨h2, f2⟩ ↦ ⟨mul_mem h1 h2,
+        (f1.and f2).mono fun _ ⟨g1, g2⟩ ↦ by simp [Matrix.map_mul, g1, g2]⟩ }
+  let H : Submonoid (SpecialLinearGroup ι BdRPlus) :=
+    H₀.map (SpecialLinearGroup.map (algebraMap (PadicAlgCl p) BdRPlus))
+  have h_eq {Y : SpecialLinearGroup ι (PadicAlgCl p)} {W : Matrix ι ι BdRPlus} {k : ι → ℤ} :
+      (U * (Y.map (algebraMap _ BdRPlus)).val.map (algebraMap BdRPlus BdR) =
+        W.map (↑) * diagonal fun j ↦ algebraMap BdRPlus BdR tPeriod ^ k j) ↔
+      U * Y.val.map (↑) = hodgeMatrix W k := by
+    simp [hodgeMatrix, tUnit, Matrix.map_map, ← IsScalarTower.algebraMap_apply, comp_def]
+  have h_inv {Y : SpecialLinearGroup ι (PadicAlgCl p)} {W : Matrix ι ι BdRPlus} {k : ι → ℤ}
+      (hY : ∀ᶠ g : Γ in F, Y.val.map (toGp g) = Y) (hUY : U * Y.val.map (↑) = hodgeMatrix W k) :
+      ∀ᶠ g : Γ in F, (N g).map (↑) * toGp g • hodgeMatrix W k = hodgeMatrix W k :=
+    hUY ▸ (hU_inv.and hY).mono fun g ⟨hg, hY⟩ ↦ by
+      rw [show toGp g • (U * Y.val.map ((↑) : PadicAlgCl p → BdR)) = U.map (toGp g • ·) *
+        (Y.val.map (toGp g)).map (↑) by simp [← ext_iff, Matrix.mul_apply, smul_sum], hY,
+        ← mul_assoc, hg]
+  have h_step (W : Matrix ι ι BdRPlus) (Y' : SpecialLinearGroup ι BdRPlus) (k : ι → ℤ)
+      (hY' : Y' ∈ H)
+      (hUY : U * Y'.val.map (algebraMap BdRPlus BdR) =
+        W.map (↑) * diagonal fun j ↦ algebraMap BdRPlus BdR tPeriod ^ k j)
+      (hW_nu : ¬IsUnit W) :
+      ∃ (i : ι) (a : ι → BdRPlus),
+        (∀ x, k x = k i ∨ a x = 0) ∧
+        W.map (IsLocalRing.residue BdRPlus) *ᵥ (IsLocalRing.residue BdRPlus) ∘ a = 0 ∧
+        ∃ E ∈ H, E.val = updateCol 1 i a := by
+    obtain ⟨Y, ⟨_, Y_fix⟩, rfl⟩ := hY'
+    obtain ⟨i, a, a_ker, a_int, a_supp, a_one, a_fix⟩ :=
+      exists_hodgeFrame_kernel_vec hF (h_inv Y_fix (h_eq.1 hUY)) hW_nu
+    let E₀ : SpecialLinearGroup ι (PadicAlgCl p) :=
+      ⟨updateCol 1 i a, by simp [← cramer_apply, a_one]⟩
+    -- `E₀ = updateCol 1 i a` inherits integrality and Galois invariance entrywise from `a`.
+    have hE₀_mem : E₀ ∈ H₀ :=
+      ⟨fun x l ↦ by simp [E₀, updateCol_apply, Matrix.one_apply, ite_mem, a_int],
+        (eventually_all.2 a_fix).mono fun g hg ↦ by simp [E₀, map_updateCol, hg, comp_def]⟩
+    -- Since `θ(W) *ᵥ a = 0`, every entry of `W *ᵥ a` lies in `ker θ = maximalIdeal B_dR⁺`.
+    have hWa_res : W.map (IsLocalRing.residue BdRPlus) *ᵥ
+        (IsLocalRing.residue BdRPlus) ∘ (algebraMap (PadicAlgCl p) BdRPlus ∘ a) = 0 := by
+      funext m
+      rw [← RingHom.map_mulVec, Pi.zero_apply, IsLocalRing.residue_eq_zero_iff,
+        IsLocalRing.mem_maximalIdeal, mem_nonunits_iff, BdRPlus.isUnit_iff, not_not]
+      exact Eq.trans (by simp [mulVec, dotProduct, PadicComplex.coe_eq])
+        (congrFun (LinearMap.mem_ker.1 a_ker) m)
+    refine ⟨i, algebraMap (PadicAlgCl p) BdRPlus ∘ a,
+      fun x ↦ (a_supp x).imp_right (by simp [·]), hWa_res,
+      E₀.map _, ⟨E₀, hE₀_mem, rfl⟩,
+      by rw [SpecialLinearGroup.map_apply_coe]; simp [E₀, map_updateCol]⟩
+  obtain ⟨_, W, k, ⟨Y, ⟨Y_int, Y_fix⟩, rfl⟩, hW, hUY⟩ :=
+    prime_tPeriod.irreducible.exists_isUnit_mul_diagonal_zpow H hU h_step
+  exact ⟨Y, W, k, hW, Y_fix, h_eq.1 hUY, h_inv Y_fix (h_eq.1 hUY), Y_int⟩
 
 end HodgeFrame
 
@@ -330,6 +267,13 @@ written in matrices.
 The frame is the image under θ (`New.Period.thetaBdR`) of a basis adapted to the Hodge filtration
 (`New.Period.exists_isHodgeFrame`).
 -/
+
+private lemma eventually_smul_algHom_eq {p : ℕ} [ThePrime p] {Γ R : Type*} [Group Γ] [CommRing R]
+    [Algebra ℤ_[p] R] [Algebra.IsAlgebraic ℤ_[p] R] [OverGp Γ p] (γ : R →ₐ[ℤ_[p]] ℂ_[p]) (r : R) :
+    ∀ᶠ g : Γ in nearOne Γ, toGp g • γ r = γ r :=
+  let ⟨δ, hδ⟩ := exists_algHom_lift γ
+  (eventually_nearOne_apply_eq Γ (δ r)).mono fun g hg ↦ by
+    rw [hδ, UniformSpace.Completion.algEquiv_smul_coe, hg]
 
 section HodgeTateFrame
 
@@ -367,22 +311,11 @@ lemma hasJumps_of_rows {γ : R →ₐ[ℤ_[p]] ℂ_[p]} (Q : GL ι ℂ_[p]) (k :
     HasJumps ρ γ (univ.val.map k) ∧
     ∃ b : Basis ι ℂ_[p] (T →ₛₗ[(γ : R →+* ℂ_[p])] ℂ_[p]),
       (∀ i : ι, b i ∈ hodgeTateMaps ρ γ (k i)) ∧ ∀ i l : ι, b i (e l) = Q i l := by
-  classical
-  -- `b i` is the semilinear form whose values on the basis `e` are the `i`-th row of `Q`.
-  let b : Basis ι ℂ_[p] (T →ₛₗ[(γ : R →+* ℂ_[p])] ℂ_[p]) :=
-    (basisOfPiSpaceOfLinearIndependent (linearIndependent_row_iff_isUnit.2 Q.isUnit)).map
-      (evalOnBasis (γ := γ) e).symm
-  have h_val (i l : ι) : b i (e l) = Q i l := by
-    change evalOnBasis e (b i) l = Q i l
-    simp [b]
-  -- The Hodge–Tate condition may be checked on `e`, where it is the hypothesis `h_rows`.
-  have h_mem (i : ι) : b i ∈ hodgeTateMaps ρ γ (k i) := by
-    refine mem_hodgeTateMaps_of_span e.span_eq fun l ↦ h_rows.mono fun g hg ↦ ?_
-    have h_expand : ρ g (e l) = ∑ j : ι, (ρ g).toMatrix e e j l • e j := by
-      simp only [LinearMap.toMatrix_apply, e.sum_repr]
-    rw [h_expand]
-    simpa [h_val, Matrix.mul_apply, mul_comm] using hg i l
-  exact ⟨hasJumps_of_basis h_mem, b, h_mem, h_val⟩
+  obtain ⟨b, hb, hval⟩ := PadicComplex.exists_basis_hodgeTateMaps_of_rows e
+    (eventually_smul_algHom_eq γ) Q.isUnit
+    (h_rows.mono fun g hg i l ↦ by rw [twist_eq_algebraMap_chi, ← Algebra.smul_def]; exact hg i l)
+  have hb' i := (hodgeTateMaps_eq_tauceti (Γ := Γ) (ρ := ρ) (γ := γ) (k i)).symm ▸ hb i
+  exact ⟨hasJumps_of_basis hb', b, hb', hval⟩
 
 variable [Module ℤ_[p] T] [IsScalarTower ℤ_[p] R T]
 
@@ -544,11 +477,9 @@ lemma jump_baseChange {φ : R →ₐ[ℤ_[p]] R'} (f : T →ₛₗ[toRingHom φ]
   have : RingHomCompTriple (algebraMap R R') (toRingHom γ') (toRingHom (γ'.comp φ)) :=
     ⟨(γ'.comp_toRingHom φ).symm⟩
   let h : T →ₗ[R] T' := ⟨f.toAddHom, f.map_smul'⟩
-  obtain ⟨δ, hδ⟩ := exists_algHom_lift γ'
   rw [jump_eq_padicComplex, jump_eq_padicComplex]
   exact PadicComplex.hodgeTateJump_baseChange u h (b.isBaseChange_of_map_basis b' h hb)
-    (fun r ↦ (eventually_nearOne_apply_eq Γ (δ r)).mono fun g hg ↦ by simp [hδ, hg])
-    fun x ↦ hf.mono fun g hg ↦ hg x
+    (eventually_smul_algHom_eq γ') fun x ↦ hf.mono fun g hg ↦ hg x
 
 /-- If ρ'(g) = a(g)ρ(g) with scalars a(g) in R, and some nonzero y in C_p has γ(a(g))y = χ(g)^(−v)·g
 y near 1, then the multiplicity of the jump u+v of ρ' at γ equals that of u for ρ. -/
@@ -570,21 +501,6 @@ when there is no non-zero form of weight u. -/
 lemma jump_eq_zero_iff : jump ρ γ u = 0 ↔ ∀ f ∈ hodgeTateMaps ρ γ u, f = 0 :=
   finrank_eq_zero.trans eq_bot_iff
 
-/-- A nonzero jump occurs among the weights of the nonzero spanning forms. -/
-private lemma exists_weight_of_jump_ne_zero {w : ι → ℤ} {f : ι → T →ₛₗ[toRingHom γ] ℂ_[p]}
-    (hw : ∀ i, f i ∈ hodgeTateMaps ρ γ (w i))
-    (hs : ∀ F ∈ hodgeTateMaps ρ γ u, F ∈ span ℂ_[p] (Set.range f))
-    (hu : jump ρ γ u ≠ 0) : ∃ i, w i = u ∧ f i ≠ 0 := by
-  obtain ⟨F, hF, hF_ne⟩ : ∃ F ∈ hodgeTateMaps ρ γ u, F ≠ 0 := by
-    by_contra! h_zero
-    exact hu (jump_eq_zero_iff.2 h_zero)
-  -- A form of weight `u` lies in the span of the forms of that weight.
-  have h_mem := hodgeTateMaps.mem_span_same_weight hw hF (hs F hF)
-  by_contra! hz
-  have h_zero : span (PadicAlgCl p) (f '' {i | w i = u}) = ⊥ :=
-    span_eq_bot.2 fun _ ⟨i, hi, heq⟩ ↦ heq ▸ hz i hi
-  exact hF_ne (by simpa only [h_zero, Submodule.mem_bot] using h_mem)
-
 /-- For `toGp` with open image and T finitely generated over R, there is a natural number a such
 that every jump k of T at γ (nonzero multiplicity) satisfies −a ≤ k ≤ a. -/
 lemma exists_jump_bound : ∃ a : ℕ, ∀ k : ℤ, jump ρ γ k ≠ 0 → -a ≤ k ∧ k ≤ a := by
@@ -595,44 +511,6 @@ lemma exists_jump_bound : ∃ a : ℕ, ∀ k : ℤ, jump ρ γ k ≠ 0 → -a �
 
 variable [Algebra.IsAlgebraic ℤ_[p] R] [Module ℤ_[p] T] [IsScalarTower ℤ_[p] R T] [Free R T]
 
-omit [Module.Finite R T] [Algebra.IsAlgebraic ℤ_[p] R] [Module ℤ_[p] T]
-  [IsScalarTower ℤ_[p] R T] [Free R T] in
-/-- For a pairing `b : T' ≃ₗ[R] (T →ₗ[R] R)` with `b (σ g x) (ρ g y) = χ(g)^c • b x y`, if `P`
-is a Hodge–Tate frame of weights `k` for `ρ g` in a basis `v` of `T`, then in the dual basis
-`w = v.dualBasis.map b.symm` of `T'`, the rows of `Pᵀ` transform with weights `-c - k i`. -/
-private lemma transpose_mul_toMatrix_dualBasis_of_isHodgeTateFrame [Fintype ι] [DecidableEq ι]
-    [Module R T'] {σ : Representation R Γ T'} (v : Basis ι R T) (b : T' ≃ₗ[R] T →ₗ[R] R)
-    {c : ℤ} {g : Γ} (h_equiv : ∀ (x : T') (y : T), b (σ g x) (ρ g y) = (χ g ^ c).val • b x y)
-    {P : Matrix ι ι ℂ_[p]} {k : ι → ℤ}
-    (hg : IsHodgeTateFrame (((ρ g).toMatrix v v).map γ) P k (toGp g)) (i l : ι) :
-    let w : Basis ι R T' := v.dualBasis.map b.symm
-    (Pᵀ * ((σ g).toMatrix w w).map γ) i l = (χ g ^ (-(-c - k i))).val • toGp g • Pᵀ i l := by
-  intro w
-  -- `M` is the transpose of the matrix of `σ g`, and inverts that of `ρ g` up to `χ(g) ^ c`.
-  set M := toMatrix₂ w v (b.toLinearMap ∘ₗ σ g) with hM
-  have h_transpose : (σ g).toMatrix w w = Mᵀ := by
-    ext m j
-    simp [hM, w, toMatrix_apply]
-  have h_mul : M * (ρ g).toMatrix v v = (χ g ^ c).val • 1 := by
-    ext m j
-    simp [hM, ← toMatrix₂_compl₂, h_equiv, w, Matrix.one_apply, Finsupp.single_apply, eq_comm]
-  -- Apply `M` to the frame relation for the column `i` of `P`.
-  have h_paired : ((cyclotomicGp (toGp g) ^ (-k i) : ℤ_[p]ˣ) : ℤ_[p]) •
-        (M.map γ *ᵥ P.col i) l =
-      (χ g ^ c).val • toGp g • P l i := by
-    rw [← Pi.smul_apply, ← Matrix.mulVec_smul, ← hg i, mulVec_mulVec, ← Matrix.map_mul, h_mul]
-    simp [mulVec_apply_eq_sum, Matrix.one_apply, apply_ite]
-  have h_entry : (Pᵀ * ((σ g).toMatrix w w).map γ) i l = (M.map γ *ᵥ P.col i) l := by
-    rw [h_transpose, transpose_map, ← transpose_mul]
-    rfl
-  calc (Pᵀ * ((σ g).toMatrix w w).map γ) i l
-      = (χ g ^ k i).val • (χ g ^ (-k i)).val • (M.map γ *ᵥ P.col i) l := by
-        simp [h_entry, smul_smul]
-    _ = (χ g ^ k i).val • (χ g ^ c).val • toGp g • P l i :=
-        congrArg ((χ g ^ k i).val • ·) h_paired
-    _ = (χ g ^ (-(-c - k i))).val • toGp g • Pᵀ i l := by
-        simp [smul_smul, sub_eq_add_neg, _root_.zpow_add, mul_comm]
-
 /-- Let R be algebraic over Z_p, `toGp` have open image, and T be finite free and potentially
 crystalline (`hρ`). Let b: T' → Hom_R(T,R) be bijective with b(gx,gy) = χ(g)^c b(x,y). Then the
 jump u of T' at γ has the multiplicity of the jump −u−c of T. This is the rule for Hodge–Tate
@@ -641,21 +519,14 @@ lemma jump_eq_of_pairing [Module R T'] {σ : Representation R Γ T'} (hρ : IsPo
     (b : T' ≃ₗ[R] T →ₗ[R] R) (c : ℤ)
     (h_equiv : ∀ (g : Γ) (x : T') (y : T), b (σ g x) (ρ g y) = (χ g ^ c).val • b x y) :
     jump σ γ u = jump ρ γ (-u - c) := by
-  let v : Basis (Free.ChooseBasisIndex R T) R T := Free.chooseBasis R T
-  let w : Basis (Free.ChooseBasisIndex R T) R T' := v.dualBasis.map b.symm
-  -- An invertible `P` whose columns are Hodge–Tate vectors of weights `k i`, the jumps of `T`.
-  obtain ⟨P, k, h_frame, h_jumps, -⟩ := hρ.exists_isHodgeTateFrame v γ
-  -- In the basis `w` of `T'` dual to `v`, the rows of `Pᵀ` are forms of weights `-c - k i`.
-  have h_rows : ∀ᶠ g : Γ in nearOne Γ, ∀ i l : Free.ChooseBasisIndex R T,
-      (P.valᵀ * ((σ g).toMatrix w w).map γ) i l =
-        (χ g ^ (-(-c - k i))).val • toGp g • P.valᵀ i l :=
-    h_frame.mono fun g hg i l ↦
-      transpose_mul_toMatrix_dualBasis_of_isHodgeTateFrame v b (h_equiv g) hg i l
-  have h_dual : HasJumps σ γ (univ.val.map fun i ↦ -c - k i) :=
-    (hasJumps_of_rows w (unitOfInvertible P.valᵀ) _ h_rows).left
-  -- Count the `i` with `u = -c - k i`, that is `-u - c = k i`.
-  rw [h_jumps, h_dual, Multiset.count_map, Multiset.count_map]
-  exact congrArg _ (Multiset.filter_congr fun i _ ↦ by omega)
+  obtain ⟨P, k, h_frame, -⟩ := hρ.exists_isHodgeTateFrame (Free.chooseBasis R T) γ
+  rw [jump_eq_padicComplex, jump_eq_padicComplex]
+  exact PadicComplex.hodgeTateJump_eq_of_pairing (eventually_smul_algHom_eq γ)
+    ((PadicComplex.isHodgeTateFrame_iff ..).mpr ⟨P.isUnit, h_frame.mono fun g hg j ↦ by
+      rw [twist_eq_algebraMap_chi, algebraMap_smul]; exact hg j⟩) b
+    (a := fun g ↦ (χ g ^ c).val • 1)
+    (.of_forall fun g ↦ by simp [twist_eq_algebraMap_chi, Algebra.smul_def])
+    (fun x y ↦ .of_forall fun g ↦ by rw [smul_one_smul, h_equiv g x y]) u
 
 /-- For R algebraic over Z_p, `toGp` with open image and T finite free over R, if ρ(g)x = χ(g)^c x
 for all g and x, then the only jump at γ is −c, with multiplicity the rank of T. -/
@@ -710,27 +581,6 @@ variable {p : ℕ} [ThePrime p]
 
 /-! ### Modules that map to a family S_i -/
 
-include h_indep in
-omit [Algebra.IsAlgebraic ℤ_[p] R] [∀ i, Module ℤ_[p] (S i)] [∀ i, IsScalarTower ℤ_[p] R (S i)] in
-/-- Under the independence hypothesis `h_indep`, for any bases b_i of the δ_i-semilinear forms on
-S_i, the pull-backs b_{i,y} ∘ f_i span over ℂ_p all γ'-semilinear forms on T'. -/
-lemma top_le_span_pullback {m : ι → Type _}
-    (b : ∀ i : ι, Basis (m i) ℂ_[p] (S i →ₛₗ[toRingHom (δ i)] ℂ_[p])) :
-    ⊤ ≤ span ℂ_[p] (Set.range fun y : Sigma m ↦ b y.fst y.snd ∘ₛₗ f y.fst) := by
-  set W : Submodule ℂ_[p] (T' →ₛₗ[(γ' : R' →+* ℂ_[p])] ℂ_[p]) :=
-    span ℂ_[p] (Set.range fun y : Sigma m ↦ b y.fst y.snd ∘ₛₗ f y.fst)
-  -- Every form on `S i` is a combination of the `b i y`, so its pull-back lies in `W`.
-  have h_pull (i : ι) (F : S i →ₛₗ[toRingHom (δ i)] ℂ_[p]) : F ∘ₛₗ f i ∈ W :=
-    mapsTo_span (f := id.compl₂ (f i)) (by aesop) ((b i).mem_span F)
-  -- Read forms on `T'` as vectors of values on `e`. By `h_indep` the pull-backs of the coordinate
-  -- forms give vectors that span `κ → ℂ_[p]`.
-  have h_top : ⊤ ≤ W.map (evalOnBasis e).toLinearMap := by
-    rw [← span_flip_eq_top_iff_linearIndependent.2 h_indep, span_le, Set.range_subset_iff]
-    rintro ⟨i, l⟩
-    -- The pull-back of the coordinate form `l` of `S i`, read in `ℂ_[p]` through `δ i`.
-    exact ⟨_, h_pull i ((δ i).toSemilinearMap.comp ((finBasis R (S i)).coord l)), rfl⟩
-  exact (map_le_map_iff_of_injective (evalOnBasis e).injective ⊤ W).1 (le_top.trans h_top)
-
 include h_indep h_potCrys h_equiv in
 /-- Let `toGp` have open image, R be a domain algebraic over Z_p, and each S_i be finite free and
 potentially crystalline over R (`h_potCrys`). Let f_i: T' → S_i be φ-semilinear and equivariant
@@ -738,18 +588,16 @@ near 1 (`h_equiv`), with δ_i∘φ = γ'. Let e be a finite basis of T'. Suppose
 vectors (δ_i(l(f_i e_a)))_{i,l}, indexed by a, are ℂ_p-independent, where l runs over the
 coordinates of S_i. Then every jump of T' at γ' is a jump of some S_i at δ_i. -/
 lemma exists_jump_of_linearIndependent : jump σ γ' u ≠ 0 → ∃ i : ι, jump (τ i) (δ i) u ≠ 0 := by
-  -- Bases `b i` of the `δ i`-semilinear forms on `S i`, with `b i y` of weight `k i y`.
-  choose _ k _ _ b hb _ using fun i : ι ↦
-    (h_potCrys i).exists_isHodgeTateFrame (finBasis R (S i)) (δ i)
-  have : Module.Finite R' T' := of_basis e
-  intro h_ne
-  have h_weight (y : Σ i : ι, Fin (finrank R (S i))) :
-      b y.fst y.snd ∘ₛₗ f y.fst ∈ hodgeTateMaps σ γ' (k y.fst y.snd) :=
-    (pull (f y.fst) (h_equiv y.fst) ⟨b y.fst y.snd, hb y.fst y.snd⟩).property
-  -- Some nonzero pull-back has weight `u`, so its source form contributes that jump.
-  obtain ⟨⟨i, l⟩, rfl, h⟩ := exists_weight_of_jump_ne_zero h_weight
-    (fun F _ ↦ top_le_span_pullback e f h_indep b trivial) h_ne
-  exact ⟨i, fun hz ↦ h (by simp [jump_eq_zero_iff.1 hz (b i l) (hb i l)])⟩
+  choose _ k _ _ b hb _ using fun i ↦ (h_potCrys i).exists_isHodgeTateFrame (finBasis R _) (δ i)
+  have (i : ι) : Module.Finite _ (PadicComplex.hodgeTateMaps toGp (τ i) (toRingHom (δ i)) u) :=
+    hodgeTateMaps_eq_tauceti (Γ := Γ) (ρ := τ i) (γ := δ i) u ▸ finite_hodgeTateMaps (ρ := τ i) u
+  simp only [jump_eq_padicComplex]
+  exact PadicComplex.exists_hodgeTateJump_ne_zero_of_linearIndependent (j := toGp) (σ := σ)
+    (γ' := toRingHom γ') (τ := τ) (δ := fun i ↦ toRingHom (δ i)) f
+    (fun i x ↦ (h_equiv i).mono fun g hg ↦ hg x)
+    (fun i y ↦ hodgeTateMaps_eq_tauceti (Γ := Γ) (ρ := τ i) (γ := δ i) (k i y) ▸ hb i y)
+    e (fun i ↦ finBasis R (S i)) h_indep (fun i ↦ (b i).span_eq.ge)
+    ((OverGp.isOpen_range (Γ := Γ) (p := p)).out.mem_nhds (one_mem _))
 
 include h_potCrys in
 /-- Let R be a domain algebraic over Z_p, `toGp` of open image, and T finite free with jointly
@@ -852,57 +700,38 @@ lemma IsPotentiallyCrystalline.sum_jump_eq_jump_overZp (h : IsPotentiallyCrystal
         f ∈ hodgeTateMaps (overZp ρ) (ofId ℤ_[p] ℂ_[p]) u ∧
         ∀ t : T, f (ζ • t) = w * f t) →
       finrank ℂ_[p] (span ℂ_[p] F) ≤ ∑ γ : R →ₐ[ℤ_[p]] ℂ_[p] with γ ζ = w, jump ρ γ u := by
-  -- The Hodge–Tate bases `b γ` of the `γ`-semilinear maps, over all embeddings `γ`, together form a
-  -- basis `B` of the `ℤ_[p]`-linear maps: they span by `top_le_span_pullback`, and their number is
-  -- right.
-  let e : Basis (Fin (finrank ℤ_[p] R) × Fin (finrank R T)) ℤ_[p] T :=
-    (finBasis ℤ_[p] R).smulTower (finBasis R T)
-  have : Module.Finite ℤ_[p] T := of_basis e
-  -- For each embedding `γ`: weights `k γ` and a basis `b γ` of forms of these weights.
-  choose P k _ h_jumps b hb _ using h.exists_isHodgeTateFrame (finBasis R T)
-  have h_inj : ∀ x : T, (∀ i : Fin 1, (![LinearMap.id] : Fin 1 → T →ₗ[ℤ_[p]] T) i x = 0) →
-      x = 0 := by
-    simp
-  -- The coordinates of `e` at all embeddings are independent over `ℂ_[p]`.
-  have h_indep : LinearIndependent ℂ_[p]
-      fun (a : Fin (finrank ℤ_[p] R) × Fin (finrank R T))
-        (l : Σ i : Fin 1 × (R →ₐ[ℤ_[p]] ℂ_[p]), Fin (finrank R T)) ↦
-        l.fst.snd ((finBasis R T).coord l.snd
-          ((![LinearMap.id] : Fin 1 → T →ₗ[ℤ_[p]] T) l.fst.fst (e a))) :=
-    linearIndependent_algHom_coord (R := R) ![LinearMap.id] e h_inj
-  let B := basisOfTopLeSpanOfCardEqFinrank _
-    (top_le_span_pullback e (asSemilinear ![LinearMap.id]) h_indep fun i ↦ b i.snd)
-    (by simp [finrank_eq (evalOnBasis e), -toRingHom_ofId])
-  have hB (y : Σ i : Fin 1 × (R →ₐ[ℤ_[p]] ℂ_[p]), Fin (finrank R T)) :
-      B y ∈ hodgeTateMaps (overZp ρ) (ofId ℤ_[p] ℂ_[p]) (k y.fst.snd y.snd) := by
-    -- `using!`: the membership for `ρ` at `γ` is the one for `overZp ρ` only up to unfolding.
-    simpa [B, asSemilinear, -toRingHom_ofId] using! hb y.fst.snd y.snd
-  have h_count (γ : R →ₐ[ℤ_[p]] ℂ_[p]) (u : ℤ) : jump ρ γ u = ∑ i, if k γ i = u then 1 else 0 := by
-    simp [h_jumps γ u, ↓Multiset.count_map, ← filter_val, eq_comm, card_filter, -sum_boole]
+  -- Because `R` is finite (hence algebraic) over `ℤ_[p]`, every embedding `R → ℂ_[p]` lands in
+  -- `ℚ̄_p` (`exists_algHom_lift`), giving a bijection `e` between `ℚ̄_p`- and `ℂ_[p]`-embeddings.
+  have : Algebra.IsAlgebraic ℤ_[p] R := (Algebra.IsIntegral.of_finite ℤ_[p] R).isAlgebraic
+  let e : (R →ₐ[ℤ_[p]] PadicAlgCl p) ≃ (R →ₐ[ℤ_[p]] ℂ_[p]) :=
+    Equiv.ofBijective ((IsScalarTower.toAlgHom ℤ_[p] (PadicAlgCl p) ℂ_[p]).comp ·)
+      ⟨fun _ _ h ↦ AlgHom.ext fun r ↦ FaithfulSMul.algebraMap_injective _ ℂ_[p] (congr($h r)),
+        fun γ ↦ let ⟨δ, hδ⟩ := exists_algHom_lift γ; ⟨δ, AlgHom.ext fun r ↦ (hδ r).symm⟩⟩
+  have : Fintype (R →ₐ[ℤ_[p]] PadicAlgCl p) := Fintype.ofEquiv _ e.symm
+  -- The `ℚ̄_p`-algebra maps `ℚ̄_p ⊗[ℤ_[p]] R → ℚ̄_p` correspond to `R →ₐ[ℤ_[p]] ℚ̄_p`, whose count
+  -- equals `finrank ℤ_[p] R = finrank ℚ̄_p (ℚ̄_p ⊗[ℤ_[p]] R)` by `card_algHom_eq_finrank`, so the
+  -- base-changed algebra splits as a finite product of copies of `ℚ̄_p` (`IsFiniteSplit`).
+  have : IsFiniteSplit (PadicAlgCl p) (TensorProduct ℤ_[p] (PadicAlgCl p) R) :=
+    IsFiniteSplit.of_finrank_le_card_algHom <| by
+      rw [Module.finrank_baseChange, ← Nat.card_congr (TensorProduct.liftEquivRight ℤ_[p] _ R _),
+        Nat.card_congr e, Nat.card_eq_fintype_card, card_algHom_eq_finrank]
+  have : RingHomCompTriple (algebraMap ℤ_[p] (PadicAlgCl p)) (algebraMap (PadicAlgCl p) ℂ_[p])
+      (toRingHom (ofId ℤ_[p] ℂ_[p])) := ⟨(IsScalarTower.algebraMap_eq ..).symm⟩
+  have h_res : overZp ρ = ρ.restrictScalars ℤ_[p] := by ext; simp [overZp]
+  have (u : ℤ) (φ : R →ₐ[ℤ_[p]] PadicAlgCl p) : Module.Finite (PadicAlgCl p)
+      (PadicComplex.hodgeTateMaps toGp ρ ((algebraMap (PadicAlgCl p) ℂ_[p]).comp ↑φ) u) :=
+    let ⟨_, _, _, _, b, _, _⟩ := h.exists_isHodgeTateFrame (finBasis R T) (e φ)
+    have : Module.Finite ℂ_[p] (T →ₛₗ[toRingHom (e φ)] ℂ_[p]) := .of_basis b
+    PadicComplex.finite_hodgeTateMaps (γ := toRingHom (e φ))
+      ((OverGp.isOpen_range (Γ := Γ) (p := p)).out.mem_nhds (one_mem _)) u
   refine ⟨fun u ↦ ?_, fun ζ w u F hF ↦ ?_⟩
-  · -- Both sides count the pairs `(γ, i)` with `k γ i = u`.
-    simp [h_count, hasJumps_of_basis hB u, ↓Multiset.count_map, ← filter_val, eq_comm,
-      card_filter, Fintype.sum_sigma, sum_prod_type, -sum_boole]
-  -- Each `f ∈ F` involves only basis vectors with `γ ζ = w` and weight `u`.
-  have h_span : F ⊆ span ℂ_[p] (B '' {y | y.fst.snd ζ = w ∧ k y.fst.snd y.snd = u}) := by
-    refine fun f hf ↦ B.mem_span_image.2 fun y hy ↦ ⟨?_, ?_⟩
-    · -- Multiplication by `ζ` scales `f` by `w` and `B z` by `γ ζ`; compare coordinates at `y`.
-      have h_scale : ∑ z, B.repr f z • z.fst.snd ζ • B z = w • f := by
-        ext t
-        simpa [B, asSemilinear, (hF f hf).2, -toRingHom_ofId] using
-          DFunLike.congr_fun (B.sum_repr f) (ζ • t)
-      simpa [mul_comm w, Finsupp.mem_support_iff.1 hy, Finsupp.single_apply, -toRingHom_ofId]
-        using B.ext_elem_iff.1 h_scale y
-    · -- A form of weight `u` is spanned by the basis vectors of weight `u`.
-      exact B.mem_span_image.1
-        (span_subset_span _ _ _
-          (mem_span_same_weight hB (hF f hf).1 (by simp [-toRingHom_ofId]))) hy
-  calc
-    finrank ℂ_[p] (span ℂ_[p] F) ≤ #(B '' {y | y.fst.snd ζ = w ∧ k y.fst.snd y.snd = u}).toFinset :=
-      (finrank_mono (span_le.2 h_span)).trans (finrank_span_le_card _)
-    _ = ∑ γ with γ ζ = w, jump ρ γ u := by
-      simp [h_count, B.injective, card_image_of_injective, card_filter, Fintype.sum_sigma,
-        sum_prod_type, sum_filter, ite_and, -sum_boole, -toRingHom_ofId]
+  · rw [jump_eq_padicComplex, h_res, PadicComplex.hodgeTateJump_restrictScalars (R₀ := ℤ_[p]) u]
+    exact (Fintype.sum_equiv e _ _ fun φ ↦ by rw [jump_eq_padicComplex]; rfl).symm
+  · refine (PadicComplex.finrank_span_le_sum_hodgeTateJump_of_apply_smul_eq (R₀ := ℤ_[p]) (ρ := ρ)
+      u ζ w F fun f hf ↦ ⟨by rw [← h_res, ← hodgeTateMaps_eq_tauceti]; exact (hF f hf).1,
+        (hF f hf).2⟩).trans_eq ?_
+    simp_rw [Finset.sum_filter]
+    exact Fintype.sum_equiv e _ _ fun φ ↦ by simp only [jump_eq_padicComplex]; rfl
 
 end
 

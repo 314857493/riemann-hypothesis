@@ -78,13 +78,13 @@ noncomputable def partnerDegree (pr : ℕ → Φ → Φ) (Φ₀ : Finset Φ) (e 
 /-- For `τ ∈ Φ₀`, the degree `powerDegree p Φ₀ e j` has the exponent `p ^ e τ * j τ` at `τ`. -/
 lemma powerDegree_apply_of_mem {p : ℕ} {Φ₀ : Finset Φ} {e j : Φ → ℕ} {τ : Φ} (hτ : τ ∈ Φ₀) :
     powerDegree p Φ₀ e j (τ, ()) = p ^ e τ * j τ := by
-  classical simp [powerDegree, Finsupp.finsetSum_apply, Finsupp.single_apply, hτ]
+  classical simp [powerDegree, Finsupp.single_apply, hτ]
 
 /-- The exponent of the degree `partnerDegree pr Φ₀ e j` at a place `t` is the sum of the `j τ`
 over the `τ ∈ Φ₀` whose partner `pr (e τ) τ` is `t`. -/
 lemma partnerDegree_apply {pr : ℕ → Φ → Φ} {Φ₀ : Finset Φ} {e j : Φ → ℕ} [DecidableEq Φ] (t : Φ) :
     partnerDegree pr Φ₀ e j (t, ()) = ∑ τ ∈ Φ₀ with pr (e τ) τ = t, j τ := by
-  simp [partnerDegree, Finsupp.finsetSum_apply, Finsupp.single_apply, Finset.sum_filter]
+  simp [partnerDegree, Finsupp.single_apply, Finset.sum_filter, eq_comm]
 
 /-- If the selected partners are distinct, the degree at a partner is the multiplicity of
 its unique start. -/

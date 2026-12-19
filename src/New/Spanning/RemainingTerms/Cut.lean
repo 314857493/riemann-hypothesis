@@ -359,9 +359,7 @@ lemma submoduleIndex_termLattice (V : Submodule E (𝔰.κ → E)) :
         ((frameMiddle (S.translateByClassReps c c' γ : Matrix 𝔰.BesselIndex 𝔰.BesselIndex (𝔸f E)))ᴴ
           *
           S.latticeMiddle (𝔸f E))
-        (S.ideleM • colLattice (Ô E)
-          (isotropicRows ((S.latticeMiddle (𝔸f E)).frameGram
-            (S.translateByClassReps c c' γ)))ᴴ) := by
+        (S.ideleM • S.isotropicProducts (S.translateByClassReps c c' γ)) := by
   rw [termLattice, classLatticeX₀, submoduleIndex_inf_comap _ (saturatedLattice_le _ V),
     sublatticeIndex, saturatedLattice, ← colLattice_mul, Matrix.mul_assoc _ (S.classCoordX₀ c)]
 
@@ -428,10 +426,9 @@ private lemma HasLevelLifts.colLattice_le_termLattice {c : S.Classes} {γ : S.G 
     isotropicRows_conjTranspose_mul_eq hn_orth hn_forms
   refine le_inf (colLattice_le_preimageLattice_iff.mpr h_int) (Submodule.map_le_iff_le_comap.mp ?_)
   rw [← colLattice_mul, Matrix.mul_assoc _ (S.classCoordX₀ c)]
-  change colLattice (Ô E) (Y * X) ≤ S.ideleM • colLattice (Ô E) (isotropicRows (T.frameGram k))ᴴ
+  change colLattice (Ô E) (Y * X) ≤ S.ideleM • S.isotropicProducts k
   let u : Matrix (Fin 𝔰.ϱ) (Fin r) (𝔸f E) := -(S.ideleM⁻¹ • n.toRows₁)
-  have hu_mem (i : Fin r) : (isotropicRows (T.frameGram k))ᴴ *ᵥ u.col i ∈
-      colLattice (Ô E) (isotropicRows (T.frameGram k))ᴴ :=
+  have hu_mem (i : Fin r) : (isotropicRows (T.frameGram k))ᴴ *ᵥ u.col i ∈ S.isotropicProducts k :=
     ⟨u.col i, fun b ↦ hn_level.neg b i, rfl⟩
   have h_col : S.ideleM • ((isotropicRows (T.frameGram k))ᴴ * u) =
       (isotropicRows (T.frameGram k))ᴴ * -n.toRows₁ := by
@@ -461,14 +458,14 @@ private lemma sublatticeDiscriminant_mul_submoduleIndex_termLattice_sq_le
     (frameMiddle (k : Matrix 𝔰.BesselIndex 𝔰.BesselIndex (𝔸f E)))ᴴ * T
   have h_int := colLattice_le_preimageLattice_iff.mp (h_columns.trans inf_le_left)
   have h_mem (i : Fin r) : (Y * (S.classCoordX₀ c * (finAdeleMatrix p * a.val))).col i ∈
-      S.ideleM • colLattice (Ô E) (isotropicRows (T.frameGram k))ᴴ := by
+      S.ideleM • S.isotropicProducts k := by
     have h_col : (Y * S.classCoordX₀ c) *ᵥ (finAdeleMatrix p * a.val).col i ∈
-        S.ideleM • colLattice (Ô E) (isotropicRows (T.frameGram k))ᴴ :=
+        S.ideleM • S.isotropicProducts k :=
       (h_columns (col_mem_colLattice i)).2
     rwa [← Matrix.col_mul_eq_mulVec_col, Matrix.mul_assoc] at h_col
   -- `L` has finite index in the saturated lattice `Λ` of `V`.
   have h_index : submoduleIndex L Λ = sublatticeIndex (S.gram_classCoordX₀ c) V Y
-      (S.ideleM • colLattice (Ô E) (isotropicRows (T.frameGram k))ᴴ) := by
+      (S.ideleM • S.isotropicProducts k) := by
     rw [submoduleIndex_inf_of_le le_rfl, submoduleIndex_termLattice]
   rw [h_index]
   obtain ⟨h_le, -, h_finite⟩ :=

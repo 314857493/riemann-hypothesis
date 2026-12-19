@@ -5,6 +5,7 @@ import TauCeti.LinearAlgebra.Matrix.Rank
 public import New.Spanning.Unfolding.Link
 import Lib.Cohomology.Etale.Basic
 import New.Spanning.RemainingTerms.BorderedDeterminant
+import TauCeti.LinearAlgebra.Matrix.ColumnRowPartitioned
 import New.Spanning.Unfolding.Climbing
 
 /-!
@@ -112,7 +113,8 @@ lemma mem_linkedX₀ : v ∈ linkedX₀ γ ↔ linkIsometry γ (v ⊕ᵥ 0) (inr
 /-- The columns of `framePair γ`, namely the frame `e_1, …, e_ϱ, z_N` and its image under `γ`, span
 `A⁺_γ = A⁺ + γ A⁺` (`frameSum γ`). -/
 lemma colSpan_framePair (γ : S.G E) : colSpan (framePair γ) = frameSum γ := by
-  rw [frameSum, framePair, colSpan_fromCols]
+  rw [frameSum, framePair]
+  exact Matrix.range_mulVecLin_fromCols _ _
 
 /-- A vector pairs to zero with the columns of `B` exactly when it pairs to zero with every
 linear combination of them. -/
@@ -156,6 +158,16 @@ lemma orthogonal_frame_iff :
   rw [← conjTranspose_mul_ratGram_mulVec_eq_zero_iff, ← mulVec_mulVec,
     S.frameImage_one_conjTranspose_mulVec_ratGram]
   simp [funext_iff, Fin.forall_fin_succ', S.N_prime.ne_zero]
+
+/-- A vector `y` is orthogonal to the frame `(γ e₁, …, γ e_ϱ, γ z)` if and only if the coordinates
+of `γ⁻¹ y` at the dual basis vectors `e*_a` and at `z` vanish. -/
+lemma frameImage_conjTranspose_mulVec_eq_zero_iff (γ : S.G E) (y : 𝔰.BesselIndex → E) :
+    ((frameImage (γ : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E))ᴴ * S.ratGram) *ᵥ y = 0 ↔
+      (∀ a : Fin 𝔰.ϱ,
+        ((↑(γ⁻¹ : S.G E) : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E) *ᵥ y) (eStar a) = 0) ∧
+      ((↑(γ⁻¹ : S.G E) : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E) *ᵥ y) 𝔰.z = 0 := by
+  rw [conjTranspose_mul_ratGram_mulVec_eq_zero_iff, ← orthogonal_frame_iff (S := S)]
+  simp only [form_frameImage_coe]
 
 /-- Let `A⁺_γ = A⁺ + γ A⁺`, where `A⁺ = ⟨e_1, …, e_ϱ, z_N⟩`, and take orthogonal complements for the
 hermitian form `S.ratGram`. A vector `y` lies in `(A⁺_γ)^⊥` if and only if it is orthogonal to

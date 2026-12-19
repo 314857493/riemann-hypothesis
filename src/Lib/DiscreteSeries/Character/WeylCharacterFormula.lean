@@ -227,7 +227,7 @@ lemma torusEval_rootProd_ne_zero {x : n → Circle} (hx : Injective x) :
 `w` that preserve `ε` and satisfy `ν ∘ w = γ`. -/
 lemma alternant_apply (γ : n → ℤ) :
     (alternant ε ν).coeff γ = ∑ w : Perm n, if ε ∘ w = ε ∧ ν ∘ w = γ then (w.sign : ℂ) else 0 := by
-  simp [alternant, ite_and, Finsupp.single_apply, sum_ite]
+  simp [alternant, ite_and, Finsupp.single_apply, sum_ite, eq_comm]
 
 /-- At a point `x` of the torus, the alternant of `ν` is the determinant of the matrix with
 `(a, b)` entry `x a ^ ν b` if `ε a = ε b` and `0` otherwise. -/

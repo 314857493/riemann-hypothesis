@@ -5,6 +5,7 @@ import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Unitary
 import Mathlib.Analysis.CStarAlgebra.Matrix
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 import TauCeti.Algebra.Star.RootQuotient
+import TauCeti.Algebra.Star.SelfAdjoint.OrbitTransport
 public import Lib.GaloisRep.BaseChange.CommutingHeckeFamilies
 import Lib.Adelic.Adeles.StrongApproximation
 import Lib.ClassField.Global.AlbertBrauerHasseNoether
@@ -504,29 +505,6 @@ lemma New.aeval_eq_of_forall_map_dvd_sub {K S A : Type} [Field K] [CommRing S] [
   have h_zero : aeval a (g - g') = 0 := aeval_eq_zero_of_dvd_aeval_eq_zero h_rad_dvd ha
   rwa [map_sub, sub_eq_zero] at h_zero
 
-/-- Each orbit of a permutation `τ` of a finite type has a representative `r a`, and the position
-`j a` of `a` on its orbit, counted from `r a`, grows by one modulo the period under `τ`. -/
-lemma New.exists_orbit_representatives {α : Type*} [Finite α] (τ : α ≃ α) :
-    ∃ (r : α → α) (j : α → ℕ),
-      (∀ a : α, r (τ a) = r a) ∧
-      (∀ a : α, j a < minimalPeriod τ (r a)) ∧
-      (∀ a : α, a = τ^[j a] (r a)) ∧
-      ∀ a : α, j (τ a) = (j a + 1) % minimalPeriod τ (r a) := by
-  let r (a : α) : α :=
-    haveI : Nonempty α := ⟨a⟩
-    invFun (periodicOrbit τ) (periodicOrbit τ a)
-  have h_mem (a : α) : r (τ a) = r a ∧ a ∈ periodicOrbit τ (r a) := by
-    simp [r, τ.injective.mem_periodicPts, invFun_eq, periodicOrbit_apply_eq]
-  have h_orbit (a : α) : r (τ a) = r a ∧ ∃ j < minimalPeriod τ (r a), a = τ^[j] (r a) := by
-    simpa [periodicOrbit] using h_mem a
-  choose r_τ j j_lt hr using h_orbit
-  refine ⟨r, j, r_τ, j_lt, hr, fun a ↦ ?_⟩
-  rw [← r_τ a]
-  -- both sides are the position of `τ a` on the orbit of `r (τ a)`
-  have h_iter : τ^[j (τ a)] (r (τ a)) = τ^[(j a + 1) % minimalPeriod τ (r (τ a))] (r (τ a)) := by
-    rw [← hr (τ a), iterate_mod_minimalPeriod_eq, r_τ, iterate_succ_apply', ← hr a]
-  exact iterate_injOn_Iio_minimalPeriod (j_lt (τ a)) (Nat.mod_lt _ (j_lt (τ a)).pos) h_iter
-
 /-- Transport along the orbits of `τ`. Let `θ a` read `B` in a star semiring `A a`, with
 `θ (τ a) (T b) = u (τ a) * g a (θ a b)` for units `u`. If at each `a` some `b` with `θ a b` a unit
 and `y` in `Y a` make `star (θ a b) * (ι a y * θ a (T^[period of a] b))` self-adjoint, then some
@@ -542,37 +520,10 @@ lemma New.exists_isSelfAdjoint_along_orbits {α B : Type*} [Finite α] {A Y : α
     ∃ (y : ∀ a : α, Y a) (c : α → B), ∀ b : B, (∀ a : α, θ a b = θ a (c a)) → ∀ a : α,
       IsUnit ((ι a (y a)).val * θ a (T b)) ∧
         IsSelfAdjoint (star (θ a b) * ((ι a (y a)).val * θ a (T b))) := by
-  -- With `a = τ^[j a] (r a)`, take `c a = T^[j a] (b₀ (r a))`, and the given factor at the
-  -- representatives of the orbits, `1` elsewhere.
-  choose y b₀ b₀_unit b₀_adj using h_period
-  obtain ⟨r, j, r_τ, j_lt, hr, j_succ⟩ := exists_orbit_representatives τ
-  refine ⟨fun a ↦ if j a = 0 then y a else 1, fun a ↦ T^[j a] (b₀ (r a)), fun b hb a ↦ ?_⟩
-  obtain ⟨a, rfl⟩ := τ.surjective a
-  have T_unit (i : ℕ) : IsUnit (θ (τ^[i] (r a)) (T^[i] (b₀ (r a)))) := by
-    induction i with
-    | zero => exact b₀_unit _
-    | succ i ih =>
-      rw [iterate_succ_apply', iterate_succ_apply', hT]
-      exact (hu _).mul (ih.map _)
-  have τ_eq : τ a = τ^[j a + 1] (r a) := by rw [iterate_succ_apply', ← hr]
-  have T_eq : θ (τ a) (T b) = θ (τ a) (T^[j a + 1] (b₀ (r a))) := by
-    rw [hT, hb, ← hT, iterate_succ_apply']
-  have T_succ_unit : IsUnit (θ (τ a) (T^[j a + 1] (b₀ (r a)))) := by
-    rw [τ_eq]
-    exact T_unit _
-  beta_reduce at hb ⊢
-  rw [T_eq, hb, r_τ]
-  refine ⟨(Units.isUnit _).mul T_succ_unit, ?_⟩
-  obtain h_eq | h_lt := Nat.eq_or_lt_of_le (j_lt a)
-  · -- `τ a` is the representative
-    have hj : j (τ a) = 0 := by rw [j_succ, Nat.add_one, h_eq, Nat.mod_self]
-    have h_back : τ a = r a := by rw [τ_eq, Nat.add_one, h_eq, iterate_minimalPeriod]
-    rw [ite_eq_left hj, hj, Nat.add_one, h_eq, h_back]
-    exact b₀_adj (r a)
-  · -- elsewhere the element has the form `star t * t`
-    have hj : j (τ a) = j a + 1 := by rw [j_succ, Nat.mod_eq_of_lt h_lt]
-    rw [hj, ite_eq_right (Nat.succ_ne_zero _), map_one, Units.val_one, one_mul]
-    exact .star_mul_self _
+  have h_step_unit (a : α) {x : A a} (hx : IsUnit x) : IsUnit (u (τ a) * g a x) :=
+    (hu (τ a)).mul (hx.map (g a))
+  exact TauCeti.exists_isSelfAdjoint_along_periodicOrbits τ.injective.mem_periodicPts
+    θ (fun a ↦ (ι a).toOneHom) (fun a x ↦ u (τ a) * g a x) h_step_unit hT h_period
 
 /-- An automorphism of `E'[X] / (q)` that extends `σ` and fixes the root has the prime order
 of `σ`. -/

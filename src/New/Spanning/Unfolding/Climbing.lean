@@ -771,7 +771,7 @@ lemma CharsAgree.leadingMinor_ne_zero (h_agree : S.CharsAgree γ) {j : Fin (𝔰
     refine dotProduct_eq_zero _ fun w ↦ ?_
     obtain ⟨Y, X, hX, hYX⟩ := exists_frameImage_eq_of_normOnePairOccursFrom h_least.1.inv (star w)
     have h_pair : star X ⬝ᵥ S.frameProducts γ *ᵥ y = -(S.N * star (Y 𝔰.top) * y 𝔰.top) := by
-      simpa [star_mulVec_dotProduct] using
+      simpa [Matrix.star_mulVec_dotProduct] using
         congrArg (star · ⬝ᵥ y) (frameProducts_mulVec_of_frameImage_eq hYX)
     rw [h_above 𝔰.top hj, mul_zero, neg_zero] at h_pair
     rw [← h_pair, dotProduct_comm]

@@ -29,7 +29,7 @@ Notions from other files:
 
 namespace New.Selmer
 
-open IsDiscreteValuationRing IsLocalRing IntermediateField Module Polynomial
+open IsDiscreteValuationRing IsLocalRing IntermediateField Module
 
 variable {ℓ : ℕ} [ThePrime ℓ]
 
@@ -76,19 +76,9 @@ private lemma mem_unramifiedExtension_of_pow_eq_one {k : ℕ} [NeZero k] {ζ : P
 primitive `m`-th root of unity `ζ` of `ℚ̄_ℓ` and `m` is prime to `ℓ`, then the residue field of
 `O` has at least `m` elements. -/
 lemma le_card_residueField_of_isPrimitiveRoot {O : CoeffRing ℓ} {m : ℕ} (hm : ¬ℓ ∣ m) {ζ : ↑O}
-    (hζ : IsPrimitiveRoot (ζ : PadicAlgCl ℓ) m) : m ≤ Nat.card (ResidueField O) := by
-  have hm_unit : IsUnit (m : ↑O) := isUnit_natCast_of_not_dvd hm
-  have hζO : IsPrimitiveRoot ζ m := .coe_submonoidClass_iff.1 hζ
-  exact (hζO.map_residue hm_unit).eq_orderOf.le.trans orderOf_le_card
-
-variable (ℓ) in
-/-- For every natural number `a` there is a positive `k` with `a k + 1 < ℓ ^ k - 1`. -/
-lemma exists_mul_add_one_lt_pow_sub_one (a : ℕ) : ∃ k : ℕ, 0 < k ∧ a * k + 1 < ℓ ^ k - 1 := by
-  -- The linear polynomial `a * X + 2` is eventually smaller than `ℓ ^ k`.
-  have h_growth := Polynomial.eventually_eval_lt_pow (C a * X + 1 + 1)
-    (Fact.out : ℓ.Prime).one_lt
-  obtain ⟨k, hk_pos, hk⟩ := ((Filter.eventually_gt_atTop (0 : ℕ)).and h_growth).exists
-  exact ⟨k, hk_pos, Nat.lt_sub_of_add_lt (by simpa using hk)⟩
+    (hζ : IsPrimitiveRoot (ζ : PadicAlgCl ℓ) m) : m ≤ Nat.card (ResidueField O) :=
+  (IsPrimitiveRoot.coe_submonoidClass_iff.1 hζ).le_natCard_residueField
+    (isUnit_natCast_of_not_dvd hm)
 
 /-- Composing a finite Galois extension `K₀` of `ℚ_ℓ` with the degree-`k` unramified extension,
 for `k ≠ 0`, gives a coefficient ring containing the integral elements of `K₀`. Its ramification
@@ -138,7 +128,8 @@ lemma frequently_lt_card_residueField (c : ℕ) :
   rintro ⟨_, K₀, rfl⟩
   let d : ℕ := finrank ℚ_[ℓ] K₀
   obtain ⟨k, hk_pos, hk⟩ : ∃ k : ℕ, 0 < k ∧ c * (d * k) + 1 < ℓ ^ k - 1 := by
-    simpa only [← mul_assoc] using exists_mul_add_one_lt_pow_sub_one ℓ (c * d)
+    simpa only [← mul_assoc] using
+      Nat.exists_mul_add_lt_pow_sub_one (Fact.out : ℓ.Prime).one_lt (c * d) 1
   have : NeZero k := ⟨hk_pos.ne'⟩
   obtain ⟨O, hO, _, h_card⟩ := exists_coeffRing_pow_sub_one_le_card_residueField K₀ k
   refine ⟨O, ?_, ?_⟩

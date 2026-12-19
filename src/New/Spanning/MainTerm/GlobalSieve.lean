@@ -35,7 +35,8 @@ Notions from other files:
 * `New.LocProd T`: the product of the completions at `T`, with integers `New.SemilocalField.O`;
   `New.evalPlaces T` and `New.ratToPlaces T` map the finite adeles and `E` to it.
 * `New.integralOff T`, `New.Filling.ratIntegralOff T`: the finite adeles and the elements of `E`
-  (the `T`-integers) that are integral at every finite place outside `T`.
+  (the `T`-integers) that are integral at every finite place outside `T`. The `T`-units, Mathlib's
+  `Set.unit`, are the units of the ring of `T`-integers (`New.mem_unit_iff_ratIntegralOff`).
 * `New.genIndex a`, `New.denomIndex O a`: the generalised index `[O : a O]` and the denominator
   `[O : O ∩ a⁻¹ O]`.
 * `New.SieveSystem`: the axioms of the sieve for a family of forms `J i` on pairs of heads, at a
@@ -306,29 +307,31 @@ lemma re_sum_sum_le_densitySum_add [S.IsAdmissible]
         sum_add_distrib, ← mul_sum, ← sum_mul, sq, ← A.sum_coe_sort]
 
 /-- Let `J` be the densities of a sieve system with weights `Λ` and decay `β`, summed to at most
-`ε`, and let `1 / M` and both `t` and `1 / t` for `t ∈ A` be integral off `T`. Up to the constant of
+`ε`, let `1 / M` be integral off `T` and let the elements of `A` be `T`-units. Up to the constant of
 Poisson summation, each sum of densities is at most the one before plus an error from the nonzero
 frequencies and from the pairs of heads with different last entries; each part of the error is at
 most `ε` times the squared sum of the weights. -/
 lemma densitySum_succ_le_mul_densitySum_add [S.IsAdmissible]
-    (hA : ∀ t ∈ A, (t : E) ∈ ratIntegralOff T ∧ ((t⁻¹ : Eˣ) : E) ∈ ratIntegralOff T)
+    (hA : ∀ t ∈ A, t ∈ (T : Set (FinPlace E)).unit E)
     (hM_inv : (S.M : E)⁻¹ ∈ ratIntegralOff T) (K : S.IsGlobalSieveSystem T n J massBound Λ β)
     (hβ : S.BoundsDecay T β ε) (hε : 0 ≤ ε) (hΛ : ∀ (i : ℕ) (p : GlobalHead T), 0 ≤ Λ i p) {i : ℕ}
     (hi : i ≤ n) :
     S.densitySum T A J (i + 1) ≤ S.poissonConst i *
       (S.densitySum T A J i + 2 * (ε * (∑ p : Fin i → A, Λ i (S.scaledHead T p 1)) ^ 2)) := by
   have hc : 0 ≤ S.poissonConst i := S.poissonConst_nonneg i
-  grw [S.densitySum_succ_le T (fun t ht ↦ (hA t ht).1) K hβ hi,
-    S.re_sum_sum_le_densitySum_add T (fun t ht ↦ (hA t ht).2) hM_inv K hβ hε hΛ hi, two_mul,
+  have hA_int (t : Eˣ) (ht : t ∈ A) : t.val ∈ ratIntegralOff T ∧ t⁻¹.val ∈ ratIntegralOff T :=
+    mem_unit_iff_ratIntegralOff.1 (hA t ht)
+  grw [S.densitySum_succ_le T (fun t ht ↦ (hA_int t ht).1) K hβ hi,
+    S.re_sum_sum_le_densitySum_add T (fun t ht ↦ (hA_int t ht).2) hM_inv K hβ hε hΛ hi, two_mul,
       add_left_comm]
 
 /-- Let `J` be the densities of a sieve system `K` (`IsGlobalSieveSystem`, so `massBound` bounds the
-mass `J 0`) with weights `Λ` and decay `β` summed to at most `ε` (`BoundsDecay`), and let `1 / M`
-and `t`, `1 / t` for `t ∈ A` be integral off `T`. Let `Γ` bound the squared sums of the weights,
-relative to the constants of Poisson summation. Then the `i`-th sum of densities is at most the
-product of the first `i` constants times `massBound + 2 i Γ ε`. -/
+mass `J 0`) with weights `Λ` and decay `β` summed to at most `ε` (`BoundsDecay`). Let `1 / M` be
+integral off `T` and let the elements of `A` be `T`-units. Let `Γ` bound the squared sums of the
+weights, relative to the constants of Poisson summation. Then the `i`-th sum of densities is at most
+the product of the first `i` constants times `massBound + 2 i Γ ε`. -/
 lemma densitySum_le [S.IsAdmissible]
-    (hA : ∀ t ∈ A, (t : E) ∈ ratIntegralOff T ∧ ((t⁻¹ : Eˣ) : E) ∈ ratIntegralOff T)
+    (hA : ∀ t ∈ A, t ∈ (T : Set (FinPlace E)).unit E)
     (hM_inv : (S.M : E)⁻¹ ∈ ratIntegralOff T) (K : S.IsGlobalSieveSystem T n J massBound Λ β)
     (hβ : S.BoundsDecay T β ε) (hε : 0 ≤ ε) (hΛ : ∀ (i : ℕ) (p : GlobalHead T), 0 ≤ Λ i p) {Γ : ℝ}
     (hΓ : ∀ i ≤ n, (∑ p : Fin i → A, Λ i (S.scaledHead T p 1)) ^ 2 ≤
@@ -678,12 +681,12 @@ lemma sq_sum_globalWeight_le [S.IsAdmissible] {A : Finset Eˣ}
 
 /-- The sieve. Let `b = S.b`, `M = S.M` and `N = S.N` be the size parameter, the level and the prime
 of the admissible filling data `S`, let `k`, `ϱ`, `n = ϱ + 1` be the parameters of its shape `𝔰`,
-and let `f` be the number of infinite places. Let `U ⊆ A`, and let `1 / M` and `t`, `1 / t` for
-`t ∈ A` be integral off `T`. Let the forms `J_T i` on pairs of heads (sequences of units) at `T`
-satisfy the axioms of the sieve (`SieveSystem`) in length `ϱ`: for `i ≤ ϱ`, `J_T i` is the integral
-of `J_T (i + 1)` over a common entry at position `i`, read as a unit (`unitOrOne`); the top form
-`J_T n` is continuous, and positive semidefinite on heads with a common entry at position `ϱ`; the
-mass `J_T 0` has modulus at most `mass_T`; and the decay `frequencyDecay` times the weights
+and let `f` be the number of infinite places. Let `U ⊆ A`, let `1 / M` be integral off `T` and
+let the elements of `A` be `T`-units. Let the forms `J_T i` on pairs of heads (sequences of units)
+at `T` satisfy the axioms of the sieve (`SieveSystem`) in length `ϱ`: for `i ≤ ϱ`, `J_T i` is the
+integral of `J_T (i + 1)` over a common entry at position `i`, read as a unit (`unitOrOne`); the top
+form `J_T n` is continuous, and positive semidefinite on heads with a common entry at position `ϱ`;
+the mass `J_T 0` has modulus at most `mass_T`; and the decay `frequencyDecay` times the weights
 `finHeadWeight` bounds the transforms for `S.charOnPlaces T` and the forms at heads with entries
 `w`, `w'` whose frequency `(1 / w - 1 / w') / M` is a unit. Multiply `J_T` by the forms `bandLimit`
 that are part of the Bessel systems `S.besselSystem v` at the infinite places: they satisfy the same
@@ -698,7 +701,7 @@ At `T` they are `y p t`; at the infinite place `v` they are `x v p t`, with the 
 i = volÔ E / ∏ v, frameScaleSq v i ^ 2`, with `volÔ E` the volume of the integral finite adeles, and
 `decayConst = ∏ v, scaledVolumeRatio * (|κ_v| ^ (2 ϱ + 1) / (M N)) ^ (k - n⁷)`. -/
 theorem sieve [S.IsAdmissible] {A : Finset Eˣ}
-    (hA : ∀ t ∈ A, (t : E) ∈ ratIntegralOff T ∧ ((t⁻¹ : Eˣ) : E) ∈ ratIntegralOff T)
+    (hA : ∀ t ∈ A, t ∈ (T : Set (FinPlace E)).unit E)
     (hM_inv : (S.M : E)⁻¹ ∈ ratIntegralOff T)
     {J_T : ℕ → (ℕ → (LocProd T)ˣ) → (ℕ → (LocProd T)ˣ) → ℂ} {mass_T : ℝ} {U : Finset Eˣ}
     (hJ_T : SieveSystem unitOrOne
@@ -751,7 +754,8 @@ theorem sieve [S.IsAdmissible] {A : Finset Eˣ}
       sum_le_sum_of_subset_of_nonneg hU fun t _ _ ↦ (S.entryDensity_nonneg T K le_rfl _).1
     _ ≤ (∏ a ∈ range 𝔰.n, S.poissonConst a) * (massBound + 2 * (𝔰.ϱ + 1 : ℕ) * Γ * ε) :=
       S.densitySum_le T hA hM_inv K (S.boundsDecay_prod T) (by positivity) (S.globalWeight_nonneg T)
-        (fun i ↦ S.sq_sum_globalWeight_le T fun t ht ↦ (hA t ht).1) le_rfl
+        (fun i ↦ S.sq_sum_globalWeight_le T fun t ht ↦
+          (mem_unit_iff_ratIntegralOff.1 (hA t ht)).1) le_rfl
     _ ≤ (∏ a ∈ range 𝔰.n, S.poissonConst a) *
         (massBound + S.b ^ (𝔰.n ^ 9 * numInfPlaces E) * Γ * ε) := by
       grw [len_le]

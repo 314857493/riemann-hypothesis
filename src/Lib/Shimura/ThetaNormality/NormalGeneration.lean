@@ -1,16 +1,10 @@
 module
 
 import Mathlib.Algebra.Module.SpanRankOperations
-import Mathlib.GroupTheory.Schreier
 import Mathlib.LinearAlgebra.Span.TensorProduct
-import Mathlib.RingTheory.Etale.Weakly
-import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
 import Mathlib.RingTheory.Henselian
-import Mathlib.RingTheory.SimpleRing.Principal
-import Mathlib.RingTheory.TotallySplit
 import Mathlib.RingTheory.Valuation.Extension
 import TauCeti.Analysis.Complex.AppellHumbert.SchurOrthogonality
-import TauCeti.RingTheory.Valuation.ValuationSubring
 public import Lib.Shimura.GoodReduction.TorsionSizes
 import Lib.Shimura.ComplexTheta.DimensionFormula
 
@@ -71,12 +65,6 @@ this section are for Appell–Humbert data (`New.IsAppellHumbert`) with positive
 (`New.IsPosRiemann`) on a full lattice `L`.
 -/
 
-/-- If `u * a * b = 1`, then the weighted product `d * (u * (b * x / q * (a * y)))` equals
-`q⁻¹ * (d * (x * y))`. -/
-private lemma mul_mul_div_mul_eq_inv_mul_of_mul_mul_eq_one {u a b : ℂ} (h : u * a * b = 1)
-    (d x y q : ℂ) : d * (u * (b * x / q * (a * y))) = q⁻¹ * (d * (x * y)) := by
-  linear_combination q⁻¹ * d * x * y * h
-
 namespace New
 
 open Module LinearMap Fintype Function QuotientAddGroup ValuationRing
@@ -85,6 +73,16 @@ variable {V : Type} [FinComplexSpace V]
   {L : Submodule ℤ V} {B : ThetaTori.LatticeForm L} {χ : V → ℂ} [hB : IsAppellHumbert B χ]
 
 variable [IsFullRankLattice L] [hp : IsPosRiemann B]
+
+omit [IsFullRankLattice L] [hp : IsPosRiemann B] in
+/-- The dual lattice of Tau Ceti's packaged Appell–Humbert datum agrees with `B.dualLattice`:
+swapping the arguments of the Riemann form only changes its sign. -/
+private lemma IsAppellHumbert.dualSubmodule_toAppellHumbertData :
+    hB.toAppellHumbertData.riemannForm.dualSubmodule L = B.dualLattice := by
+  rw [RealComplexForm.dualLattice, Submodule.copy_eq]
+  ext x
+  refine forall₂_congr fun l _ ↦ ?_
+  rw [hB.toAppellHumbertData_riemannForm, riemannForm_swap, Submodule.neg_mem_iff]
 
 /-- Schur orthogonality for the translates of theta functions. Let translation by every point of
 the dual lattice permute the points `a s`, `s ∈ T`, of the dual lattice modulo `L`. With
@@ -101,11 +99,8 @@ lemma IsAppellHumbert.sum_shift_mul_shift (T : Type*) [Fintype T] (a : T → B.d
   -- Package `(B, χ)` as a Tau Ceti `AppellHumbertData` and apply Tau Ceti's Schur orthogonality.
   let D := hB.toAppellHumbertData
   have hD : D.IsPositive := hB.isPositive_toAppellHumbertData hp
-  have h_dual : D.riemannForm.dualSubmodule L = B.dualLattice := by
-    rw [RealComplexForm.dualLattice, Submodule.copy_eq]
-    ext x
-    refine forall₂_congr fun l _ ↦ ?_
-    rw [hB.toAppellHumbertData_riemannForm, riemannForm_swap, Submodule.neg_mem_iff]
+  have h_dual : D.riemannForm.dualSubmodule L = B.dualLattice :=
+    hB.dualSubmodule_toAppellHumbertData
   have h_space : D.thetaSpace = B.thetaSpace χ :=
     Submodule.ext fun _ ↦ hB.mem_thetaSpace_toAppellHumbertData
   have h_main := hD.finrank_mul_sum_twistedTranslate_mul_twistedTranslate
@@ -116,126 +111,6 @@ lemma IsAppellHumbert.sum_shift_mul_shift (T : Type*) [Fintype T] (a : T → B.d
   simpa only [D, IsAppellHumbert.toAppellHumbertData,
       TauCeti.AppellHumbertData.twistedTranslate_apply, thetaShift_apply,
     AddSubgroup.coe_neg, neg_add_rev] using h_main
-
-omit hB in
-/-- If a natural number `N` that is a unit of the ring `O` kills the dual lattice modulo `L`, then
-the order of the dual lattice modulo `L` is a unit of `O`. -/
-private lemma IsAppellHumbert.isUnit_natCard_dualLattice_quotient_of_nsmul_mem
-    (hB : IsAppellHumbert B χ) {O : Type*} [CommRing O] {N : ℕ} (hN : IsUnit (N : O))
-    (hN_kills : ∀ a ∈ B.dualLattice, N • a ∈ L) :
-    IsUnit (Nat.card (B.dualLattice ⧸ B.latticeInDual) : O) := by
-  have h_finite : Finite (B.dualLattice ⧸ B.latticeInDual) :=
-    hB.finite_dualLattice_quotient
-  have kills : ∀ s : B.dualLattice ⧸ B.latticeInDual, N • s = 0 :=
-    mk_surjective.forall.mpr fun a ↦ (eq_zero_iff _).mpr (hN_kills a a.property)
-  exact isUnit_of_dvd_unit (card_dvd_exponent_nsmul_rank' _ kills).natCast (mod_cast hN.pow _)
-
-/-- In an `O`-submodule `M` of `V → ℂ`, if `(Nat.card G : O) • (a / q) • y` expands as
-`d • ∑ s, e s • (u s / q) • T s` with `Nat.card G` a unit of `O`, each `T s ∈ M`, and each
-`u s / q` in the image of `algebraMap O ℂ`, then `(a / q) • y ∈ M`. -/
-private lemma smul_mem_of_div_mem_range {O : Type*} [CommRing O] [Algebra O ℂ] {V G : Type}
-    [Fintype G] {M : Submodule O (V → ℂ)} {d : ℕ} {e : G → O} {T : G → V → ℂ} {u : G → ℂ}
-    {y : V → ℂ} {a q : ℂ} (h_card : IsUnit (Nat.card G : O))
-    (h_expand : (Nat.card G : O) • (a / q) • y = d • ∑ s : G, e s • (u s / q) • T s)
-    (hT : ∀ r : G, T r ∈ M) (hq : ∀ r : G, ∃ b : O, algebraMap O ℂ b = u r / q) :
-    (a / q) • y ∈ M := by
-  choose b hb using hq
-  rw [← M.smul_mem_iff_of_isUnit h_card, h_expand]
-  refine nsmul_mem (sum_mem fun r _ ↦ ?_) _
-  simp [← hb, M.smul_mem, hT r]
-
-/-- If finitely many elements `v j` of the fraction field `K` of a valuation ring `O` are not all
-zero, one of them is not zero and every quotient `v j' / v j` by it is the image of an element of
-`O`: take one of largest valuation. -/
-private lemma exists_ne_zero_forall_div_mem_range (O : Type*) {K : Type*} [CommRing O] [IsDomain O]
-    [ValuationRing O] [Field K] [Algebra O K] [IsFractionRing O K] {ι : Type*} [Finite ι]
-    {v : ι → K} (hv : ∃ j, v j ≠ 0) :
-    ∃ j, v j ≠ 0 ∧ ∀ j', ∃ b : O, algebraMap O K b = v j' / v j := by
-  have : Fintype ι := ofFinite ι
-  obtain ⟨j₀, hj₀⟩ := hv
-  obtain ⟨j, -, h_ne, h_div⟩ := (valuation O K).valuationSubring.exists_ne_zero_and_div_mem
-    (s := Finset.univ) (g := v) ⟨j₀, Finset.mem_univ j₀, hj₀⟩
-  exact ⟨j, h_ne, fun j' ↦ (mem_integer_iff O K _).mp (h_div j' (Finset.mem_univ j'))⟩
-
-namespace IsAppellHumbert
-
-variable {O : Type*} [CommRing O] [Algebra O ℂ] {c : V → ℂ}
-  {e : (B.dualLattice ⧸ B.latticeInDual) → O}
-  [Fintype (B.dualLattice ⧸ B.latticeInDual)]
-  (he_mul : ∀ s : B.dualLattice ⧸ B.latticeInDual,
-    algebraMap O ℂ (e s) * c s.out * c (-s.out) = 1)
-include he_mul
-
-/-- Weighted orthogonality expansion for theta translates indexed by the finite quotient
-`G = B.dualLattice ⧸ L`, with weights `c` and inverses `e` satisfying
-`algebraMap O ℂ (e s) * c s.out * c (-s.out) = 1`. -/
-private lemma weighted_shift_expand (x y : B.thetaSpace χ) (z : V) (q : ℂ) :
-    (Nat.card (B.dualLattice ⧸ B.latticeInDual) : O) •
-        (x.val z / q) • y.val =
-      finrank ℂ (B.thetaSpace χ) •
-        ∑ s : B.dualLattice ⧸ B.latticeInDual,
-          e s • (((c (-s.out) • hB.thetaShiftEnd (-s.out)) y).val z / q) •
-            c s.out • B.thetaShift s.out x := by
-  let G : Type := B.dualLattice ⧸ B.latticeInDual
-  funext w
-  -- The family is a set of representatives `s.out`, which translation by `t` permutes modulo `L`.
-  have h_perm (t : B.dualLattice) : ∃ e : G ≃ G, ∀ s : G, (t + s.out - (e s).out).val ∈ L :=
-    ⟨.addLeft ↑t, fun s ↦ (eq_iff_sub_mem (N := B.latticeInDual)).mp (by simp)⟩
-  have orthogonality := sum_shift_mul_shift G (fun s ↦ s.out) h_perm x y z w
-  trans q⁻¹ * (card G * x.val z * y.val w)
-  · rw [Pi.smul_apply, Pi.smul_apply, Algebra.smul_def, smul_eq_mul, Nat.card_eq_fintype_card,
-      map_natCast, div_eq_mul_inv]
-    ring
-  · -- Termwise, the weights cancel by `e s * c s * c (-s) = 1`.
-    rw [← orthogonality, ← hB.finrank_thetaSpace_sq, Nat.sqrt_eq', Finset.mul_sum,
-      Finset.mul_sum]
-    simp only [Pi.smul_apply, Finset.sum_apply, Algebra.smul_def, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun s _ ↦ ?_
-    exact (mul_mul_div_mul_eq_inv_mul_of_mul_mul_eq_one (he_mul s) _ _ _ _).symm
-
-/-- For a nonzero theta function `y` and a point `z` where some theta function `x` does not vanish,
-some weighted translate `(c (-s.out) • hB.thetaShiftEnd (-s.out)) y` does not vanish at `z`. -/
-private lemma exists_weighted_shift_eval_ne_zero [IsDomain O] [IsFractionRing O ℂ]
-    {x y : B.thetaSpace χ} {z : V} (hx : x.val z ≠ 0) (hy : y ≠ 0) :
-    ∃ s : B.dualLattice ⧸ B.latticeInDual,
-      ((c (-s.out) • hB.thetaShiftEnd (-s.out)) y).val z ≠ 0 := by
-  by_contra! h_none
-  -- All values vanish, so the right side of `weighted_shift_expand` is `0`; the left is not.
-  have h_rhs : (Nat.card (B.dualLattice ⧸ B.latticeInDual) : O) • (x.val z / 1) • y.val = 0 := by
-    rw [hB.weighted_shift_expand he_mul x y z 1]
-    simp only [h_none, zero_div, zero_smul, smul_zero, Finset.sum_const_zero]
-  -- Flatness of the fraction field makes the function space torsion-free over `O`.
-  have : Flat O ℂ := IsLocalization.flat ℂ (nonZeroDivisors O)
-  have h_card : (Nat.card (B.dualLattice ⧸ B.latticeInDual) : O) ≠ 0 := by
-    refine ne_zero_of_map (f := algebraMap O ℂ) ?_
-    rw [map_natCast]
-    exact Nat.cast_ne_zero.mpr Nat.card_pos.ne'
-  rw [div_one] at h_rhs
-  exact smul_ne_zero h_card (smul_ne_zero hx (show y.val ≠ 0 from fun h ↦ hy (Subtype.ext h)))
-    h_rhs
-
-/-- For a nonzero finite family `u` of theta functions and a point `z` where some theta function `x`
-does not vanish, one weighted translate `(c (-s.out) • hB.thetaShiftEnd (-s.out)) (u j)` is nonzero
-at `z` and its value at `z` divides all other translate values at `z` over the valuation ring
-`O`. -/
-private lemma exists_max_weighted_shift_eval [IsDomain O] [ValuationRing O] [IsFractionRing O ℂ]
-    {x : B.thetaSpace χ} {z : V} (hx : x.val z ≠ 0)
-    {ι : Type} [Finite ι] {u : ι → B.thetaSpace χ} {k : ι} (hu : u k ≠ 0) :
-    ∃ (j : ι) (s : B.dualLattice ⧸ B.latticeInDual),
-      ((c (-s.out) • hB.thetaShiftEnd (-s.out)) (u j)).val z ≠ 0 ∧
-      ∀ (j' : ι) (s' : B.dualLattice ⧸ B.latticeInDual), ∃ b : O,
-        algebraMap O ℂ b =
-          ((c (-s'.out) • hB.thetaShiftEnd (-s'.out)) (u j')).val z /
-            ((c (-s.out) • hB.thetaShiftEnd (-s.out)) (u j)).val z := by
-  let G : Type := B.dualLattice ⧸ B.latticeInDual
-  let A (s : G) : End ℂ (B.thetaSpace χ) := c (-s.out) • hB.thetaShiftEnd (-s.out)
-  have h_some : ∃ p : ι × G, (A p.snd (u p.fst)).val z ≠ 0 := by
-    obtain ⟨s, hs⟩ := exists_weighted_shift_eval_ne_zero he_mul hx hu
-    exact ⟨(k, s), hs⟩
-  obtain ⟨⟨j, s⟩, h_ne, h_div⟩ := exists_ne_zero_forall_div_mem_range O h_some
-  exact ⟨j, s, h_ne, fun j' s' ↦ h_div (j', s')⟩
-
-end IsAppellHumbert
 
 /-- Let `O` be a valuation ring with fraction field `ℂ`, and `f`, `g` finite families of theta
 functions. Suppose that (a) a natural number that is a unit of `O` kills the dual lattice modulo
@@ -250,41 +125,25 @@ lemma IsAppellHumbert.exists_proportional_orbit_lattice {O : Type*} [CommRing O]
     ∃ γ ≠ (0 : ℂ), ∀ M : Submodule O (V → ℂ),
       (∀ a ∈ B.dualLattice, ∀ x ∈ M, c a • B.thetaShift a x ∈ M) →
       ((∀ k : κ, (g k).val ∈ M) ↔ ∀ i : ι, γ • (f i).val ∈ M) := by
-  -- Fix `z` with `f i z ≠ 0`, and let `A s` be the weighted translation by `-s`. By orthogonality,
-  -- a stable module containing `x` contains `(x z / q) • y` once all `A s y z / q` are integral.
-  -- Take for `γ` the ratio `A t (g k₀) z / A s (f i₀) z`, each of largest valuation in its family.
-  obtain ⟨z, hz⟩ : ∃ z : V, (f i).val z ≠ (0 : B.thetaSpace χ).val z :=
-    ne_iff.mp fun h_eq ↦ hf (Subtype.ext h_eq)
-  -- `G`, the dual lattice modulo `L`, is finite, and its order divides a power of `N`.
-  let G : Type := B.dualLattice ⧸ B.latticeInDual
-  have h_finite : Finite G := hB.finite_dualLattice_quotient
-  let h_fintype : Fintype G := Fintype.ofFinite G
-  have card_unit : IsUnit (Nat.card G : O) :=
-    hB.isUnit_natCard_dualLattice_quotient_of_nsmul_mem hN hN_kills
-  let A (s : G) : End ℂ (B.thetaSpace χ) := c (-s.out) • hB.thetaShiftEnd (-s.out)
-  have inv_mem (s : G) : ∃ e : O, algebraMap O ℂ e * c s.out * c (-s.out) = 1 := by
-    obtain ⟨e, he_eq⟩ := hc s.out s.out.property
-    exact ⟨↑e⁻¹, by rw [mul_assoc, ← he_eq, ← map_mul, e.inv_mul, map_one]⟩
-  choose e he_mul using inv_mem
-  obtain ⟨i₀, s, f_ne, f_max⟩ := hB.exists_max_weighted_shift_eval he_mul hz hf
-  obtain ⟨k₀, t, g_ne, g_max⟩ := hB.exists_max_weighted_shift_eval he_mul hz hg
-  let γ : ℂ := (A t (g k₀)).val z / (A s (f i₀)).val z
-  refine ⟨γ, div_ne_zero g_ne f_ne, fun M hM ↦ ?_⟩
-  have A_mem (r : G) (x : B.thetaSpace χ) (hx : x.val ∈ M) : (A r x).val ∈ M :=
-    hM _ (-r.out).property _ hx
-  refine ⟨fun hg_mem j ↦ ?_, fun hf_mem j ↦ ?_⟩
-  · -- Take `x = A t (g k₀)`, `y = f j` and `q = A s (f i₀) z`, so that `x z / q = γ`.
-    exact smul_mem_of_div_mem_range card_unit
-      (hB.weighted_shift_expand he_mul (A t (g k₀)) (f j) z _)
-      (fun r ↦ hM _ r.out.property _ (A_mem t (g k₀) (hg_mem k₀))) (f_max j)
-  · -- Take `x = A s (γ • f i₀)`, `y = g j` and `q = A t (g k₀) z`, so that `x z / q = 1`.
-    have h_ratio : γ * (A s (f i₀)).val z / (A t (g k₀)).val z = 1 := by
-      have hf_ne : (A s (f i₀)).val z ≠ 0 := f_ne
-      have hg_ne : (A t (g k₀)).val z ≠ 0 := g_ne
-      simp [γ, hf_ne, hg_ne]
-    simpa [h_ratio] using smul_mem_of_div_mem_range card_unit
-      (hB.weighted_shift_expand he_mul (A s (γ • f i₀)) (g j) z ((A t (g k₀)).val z))
-      (fun r ↦ hM _ r.out.property _ (A_mem s (γ • f i₀) (hf_mem i₀))) (g_max j)
+  let D := hB.toAppellHumbertData
+  have hD : D.IsPositive := hB.isPositive_toAppellHumbertData hp
+  have h_dual : D.riemannForm.dualSubmodule L = B.dualLattice :=
+    hB.dualSubmodule_toAppellHumbertData
+  have h_space : D.thetaSpace = B.thetaSpace χ :=
+    Submodule.ext fun _ ↦ hB.mem_thetaSpace_toAppellHumbertData
+  have h_shift (a : V) (x : V → ℂ) : D.twistedTranslate a x = B.thetaShift a x :=
+    LinearMap.congr_fun (hB.toAppellHumbertData_twistedTranslate a) x
+  obtain ⟨γ, hγ, h_main⟩ := hD.exists_ne_zero_forall_mem_iff_forall_smul_mem (O := O) hN
+    (fun a ha ↦ hN_kills a (h_dual.le ha))
+    (fun a ha ↦ by
+      obtain ⟨e, he⟩ := hc a (h_dual.le ha)
+      exact ⟨↑e⁻¹, by rw [← he, ← map_mul, e.inv_mul, map_one]⟩)
+    (f := fun j ↦ (f j).val) (g := fun l ↦ (g l).val)
+    (fun j ↦ h_space.symm.le (f j).property) (fun l ↦ h_space.symm.le (g l).property)
+    ⟨i, fun h ↦ hf (Subtype.ext h)⟩ ⟨k, fun h ↦ hg (Subtype.ext h)⟩
+  exact ⟨γ, hγ, fun M hM ↦ h_main M fun a ha x hx ↦ by
+    rw [h_shift]
+    exact hM a (h_dual.le ha) x hx⟩
 
 end New
 

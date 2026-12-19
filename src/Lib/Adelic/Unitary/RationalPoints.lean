@@ -171,7 +171,7 @@ lemma stdForm_vecAtPoint (y z : n → E) :
       toAdele (star y ⬝ᵥ V.J *ᵥ z) := by
   have h_star : star (toAdele ∘ y) = toAdele ∘ star y := funext fun i ↦ by simp
   calc _ = star (toAdele ∘ y) ⬝ᵥ V.J.map toAdele *ᵥ (toAdele ∘ z) := by
-        simp [star_mulVec_dotProduct, vecAtPoint, map_J, mul_assoc]
+        simp [Matrix.star_mulVec_dotProduct, vecAtPoint, map_J, mul_assoc]
     _ = _ := by rw [h_star]; simp [RingHom.map_dotProduct, RingHom.map_mulVec, Function.comp_def]
 
 /-- A rational vector is determined by its coordinates at the point of the space. -/

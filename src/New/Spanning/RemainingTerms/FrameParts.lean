@@ -397,8 +397,8 @@ lemma exists_isLift {c c' : S.Classes} {γ : S.G E} {r : ℕ} {y : Matrix 𝔰.�
       ext b i
       simp [lift, Units.smul_def, ideleM_val]
     obtain ⟨-, h_mem⟩ := h_le (col_mem_colLattice k)
-    rwa [frameGram_translateByClassReps, frameMiddle_translateByClassReps_mul_classCoordX₀,
-      ← colLattice_smul, ← h_lift] at h_mem
+    rwa [isotropicProducts_translateByClassReps,
+      frameMiddle_translateByClassReps_mul_classCoordX₀, ← colLattice_smul, ← h_lift] at h_mem
   -- The lifts solve a rational linear system, so there is a rational one near `-W a⁻¹`.
   obtain ⟨w, hw_int, hw⟩ : ∃ w : Matrix (Fin 𝔰.ϱ) (Fin r) E,
       IsIntMatrix (Ô E) (finAdeleMatrix w * a.val) ∧ lift * w = -((framePartX₀ γ)ᴴ * y) := by

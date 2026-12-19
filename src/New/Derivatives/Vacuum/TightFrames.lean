@@ -934,11 +934,7 @@ private lemma isThetaFunction_prod_monomialSection {I : Type} [Fintype I] {m : I
     rw [← hx]
     exact thetaShift_of_mem (C.monomialSection_mem (x i)) hl
   have hS_diff : Differentiable ℂ (∏ i : I × n, C.monomialSection (x i) ∘ A i) := by
-    have hS : (∏ i : I × n, C.monomialSection (x i) ∘ A i) =
-        fun z ↦ ∏ i : I × n, C.monomialSection (x i) (A i z) := by
-      ext z
-      simp
-    rw [hS]
+    simp only [Finset.prod_fn, Function.comp_apply]
     fun_prop
   have h_form : fockForm (InfinitePlace (P.E s) × n) = sumPullForm C m A :=
     ContinuousLinearMap.ext fun u ↦ ContinuousLinearMap.ext fun v ↦ (hB u v).symm

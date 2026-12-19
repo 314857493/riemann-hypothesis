@@ -610,11 +610,8 @@ lemma fockPairing_eq_sum : fockPairing R p q =
   simp [fockPairing, jetPairing_eq_sum]
 
 /-- The Fock pairing is symmetric. -/
-lemma fockPairing_comm : fockPairing R p q = fockPairing R q p := by
-  -- Both sides are sums of `p.coeff d * d! * q.coeff d`; the terms outside the common support
-  -- vanish.
-  rw [fockPairing_eq_sum, fockPairing_eq_sum]
-  exact sum_congr_of_eq_on_inter (by simp +contextual) (by simp +contextual) fun d _ _ ↦ by ring
+lemma fockPairing_comm : fockPairing R p q = fockPairing R q p :=
+  jetPairing_comm p q
 
 /-- The Fock pairing commutes with a change of coefficients along a ring homomorphism `φ`. -/
 lemma map_fockPairing :
@@ -667,7 +664,13 @@ lemma fockPairing_rowSubst (p : MatrixPoly ((τ : Φ) × n' τ) R) :
     pderiv_rowSubst (z := fun τ ↦ (z τ)ᵀ) q τ b k
   -- Induction on `p`: multiplication by a variable is adjoint to the partial derivative.
   induction p using MvPolynomial.induction_on with
-  | C a => simp [w, fockPairing_C, rowSubst]
+  | C a =>
+    intro q
+    -- `w` substitutes linear forms, so it keeps the constant coefficient.
+    induction q using MvPolynomial.induction_on with
+    | C b => simp [w, fockPairing_C]
+    | add q₁ q₂ h₁ h₂ => simp_all [w, fockPairing_C, mul_add]
+    | mul_X q i h_q => simp [w, fockPairing_C, rowSubst]
   | add p₁ p₂ h₁ h₂ => simp [h₁, h₂]
   | mul_X p j h_p =>
     intro q

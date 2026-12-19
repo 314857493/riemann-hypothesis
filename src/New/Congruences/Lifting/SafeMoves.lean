@@ -9,7 +9,7 @@ public import New.Congruences.Lifting.SidePoints
 This file concerns two sides of a Kummer chart with a pairing `P` modulo `p ^ m`. From numerical
 conditions on orders it derives safe moves. It then walks along Frobenius orbits to derive the
 condition `New.Lift.Pairing.IsScaledCupCoboundary`. It shows that at plain cuts deep enough standard
-points are stops, and it sorts jumps in the windows into sides that are down or up.
+points are stops, and constructs stops when the far windows of the two sides are aligned.
 
 ## Main definitions and results
 
@@ -858,13 +858,6 @@ lemma SidePairing.exists_mem_stopPoints_isSafeMoveFst {c' : S'.paramLattice} {P 
   ⟨x', mem_stopPoints_of_down hl h_down (mem_standardPoints_of_plainDepth hx'),
     P.isSafeMoveFst_of_neg_le_jumps hl h_kill h_up hx hx₀ hx'⟩
 
-/-- A jump `u` of `U` in the windows (`FitsWindows η σ β V`: the low window `[-η, η]` or the far
-window `σ [β, β + V]`) is low, or `u` lies in `[β, β + V]`, or `-u` does. -/
-lemma low_or_far_of_fitsWindows {η β V : ℕ} {U : Finset ℤ} {u : ℤ}
-    (hU : FitsWindows η σ β V U) (hu : u ∈ U) :
-    -η ≤ u ∧ u ≤ η ∨ β ≤ u ∧ u ≤ β + V ∨ β ≤ -u ∧ -u ≤ β + V :=
-  (hU u hu).imp_right (Or.imp And.right And.right)
-
 /-- A point with pole bound `t` improved by its depth has pole bound `η` at a plain cut if its
 depth suffices there and either `t = 0` or the far window starts beyond `t`. -/
 lemma mem_pointsOver_plainDepth_of_fitsWindows {t η β V l h₀ e : ℕ} {d : ℕ → ℤ → ℤ}
@@ -879,54 +872,6 @@ lemma mem_pointsOver_plainDepth_of_fitsWindows {t η β V l h₀ e : ℕ} {d : �
   have h_pole := mem_pointsOver_raisedOrdersAtZero_of_gap hx (Int.natCast_nonneg η) h_gap
     (fun a u _ ↦ by grind [h_depth a u, raisedOrdersAtZero]) (fun a u _ ↦ h_depth a u)
   exact mem_pointsOver_of_le h_pole (fun _ _ _ ↦ le_rfl) fun a u _ ↦ hd a u
-
-/-- In opposite windows two low jumps sum to at most `2η` in absolute value, and two far
-jumps sum to at most `W`. If only one is far, the absolute value of their sum lies between
-`b - η` and `b + W + η`. -/
-lemma _root_.New.Lift.FitsOppositeWindows.abs_add {η b W : ℕ} {ε : ℤˣ} {V V' : Finset ℤ}
-    (h_window : FitsOppositeWindows η ε b W V V') {v v' : ℤ} (hv : v ∈ V) (hv' : v' ∈ V') :
-    |v + v'| ≤ max (2 * (η : ℤ)) W ∨ (b : ℤ) - η ≤ |v + v'| ∧ |v + v'| ≤ b + W + η := by
-  have h_sign : ((-ε : ℤˣ) : ℤ) = -(ε : ℤ) := Units.val_neg ε
-  rcases h_window.1 v hv with h | ⟨h, hv⟩ | ⟨h, hv⟩ <;>
-    rcases h_window.2 v' hv' with h' | ⟨h', hv'⟩ | ⟨h', hv'⟩ <;>
-    simp only [abs_eq_max_neg] <;> omega
-
-/-- Let the jumps of `T` and `S` at a letter `i` lie in `[-η, η]` or in far windows `∓σ [β, β + W]`
-of opposite signs. Then each jump `u` of the Tate dual side of a pairing of `T` and `S` lies near
-`0`, `β` or `-β`: such a jump is `0` or `-(v + w) - 1` for jumps `v` of `T` and `w` of `S`. -/
-lemma tateDualSide_jump_near {η W : ℕ} {T : PairingSide O} (P : SidePairing T S) {β : ℕ}
-    (h_window : FitsOppositeWindows η σ β W (T.jumpSet i) (S.jumpSet i)) {u : ℤ}
-    (hu : u ∈ P.tateDualSide.jumpSet i) :
-    u = 0 ∨ |u + 1| ≤ max (2 * (η : ℤ)) W ∨
-      (β : ℤ) - η ≤ |u + 1| ∧ |u + 1| ≤ β + W + η := by
-  obtain rfl | ⟨v, hv, w, hw, rfl⟩ : u = 0 ∨ ∃ v ∈ T.jumpSet i, ∃ w ∈ S.jumpSet i,
-    -(v + w) - 1 = u := by simpa [mem_image₂] using hu
-  · exact .inl rfl
-  · exact .inr (by simpa only [sub_add_cancel, abs_neg] using h_window.abs_add hv hw)
-
-/-- A side is down, that is, its jumps are at most `η`, at a letter where they lie in the windows
-`[-η, η]` and `σ [β, β + V]` and the far window is negative or ends at or below `η`. -/
-lemma jump_le_of_fitsWindows {η β V : ℕ} (hU : FitsWindows η σ β V (S.jumpSet i))
-    (h_sign : σ = -1 ∨ β + V ≤ η) : ∀ u ∈ S.jumpSet i, u ≤ η := by
-  intro u hu
-  obtain h_low | ⟨h_pos, h_far⟩ | ⟨-, h_far⟩ := hU u hu
-  · omega
-  · obtain rfl | h_small := h_sign
-    · exact absurd h_pos (by decide)
-    · omega
-  · omega
-
-/-- A side is up, that is, its jumps are at least `-η`, at a letter where they lie in the windows
-`[-η, η]` and `σ [β, β + V]` and the far window is positive or ends at or below `η` in modulus. -/
-lemma neg_le_jump_of_fitsWindows {η β V : ℕ} (hU : FitsWindows η σ β V (S.jumpSet i))
-    (h_sign : σ = 1 ∨ β + V ≤ η) : ∀ u ∈ S.jumpSet i, -η ≤ u := by
-  intro u hu
-  obtain h_low | ⟨-, h_far⟩ | ⟨h_neg, h_far⟩ := hU u hu
-  · omega
-  · omega
-  · obtain rfl | h_small := h_sign
-    · exact absurd h_neg (by decide)
-    · omega
 
 /-- Let the sides have their jumps in the low window `[-η, η]` and in opposite far windows with
 signs `-ε` and `ε` (`FitsOppositeWindows`). At each letter `i.stepBack a` with `a < l`, suppose

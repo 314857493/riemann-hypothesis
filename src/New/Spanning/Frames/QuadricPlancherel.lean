@@ -142,7 +142,7 @@ lemma fourierSqNormLe_floorQuadricMeasure (ξ : Aˣ) {ρ : Measure (𝔰.BesselI
   have h_phase (v y : Fin 2 ⊕ FloorPairs b m ⊕ ι ⊕ FloorPairs b m → A) :
       ξ * star (F.floorBasis b *ᵥ v) ⬝ᵥ T.splitGram *ᵥ F.floorBasis b *ᵥ y =
         ξ * star v ⬝ᵥ planeSumGram (hyperbolicGram (FloorPairs b m) (1 : Matrix ι ι A)) *ᵥ y := by
-    rw [← F.gram_floorBasis b, star_mulVec_dotProduct, mulVec_mulVec, mulVec_mulVec]
+    rw [← F.gram_floorBasis b, Matrix.star_mulVec_dotProduct, mulVec_mulVec, mulVec_mulVec]
   rw [h_eq]
   refine FourierSqNormLe.map ?_ (by fun_prop) (by fun_prop) h_phase measurableSet_vecsOfSize
     (fun _ ↦ mem_vecsOfSize_of_floorBasis_mulVec) fun _ ↦ mem_vecsOfSize_of_floorBasis_mulVec
@@ -384,7 +384,7 @@ private lemma partialCorrelation_conj_heisenbergElem_eq_integral (ξ u : Aˣ) (�
   congr 3 with σ
   simp only [← add_assoc, ← form_mulVec_mulVec t _ (orbitPoint _ _), mulVec_add,
     inclMatrix_mulVec_floor_block a.isLt, inv_mem, ht]
-  simp [← inverse_star_unit, star_mulVec_dotProduct, mul_add, mul_assoc]
+  simp [← inverse_star_unit, Matrix.star_mulVec_dotProduct, mul_add, mul_assoc]
 
 /-- The Heisenberg measure on floor `a` is invariant under conjugation by `t ∈ floorGroup (a + 1)`
 combined with left translation by `r⁻¹` and right translation by `r * z` for

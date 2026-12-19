@@ -20,6 +20,9 @@ index separately. The same family of twists must also satisfy the inverse-ratio 
 
 ## Main definitions
 
+* `New.Data.CriticalPair.lowerPoint`, `New.Data.CriticalPair.ratio_lowerPoint`: for a pair `p`
+  and a point `z`, the pair with the character of `p` and the point `z` clamped to `[1, p.z]`, and
+  for `1 ≤ z ≤ p.z` its ratio as a quotient of `L`-values at `z`.
 * `New.Data.goodLift`: the lift `New.Data.singleLift` restricted to good forms, whose range is the
   space of lifts.
 * `New.Data.CriticalPair.IsRamified`, `New.Data.CriticalPair.IsMainPair`: ramified pairs and main
@@ -124,6 +127,27 @@ of absolute values, is real: complex conjugation fixes it. -/
 lemma star_ratio (ϑ : D.TameChar) (s : ℤˣ) :
     star (p.ratio ϑ s) = p.ratio ϑ s := by
   simp [ratio]
+
+/-- The pair with the same character as `p` and the point `max 1 (min z p.z)`; for `1 ≤ z ≤ p.z`
+this is `z`. Clamping makes the definition total. -/
+def lowerPoint (z : ℕ) : CriticalPair D :=
+  { p with
+    z := 1 ⊔ z ⊓ p.z
+    z_mem :=
+      ⟨le_sup_left,
+        sup_le (p.z_mem.left.trans p.z_mem.right) (inf_le_right.trans p.z_mem.right)⟩
+    le_negWeight := fun v ↦ sup_le (p.z_mem.left.trans (p.le_negWeight v))
+      (inf_le_right.trans (p.le_negWeight v)) }
+
+/-- For `1 ≤ z ≤ p.z`, the ratio of the pair `p.lowerPoint z = (ν, z)` at a tame character `ϑ` and
+a sign `s` is the quotient of the absolute values of the `L`-values at `z` of `(ν ϑ ^ s)⁻¹` and of
+`ν⁻¹`. -/
+lemma ratio_lowerPoint (s : ℤˣ) (ϑ : D.TameChar) {z : ℕ} (hz : z ∈ Finset.Icc 1 p.z) :
+    (p.lowerPoint z).ratio ϑ s =
+      ‖(p.character * ϑ.toAutChar ^ (s : ℤ))⁻¹.L ({w : FinPlace D.E | D.IsChosen w} ∪ ϑ.Q) z‖ /
+        ‖p.character⁻¹.L {w : FinPlace D.E | D.IsChosen w} z‖ := by
+  simp only [ratio, lowerPoint, inf_of_le_left (Finset.mem_Icc.1 hz).right,
+    sup_of_le_right (Finset.mem_Icc.1 hz).left]
 
 end CriticalPair
 

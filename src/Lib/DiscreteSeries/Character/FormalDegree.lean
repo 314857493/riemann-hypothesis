@@ -2,6 +2,7 @@ module
 
 import Mathlib.Algebra.Order.Star.Int
 import Mathlib.RingTheory.SimpleRing.Principal
+import TauCeti.Algebra.Order.Rearrangement
 public import Lib.DiscreteSeries.Character.MultiplicityOrbitalIntegral
 import Lib.DiscreteSeries.Character.OpenOrbitIntegral
 
@@ -52,21 +53,6 @@ namespace New.Orbital
 open Finset AddMonoidAlgebra Equiv Fintype Matrix HCParam
 
 variable {n : Type _} [Fintype n] [DecidableEq n]
-
-omit [DecidableEq n] in
-/-- Rearrangement with a gain: if `o` strictly reverses the order of `b`, then permuting `b` by `w`
-raises `o ⬝ᵥ b` by at least `|b i - b (w i)|`, for every `i`. -/
-theorem dotProduct_add_gain_le_comp_perm (o b : n → ℤ) (ho : ∀ i j : n, b j < b i → o i < o j)
-    (w : Perm n) (i : n) : o ⬝ᵥ b + |b i - b (w i)| ≤ o ⬝ᵥ b ∘ w := by
-  classical
-  -- Moving `o i` by `± 1` keeps `o` antivarying with `b`, so the rearrangement inequality applies
-  -- to the moved vector; the extra terms give `± (b i - b (w i))`.
-  have rearr (c : ℤ) (hc : c = 1 ∨ c = -1) :
-      (o + Pi.single i c) ⬝ᵥ b ≤ (o + Pi.single i c) ⬝ᵥ b ∘ w :=
-    Antivary.sum_mul_le_sum_mul_comp_perm fun x y hxy ↦ by grind [ho y x hxy, Pi.add_apply]
-  have up : o ⬝ᵥ b + b i ≤ o ⬝ᵥ b ∘ w + b (w i) := by simpa using rearr 1 (.inl rfl)
-  have down : o ⬝ᵥ b + -b i ≤ o ⬝ᵥ b ∘ w + -b (w i) := by simpa using rearr (-1) (.inr rfl)
-  grind
 
 /-- Antisymmetrising the alternant over the Weyl group of `K` (the permutations that fix the signs
 `ε`) gives the alternant over all permutations, as many times as that group has elements. -/
@@ -196,7 +182,7 @@ lemma coeff_top_of_isConeSeriesMultiple {ε : n → ℤˣ} {l : HCParam ε} {o a
       have b_inj : b.Injective := fun i j _ ↦ hl (by grind [lt_iff i j, lt_iff j i])
       have o_anti (i j : n) (h_lt : b j < b i) : o i < o j := ho i j ((lt_iff i j).1 h_lt)
       obtain rfl : w = 1 := Perm.ext fun i ↦ b_inj <| by
-        grind [dotProduct_add_gain_le_comp_perm o b o_anti w i, Perm.one_apply]
+        grind [TauCeti.dotProduct_add_abs_sub_le_comp_perm o b o_anti w i, Perm.one_apply]
       rw [Perm.coe_one, Function.comp_id, Function.comp_id, ite_eq_right hβ] at le
       lia
     calc ((D ^ k).coeff.sum fun β d ↦ d * t (-β + b))
@@ -286,7 +272,7 @@ lemma coeff_mul_alternant_of_level_le {ε : n → ℤˣ} {o κ : n → ℤ} {h m
     funext i
     by_contra ne
     have gain : o ⬝ᵥ κ + |κ i - κ (v i)| ≤ o ⬝ᵥ κ ∘ v :=
-      dotProduct_add_gain_le_comp_perm o κ ho v i
+      TauCeti.dotProduct_add_abs_sub_le_comp_perm o κ ho v i
     rw [hv, dotProduct_add, dotProduct_neg] at gain
     linarith [level β hβ, gap i (v i) (Ne.symm ne)]
   simp only [coeff_mul_apply_left, alternant_apply, Finsupp.sum]

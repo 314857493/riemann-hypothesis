@@ -5,6 +5,7 @@ import Mathlib.Algebra.Ring.IsFormallyReal
 import Mathlib.RingTheory.Etale.Weakly
 import Mathlib.RingTheory.PicardGroup
 import Mathlib.RingTheory.TotallySplit
+import TauCeti.LinearAlgebra.Matrix.ColumnRowPartitioned
 import TauCeti.LinearAlgebra.Matrix.Rank
 public import New.Spanning.Unfolding.Terms
 import Lib.Adelic.Unitary.GramMatrix
@@ -593,7 +594,7 @@ lemma finrank_isotropicSpan_coe (γ : S.G E) : finrank E (isotropicSpan γ.val.v
 is the span of `e_1, …, e_ϱ`. -/
 lemma colSpan_isotropicFramePair (γ : S.G E) :
     colSpan (isotropicFramePair γ) = isotropicSpan 1 ⊔ isotropicSpan γ.val.val := by
-  rw [isotropicSpan, isotropicSpan, ← colSpan_fromCols]
+  rw [isotropicSpan, isotropicSpan, ← Matrix.range_mulVecLin_fromCols]
   congr 1
   ext i (a | a) <;> rfl
 

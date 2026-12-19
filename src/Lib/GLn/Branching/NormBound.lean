@@ -607,7 +607,7 @@ private lemma weylNormSq_mulVec_eq_mul_of_adjoint_mul_eq_smul {κ : Φ → ℕ �
     rw [← Matrix.mul_assoc, hCG, Matrix.mul_assoc, hTC, Matrix.mul_smul, Matrix.mul_one]
   have h_C (y : WeylIndexFamily n κ₀ → ℂ) :
       (weylNormSq (C *ᵥ y) : ℂ) = m * weylNormSq y := by
-    rw [coe_weylNormSq, coe_weylNormSq, star_mulVec_dotProduct]
+    rw [coe_weylNormSq, coe_weylNormSq, Matrix.star_mulVec_dotProduct]
     simp only [mulVec_mulVec, h_CGC, smul_mulVec, dotProduct_smul, smul_eq_mul]
   have h_m : (m : ℂ) = (weylNormSq (C *ᵥ v) : ℝ) := by
     rw [h_C, hv, Complex.ofReal_one, mul_one]
@@ -642,7 +642,7 @@ private lemma weylNormSq_mulVec_le_of_adjoint_mul_eq_smul {κ : Φ → ℕ → �
   have h_GCT : G * (C * T) = Tᵀ * (G₀ * T) := by
     rw [← Matrix.mul_assoc, hGC, Matrix.mul_assoc]
   have h_pair : star ξ ⬝ᵥ G *ᵥ (C *ᵥ (T *ᵥ ξ)) = (weylNormSq (T *ᵥ ξ) : ℂ) := by
-    rw [h_coe₀, star_mulVec_dotProduct, hT_real]
+    rw [h_coe₀, Matrix.star_mulVec_dotProduct, hT_real]
     simp only [mulVec_mulVec, h_GCT]
   have h_cs : weylNormSq (T *ᵥ ξ) ^ 2 ≤ weylNormSq (C *ᵥ (T *ᵥ ξ)) * weylNormSq ξ := by
     have h := posDef_cauchy_schwarz hG_posDef ξ (C *ᵥ (T *ᵥ ξ))

@@ -22,7 +22,7 @@ for your exact build inputs. To check the proof, build it from source yourself, 
     lake exe cache get
     lake build
 
-This needs Python 3.11 or newer and curl 7.71 or newer, and no credential. It fetches Mathlib's
+This needs Python 3.11 or newer and curl 7.73 or newer, and no credential. It fetches Mathlib's
 cache, then Tau Ceti's, then this project's, and unpacks them. It ends with `lake build --no-build`, which must report
 that nothing needs compiling. `lake exe mathlib/cache get` fetches Mathlib alone.
 

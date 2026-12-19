@@ -191,7 +191,7 @@ lemma IsWeakChainDatum.translateDatum_mem_standardData (h_weak : IsWeakChainDatu
     ⟨?_, ?_⟩
   · -- `w` lies above `p`, which is prime to `ϑ.normQ` and to `N`
     rw [Nat.cast_mul, w.isPrime.mul_mem_iff_mem_or_mem, not_or]
-    exact ⟨w.isPrime.notMem_of_isCoprime_of_mem hQ.cast hw,
+    exact ⟨natCast_notMem_of_coprime hQ hw,
       (D.natCast_notMem_and_star_notMem_piNPlaces_of_ne hp hw).1⟩
   -- as `M = piM * star piM`, a chosen `star w` above `p` forces `p ∣ M`
   refine hδ.imp_right fun h ↦ ?_

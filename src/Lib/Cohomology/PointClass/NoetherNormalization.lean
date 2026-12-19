@@ -125,21 +125,9 @@ lemma IsHomogeneousSolution.aeval_eq_zero_of_transcendental [Algebra B L] [IsSca
     {t : L} (ht : Transcendental B t) (h_sol : IsHomogeneousSolution k g v)
     (h_zero : aeval (t • algebraMap B L ∘ g) F = 0) :
     aeval v F = 0 := by
-  -- Split `F` into homogeneous components `F_n`. The values `F_n(g)` are the coefficients of a
-  -- polynomial over `B` that vanishes at `t`, so they are zero.
-  let P : Polynomial B :=
-    ∑ n ∈ range (F.totalDegree + 1), .monomial n (aeval g (homogeneousComponent n F))
-  rw [← F.sum_homogeneousComponent, map_sum] at h_zero ⊢
-  -- `P (t)` is the sum in `h_zero`, by homogeneity of the `F_n`
-  have h_sum : P.aeval t = ∑ n ∈ range (F.totalDegree + 1),
-      aeval (t • algebraMap B L ∘ g) (homogeneousComponent n F) := by
-    simp [P, Polynomial.aeval_monomial, mul_comm, aeval_algebraMap_apply,
-      IsHomogeneous.aeval_smul_of_algebra (homogeneousComponent_mem _ F)]
-  have hP : P = 0 := transcendental_iff.mp ht P (h_sum.trans h_zero)
-  refine sum_eq_zero fun n hn ↦ h_sol (homogeneousComponent_mem n F) ?_
-  -- the value `F_n(g)` is the `n`-th coefficient of `P = 0`
-  simpa [P, Polynomial.coeff_monomial, Finsupp.single_apply, hn] using
-    congrArg (fun p : Polynomial B ↦ p.coeff n) hP
+  have h_cone : TauCeti.LiesOnCone k g v :=
+    TauCeti.liesOnCone_iff.mpr fun _ _ hF h_g ↦ h_sol hF h_g
+  exact h_cone.aeval_eq_zero_of_transcendental ht h_zero
 
 /-! ### Noether normalisation -/
 

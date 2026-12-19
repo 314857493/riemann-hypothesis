@@ -199,6 +199,14 @@ lemma mem_integralOff {x : 𝔸f E} :
   simp [integralOff, IsDedekindDomain.FiniteAdeleRing.mem_sIntegralAdeles,
     IsDedekindDomain.HeightOneSpectrum.mem_adicCompletionIntegers]
 
+/-- The `S`-units of `E` are the units of the ring of `S`-integers: having valuation `1` at every
+place outside `S` (Mathlib's `Set.unit`) means that the element and its inverse are both integral
+there. -/
+lemma mem_unit_iff_ratIntegralOff {S : Finset (FinPlace E)} {x : Eˣ} :
+    x ∈ (S : Set (FinPlace E)).unit E ↔ x.val ∈ ratIntegralOff S ∧ x⁻¹.val ∈ ratIntegralOff S := by
+  change (∀ w ∉ S, w.valuation E x.val = 1) ↔ _
+  simp [mem_integralOff, ← forall₂_and, ← le_antisymm_iff, inv_le_one₀, _root_.pos_iff_ne_zero]
+
 /-- The subgroup `integralOff S` of finite adeles integral outside `S` is open. -/
 lemma isOpen_integralOff : IsOpen (integralOff S : Set (𝔸f E)) :=
   IsDedekindDomain.FiniteAdeleRing.isOpen_sIntegralAdeles (𝓞 E) E S

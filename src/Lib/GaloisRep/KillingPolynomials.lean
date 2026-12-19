@@ -8,7 +8,9 @@ import Mathlib.RingTheory.PicardGroup
 public import Lib.GaloisRep.Main.Defs
 public import Lib.General.LinearAlgebra.MatrixPolynomials
 import TauCeti.LinearAlgebra.LinearIndependent.Evaluation
+import TauCeti.LinearAlgebra.Matrix.Rank.DiagonalPowMinor
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Minpoly
+import TauCeti.LinearAlgebra.Matrix.Rank.DiagonalPowMinor
 
 /-!
 # Free cocharacter weights force rank n and identify killing polynomials
@@ -175,37 +177,6 @@ private lemma powMinor_diagonal_X_mul_eq_zero {c : N → Fin n} (he : HasNoSmall
   rw [h_zero] at h_support
   simpa using h_support.symm
 
-/-- If a polynomial `p` over `MvPolynomial (Fin n) k` annihilates `y = diagonal (X ∘ c) * x` and
-its constant term `p.coeff 0` has a nonzero coefficient at the square-free monomial `α` (`⇑α = 1`),
-then for `a ≠ b` with `c a = c b` we have `x⁻¹ a b = 0` and `x⁻¹ a a = x⁻¹ b b`. -/
-private lemma inv_apply_eq_zero_and_diag_eq_of_aeval_eq_zero {c : N → Fin n} {x : GL N k}
-    {p : (MvPolynomial (Fin n) k)[X]}
-    (hp_root : p.aeval (diagonal (X ∘ c) * (x : Matrix N N k).map MvPolynomial.C) = 0)
-    (hp_split : p = Polynomial.X * (p.divX.divX * Polynomial.X + Polynomial.C (p.divX.coeff 0)) +
-      Polynomial.C (p.coeff 0))
-    {α : Fin n →₀ ℕ} (hα : (p.coeff 0).coeff α ≠ 0) (hα_one : ⇑α = 1)
-    {a b : N} (hab : c a = c b) (hne : a ≠ b) :
-    x⁻¹ a b = 0 ∧ x⁻¹ a a = x⁻¹ b b := by
-  -- The entry `(a, b)` of `y * r(y) * y * x⁻¹` is divisible by `X (c a) * X (c b)`, so it does not
-  -- contain `α` if `c a = c b`; the term `y * p₁ * x⁻¹` is diagonal and depends only on `c a`;
-  -- the last term is `p₀ * x⁻¹`, and `α` occurs in `p₀`.
-  have h_entry (a b : N) : ((p.aeval (diagonal (X ∘ c) * (x : Matrix N N k).map MvPolynomial.C) *
-      (x : Matrix N N k)⁻¹.map MvPolynomial.C : Matrix N N (MvPolynomial (Fin n) k)) a b).coeff α =
-      0 := by simp [hp_root]
-  rw [hp_split] at h_entry
-  -- Two passes normalize the coefficient equation (they use `mul_assoc` in opposite directions);
-  -- its normal form is unreadable, so the three entries used are stated just below.
-  simp [add_mul, mul_add, algebraMap, map_add, comp_def, mul_assoc, coeff_X_mul'] at h_entry
-  simp [← mul_assoc, coeff_mul_X', mul_comm (p.coeff _), hα_one] at h_entry
-  have h_ab : (x : Matrix N N k)⁻¹ a b = 0 ∨ (p.coeff 0).coeff α = 0 := by
-    simpa [hab, hne] using h_entry a b
-  have h_diag (a' : N) (ha' : c a' = c b) : (MvPolynomial.X (c b) * p.coeff 1).coeff α +
-      (x : Matrix N N k)⁻¹ a' a' * (p.coeff 0).coeff α = 0 := by
-    simpa [ha'] using h_entry a' a'
-  rw [Matrix.coe_units_inv]
-  exact ⟨h_ab.resolve_right hα,
-    mul_right_cancel₀ hα (by linear_combination h_diag a hab - h_diag b rfl)⟩
-
 /-- The matrix `diagonal (X ∘ c) * x` over `MvPolynomial (Fin n) k` obtained by scaling row `a` of
 `x` by the variable `X (c a)`. -/
 private noncomputable abbrev diagonalXMul (c : N → Fin n) (x : Matrix N N k) :
@@ -308,8 +279,12 @@ lemma inv_scalar_on_blocks (hm_le : m ≤ n + 1)
     by_contra h_ne
     have : n < ∑ i, α i := by simpa using sum_strictMono (hα_pos.lt_of_ne' h_ne)
     lia
-  refine ⟨by lia, fun {a b} hab hne ↦
-    inv_apply_eq_zero_and_diag_eq_of_aeval_eq_zero hp_root hp_split hα hα_one hab hne⟩
+  have h_squarefree : α = Finsupp.equivFunOnFinite.symm 1 := by
+    ext i
+    simpa using congrFun hα_one i
+  exact ⟨by lia, fun hab hne ↦
+    Matrix.inv_scalar_on_blocks_of_aeval_diagonal_X_mul_eq_zero hp_root
+      (h_squarefree ▸ hα) hab hne⟩
 
 /-- Let the weights `e : Fin n → ℤ` be free, let `c : N → Fin n` be onto, let `x` be an invertible
 matrix over `k`. If all minors `powMinor` of order `m` of the product of the
@@ -344,12 +319,11 @@ private lemma powMinor_eq_zero_of_aeval_eq_zero (φ : Matrix N N K →ₐ[K] Mat
   have h_sum : ∑ i : Fin m, p.coeff i • φ M ^ (i : ℕ) = 0 := by
     rw [Fin.sum_univ_eq_sum_range (fun i ↦ p.coeff i • φ M ^ i), ← aeval_eq_sum_range' h_deg,
       aeval_algHom_apply, h_root, map_zero]
-  have h_dep : ¬LinearIndependent K fun i : Fin m ↦ uncurry (φ M ^ (i : ℕ)) := by
-    refine not_linearIndependent_iff.mpr
-      ⟨fun i ↦ p.coeff i, funext fun ⟨a, b⟩ ↦ ?_, ⟨p.natDegree, h_deg⟩, by simpa using hp⟩
-    simpa [uncurry, Matrix.sum_apply] using congrFun₂ h_sum a b
+  have h_dep : ¬LinearIndependent K fun i : Fin m ↦ φ M ^ (i : ℕ) :=
+    not_linearIndependent_iff.mpr ⟨fun i ↦ p.coeff i, h_sum, ⟨_, h_deg⟩, by simpa using hp⟩
   exact funext (TauCeti.det_eval_eq_zero_iff_not_linearIndependent.mpr fun h_ind ↦
-    h_dep (h_ind.restrict_scalars' K))
+    h_dep ((h_ind.restrict_scalars' K).of_comp
+      (LinearEquiv.curry (R := K) (M := k) (V := N) (V₂ := N)).symm.toLinearMap))
 
 /-- Let `N` have `n ≥ 1` elements and let a monic polynomial `P` of degree `n` kill the matrix `M`
 over `K`. If some minor `powMinor (φ M) n a` is nonzero, for a `K`-algebra map `φ` into the
@@ -373,28 +347,6 @@ private lemma HasNoSmallRelations.injective (he : HasNoSmallRelations e) : e.Inj
   exact Finsupp.single_left_injective one_ne_zero
     (he 1 (Nat.one_le_pow 2 (n + 1) n.succ_pos) (h_deg i) (h_deg j)
       (by simpa [Finsupp.weight_single] using h_eq))
-
-/-- Let `e : Fin n → ℤ` be injective, `κ : N → ℤ` and `l : Fin n → N` with `κ (l i) = e i`. If all
-minors of order `n + 1` of the first `n + 1` powers of the diagonal matrix with entries `T (κ j)`
-vanish, then every `κ j` is one of the `e i`: otherwise the minor at the diagonal places
-`j, l 0, …, l (n - 1)` would be a Vandermonde determinant of distinct monomials. -/
-private lemma exists_eq_of_powMinor_diagonal_eq_zero (he_inj : e.Injective) {κ : N → ℤ}
-    {l : Fin n → N} (hl : ∀ i : Fin n, κ (l i) = e i)
-    (h_minor : ∀ a : Fin (n + 1) → N × N,
-      powMinor (diagonal (T ∘ κ) : Matrix N N k[T;T⁻¹]) (n + 1) a = 0)
-    (j : N) : ∃ i : Fin n, e i = κ j := by
-  let a : Fin (n + 1) → N := cons j l
-  obtain ⟨i, i', h_T_eq, h_ne⟩ : ∃ i i', (T (κ (a i)) : k[T;T⁻¹]) = T (κ (a i')) ∧ i ≠ i' := by
-    apply det_vandermonde_eq_zero_iff.mp
-    simpa [powMinor, diagonal_pow, flip_def, uncurry, vandermonde, comp_def] using
-      h_minor (Function.diag ∘ a)
-  have hκ_eq : κ (a i) = κ (a i') :=
-    AddMonoidAlgebra.single_left_injective (one_ne_zero : (1 : k) ≠ 0) h_T_eq
-  -- The equal weights are at `j` and some `l i`, or at two `l i`, which `e` injective rules out.
-  have h_not_inj : ¬Injective (cons (κ j) e : Fin (n + 1) → ℤ) := by
-    rw [← show κ ∘ l = e from funext hl, ← comp_cons]
-    exact fun h_inj ↦ h_ne (h_inj hκ_eq)
-  simpa [cons_injective_iff, he_inj] using h_not_inj
 
 /-- Let `Q` be an invertible matrix over `k`, let `φ` send a matrix `M` over `K` to `Q * M * Q⁻¹`
 over `k`, and let the `K`-subspace `V` contain every diagonal matrix. Then the matrices `φ x`,
@@ -435,15 +387,23 @@ private lemma eventually_mostFrobenii_of_open {E : Type} [Field E] [EmbeddedNumb
   exact h_O s hs_O
 
 /-- Let `e : Fin n → ℤ` be injective and let every `e i` be a value of `κ : N → ℤ`. If all minors
-of order `n + 1` of the powers of `diagonal (T ∘ κ)` vanish, then `κ = e ∘ c` for an onto `c`. -/
+of order `n + 1` of the powers of `diagonal (T ∘ κ)` vanish, then `κ = e ∘ c` for an onto `c`:
+otherwise some minor at diagonal places would be a Vandermonde determinant of `n + 1` distinct
+monomials. -/
 private lemma exists_surjective_comp_eq_of_powMinor_diagonal_eq_zero (he_inj : e.Injective)
     {κ : N → ℤ} (hκ : ∀ i : Fin n, e i ∈ Set.range κ)
     (h_minor : ∀ a : Fin (n + 1) → N × N,
       powMinor (diagonal (T ∘ κ) : Matrix N N k[T;T⁻¹]) (n + 1) a = 0) :
     ∃ c : N → Fin n, Surjective c ∧ e ∘ c = κ := by
-  choose l hl using hκ
-  choose c hc using exists_eq_of_powMinor_diagonal_eq_zero he_inj hl h_minor
-  exact ⟨c, fun i ↦ ⟨l i, he_inj ((hc (l i)).trans (hl i))⟩, funext hc⟩
+  refine Matrix.exists_surjective_comp_eq_of_powMinor_diagonal_single_eq_zero (R := k) he_inj hκ ?_
+  -- `powMinor` lists the powers in columns, Tau Ceti's `Matrix.powMinor` in rows.
+  rw [Fintype.card_fin]
+  intro a
+  rw [Matrix.powMinor_def, ← det_transpose, ← h_minor a]
+  congr 1
+  ext i j : 1
+  rw [transpose_apply, submatrix_apply, Matrix.powRows_apply]
+  rfl
 
 /-- If a polynomial relation on `Q * r g` near `1` extends to `diagonal (T ∘ κ) * Q` over
 `k[T;T⁻¹]`, and the `m`-th power minors of `φ (r g) = Q * r g * Q⁻¹` vanish on a neighbourhood of
