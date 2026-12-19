@@ -18,6 +18,7 @@ import Lib.GaloisRep.Hilbert90.UnitaryGroups
 import Lib.General.LinearAlgebra.MatrixPolynomials
 import TauCeti.LinearAlgebra.Charpoly.Aeval.Comp
 import Lib.General.NumberTheory.CMFields
+import TauCeti.RingTheory.Polynomial.Factors
 
 /-!
 # Idele Hasse principle, unitary roots and rationality of adelic roots up to coboundary
@@ -474,37 +475,6 @@ lemma New.U.mul_star_eq_one_of_isRoot_charpoly {K n : Type} [Field K] [NumberFie
     U_one_mem_unitaryGroup (U.map φ (by simp) (one_map_ringHom φ) γ)
   exact Unitary.mul_star_self_of_mem (spectrum_subset_unitary_of_mem_unitary h_unitary h_eigen)
 
-open scoped Classical in
-/-- Distinct prime factors of a polynomial remain coprime after changing coefficients. -/
-private lemma coprime_map_primeFactors {K S : Type} [Field K] [CommRing S] {f : K →+* S}
-    {P : K[X]} : (primeFactors P : Set K[X]).Pairwise fun q q' ↦ IsCoprime (q.map f) (q'.map f) :=
-  pairwise_primeFactors_isRelPrime.imp fun _ _ h ↦ h.isCoprime.map (mapRingHom f)
-
-open scoped Classical in
-/-- The Chinese remainder theorem for the prime factors of `P`, after a change of coefficients. -/
-lemma New.exists_forall_map_dvd_sub {K S : Type} [Field K] [CommRing S] (f : K →+* S) (P : K[X])
-    (x : primeFactors P → S[X]) : ∃ r : S[X], ∀ q : primeFactors P, q.val.map f ∣ r - x q := by
-  have h_coprime : Pairwise (IsCoprime on fun q : primeFactors P ↦ span {q.1.map f}) :=
-    fun i j h ↦ (isCoprime_span_singleton_iff _ _).2
-      (coprime_map_primeFactors i.2 j.2 (Subtype.val_injective.ne h))
-  obtain ⟨r, hr⟩ : ∃ r : S[X], ∀ q : primeFactors P, r - x q ∈ span {q.val.map f} :=
-    exists_forall_sub_mem_ideal h_coprime x
-  exact ⟨r, fun q ↦ mem_span_singleton.mp (hr q)⟩
-
-open scoped Classical in
-/-- Polynomials congruent modulo every prime factor of `P` agree at an element killed by the
-radical of `P`. -/
-lemma New.aeval_eq_of_forall_map_dvd_sub {K S A : Type} [Field K] [CommRing S] [Ring A]
-    [Algebra S A] (f : K →+* S) {P : K[X]} {a : A}
-    (ha : aeval a ((radical P).map f) = 0) {g g' : S[X]}
-    (hg : ∀ q ∈ primeFactors P, q.map f ∣ g - g') : aeval a g = aeval a g' := by
-  have h_dvd : ∏ q ∈ primeFactors P, q.map f ∣ g - g' :=
-    Finset.prod_dvd_of_coprime coprime_map_primeFactors hg
-  -- the radical of `P` is the product of its prime factors
-  have h_rad_dvd : (radical P).map f ∣ g - g' := by rwa [← Polynomial.map_prod] at h_dvd
-  have h_zero : aeval a (g - g') = 0 := aeval_eq_zero_of_dvd_aeval_eq_zero h_rad_dvd ha
-  rwa [map_sub, sub_eq_zero] at h_zero
-
 /-- Transport along the orbits of `τ`. Let `θ a` read `B` in a star semiring `A a`, with
 `θ (τ a) (T b) = u (τ a) * g a (θ a b)` for units `u`. If at each `a` some `b` with `θ a b` a unit
 and `y` in `Y a` make `star (θ a b) * (ι a y * θ a (T^[period of a] b))` self-adjoint, then some
@@ -826,10 +796,11 @@ private lemma New.exists_isUnit_aeval_and_isRootQuotient_of_isSelfAdjoint {E E' 
   have lift (a : ∀ q : primeFactors P, 𝔸f (AdjoinRoot q.val)) :
       ∃ c : (𝔸f E')[X], ∀ q, θ q c = a q := by
     choose b hb using fun q ↦ (hpres q).surjective (a q)
-    obtain ⟨c, hc⟩ := exists_forall_map_dvd_sub (algebraMap E' (𝔸f E')) P b
+    obtain ⟨c, hc⟩ := exists_forall_map_dvd_sub_primeFactors (algebraMap E' (𝔸f E')) P b
     exact ⟨c, fun q ↦ ((congr_iff q _ _).2 (hc q)).trans (hb q)⟩
   obtain ⟨c, hc_eq⟩ := lift fun q ↦ θ q (c₀ q)
-  obtain ⟨w, hw⟩ := exists_forall_map_dvd_sub (RingHom.id E') P fun q ↦ (y q).val.out
+  obtain ⟨w, hw⟩ :=
+    exists_forall_map_dvd_sub_primeFactors (RingHom.id E') P fun q ↦ (y q).val.out
   refine ⟨w, c, fun γ hγ ↦ ?_⟩
   set x : (𝔸f E')[X] := w.map (algebraMap E' (𝔸f E')) * T c with hx
   obtain ⟨x', hx'_eq⟩ := lift fun q ↦ (θ q x)⁻¹ʳ
@@ -848,7 +819,8 @@ private lemma New.exists_isUnit_aeval_and_isRootQuotient_of_isSelfAdjoint {E E' 
   -- an identity under all `θ q` holds modulo the radical of `P`, hence at `γ`
   have glue {f f' : (𝔸f E')[X]} (h_eq : ∀ q : primeFactors P, θ q f = θ q f') :
       aeval γ.val.val f = aeval γ.val.val f' :=
-    aeval_eq_of_forall_map_dvd_sub _ hγ fun q hq ↦ (congr_iff ⟨q, hq⟩ _ _).mp (h_eq _)
+    aeval_eq_of_forall_map_dvd_sub_primeFactors _ hγ fun q hq ↦
+      (congr_iff ⟨q, hq⟩ _ _).mp (h_eq _)
   -- `P` is a multiple of its radical, so `γ` is a root of `P`
   have hγP : aeval γ.val.val (P.map (algebraMap E' (𝔸f E'))) = 0 :=
     aeval_eq_zero_of_dvd_aeval_eq_zero (Polynomial.map_dvd _ (radical_dvd_self (a := P))) hγ
