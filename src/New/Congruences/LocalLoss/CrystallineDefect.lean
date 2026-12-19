@@ -1,9 +1,5 @@
 module
 
-import Mathlib.Algebra.Azumaya.Basic
-import Mathlib.Algebra.Order.Star.Int
-import Mathlib.Algebra.Order.Star.Real
-import Mathlib.Data.Rat.Cast.OfScientific
 public import New.Congruences.LocalLoss.CrystallineCocycles
 public import New.Reduction.Data.Magnitudes
 import Lib.ClassField.Places.TameInertia
