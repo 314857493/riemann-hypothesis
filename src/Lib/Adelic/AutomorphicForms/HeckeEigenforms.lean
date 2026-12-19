@@ -409,7 +409,7 @@ noncomputable def offPartComap (hw : star w ≠ w) (H : OpenSubgroup (Gf E n)) :
     (MonoidHom.mk' (fun g ↦ g * (ofSplitPlace hw (g.atPlace w))⁻¹) (by
       simp [(commute_supportedOn_trivialOn (ofSplitPlace_mem_supportedOn _ _) _).inv_left.eq,
         mul_assoc]))
-    (by simp; fun_prop)
+    (by simp only [MonoidHom.mk', MonoidHom.coe_mk, OneHom.coe_mk]; fun_prop)
 
 /-- Let `V` be a definite hermitian space, `κ` a weight, `S` a finite set of finite places and `M` a
 finite-dimensional space of forms of weight `κ` on `V`. Suppose that the integral points trivial at
