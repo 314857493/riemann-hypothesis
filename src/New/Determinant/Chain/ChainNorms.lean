@@ -1,8 +1,5 @@
 module
 
-import Mathlib.Algebra.Order.Star.Int
-import Mathlib.Algebra.Ring.IsFormallyReal
-import Std.Tactic.BVDecide.Normalize.Bool
 import TauCeti.GroupTheory.Index.Pi
 public import TauCeti.Analysis.InnerProductSpace.ArrowTriangle.Basic
 public import New.Determinant.Chain.Moduli
