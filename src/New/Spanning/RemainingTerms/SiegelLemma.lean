@@ -100,7 +100,7 @@ lemma gram_finAdeleMatrix_mul_self [Fintype m] [Fintype n] (x : Matrix m n E)
 /-- If the column span of `y` lies in the kernel of `A`, then `A * y = 0`. -/
 lemma mul_eq_zero_of_colSpan_le_ker [Field k] [Fintype τ] {y : Matrix P τ k} {A : Matrix σ P k}
     (h_le : colSpan y ≤ A.mulVecLin.ker) : A * y = 0 := by
-  simpa [IsConcreteLE.le_iff, ext_iff_mulVec] using h_le
+  simpa [IsMemLE.le_iff_mem_imp_mem, ext_iff_mulVec] using h_le
 
 variable [Fintype σ] [DecidableEq σ] [Field k]
 
@@ -400,7 +400,7 @@ lemma ker_conjTranspose_mul_transpose {t s : ℕ} {x : Matrix κ (Fin t) E} {y :
   have hxy : xᴴ * y = 0 := mul_eq_zero_of_colSpan_le_ker hy.le
   have hyx : yᴴ * x = 0 := by simpa using congrArg conjTranspose hxy
   refine (Submodule.eq_of_le_of_finrank_eq ?_ ?_).symm
-  · simp [IsConcreteLE.le_iff, hyx, Matrix.mul_assoc]
+  · simp [IsMemLE.le_iff_mem_imp_mem, hyx, Matrix.mul_assoc]
   -- Both spaces have codimension equal to the rank of y.
   have h_rank : finrank E (colSpan y) = finrank E xᴴ.mulVecLin.ker :=
     congrArg (fun V : Submodule E (κ → E) ↦ finrank E V) hy
