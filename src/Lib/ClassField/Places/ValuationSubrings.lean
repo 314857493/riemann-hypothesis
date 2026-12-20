@@ -4,6 +4,7 @@ import TauCeti.Algebra.Order.GroupWithZero.WithZeroInt
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Over
 import TauCeti.NumberTheory.NumberField.FinitePlace.Padic.Embedding
 import TauCeti.NumberTheory.NumberField.Ideal.DegreeOne
+import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
 import TauCeti.RingTheory.Valuation.InfiniteGalois
 import TauCeti.RingTheory.Valuation.ValuationSubring
 public import TauCeti.RingTheory.Valuation.Center
@@ -267,11 +268,9 @@ lemma q_ratPlace : (ratPlace hp).q = p :=
 /-- `p` is a unit at every place of `ℚ` other than the place at `p`. -/
 lemma valuation_eq_one_of_ne_ratPlace {w : FinPlace ℚ} (hw : w ≠ ratPlace hp) :
     w.valuation ℚ p = 1 := by
-  -- A prime `w` containing `p` divides the prime `(p)`, so it is the place at `p`.
-  refine (w.valuation_eq_one_iff_notMem (K := ℚ)).mpr fun hp_mem : (p : 𝓞 ℚ) ∈ w.asIdeal ↦ ?_
-  apply hw
-  have h_dvd : w.asIdeal ∣ span {(p : 𝓞 ℚ)} := dvd_span_singleton.mpr hp_mem
-  exact w.ext ((prime_dvd_prime_iff_eq w.prime (ratPlace hp).prime).mp h_dvd)
+  have h_generator : Rat.HeightOneSpectrum.natGenerator (ratPlace hp) = p :=
+    (Rat.HeightOneSpectrum.absNorm_asIdeal (ratPlace hp)).symm.trans (q_ratPlace hp)
+  simpa only [h_generator] using Rat.HeightOneSpectrum.valuation_natGenerator_of_ne hw
 
 /-- `p` is a uniformiser at the place of `ℚ` at `p`. -/
 lemma valuation_ratPlace : (ratPlace hp).valuation ℚ p = exp (-1) := by
