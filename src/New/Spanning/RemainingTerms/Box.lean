@@ -43,16 +43,6 @@ open NumberField Matrix Set ENNReal
 
 namespace New.Filling
 
-/-- Let `V` be an abelian group and a standard Borel space with measurable translations. Let `L` be
-a countable subgroup and `B` a measurable set that meets every coset of `L` in a finite nonempty
-set. Then `B` contains a measurable set of representatives of the cosets. -/
-lemma _root_.New.exists_measurableSet_existsUnique_add_mem {V : Type*} [AddCommGroup V]
-    [MeasurableSpace V] [StandardBorelSpace V] [MeasurableAdd V] (L : AddSubgroup V) [Countable L]
-    {B : Set V} (hB : MeasurableSet B) (h_nonempty : ∀ w : V, ∃ l : L, l.val + w ∈ B)
-    (h_finite : ∀ w : V, {l : L | l.val + w ∈ B}.Finite) :
-    ∃ D ⊆ B, MeasurableSet D ∧ ∀ w : V, ∃! l : L, l.val + w ∈ D :=
-  L.exists_measurableSet_subset_existsUnique_add_mem hB h_nonempty h_finite
-
 /-- Few integral vectors have bounded conjugates. If `f` maps `A` injectively to vectors in `E^ι`
 whose entries are algebraic integers of absolute value at most `r` under the embedding `Φ v` of
 every infinite place `v` (chosen by the instance `PlaceEmbedding E`), then `A` has at most
@@ -145,7 +135,7 @@ lemma exists_isResidueDomain [S.IsAdmissible] :
     finite_setOf_levelMultiples_add_le w
   have hB : MeasurableSet B := by measurability
   obtain ⟨D, hDB, hD_meas, hD⟩ :=
-    exists_measurableSet_existsUnique_add_mem S.levelMultiples hB h_nonempty h_finite
+    S.levelMultiples.exists_measurableSet_subset_existsUnique_add_mem hB h_nonempty h_finite
   exact ⟨D, { measurableSet := hD_meas, norm_le := fun _ v hw ↦ hDB hw v,
               existsUnique_add_mem := hD }⟩
 
