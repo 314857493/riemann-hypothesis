@@ -4,6 +4,7 @@ import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Basic
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Unitary
 import Mathlib.Analysis.CStarAlgebra.Matrix
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
+import TauCeti.Algebra.Polynomial.Star
 import TauCeti.Algebra.Star.RootQuotient
 import TauCeti.Algebra.Star.SelfAdjoint.OrbitTransport
 public import Lib.GaloisRep.BaseChange.CommutingHeckeFamilies
@@ -460,7 +461,7 @@ lemma New.U.conjTranspose_aeval {R n : Type} [CommRing R] [StarRing R] [Fintype 
     simpa [star_eq_conjTranspose] using left_inv_eq_left_inv
         (mem_unitaryGroupOf_iff.1 γ.property) hv
   calc (aeval (γ : Matrix n n R) f)ᴴ = aeval (γ : Matrix n n R)ᴴ (f.map conj) :=
-        star_aeval (R := R) (γ : Matrix n n R) f
+        star_aeval (R := R) f (γ : Matrix n n R)
     _ = aeval (γ : Matrix n n R) ((f.map conj).comp v) := by rw [h_inv, aeval_comp]
 
 /-- The complex eigenvalues of a unitary matrix over a CM field have absolute value `1`. -/
