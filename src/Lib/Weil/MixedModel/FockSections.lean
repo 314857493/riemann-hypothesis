@@ -4,6 +4,7 @@ public import Mathlib.Topology.Algebra.Module.FiniteDimensionBilinear
 public import Mathlib.Analysis.Fourier.FourierTransform
 public import Mathlib.Topology.Separation.CompletelyRegular
 import TauCeti.Analysis.Fourier.Continuous
+import TauCeti.Analysis.Matrix.LinftyOpMulVec
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import Mathlib.Analysis.Distribution.TemperateGrowth
 import Mathlib.Analysis.Fourier.Inversion
@@ -129,8 +130,8 @@ lemma MixedModel.exists_fockMoment_slice_le (N M : ℕ) :
         simp [fockMoment_smul, mul_assoc, ← ofReal_norm, Heisenberg.norm_eq_one]
       _ ≤ .ofReal (.exp (M ^ 2)) * ((1 + ‖A‖ₑ) * (1 + ‖y‖ₑ)) ^ M *
           (((1 + ‖W‖ₑ) * (1 + ‖y‖ₑ)) ^ N * fockMoment N (vacVector : fockSpace ε)) := by
-        grw [h_gauss, fockMoment_realHeisenbergOp_le, one_add_enorm_mulVec_le A y,
-          one_add_enorm_mulVec_le W y]
+        grw [h_gauss, fockMoment_realHeisenbergOp_le,
+          linfty_op_one_add_enorm_mulVec_le A y, linfty_op_one_add_enorm_mulVec_le W y]
       _ = _ := by simp only [C, mul_pow, pow_add, mul_assoc, mul_comm, mul_left_comm]
   refine ⟨C, ?_, fun a v ↦ ?_⟩
   · simp [C, isSchwartzVector_vacVector N, mul_eq_top]
