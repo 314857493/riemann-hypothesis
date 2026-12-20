@@ -311,10 +311,7 @@ lemma gram_inclMatrix_floorIndexEnum (a : Fin 𝔰.ϱ) :
       planeSumGram (upperGram (T := T) (a + 1)) := by
   rw [conjTranspose_inclMatrix_mul_mul_inclMatrix]
   -- the pair of floor `a` is orthogonal to the higher pairs
-  suffices (∀ c : Fin 𝔰.ϱ, a < c → a = c → (1 : A) = 0) ∧
-      ∀ c : Fin 𝔰.ϱ, a < c → c = a → (1 : A) = 0 by
-    simpa [floorIndexEnum, upperGram, ← ext_iff] using this
-  exact ⟨fun c hc h ↦ absurd h hc.ne, fun c hc h ↦ absurd h hc.ne'⟩
+  simp [floorIndexEnum, upperGram, ← ext_iff]
 
 /-- For a < ϱ, the measure `F.floorQuadricMeasure a.castSucc` on the quadric h(v, v) = 0 of V_a can
 be computed in the basis `floorIndexEnum a`. It is the image, under extension by zero, of the
