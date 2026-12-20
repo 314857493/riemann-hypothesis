@@ -3,6 +3,7 @@ module
 import Mathlib.Algebra.Order.Star.Rat
 import Mathlib.Data.Rat.Cast.OfScientific
 import Mathlib.RingTheory.Coalgebra.CoassocSimps
+import TauCeti.Analysis.Normed.Ring.Multiset
 public import New.Determinant.Chain.NormOfChain
 public import New.OneLift.ComparisonOperator.GluingMaps
 import Lib.GLn.SchurModule.SchurNorm
@@ -85,11 +86,9 @@ lemma norm_map_det_le_pow {K L : Type} [NormedField K] [AddCommGroup L] [Module 
     [Module.Finite ℂ L] (f : ℂ →+* K) (u : End ℂ L) {B : ℝ}
     (h_eigen : ∀ (α : ℂ) (z : L), u.HasEigenvector α z → ‖f α‖ ≤ B) :
     ‖f u.det‖ ≤ B ^ finrank ℂ L := by
-  let N : ℂ →* ℝ := (normHom (α := K)).toMonoidHom.comp f.toMonoidHom
-  change N u.det ≤ B ^ finrank ℂ L
-  rw [End.det_eq_prod_roots_charpoly_of_splits (splits _), map_multiset_prod,
+  rw [End.det_eq_prod_roots_charpoly_of_splits (splits _), map_multiset_prod f,
     ← u.charpoly_natDegree, ← card_roots_eq_natDegree]
-  refine Multiset.prod_map_le_pow_card (fun α _ ↦ norm_nonneg (f α)) fun α hα ↦ ?_
+  refine u.charpoly.roots.norm_prod_map_le_pow_card f fun α hα ↦ ?_
   obtain ⟨z, hz⟩ := ((End.hasEigenvalue_iff_isRoot_charpoly u α).2
     (Polynomial.isRoot_of_mem_roots hα)).exists_hasEigenvector
   exact h_eigen α z hz
