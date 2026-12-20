@@ -9,6 +9,7 @@ import Lib.GaloisRep.Hilbert90.UnitaryGroups
 import Lib.General.LinearAlgebra.Eigenvalues
 import Lib.General.LinearAlgebra.MatrixPolynomials
 import TauCeti.LinearAlgebra.Charpoly.Aeval.Comp
+import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 
 /-!
 # Matching unit pairs at congruence levels and at unramified places of a step
@@ -126,13 +127,9 @@ lemma New.star_smul_sub_one_mul_one_add_smul_eq_neg {R n : Type} [CommRing R] [S
     [Fintype n] [DecidableEq n] {a v : R} (hav : a * v * v = v) (hv_star : star v = v)
     (γ : U (1 : Matrix n n R)) :
     star (v • (γ.val.val - 1)) * (1 + a • v • (γ.val.val - 1)) = -(v • (γ.val.val - 1)) := by
-  -- Use unitarity and absorb the extra scalar via `v * (a * v) = v`.
-  have hgg : star γ.val.val * γ.val.val = 1 := by
-    simpa using mem_unitaryGroupOf_iff.mp γ.prop
-  have hvav : v * (a * v) = v := by rw [← mul_assoc, mul_comm v a, hav]
-  rw [star_smul, hv_star, star_sub, star_one, smul_smul, mul_add, mul_one,
-    smul_mul_smul_comm, hvav, ← smul_add, mul_sub, mul_one, add_sub_cancel,
-    sub_mul, one_mul, hgg, ← neg_sub, smul_neg]
+  have hgg : γ.val.valᴴ * γ.val.val = 1 := by
+    simpa only [star_eq_conjTranspose, mul_one] using mem_unitaryGroupOf_iff.mp γ.prop
+  exact Matrix.conjTranspose_smul_sub_one_mul_one_add_smul_eq_neg hav hv_star hgg
 
 /-- The two support conditions of `New.IsMatchingPair` for the indicator functions of a subgroup
 `L` of `G`. Let `Nm : G → G` map `L` into itself, and let `γ ∈ L` imply `a ∈ L`. Then the
