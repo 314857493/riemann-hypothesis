@@ -5,7 +5,9 @@ import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
 import TauCeti.NumberTheory.Padics.Complex.Basic
+import TauCeti.NumberTheory.Padics.Coupling.ExponentCoefficient
 import TauCeti.RingTheory.PowerSeries.Dvd
+import TauCeti.RingTheory.PowerSeries.Exp.CongruencePart
 import TauCeti.RingTheory.PowerSeries.Rescale
 public import Lib.General.Algebra.SeriesCongruences
 public import Lib.CM.FormalGroup.FormalParameter
@@ -231,19 +233,14 @@ lemma expSubst_negLogThetaPart_sub_mem :
   -- Its `(q_p - 1)`-th power is the product of the `exp (ζ ^ (-p - 1) g(ζ z) - g(z))` over the
   -- `(q_p - 1)`-th roots of unity `ζ`, and `q_p - 1` is prime to `p`.
   obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot ℂ_[p] (primeNorm d p - 1)
-  let term (i : ℕ) : ℂ_[p]⟦X⟧ :=
-    (ζ ^ i)⁻¹ ^ (p + 1) • rescale (ζ ^ i) C.negLogTheta - C.negLogTheta
   have h_zero : constantCoeff (C.negLogThetaPart - C.negLogTheta : ℂ_[p]⟦X⟧) = 0 := by
     simp [constantCoeff_negLogThetaPart, constantCoeff_negLogTheta]
-  have h_term_zero (i : ℕ) : constantCoeff (term i) = 0 := by
-    simp [term, constantCoeff_negLogTheta]
-  have h_sum : ∑ _i ∈ range (primeNorm d p - 1), (C.negLogThetaPart - C.negLogTheta) =
-      ∑ i ∈ range (primeNorm d p - 1), term i := by
-    rw [sum_sub_distrib, sum_sub_distrib, negLogThetaPart, congruencePart_eq_sum hζ, sum_const,
-      card_range, ← Nat.cast_smul_eq_nsmul ℂ_[p], smul_inv_smul₀ (NeZero.ne _)]
   have h_prod : expSubst (C.negLogThetaPart - C.negLogTheta : ℂ_[p]⟦X⟧) ^ (primeNorm d p - 1) =
-      ∏ i ∈ range (primeNorm d p - 1), expSubst (term i) := by
-    rw [← expSubst_sum h_term_zero, ← h_sum, expSubst_sum fun _ ↦ h_zero, prod_const, card_range]
+      ∏ i ∈ range (primeNorm d p - 1),
+        expSubst ((ζ ^ i)⁻¹ ^ (p + 1) • rescale (ζ ^ i) C.negLogTheta - C.negLogTheta) := by
+    simpa [expSubst, negLogThetaPart, sub_eq_add_neg, add_comm] using
+      subst_exp_sub_congruencePart_pow (r := p + 1) hζ (G := -C.negLogTheta)
+        (by simp [constantCoeff_negLogTheta])
   refine C.isSeriesGenerator_translatedY.expSubst_mem_of_pow_mem
     (coprime_primeNorm_sub_one d p) h_zero ?_
   rw [h_prod]
@@ -575,22 +572,13 @@ lemma CMLattice.norm_coeff_exponentSeries_eq_one {p : ℕ} [Fact p.Prime] {d : �
     [PrimeSevenModEight d] (C : CMLattice d) [PadicPlace p] {ϖ : ℂ_[p]}
     (h_inert : chiK d p = -1) (hϖ0 : ϖ ≠ 0) :
     ‖coeff (p + 1) (C.exponentSeries ϖ)‖ = 1 := by
-  have h_exponent : coeff (p + 1) (C.exponentSeries ϖ) = -(p * coeff (p + 1) C.negLogTheta) := by
-    rw [exponentSeries, coeff_smul, coeff_rescale, negLogThetaPart, coeff_congruencePart,
-      ite_eq_left (Nat.ModEq.refl _), smul_eq_mul]
-    field
-  -- Up to its constant term, `x` is the second derivative of `g`.
-  have h_deriv : coeff (p - 1) (taylorVia ιₚ C.translatedX) =
-      p * coeff (p + 1) C.negLogTheta * (p + 1 : ℕ) := by
-    obtain ⟨k, rfl⟩ : ∃ k, p = k + 2 := Nat.exists_eq_add_of_le' (Fact.out : p.Prime).two_le
-    simpa only [Nat.add_one_sub_one, mul_comm, mul_left_comm, mul_assoc] using
-      C.coeff_succ_taylorVia_translatedX k
-  have h_unit : ‖((p + 1 : ℕ) : ℂ_[p])‖ = 1 :=
-    (Nat.coprime_self_add_right.2 (Nat.coprime_one_right p)).norm_natCast_eq_one ℂ_[p]
-  calc ‖coeff (p + 1) (C.exponentSeries ϖ)‖
-    _ = ‖p * coeff (p + 1) C.negLogTheta * ((p + 1 : ℕ) : ℂ_[p])‖ := by
-      rw [h_exponent, norm_neg, norm_mul _ ((p + 1 : ℕ) : ℂ_[p]), h_unit, mul_one]
-    _ = 1 := by rw [← h_deriv, C.norm_coeff_taylorVia_translatedX_eq_one h_inert]
+  have h_eq : C.exponentSeries ϖ = ((p : ℂ_[p]) / ϖ ^ (p + 1)) •
+      rescale ϖ (congruencePart (primeNorm d p - 1) (p + 1) (-C.negLogTheta)) := by
+    simp [exponentSeries, negLogThetaPart, inv_div]
+  rw [h_eq, norm_coeff_smul_rescale_neg_congruencePart C.negLogTheta (primeNorm d p - 1) hϖ0,
+    C.derivative_derivative_negLogTheta, map_add, coeff_C,
+    ite_eq_right (Nat.sub_ne_zero_of_lt (Fact.out : p.Prime).one_lt), zero_add,
+    C.norm_coeff_taylorVia_translatedX_eq_one h_inert]
 
 /-- An element of `valRingCp p` congruent modulo `piPrimeInt d` to a unit is itself a unit. -/
 lemma isUnit_of_piPrimeInt_dvd_sub {a b : valRingCp p} (ha : IsUnit a)
