@@ -776,11 +776,13 @@ lemma rank_comap_frob_sub_prod_eq {ι : Type} {k : ι → ℤ}
       Submodule.Quotient.eq,
       N.symm_apply_eq, funext_iff] using! fun i ↦ fundamental_sequence_surjective (c i) (N.symm b i)
   have hΦ_ker : Φ.ker = ((toAlgHom ℤ_[p] ℚ_[p] Bmax).toLinearMap.compLeft ι).range := by
+    have h_coord (z : Bmax) :
+        ((Multiplicative.ofAdd 1, (1 : Gp p)) • z = z ∧ ∃ x : BdRPlus, (x : BdR) = (z : BdR)) ↔
+          ∃ c : ℚ_[p], (c : Bmax) = z :=
+      ⟨fun ⟨h_phi, x, hx⟩ ↦ exists_padic_eq_of_frobEnd_fixed h_phi hx.symm,
+        fun ⟨c, hc⟩ ↦ ⟨by simp [← hc], c, by simp [← hc, ← IsScalarTower.algebraMap_apply]⟩⟩
     ext y
-    simp [Φ, P, u, range_comp, range_compLeft, ← forall_and, sub_eq_zero, funext_iff]
-    refine forall_congr' fun i ↦ ⟨fun ⟨h_phi, x, hx⟩ ↦ ?_, fun ⟨c, hc⟩ ↦ ?_⟩
-    · exact exists_padic_eq_of_frobEnd_fixed h_phi hx.symm
-    · exact ⟨by simp [← hc], c, by simp [← hc, ← IsScalarTower.algebraMap_apply]⟩
+    simp [Φ, P, u, range_comp, range_compLeft, ← forall_and, sub_eq_zero, funext_iff, h_coord]
   -- Modulo `P`, the map `w` remembers exactly the coordinates with a negative jump.
   let neg : Z × (ι → localFieldOf Γ) →ₗ[ℤ_[p]] Z × ({i // k i < 0} → localFieldOf Γ) :=
     id.prodMap (funLeft _ _ Subtype.val)
