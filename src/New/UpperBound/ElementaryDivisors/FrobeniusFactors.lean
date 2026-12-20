@@ -444,8 +444,8 @@ its coefficient at each monomial `μ` is divisible by `w ^ ⌈t - weight ω μ�
 lemma _root_.New.mem_gaussFiltration_adicFiltration_iff {σ : Type*} {w : O} {ω : σ → ℝ} {t : ℝ}
     {f : MvPolynomial σ O} :
     f ∈ gaussFiltration (adicFiltration w) ω t ↔
-      ∀ μ : σ →₀ ℕ, w ^ ⌈t - weight ω μ⌉₊ ∣ f.coeff μ :=
-  Iff.rfl
+      ∀ μ : σ →₀ ℕ, w ^ ⌈t - weight ω μ⌉₊ ∣ f.coeff μ := by
+  simp only [mem_gaussFiltration_iff, mem_adicFiltration_iff]
 
 /-- If `f` lies at level `t` of the Gauss filtration with variable weights `ω` over
 `adicFiltration 0`, then every monomial `μ` with `f.coeff μ ≠ 0` has `t ≤ weight ω μ`. -/
@@ -453,7 +453,8 @@ lemma _root_.New.le_weight_of_mem_gaussFiltration_zero {σ : Type*} {ω : σ →
     {f : MvPolynomial σ O} (hf : f ∈ gaussFiltration (adicFiltration (0 : O)) ω t) {μ : σ →₀ ℕ}
     (hμ : f.coeff μ ≠ 0) : t ≤ weight ω μ := by
   by_contra! h_lt
-  exact hμ (by simpa [zero_pow (ceil_pos.2 (sub_pos.2 h_lt)).ne'] using hf μ)
+  have h_dvd := mem_gaussFiltration_adicFiltration_iff.mp hf μ
+  exact hμ (by simpa [zero_pow (ceil_pos.2 (sub_pos.2 h_lt)).ne'] using h_dvd)
 
 /-- The variable `X v` has level `ω v` in the Gauss filtration with variable weights `ω` over the
 `w`-adic filtration. -/

@@ -616,7 +616,7 @@ private lemma polyAction_polyOfCoeffs_mem_gaussFiltration {m : ℕ} {F : Exponen
         (fun x : Fin k × ZMod N ↦ (T.deepIndicator r x : ℝ)) m := by
   rw [polyAction_polyOfCoeffs, mulVec_mulVec, ← map_mul, polyOfCoeffs, LinearMap.sum_apply]
   refine _root_.sum_mem fun δ _ ↦ monomial_mem_gaussFiltration ?_
-  change T.sqrtPrime ^ ⌈m - (exponentOf δ).weight fun x ↦ (T.deepIndicator r x : ℝ)⌉₊ ∣ _
+  rw [mem_adicFiltration_iff]
   rw [weight_deepIndicator_eq_depth, Nat.ceil_sub_natCast, Nat.ceil_natCast]
   exact pow_sub_dvd_of_pow_dvd_pow_mul T.sqrtPrime_ne_zero (hF (γ * g) δ)
 

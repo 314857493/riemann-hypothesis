@@ -1,8 +1,8 @@
 module
 
 import TauCeti.NumberTheory.ThetaLift.FrobeniusCycle.Root.Lemma
-import TauCeti.RingTheory.MvPolynomial.GaussFiltration
 public import Mathlib.LinearAlgebra.Matrix.Swap
+public import TauCeti.RingTheory.MvPolynomial.GaussFiltration
 public import New.UpperBound.ElementaryDivisors.TwistingData
 
 /-!
@@ -66,22 +66,16 @@ variable {σ : Type*} {R A : Type} [CommRing R] [CommRing A] [Algebra R A]
 
 /-- For a ring element `w` and real `t`, the additive subgroup of elements divisible by `w` to the
 power `max(⌈t⌉, 0)`. -/
-@[simp] def adicFiltration (w : R) (t : ℝ) : AddSubgroup R where
-  carrier := {x : R | w ^ ⌈t⌉₊ ∣ x}
-  add_mem' := Dvd.dvd.add
-  zero_mem' := by simp only [Set.mem_ofPred_eq, dvd_zero]
-  neg_mem' := by simp only [Set.mem_ofPred_eq, dvd_neg, imp_self, implies_true]
+@[simp] abbrev adicFiltration (w : R) (t : ℝ) : AddSubgroup R :=
+  TauCeti.adicFiltration w t
 
 /-- Membership in the adic filtration: `x ∈ adicFiltration w t` if and only if `w ^ ⌈t⌉₊ ∣ x`. -/
 lemma mem_adicFiltration_iff {w : R} {t : ℝ} {x : R} : x ∈ adicFiltration w t ↔ w ^ ⌈t⌉₊ ∣ x :=
-  Iff.rfl
-
-private lemma adicFiltration_eq (w : R) : adicFiltration w = TauCeti.adicFiltration w :=
-  funext fun _ ↦ AddSubgroup.ext fun _ ↦ TauCeti.mem_adicFiltration_iff.symm
+  TauCeti.mem_adicFiltration_iff
 
 instance (w : R) : IsRealFiltration (adicFiltration w) where
-  toGradedMonoid := (adicFiltration_eq w).symm ▸ TauCeti.adicFiltration.gradedMonoid w
-  antitone := (adicFiltration_eq w).symm ▸ TauCeti.antitone_adicFiltration w
+  toGradedMonoid := TauCeti.adicFiltration.gradedMonoid w
+  antitone := TauCeti.antitone_adicFiltration w
 
 /-- The Gauss filtration: for subgroups `F t` of `R` and weights `c` of the variables, the additive
 group of polynomials whose coefficient at each `x ^ α` lies in `F (t - c · α)`. -/
@@ -110,9 +104,8 @@ lemma mem_gaussFiltration_iff {f : MvPolynomial σ R} :
 
 /-- If `t ≤ 0` whenever `x ≠ 0`, then `x ∈ adicFiltration w t`. -/
 lemma mem_adicFiltration_of_nonpos {x : R} (h_nonpos : x ≠ 0 → t ≤ 0) :
-    x ∈ adicFiltration w t := by
-  rw [adicFiltration_eq]
-  exact TauCeti.mem_adicFiltration_of_nonpos h_nonpos
+    x ∈ adicFiltration w t :=
+  TauCeti.mem_adicFiltration_of_nonpos h_nonpos
 
 /-- The term `x * X ^ α` lies in the level `t` of the Gauss filtration if `x` lies in
 `F (t - c · α)`. -/
@@ -219,9 +212,9 @@ theorem FrobeniusCycle.mem_gaussFiltration_sub_defect_div_three (T : FrobeniusCy
       have hg' : g ∈ rootSL W a a' :=
         ⟨(TauCeti.mem_rootSL_iff.mp hg).1, Units.ext (TauCeti.mem_rootSL_iff.mp hg).2⟩
       rw [T.twistedAction_toTauCeti]
-      simpa only [gaussFiltration_eq, adicFiltration_eq, FrobeniusCycle.toTauCeti] using hf g hg'
+      simpa only [gaussFiltration_eq, FrobeniusCycle.toTauCeti] using hf g hg'
   simp_rw [← T.defectWeight_eq_toTauCeti ha] at h_res
-  simpa only [gaussFiltration_eq, adicFiltration_eq, FrobeniusCycle.toTauCeti] using h_res
+  simpa only [gaussFiltration_eq, FrobeniusCycle.toTauCeti] using h_res
 
 /-- The root lemma for weights that rise by `1`, over a field of characteristic `T.p`.
 Let `height` be weights of the variables that rise by `1` from `X_s = T.rootVar a' a s` to
