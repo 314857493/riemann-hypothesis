@@ -59,7 +59,7 @@ noncomputable section
 
 namespace New.Lift.KummerChart
 
-open Period Submodule FrobGroup Module Finset JumpLattice Pairing Equiv Fintype LinearMap Algebra
+open Period Submodule FrobGroup Finset JumpLattice Pairing Equiv LinearMap Algebra
 
 variable {p : ℕ} [ThePrime p] [Γ : GroupOverGp p] {k : KummerChart Γ} {O : k.Coeffs}
 
