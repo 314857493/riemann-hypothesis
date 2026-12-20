@@ -786,7 +786,6 @@ lemma exists_stdClassSum_eq_of_exchange (f : p ⊕ l ≃ b) (V' : Space E b (blo
   -- Both sides of the hypothesis are functionals of the real datum, so
   -- `exists_mul_apply_eq_apply_matchedPoly` moves it from `v`, `Q₀` to the products of
   -- determinants. The integral over `U(I_a)` is then a class sum.
-  classical
   obtain ⟨Q₀, h_match_real⟩ := exists_mul_apply_eq_apply_matchedPoly f j e (ι := ι) rfl
   refine ⟨Q₀, fun v ↦ (h_match_real v).imp fun c' hc' ↦ ?_⟩
   intro 𝔪 α χ h_tame Φ Ψ h_matched c h_exchange η g
