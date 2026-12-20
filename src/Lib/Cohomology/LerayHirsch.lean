@@ -322,7 +322,6 @@ private lemma bijective_mapRange_pullbackAlong_sigma {D : Type 1} [Category D] {
     let Y (c : ι) : D ⥤ Type 1 := reprBy (X c)
     Bijective fun (x : I →₀ TotalH (freeAb (sigma Y)) K) (c : ι) ↦
       x.mapRange _ (pullbackAlong (freeAb.map (sigma.ι Y c))).map_zero := by
-  classical
   intro Y
   refine ⟨fun x x' h_eq ↦ Finsupp.ext fun i ↦ ?_, fun w ↦ ?_⟩
   · exact injective_pullbackAlong_sigma Y K
