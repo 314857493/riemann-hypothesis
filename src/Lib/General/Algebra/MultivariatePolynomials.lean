@@ -20,6 +20,7 @@ import TauCeti.RingTheory.Finiteness.Nakayama.Tangent
 import TauCeti.RingTheory.Henselian.Section
 public import Lib.Cohomology.Etale.Basic
 import TauCeti.RingTheory.MvPolynomial.RestrictSupport
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.LinearForm
 
 /-!
 # Multivariate polynomials: homogenization, Nullstellensatz, Hensel
@@ -30,11 +31,10 @@ linear form.
 
 ## Main definitions and results
 
-* `New.exists_isHomogeneous_sub_one_dvd_sub` replaces a polynomial `P` of total degree at most `N`
-  by a form `G`, homogeneous of degree `N`, congruent to `P` modulo `F - 1` for a given linear form
-  `F`. So `G` and `P` have the same value at every point where `F` equals `1`
-  (`New.exists_homogenization`); points are `R`-algebra maps `φ` out of the polynomial ring, with
-  values in algebras in `Type`.
+* `New.exists_homogenization` replaces a polynomial `P` of degree at most `N` by a homogeneous
+  polynomial of degree `N` with the same values wherever the linear form `F` equals `1`. Tau Ceti's
+  `exists_isHomogeneous_sub_one_dvd_sub` multiplies each degree-`n` part of `P` by `F ^ (N - n)`.
+  This preserves the value at every `R`-algebra map `φ` with `φ F = 1`.
 * `New.nullstellensatz_exists_le_ker`: the weak Nullstellensatz for an algebra of finite type, with
   points written as `k`-algebra homomorphisms `A → k`.
 * `New.exists_mem_colon_of_tangent`: a criterion for an ideal to cut out a section of an affine
@@ -78,24 +78,6 @@ section Homogenization
 
 open MvPolynomial
 
-/-- Homogenization by a linear form `F`: a polynomial `P` of total degree at most `N` is congruent
-modulo `F - 1` to a homogeneous polynomial `G` of degree `N`. -/
-lemma New.exists_isHomogeneous_sub_one_dvd_sub {ι R : Type*} {N : ℕ} [CommRing R]
-    {F : MvPolynomial ι R} (hF : F.IsHomogeneous 1) (P : MvPolynomial ι R)
-    (hP : P.totalDegree ≤ N) :
-    ∃ G : MvPolynomial ι R, G.IsHomogeneous N ∧ F - 1 ∣ G - P := by
-  -- Multiply the homogeneous component of degree `n` of `P` by `F ^ (N - n)` and add up.
-  let G : MvPolynomial ι R :=
-    ∑ n ∈ .range (P.totalDegree + 1), F ^ (N - n) * homogeneousComponent n P
-  refine ⟨G, IsHomogeneous.sum _ _ N fun n hn ↦ ?_, ?_⟩
-  · have h_le : n ≤ N := (Finset.mem_range_succ_iff.1 hn).trans hP
-    simpa [h_le] using (hF.pow (N - n)).mul (P.homogeneousComponent_isHomogeneous n)
-  · have h_sub : G - P =
-        ∑ n ∈ .range (P.totalDegree + 1), (F ^ (N - n) - 1) * homogeneousComponent n P := by
-      simp only [G, sub_mul, one_mul, Finset.sum_sub_distrib, sum_homogeneousComponent]
-    rw [h_sub]
-    exact Finset.dvd_sum fun n _ ↦ (sub_one_dvd_pow_sub_one F (N - n)).mul_right _
-
 /-- Homogenization by a linear form `F`: for a polynomial `P` over `R` of total degree at most `N`
 there is a homogeneous `G` of degree `N` with `φ G = φ P` for every `R`-algebra map `φ` to an
 algebra in `Type` (universe zero) with `φ F = 1`. -/
@@ -104,7 +86,7 @@ lemma New.exists_homogenization {ι R : Type*} {N : ℕ} [CommRing R] {F : MvPol
     ∃ G : MvPolynomial ι R, G.IsHomogeneous N ∧
       ∀ {A : Type} [CommRing A] [Algebra R A] (φ : MvPolynomial ι R →ₐ[R] A),
         φ F = 1 → φ G = φ P := by
-  obtain ⟨G, hG, h_dvd⟩ := New.exists_isHomogeneous_sub_one_dvd_sub hF P hP
+  obtain ⟨G, hG, h_dvd⟩ := TauCeti.exists_isHomogeneous_sub_one_dvd_sub hF P hP
   exact ⟨G, hG, fun φ hφ ↦ by simpa [hφ, sub_eq_zero] using map_dvd φ h_dvd⟩
 
 end Homogenization
