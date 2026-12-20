@@ -656,7 +656,7 @@ private lemma sum_echelonRows_partialHecke_eq (hϖ : v ϖ.val = exp (-1))
       heckeFun ρ (localIntGL (Fin N) w) (fun g ↦ (partialCosets (r + 1) j).indicator 1 (y⁻¹ * g)) x
         =
         ρ y (heckeFun ρ (localIntGL (Fin N) w) ((partialCosets (r + 1) j).indicator 1) x) :=
-    heckeFun_comp_inv_mul hasFiniteCosets_partialCosets (by simp [Set.indicator]) hx y
+    heckeFun_comp_inv_mul (by simp [Set.indicator]) hx y
   have h_finite (y : GL (Fin N) (LocField w)) : HasFiniteCosets (localIntGL (Fin N) w)
       (fun g ↦ (partialCosets (r + 1) j).indicator (1 : GL (Fin N) (LocField w) → ℂ) (y⁻¹ * g)) :=
     hasFiniteCosets_partialCosets.comp_inv_mul (by simp [Set.indicator]) y
@@ -896,7 +896,7 @@ lemma partialHecke_dual (hϖ : v ϖ.val = exp (-1)) {m : ℕ} {x : V}
         (fun g ↦ by
           simp only [Set.indicator_apply, MulEquiv.coe_toMonoidHom,
             mem_partialCosets_invTransposeGL_iff hϖ h_sum, c, Pi.one_apply])
-    _ = _ := heckeFun_comp_inv_mul hasFiniteCosets_partialCosets (by simp [Set.indicator]) hx c
+    _ = _ := heckeFun_comp_inv_mul (by simp [Set.indicator]) hx c
 
 end New
 
