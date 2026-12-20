@@ -268,7 +268,6 @@ omit [Fintype n] in
 vanish. -/
 lemma eq_inclMatrix_mul_iff (u : r ↪ n) :
     T = inclMatrix R u * T.submatrix u id ↔ ∀ i ∉ range u, ∀ j : n', T i j = 0 := by
-  classical
   -- row `i` of the product is row `i` of `T` if `i` is in the image of `u`, and zero otherwise
   rw [← ext_iff]
   refine forall_congr' fun i ↦ ?_
