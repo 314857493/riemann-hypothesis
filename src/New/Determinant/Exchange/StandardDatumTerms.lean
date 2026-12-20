@@ -10,7 +10,7 @@ import New.Determinant.Exchange.NegativeIndices
 
 Helper lemmas for `New.Determinant.Exchange.LargeTriple`:
 * `New.Exchange.thetaOnRealData`: the theta functional on real data of a pair `(W₁, V)`,
-  translated by `pairWeil` and `Heisenberg.Rep.rho`.
+  translated by `pairWeil` and `Heisenberg.Rep.ρ`.
 * `New.Exchange.thetaTerm_eq_and_centreCoeff_eq_zero` (together with its parts
   `New.Exchange.hasIntegrableTerms_localDatum_of_eq_stdDatum`,
   `New.Exchange.thetaTerm_localDatum_of_eq_stdDatum`, and
