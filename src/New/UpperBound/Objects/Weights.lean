@@ -1,6 +1,7 @@
 module
 
 import Mathlib.Algebra.Order.Star.Int
+import TauCeti.RepresentationTheory.ClassicalGroups.Branching.Columns
 public import New.Reduction.Data.LevelAndTwists
 
 /-!
@@ -518,29 +519,18 @@ lemma keptColumns_n_sub_one : D.keptColumns (D.n D.m - 1) = 0 := by
     omega
   exact ite_eq_right fun h_block ↦ D.not_dvd_sub_k l h_between h_block.2
 
-/-- For `u ≤ N`, the sum of `D.columnsY τ v` over heights `u ≤ v < N`, plus `D.keptColumns N`,
-equals the sum of `D.columnCount τ v` over `u < v ≤ N`, plus `D.keptColumns u`. The `keptColumns`
-terms telescope. -/
-lemma sum_columnsY_add_keptColumns (τ : D.Φ) {u N : ℕ} (hN : u ≤ N) :
-    ∑ v ∈ Ico u N, D.columnsY τ v + D.keptColumns N =
-      ∑ v ∈ Ico (u + 1) (N + 1), D.columnCount τ v + D.keptColumns u := by
-  induction N, hN using Nat.le_induction with
-  | base => simp
-  | succ N hN ih =>
-    rw [sum_Ico_succ_top hN, sum_Ico_succ_top (Nat.add_le_add_right hN 1), columnsY]
-    grind [D.keptColumns_le_columnCount τ (N + 1)]
-
 /-- The weight `μ(Y_m) = D.weightY τ` at `τ` has `D.columnsY τ u` columns of each height
 `u < n_m - 1`, and its last entry is `D.lastEntry D.m τ`, the last entry of `μ(X_m)`: for
 `p < n_m - 1` the entry `p` is the last entry plus the number of columns of height above `p`. -/
 lemma weightY_eq (τ : D.Φ) {p : ℕ} (hp : p < D.n D.m - 1) :
     D.weightY τ p = D.lastEntry D.m τ + (∑ u ∈ Ioo p (D.n D.m - 1), D.columnsY τ u : ℕ) := by
-  have h_telescope : ∑ u ∈ Ioo p (D.n D.m - 1), D.columnsY τ u =
-      ∑ u ∈ Ioo (p + 1) (D.n D.m), D.columnCount τ u + D.keptColumns (p + 1) := by
-    simpa only [keptColumns_n_sub_one, Nat.sub_add_cancel (D.n_pos D.m), Ico_add_one_left_eq_Ioo,
-      add_zero] using D.sum_columnsY_add_keptColumns τ (u := p + 1) hp
-  rw [weightY_eq_weightX_add, D.weightX_eq D.m τ (Nat.add_lt_of_lt_sub hp), h_telescope,
-    Nat.cast_add, add_assoc]
+  have h_branch := TauCeti.columnHighestWeight_branchColumnCount hp
+    (c := D.columnCount τ) (kept := D.keptColumns)
+    (fun u _ ↦ D.keptColumns_le_columnCount τ u) (D.lastEntry D.m τ)
+  rw [Nat.sub_add_cancel (D.n_pos D.m), keptColumns_n_sub_one, Nat.cast_zero, add_zero,
+    TauCeti.columnHighestWeight_def, TauCeti.columnHighestWeight_def] at h_branch
+  rw [weightY_eq_weightX_add, D.weightX_eq D.m τ (Nat.add_lt_of_lt_sub hp)]
+  simpa only [Nat.cast_sum, columnsY, TauCeti.branchColumnCount_def] using h_branch.symm
 
 /-- At most `Δ / 2 = D.halfGap` columns of each height keep their height under branching. -/
 lemma keptColumns_le_halfGap (u : ℕ) : D.keptColumns u ≤ D.halfGap := by
@@ -626,17 +616,15 @@ to `Y_m`, plus the last entry of `μ(X_m)`. Of the `D.columnCount τ u` columns 
 lemma branchExponent_eq_sum_columns (τ : D.Φ) :
     D.branchExponent τ =
       (∑ u ∈ Ioo 0 (D.n D.m), (D.columnCount τ u - D.keptColumns u) : ℕ) + D.lastEntry D.m τ := by
-  obtain ⟨N, hN⟩ : ∃ N : ℕ, D.n D.m = N + 1 := Nat.exists_eq_add_one.2 (D.n_pos D.m)
-  -- Pair entry `p` of `μ(Y_m)` with entry `p + 1` of `μ(X_m)`; entry `0` of `μ(X_m)` is left over.
-  have h_pair : D.branchExponent τ =
-      D.weightX D.m τ 0 - ∑ p ∈ range N, (D.keptColumns (p + 1) : ℤ) := by
-    simp [branchExponent, hN, sum_range_succ', weightY_eq_weightX_add, sum_add_distrib]
-  have h_shift : ∑ p ∈ range N, (D.keptColumns (p + 1) : ℤ) =
-      ∑ u ∈ Ioo 0 (D.n D.m), (D.keptColumns u : ℤ) := by
-    rw [hN, ← Ico_add_one_left_eq_Ioo, ← sum_Ico_add', range_eq_Ico]
-  push_cast [h_pair, h_shift, D.weightX_eq D.m τ (D.n_pos D.m), D.keptColumns_le_columnCount τ,
-    sum_sub_distrib]
-  ring
+  have h_sum := TauCeti.sum_columnHighestWeight_sub_sum_branchColumnCount (n := D.n D.m - 1)
+    (c := D.columnCount τ) (kept := D.keptColumns)
+    (fun u _ ↦ D.keptColumns_le_columnCount τ u) (D.lastEntry D.m τ)
+  rw [Nat.sub_add_cancel (D.n_pos D.m), keptColumns_n_sub_one, Nat.cast_zero, add_zero] at h_sum
+  simp_rw [TauCeti.columnHighestWeight_def, ← Nat.cast_sum] at h_sum
+  rw [branchExponent, ← Fin.sum_univ_eq_sum_range, ← Fin.sum_univ_eq_sum_range,
+    sum_congr rfl fun p _ ↦ D.weightX_eq D.m τ p.isLt,
+    sum_congr rfl fun p _ ↦ D.weightY_eq τ p.isLt]
+  simpa only [columnsY, TauCeti.branchColumnCount_def, add_comm] using h_sum
 
 /-- The sum of the exponents `n_τ` over the `f` infinite places of `E` is `#Φ_a · a - f m Δ / 2`,
 where `Φ_a = D.aPlaces` is the set of `a`-places and `Δ / 2 = D.halfGap`. -/
