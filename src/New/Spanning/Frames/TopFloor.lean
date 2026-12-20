@@ -369,9 +369,7 @@ lemma exists_section_orbitPoint [h : P.IsLargeLatticeData F] [IsOpenUnits A] {l 
       ∀ᶠ x : 𝔰.BesselIndex → A in nhds (orbitPoint 𝔰.top l), x ∈ lastVectorQuadric T →
         σ x ∈ T.floorGroup 𝔰.ϱ ∧ orbitPoint 𝔰.top (l * σ x) = x := by
   -- Conjugate by `l` the Eichler map that takes `l x` to `z`.
-  obtain ⟨u, hu_dual, hu_last⟩ : ∃ u : 𝔰.BesselIndex → A,
-      star u ᵥ* T.splitGram = Pi.single (𝔰.besselFrame 𝔰.top) 1 ∧ u (𝔰.besselFrame 𝔰.top) = 0 :=
-    h.exists_isotropic
+  obtain ⟨u, hu_dual⟩ : ∃ u : 𝔰.BesselIndex → A, T.IsDualToTop u := h.exists_isotropic
   have h_open : Topology.IsOpenEmbedding (Units.val : Aˣ → A) :=
     IsOpenUnits.isOpenEmbedding_unitsVal
   let z : 𝔰.BesselIndex → A := Pi.single (𝔰.besselFrame 𝔰.top) 1
@@ -380,22 +378,22 @@ lemma exists_section_orbitPoint [h : P.IsLargeLatticeData F] [IsOpenUnits A] {l 
     Continuous.tendsto' (by fun_prop) _ _ (orbitPoint_eq_iff.1 rfl)
   have h_inv : ContinuousAt Ring.inverse (z (𝔰.besselFrame 𝔰.top)) := by
     simpa [z] using IsOpenUnits.continuousAt_ringInverse (1 : Aˣ)
-  have h_eichler : Tendsto (topEichler hu_dual hu_last) (nhds z) (nhds 1) := by
-    rw [← topEichler_single hu_dual hu_last]
-    exact continuousAt_topEichler hu_dual hu_last h_inv
+  have h_eichler : Tendsto (topEichler hu_dual) (nhds z) (nhds 1) := by
+    rw [← topEichler_single hu_dual]
+    exact continuousAt_topEichler hu_dual h_inv
   have h_unit : ∀ᶠ e in nhds z, IsUnit (e (𝔰.besselFrame 𝔰.top)) :=
     (h_open.isOpen_range.preimage (by fun_prop)).mem_nhds ⟨1, by simp [z]⟩
   refine ⟨fun x : 𝔰.BesselIndex → A ↦
-    l⁻¹ * topEichler hu_dual hu_last ((l : GL 𝔰.BesselIndex A).val *ᵥ x) * l, ?_, ?_⟩
+    l⁻¹ * topEichler hu_dual ((l : GL 𝔰.BesselIndex A).val *ᵥ x) * l, ?_, ?_⟩
   · simpa using ((h_eichler.comp h_move).const_mul l⁻¹).mul_const l
   · filter_upwards [h_move.eventually h_unit] with x hx_unit hx
     let e : 𝔰.BesselIndex → A := (l : GL 𝔰.BesselIndex A).val *ᵥ x
     obtain ⟨h_floor, h_norm⟩ : (∀ i : 𝔰.BesselIndex, floorOf i < 𝔰.ϱ → e i = 0) ∧
         star e ⬝ᵥ T.splitGram *ᵥ e = T.splitGram 𝔰.z 𝔰.z := mulVec_mem_lastVectorQuadric hl hx
-    refine ⟨mul_mem (mul_mem (inv_mem hl) (topEichler_mem_floorGroup _ _ h_floor)) hl, ?_⟩
+    refine ⟨mul_mem (mul_mem (inv_mem hl) (topEichler_mem_floorGroup _ h_floor)) hl, ?_⟩
     -- The Eichler map of `e = l x` sends `e` to `z`.
-    have h_sends : (topEichler hu_dual hu_last e : GL 𝔰.BesselIndex A).val *ᵥ e = z :=
-      orbitPoint_eq_iff.1 (orbitPoint_topEichler hu_dual hu_last h_norm hx_unit)
+    have h_sends : (topEichler hu_dual e : GL 𝔰.BesselIndex A).val *ᵥ e = z :=
+      orbitPoint_eq_iff.1 (orbitPoint_topEichler hu_dual h_norm hx_unit)
     rw [orbitPoint_eq_iff]
     simpa [e, z, mul_assoc, ← mulVec_mulVec] using h_sends
 
