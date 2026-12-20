@@ -2,6 +2,7 @@ module
 
 import Mathlib.MeasureTheory.Integral.Pi
 import TauCeti.LinearAlgebra.Matrix.PosSemidef
+import TauCeti.MeasureTheory.Integral.SieveSystem
 public import Lib.General.Groups.BesselGroups
 public import Lib.General.Measure.IntegralOperators
 
@@ -237,6 +238,18 @@ lemma SieveSystem.pi [SFinite (volume : Measure C)] {ι' : ℂˣ → ℂ}
       (K.norm_le_of_isUnit_sub i (Prod.snd ∘ p) (Prod.snd ∘ q) hi hξ_C)).trans_eq ?_
     simp [ξ, headAt, prod_mul_distrib, mul_mul_mul_comm]
 
+/-- The same sieve axioms, with the integrability, integral and norm bounds recorded separately. -/
+private theorem SieveSystem.toTauCeti : TauCeti.SieveSystem u ι n J ψ B₀ Λ β where
+  psi_zero := K.psi_zero
+  integrable_mul_update i hi p q ξ := K.integrable_mul_update hi p q ξ
+  integral_update i hi p q := K.integral_update hi p q
+  norm_integral_mul_update_le i hi p q :=
+    fun {ξ} hξ ↦ K.norm_integral_mul_update_le hi p q (ξ := ξ) hξ
+  posSemidef := K.posSemidef
+  continuous := K.continuous
+  norm_bot_le := K.norm_bot_le
+  norm_le_of_isUnit_sub i hi p q hξ := K.norm_le_of_isUnit_sub i p q hi hξ
+
 /-- For `i ≤ n` and finitely many heads `a p`, the sum of `J (i + 1)` over all pairs of heads is
 integrable in a common entry `u c` at position `i`. -/
 lemma SieveSystem.integrable_sum_update (hi : i ≤ n) (a : τ → ℕ → U) :
@@ -261,27 +274,14 @@ lemma SieveSystem.norm_integral_mul_sum_update_le (hi : i ≤ n) (a : τ → ℕ
     ‖∫ c : C, ψ (ξ * c) *
         ∑ p : τ, ∑ q : τ, J (i + 1) (update (a p) i (u c)) (update (a q) i (u c))‖ ≤
       β ξ * (∑ p : τ, Λ i (a p)) ^ 2 :=
-  calc _ = ‖∑ p, ∑ q,
-        ∫ c, ψ (ξ * c) * J (i + 1) (update (a p) i (u c)) (update (a q) i (u c))‖ := by
-        simp [mul_sum, integral_finsetSum, integrable_finsetSum, K.integrable_mul_update hi]
-    _ ≤ ∑ p, ∑ q, β ξ * (Λ i (a p) * Λ i (a q)) :=
-        norm_sum_le_of_le _ fun p _ ↦ norm_sum_le_of_le _ fun q _ ↦
-          K.norm_integral_mul_update_le hi (a p) (a q) hξ
-    _ = β ξ * (∑ p, Λ i (a p)) ^ 2 := by simp only [sq, sum_mul_sum, ← mul_sum]
+  TauCeti.SieveSystem.norm_integral_mul_sum_update_le K.toTauCeti hi a hξ
 
 /-- In a sieve system `K` with forms `J`, if finitely many heads `a p` have a common entry `t` at
 position `i ≤ n`, then the sum of `J (i + 1)` over all pairs of heads is a nonnegative real
 number. -/
 lemma SieveSystem.sum_nonneg (hi : i ≤ n) (a : τ → ℕ → U) {t : U} (h_common : ∀ p : τ, a p i = t) :
-    0 ≤ ∑ p : τ, ∑ q : τ, J (i + 1) (a p) (a q) := by
-  -- Descend on `i`. At `i = n` the sum is the value of a positive semidefinite form on
-  -- `(1, …, 1)`. Below, it is the integral over a common next entry of the same sums for `i + 1`.
-  induction hi using Nat.decreasingInduction generalizing a t with
-  | self =>
-    simpa [mulVec, dotProduct] using (K.posSemidef a t h_common).dotProduct_mulVec_nonneg 1
-  | of_succ i hi ih =>
-    rw [← K.integral_sum_update hi a]
-    exact integral_nonneg fun z ↦ ih _ fun p ↦ update_self (i + 1) (u z) (a p)
+    0 ≤ ∑ p : τ, ∑ q : τ, J (i + 1) (a p) (a q) :=
+  TauCeti.SieveSystem.sum_nonneg K.toTauCeti hi a h_common
 
 variable [TopologicalSpace C] [FirstCountableTopology C]
 
@@ -293,33 +293,8 @@ lemma SieveSystem.lowerSemicontinuousAt_sum (hi : i ≤ n) (b : C → τ → ℕ
     (h_common : ∀ (y : C) (p : τ), b y p i = c y)
     {x : C} (h_cont : ∀ p : τ, ContinuousAt (fun y : C ↦ b y p) x) :
     LowerSemicontinuousAt
-      (fun y : C ↦ ENNReal.ofReal (RCLike.re (∑ p : τ, ∑ q : τ, J (i + 1) (b y p) (b y q)))) x := by
-  -- Descend on `i`. At `i = n` the sum is continuous at `x`. Below, it is the integral over a
-  -- common next entry `u z` of the same sums for `i + 1`, and Fatou's lemma applies.
-  induction hi using Nat.decreasingInduction generalizing b c with
-  | self =>
-    have hJ : Continuous (J (n + 1)).uncurry := K.continuous
-    exact ContinuousAt.lowerSemicontinuousAt (by fun_prop [ENNReal.ofReal])
-  | of_succ i hi ih =>
-    -- `G y z` is the sum for `i + 1` at the heads `b y p` extended by the entry `u z`.
-    let G (y z : C) : ℂ :=
-      ∑ p, ∑ q, J (i + 1 + 1) (update (b y p) (i + 1) (u z)) (update (b y q) (i + 1) (u z))
-    have h_lsc (z : C) : LowerSemicontinuousAt (fun y ↦ ENNReal.ofReal (RCLike.re (G y z))) x :=
-      ih _ (fun y p ↦ update_self (i + 1) (u z) (b y p)) (by fun_prop)
-    have h_int (y : C) : Integrable (G y) := K.integrable_sum_update hi (b y)
-    have h_re (y : C) : ENNReal.ofReal (RCLike.re (∑ p, ∑ q, J (i + 1) (b y p) (b y q))) =
-        ∫⁻ z, ENNReal.ofReal (RCLike.re (G y z)) := by
-      have h_nonneg (z : C) : 0 ≤ G y z :=
-        K.sum_nonneg hi _ fun p ↦ update_self (i + 1) (u z) (b y p)
-      rw [← K.integral_sum_update hi (b y), ← integral_re (h_int y),
-        ofReal_integral_eq_lintegral_ofReal (h_int y).re
-          (.of_forall fun z ↦ (RCLike.nonneg_iff.1 (h_nonneg z)).1)]
-    simp only [lowerSemicontinuousAt_iff_le_liminf, h_re] at h_lsc ⊢
-    calc ∫⁻ z, ENNReal.ofReal (RCLike.re (G x z))
-      _ ≤ ∫⁻ z, Filter.liminf (fun y ↦ ENNReal.ofReal (RCLike.re (G y z))) (nhds x) :=
-          lintegral_mono h_lsc
-      _ ≤ Filter.liminf (fun y ↦ ∫⁻ z, ENNReal.ofReal (RCLike.re (G y z))) (nhds x) :=
-          lintegral_liminf_le' fun y ↦ (h_int y).re.aemeasurable.ennreal_ofReal
+      (fun y : C ↦ ENNReal.ofReal (RCLike.re (∑ p : τ, ∑ q : τ, J (i + 1) (b y p) (b y q)))) x :=
+  TauCeti.SieveSystem.lowerSemicontinuousAt_sum K.toTauCeti hi b h_common h_cont
 
 end New
 
