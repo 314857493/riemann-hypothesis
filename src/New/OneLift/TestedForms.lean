@@ -440,6 +440,10 @@ lemma innerAt_of_toSmoothForm_eq_smul_formTranslation (σ : ℂ ≃+* ℂ) (c : 
         rfl
     _ = (σ.symm (star (σ c)) * c) * innerAt σ x y := by rw [hB_inv, hB_eq, smul_eq_mul]
 
+/-- Unfolding `O.formAction g` on the underlying smooth form: an element `g` of
+`∏_{w ∈ M} GL_r(k_w)` acts on `y : O.FormV` by right translation along the chosen integral lift
+`liftResidue (firstBlockHom O.toLevelPlaces O.incl g)` of `diag (g, 1)` (trivial at the twist
+places `Q`), scaled by the root of unity `∏_{w ∈ M} ψ_w (det g_w)`. -/
 lemma toSmoothForm_formAction (g : O.ChosenGL r) (y : O.FormV) :
     (O.formAction g y).toSmoothForm =
       (∏ i : O.ChosenIndex, O.tamePart (O.chosenPlace i) (g i).val.det) •
