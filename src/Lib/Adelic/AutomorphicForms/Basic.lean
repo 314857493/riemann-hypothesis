@@ -6,6 +6,7 @@ import Mathlib.Dynamics.Ergodic.Action.Regular
 import Mathlib.RingTheory.Etale.Weakly
 import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.RingTheory.TotallySplit
+import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
 public import Lib.Adelic.Reduction.FiniteVolume
@@ -266,12 +267,9 @@ variable {V e} in
 L²(Γ\G). -/
 lemma Form.petersson_eq_inner_toL2 (F F' : V.Form e) :
     V.petersson F F' = inner ℂ (toL2 V e F) (toL2 V e F') := by
-  have hF : toL2 V e F =ᵐ[V.quotMeasure] F := F.isForm.memLp.coeFn_toLp
-  have hF' : toL2 V e F' =ᵐ[V.quotMeasure] F' := F'.isForm.memLp.coeFn_toLp
-  rw [L2.inner_def, petersson]
-  refine integral_congr_ae ?_
-  filter_upwards [hF, hF'] with g hg hg'
-  rw [hg, hg', RCLike.inner_apply']
+  change V.petersson F F' = inner ℂ (F.isForm.memLp.toLp F) (F'.isForm.memLp.toLp F')
+  simpa only [petersson, RCLike.inner_apply'] using
+    (L2.toLp_inner_of_ae_eq (𝕜 := ℂ) F.isForm.memLp F'.isForm.memLp.coeFn_toLp).symm
 
 /-- The positive definite inner product on forms of type e given by the Petersson product, the
 integral of conj(F)·F' over Γ\G. Symmetry, positivity and sesquilinearity are those of the inner
