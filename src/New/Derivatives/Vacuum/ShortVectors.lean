@@ -253,6 +253,9 @@ def HasUnitLinearForm (P : Parameters) (s p : ℕ) [Fact p.Prime] [PadicPlace p]
     Prop :=
   ∀ τ : InfinitePlace (P.E s), ‖(ιₚ (P.periodFactor s * conj (Φ τ y)) : ℂ_[p])‖ = 1
 
+/-- Combines the norm identity `P.betaKInE s * (1 - P.betaKInE s) = n` (where `n = (P.d + 1) / 4`)
+with `n * z ^ 2 + z + 1 = P.q₁ s * e` to show that shifting `P.betaKInE s` by `n * z` produces an
+algebraic integer whose norm is divisible by `P.q₁ s`. -/
 private lemma shifted_beta_norm {z e : ℕ} (he : (P.d + 1) / 4 * z ^ 2 + z + 1 = P.q₁ s * e) :
     let n : 𝓞 (P.E s) := ↑((P.d + 1) / 4)
     (P.betaKInE s + n * z) * (1 - P.betaKInE s + n * z) = (P.q₁ s : 𝓞 (P.E s)) * (n * e) := by

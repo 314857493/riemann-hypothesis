@@ -1,5 +1,6 @@
 module
 
+import TauCeti.RingTheory.RamificationInertia.Frobenius
 public import Mathlib.GroupTheory.Nilpotent
 public import Mathlib.NumberTheory.Harmonic.EulerMascheroni
 public import Mathlib.NumberTheory.LSeries.DirichletContinuation
@@ -17,7 +18,6 @@ import TauCeti.NumberTheory.Multiquadratic.Legendre.PrimeDiscriminant.Basic
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField
 public import Lib.Adelic.Adeles.Basic
 import Lib.General.NumberTheory.EmbeddingsAndDifferent
-import Lib.General.NumberTheory.FrobeniusOrbits
 public import TauCeti.Data.Nat.Prime.Basic
 public import TauCeti.NumberTheory.Multiquadratic.FundamentalDiscriminant.Values
 public import TauCeti.NumberTheory.Multiquadratic.Prime.Discriminant.Field
@@ -401,15 +401,8 @@ then `x ↦ x ^ p ^ n` is the identity modulo `w` exactly when the residue degre
 `n`. -/
 lemma inertiaDeg_dvd_iff_forall_pow_eq (n : ℕ) :
     w.asIdeal.inertiaDeg ℤ ∣ n ↔
-      ∀ x : 𝓞 F, Ideal.Quotient.mk w.asIdeal x ^ p ^ n = Ideal.Quotient.mk w.asIdeal x := by
-  have : CharP (𝓞 F ⧸ w.asIdeal) p := w.charP_quotient hw
-  -- The residue field has `p ^ f` elements, so `f` is its degree over `ZMod p`.
-  have h_norm : w.q = p ^ Module.finrank (ZMod p) (𝓞 F ⧸ w.asIdeal) := by
-    rw [pow_finrank_eq_natCard p, FinPlace.q, absNorm_apply, Submodule.cardQuot_apply]
-  have h_degree : w.asIdeal.inertiaDeg ℤ = Module.finrank (ZMod p) (𝓞 F ⧸ w.asIdeal) :=
-    Nat.pow_right_injective hp.out.two_le ((w.q_eq_pow_inertiaDeg hw).symm.trans h_norm)
-  rw [h_degree, finrank_dvd_iff_forall_pow_card_eq (ZMod p) (𝓞 F ⧸ w.asIdeal) n]
-  simp [mk_surjective.forall]
+      ∀ x : 𝓞 F, Ideal.Quotient.mk w.asIdeal x ^ p ^ n = Ideal.Quotient.mk w.asIdeal x :=
+  Ideal.inertiaDeg_dvd_iff_forall_mk_pow_eq hw n
 
 /-- If the finite place `w` lies above the prime `p`, there is an `f` such that the absolute norm
 `w.q` is `p ^ f` and `x ↦ x ^ p ^ n` is the identity modulo `w` exactly when `f ∣ n`. This `f` is

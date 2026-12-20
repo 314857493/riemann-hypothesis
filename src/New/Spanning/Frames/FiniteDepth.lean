@@ -58,6 +58,9 @@ variable {F : PlaceData ι T (m + 1)} {x y : T.G} (Z : F.IntermediateGroup)
 
 namespace IntegralPlace.IsLargeLatticeData
 
+/-- Because `formMajorant` is an integral against `partialGroupMeasure` on `floorGroup 0`, its
+nonvanishing at `x` forces the integrand—the product of the two shifted `pivotL1Norm` factors—to be
+nonzero at some `y ∈ floorGroup 0`. -/
 private lemma exists_ne_zero_of_formMajorant_ne_zero
     {j : ℕ} {p q : ℕ → Aˣ} (hx : F.formMajorant j p q Z.besselVector x ≠ 0) :
     ∃ y ∈ floorGroup 0,

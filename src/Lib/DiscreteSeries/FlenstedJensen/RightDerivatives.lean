@@ -12,6 +12,7 @@ public import TauCeti.Algebra.Lie.OnRange
 public import Lib.DiscreteSeries.Rigidity.RepresentationsAndCasimirs
 import Lib.Adelic.Adeles.AdditiveCharacter
 import Lib.General.Analysis.HolomorphicIntegrals
+import TauCeti.RepresentationTheory.DiscreteSeries.BumpFunctions
 
 /-!
 # Right derivatives and bump convolution for smooth functions on U(p,q)
@@ -81,6 +82,17 @@ def smoothMatrixFunctions : Submodule ℂ (Matrix n n ℂ → E) where
 theorem smoothMatrixFunctions.differentiable_coe (f : smoothMatrixFunctions n E) :
     Differentiable ℝ f.val :=
   ContDiff.differentiable (n := ∞) f.property nofun
+
+/-- Smoothness on matrices transfers from the `ℓ²` operator norm to `TauCeti`'s operator norm. -/
+private lemma mem_tauCeti_smoothMatrixFunctions (f : smoothMatrixFunctions n E) :
+    f.val ∈ TauCeti.smoothMatrixFunctions n E := by
+  let e : (n → n → ℂ) ≃ₗ[ℝ] Matrix n n ℂ :=
+    { toFun := Matrix.of, invFun := Matrix.of.symm, map_add' := fun _ _ ↦ rfl,
+      map_smul' := fun _ _ ↦ rfl, left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
+  have hpi : ContDiff ℝ ∞ (f.val ∘ Matrix.of) :=
+    ContDiff.comp f.property e.toLinearMap.toContinuousLinearMap.contDiff
+  exact TauCeti.smoothMatrixFunctions.mem_iff.2 <| open scoped Matrix.Norms.Operator in
+    hpi.comp e.symm.toLinearMap.toContinuousLinearMap.contDiff
 
 end SmoothMatrixFunctions
 
@@ -315,6 +327,24 @@ theorem hasDerivAt_rightDeriv_expU (f : SmoothU ε E) (g : USign ε)
       ((rightDeriv ε E Y f).val (g * expU (t • Y))) t :=
   hasDerivAt_curve f (hasDerivAt_expU Y g t)
 
+/-- View a smooth function on `U(diag ε)` in `TauCeti`'s space of smooth unitary functions. -/
+private def toTauSmoothU (f : SmoothU ε E) : smoothUnitaryFunctions (signMatrix ε) E :=
+  ⟨f.val, let ⟨F, hF⟩ := f.prop; ⟨⟨F.val, mem_tauCeti_smoothMatrixFunctions F⟩,
+    funext fun g ↦ (TauCeti.smoothMatrixFunctions.restrictUnitary_apply _ g).trans (congrFun hF g)⟩⟩
+
+private lemma rightDeriv_val_eq_tauCeti (X : Matrix n n ℂ) (f : SmoothU ε E) :
+    (rightDeriv ε E X f).val =
+      (TauCeti.rightDeriv isHermitian.eq mul_self X (toTauSmoothU f)).val := by
+  obtain ⟨F, rfl⟩ := (restrictU ε E).surjective_rangeRestrict f
+  have hF : TauCeti.smoothMatrixFunctions.restrictUnitary.rangeRestrict
+      ⟨F.val, mem_tauCeti_smoothMatrixFunctions F⟩ =
+      toTauSmoothU ((restrictU ε E).rangeRestrict F) :=
+    Subtype.ext <| funext fun g ↦ TauCeti.smoothMatrixFunctions.restrictUnitary_apply _ g
+  funext g
+  rw [rightDeriv_restrictU, ← hF, TauCeti.rightDeriv_restrictUnitary]
+  refine Eq.trans ?_ (TauCeti.smoothMatrixFunctions.restrictUnitary_apply _ g).symm
+  simp [rightDerivMatrix_apply_apply, unitaryLiePart, Matrix.inv_eq_left_inv mul_self]
+
 /-- If a smooth function `f` on the group `USign ε = U(diag ε)` is the restriction of a function `F`
 on matrices with complex derivative `D` at `g`, then the right derivative `rightDeriv ε E X f` of
 `f` along a complex matrix `X` has the value `D (g X)` at `g`. -/
@@ -322,31 +352,8 @@ theorem rightDeriv_apply_eq_of_hasFDerivAt {f : SmoothU ε E} {F : Matrix n n �
     {D : Matrix n n ℂ →L[ℂ] E} (hF : HasFDerivAt F D g.val.val)
     (h_restrict : ∀ x : USign ε, F x.val.val = f.val x) (X : Matrix n n ℂ) :
     (rightDeriv ε E X f).val g = D (g.val.val * X) := by
-  -- For `Y` in the real form, both sides are the derivative of `t ↦ F (g * expU (t • Y))` at `0`.
-  have h_real (Y : unitaryLie (signMatrix ε)) : (rightDeriv ε E Y f).val g = D (g.val.val * Y) := by
-    have h_chain : HasDerivAt (fun s : ℝ ↦ f.val (g * expU (s • Y))) (D (g.val.val * Y)) 0 := by
-      simpa [Function.comp_def, ← h_restrict] using
-        (hF.restrictScalars ℝ).comp_hasDerivAt_of_eq 0 (hasDerivAt_expU Y g 0) (by simp)
-    simpa using (hasDerivAt_rightDeriv_expU f g Y 0).unique h_chain
-  -- Both sides are complex linear in `X`.
-  rw [eq_unitaryLiePart_add_I_smul ε X]
-  simp [h_real, mul_add]
-
-/-- Pointwise real-form case of `rightDeriv_comp_clm`: if `f' = L ∘ f` near `y` for a continuous
-linear form `L : E →L[ℂ] ℂ`, then the right derivative along `Y ∈ unitaryLie (signMatrix ε)` at `y`
-satisfies `(rightDeriv ε ℂ Y f').val y = L ((rightDeriv ε E Y f).val y)`. -/
-private lemma rightDeriv_comp_clm_of_unitaryLie {Y : unitaryLie (signMatrix ε)}
-    {f : SmoothU ε E} {f' : SmoothU ε ℂ} {y : USign ε} (L : E →L[ℂ] ℂ)
-    (hy : f'.val =ᶠ[𝓝 y] L ∘ f.val) :
-    (rightDeriv ε ℂ Y f').val y = L ((rightDeriv ε E Y f).val y) := by
-  -- Differentiate `f' = L ∘ f` along `t ↦ y * expU (t • Y)` at `0`.
-  have h_tendsto : Filter.Tendsto (fun t : ℝ ↦ y * expU (t • Y)) (𝓝 0) (𝓝 y) :=
-    Continuous.tendsto' (by fun_prop) 0 y (by simp)
-  have h_deriv : HasDerivAt (fun t : ℝ ↦ f'.val (y * expU (t • Y)))
-      (L ((rightDeriv ε E Y f).val (y * expU ((0 : ℝ) • Y)))) 0 :=
-    ((hasDerivAt_rightDeriv_expU f y Y 0).map_clm L).congr_of_eventuallyEq
-      (h_tendsto.eventually hy)
-  simpa using (hasDerivAt_rightDeriv_expU f' y Y 0).unique h_deriv
+  rw [rightDeriv_val_eq_tauCeti]
+  exact TauCeti.rightDeriv_apply_eq_of_hasFDerivAt isHermitian.eq mul_self hF h_restrict X
 
 /-- Right derivatives of smooth functions on the group `USign ε = U(diag ε)` are local and commute
 with continuous linear forms `L`: if `f' = L ∘ f` near `g`, then `X f' = L ∘ X f` near `g`, where
@@ -354,10 +361,8 @@ with continuous linear forms `L`: if `f' = L ∘ f` near `g`, then `X f' = L ∘
 theorem rightDeriv_comp_clm {X : Matrix n n ℂ} {f : SmoothU ε E} {f' : SmoothU ε ℂ} {g : USign ε}
     (L : E →L[ℂ] ℂ) (h_germ : f'.val =ᶠ[𝓝 g] L ∘ f.val) :
     (rightDeriv ε ℂ X f').val =ᶠ[𝓝 g] L ∘ (rightDeriv ε E X f).val := by
-  filter_upwards [h_germ.eventually_nhds] with y hy
-  -- Both sides are complex linear in `X`, and agree on the real form `unitaryLie (signMatrix ε)`.
-  rw [eq_unitaryLiePart_add_I_smul ε X]
-  simp [rightDeriv_comp_clm_of_unitaryLie L hy]
+  rw [rightDeriv_val_eq_tauCeti, rightDeriv_val_eq_tauCeti]
+  exact TauCeti.rightDeriv_eventuallyEq_clm_comp_of_eventuallyEq isHermitian.eq mul_self L h_germ
 
 end Properties
 
@@ -369,7 +374,7 @@ end New
 
 section BumpConvolution
 
-open MeasureTheory ContinuousLinearMap Set Matrix Norms.L2Operator
+open MeasureTheory ContinuousLinearMap Set Matrix Norms.L2Operator New.IsHermitianInvolution
 
 namespace New.DiscreteSeries
 
@@ -396,39 +401,6 @@ def bumpDeriv : GlModule n ↥(Bumps ε) :=
 
 variable (F : USign ε → E)
 
-open scoped Pointwise NNReal in
-/-- Let `A` be a smooth extension of a bump function `α` to all matrices, let `N` be a set in
-`U(diag ε)` and let `K = tsupport α * N⁻¹`. If `A` is `L`-Lipschitz on the matrices of `K * N`,
-then, for `g` and `g₀` in `N`, the function `y ↦ α (y⁻¹ * g) • F y - α (y⁻¹ * g₀) • F y` is
-bounded by `‖F y‖ * L * ‖y⁻¹‖ * ‖g - g₀‖` on `K⁻¹` and vanishes elsewhere. -/
-theorem norm_bump_smul_sub_le_indicator (α : Bumps ε)
-    {A : smoothMatrixFunctions n ℂ}
-    (hA : smoothMatrixFunctions.restrictU ε ℂ A = α.val.val) {N : Set (USign ε)} {L : ℝ≥0}
-    (hL : LipschitzOnWith L A.val
-      ((fun x : USign ε ↦ x.val.val) '' (tsupport α.val.val * N⁻¹ * N)))
-    (y : USign ε) {g g₀ : USign ε} (hg : g ∈ N) (hg₀ : g₀ ∈ N) :
-    ‖α.val.val (y⁻¹ * g) • F y - α.val.val (y⁻¹ * g₀) • F y‖ ≤
-      (tsupport α.val.val * N⁻¹)⁻¹.indicator (fun z : USign ε ↦ ‖F z‖ * L * ‖z⁻¹.val.val‖) y *
-        ‖g.val.val - g₀.val.val‖ := by
-  by_cases hy : y ∈ (tsupport α.val.val * N⁻¹)⁻¹
-  · have hα (x : USign ε) : α.val.val x = A.val x.val.val := (congrFun hA x).symm
-    have h_mem {x : USign ε} (hx : x ∈ N) : (y⁻¹ * x).val.val ∈
-        (fun z : USign ε ↦ z.val.val) '' (tsupport α.val.val * N⁻¹ * N) :=
-      mem_image_of_mem _ (mul_mem_mul hy hx)
-    calc
-      _ = ‖A.val (y⁻¹ * g).val.val - A.val (y⁻¹ * g₀).val.val‖ * ‖F y‖ := by
-        rw [← sub_smul, norm_smul, hα, hα]
-      _ ≤ L * ‖y⁻¹.val.val * (g.val.val - g₀.val.val)‖ * ‖F y‖ := by
-          grw [hL.norm_sub_le (h_mem hg) (h_mem hg₀)]
-          simp [mul_sub]
-      _ ≤ L * (‖y⁻¹.val.val‖ * ‖g.val.val - g₀.val.val‖) * ‖F y‖ := by grw [norm_mul_le]
-      _ = _ := by rw [indicator_of_mem hy]; ring
-  · have h_zero {x : USign ε} (hx : x ∈ N) : α.val.val (y⁻¹ * x) = 0 := by
-      refine image_eq_zero_of_notMem_tsupport fun h_supp ↦ hy ?_
-      simpa only [mem_inv, mul_inv_cancel_right] using mul_mem_mul h_supp (inv_mem_inv.2 hx)
-    rw [indicator_of_notMem hy]
-    simp [h_zero hg, h_zero hg₀]
-
 /-- For continuous `F` and a smooth compactly supported `α`, the function `y ↦ α y⁻¹ • F y` on
 `U(diag ε)` is integrable for the invariant measure. -/
 theorem integrable_bump_inv_smul (α : Bumps ε)
@@ -446,45 +418,18 @@ def smear (hF : Continuous F := by fun_prop) : Bumps ε →ₗ[ℂ] USign ε →
       fun g β ↦ integrable_bump_inv_smul (fun y ↦ F (g * y)) β]
   map_smul' := by simp [mul_smul, integral_smul, funext_iff]
 
-/-- By invariance of the measure, the convolution `smear F` of a bump function `β` at `g` is
-`∫ y, β (y⁻¹ * g) • F y`, in which the variable `g` sits in `β`. -/
-theorem smear_apply_eq_integral_inv_mul (hF : Continuous F) (β : Bumps ε)
-    (g : USign ε) :
-    smear F hF β g = ∫ y : USign ε, β.val.val (y⁻¹ * g) • F y := by
-  rw [smear_apply F hF, ← integral_mul_left_eq_self (fun y ↦ β.val.val (y⁻¹ * g) • F y) g]
-  simp
+private def toTauBump (α : Bumps ε) : TauCeti.bumps (signMatrix ε) :=
+  ⟨toTauSmoothU α.val, TauCeti.mem_bumps_iff.2 α.prop⟩
 
-open scoped Pointwise NNReal Topology in
-/-- Along a differentiable curve `γ` in `U(diag ε)`, the convolution integrand
-`(s, y) ↦ α (y⁻¹ * γ s) • F y` admits an integrable uniform Lipschitz bound on a neighbourhood of
-`t`. -/
-private lemma exists_locally_lipschitz_bound_smear (α : Bumps ε) (hF : Continuous F)
-    {γ : ℝ → USign ε} {t : ℝ} {X : Matrix n n ℂ}
-    (hγ : HasDerivAt (fun s : ℝ ↦ (γ s).val.val) ((γ t).val.val * X) t) :
-    ∃ (B : USign ε → ℝ) (U : Set ℝ), U ∈ 𝓝 t ∧ Integrable B ∧
-      ∀ (y : USign ε) (s : ℝ), s ∈ U →
-        ‖α.val.val (y⁻¹ * γ s) • F y - α.val.val (y⁻¹ * γ t) • F y‖ ≤ B y * ‖s - t‖ := by
-  -- For `γ s` in a compact neighbourhood `N` of `γ t`, the integrand vanishes off `K⁻¹`.
-  obtain ⟨A, hA⟩ : ∃ A, smoothMatrixFunctions.restrictU ε ℂ A = α.val.val := α.val.property
-  obtain ⟨C, hC⟩ := hγ.isBigO_sub.bound
-  obtain ⟨N, hN, hN_nhds⟩ := exists_compact_mem_nhds (γ t)
-  let K : Set (USign ε) := tsupport α.val.val * N⁻¹
-  have hK : IsCompact K := α.property.mul hN.inv
-  -- The smooth extension `A` of `α` to all matrices is Lipschitz on the compact set `K * N`.
-  obtain ⟨L, hL⟩ : ∃ L : ℝ≥0,
-      LipschitzOnWith L A.val ((fun x : USign ε ↦ x.val.val) '' (K * N)) :=
-    (contDiff_infty.1 A.property 1).locallyLipschitz.locallyLipschitzOn
-      |>.exists_lipschitzOnWith_of_compact ((hK.mul hN).image_of_continuous _)
-  let bound : USign ε → ℝ := K⁻¹.indicator fun y : USign ε ↦ ‖F y‖ * L * ‖y⁻¹.val.val‖
-  refine ⟨fun y ↦ bound y * C, {s : ℝ | ‖(γ s).val.val - (γ t).val.val‖ ≤ C * ‖s - t‖ ∧ γ s ∈ N},
-    hC.and (isClosedEmbedding_U.continuousAt_iff.2 hγ.continuousAt hN_nhds),
-    ((hK.inv.integrableOn _).integrable_indicator hK.inv.measurableSet).mul_const C,
-    fun y s hs ↦ ?_⟩
-  grw [norm_bump_smul_sub_le_indicator F α hA hL y hs.right (mem_of_mem_nhds hN_nhds), hs.left,
-    mul_assoc]
-  exact indicator_nonneg (fun z _ ↦ by positivity) y
+private lemma toTauBump_bumpDeriv (X : Matrix n n ℂ) (α : Bumps ε) :
+    toTauBump (bumpDeriv X α) = TauCeti.bumpDeriv isHermitian.eq mul_self X (toTauBump α) :=
+  Subtype.ext <| Subtype.ext <| (rightDeriv_val_eq_tauCeti X α.val).trans <|
+    congrArg Subtype.val (TauCeti.bumpDeriv_apply isHermitian.eq mul_self X (toTauBump α)).symm
 
-open scoped Topology in
+private lemma smear_eq_tauCeti (hF : Continuous F) (α : Bumps ε) :
+    smear F hF α = TauCeti.smear volume F hF (toTauBump α) :=
+  funext fun g ↦ (TauCeti.smear_apply volume F hF (toTauBump α) g).symm
+
 /-- If a curve `γ` in `U(diag ε)` has `γ'(t) = γ(t) X`, then, for continuous `F` and a smooth
 compactly supported `α`, the convolution `smear F α : g ↦ ∫ y, α y⁻¹ • F (g * y)` along `γ` has at
 `t` the derivative `smear F (X α) (γ t)`, where `X α = bumpDeriv X α` is the right derivative. -/
@@ -492,26 +437,8 @@ theorem hasDerivAt_smear (α : Bumps ε) (hF : Continuous F)
     {γ : ℝ → USign ε} {t : ℝ} {X : Matrix n n ℂ}
     (hγ : HasDerivAt (fun s : ℝ ↦ (γ s).val.val) ((γ t).val.val * X) t) :
     HasDerivAt (fun s : ℝ ↦ smear F hF α (γ s)) (smear F hF (bumpDeriv X α) (γ t)) t := by
-  -- Write the convolution as `∫ y, α (y⁻¹ * g) • F y` and differentiate under the integral sign
-  -- using the local integrable Lipschitz bound from `exists_locally_lipschitz_bound_smear`.
-  obtain ⟨B, U, h_near, h_int_bound, h_lip⟩ := exists_locally_lipschitz_bound_smear F α hF hγ
-  have h_diff (y : USign ε) : HasDerivAt (fun s : ℝ ↦ α.val.val (y⁻¹ * γ s) • F y)
-      ((rightDeriv ε ℂ X α.val).val (y⁻¹ * γ t) • F y) t :=
-    (hasDerivAt_curve (γ := fun s ↦ y⁻¹ * γ s) α.val
-      (by simp [mul_assoc, hγ.const_mul])).smul_const (F y)
-  have h_int_t : Integrable fun y : USign ε ↦ α.val.val (y⁻¹ * γ t) • F y := by
-    simpa using (integrable_bump_inv_smul (fun y ↦ F (γ t * y)) α).comp_mul_left (γ t)⁻¹
-  have h_meas_deriv : AEStronglyMeasurable fun y : USign ε ↦
-      toSpanSingleton ℝ ((rightDeriv ε ℂ X α.val).val (y⁻¹ * γ t) • F y) :=
-    (toSpanSingletonCLE (𝕜 := ℝ)).continuous.comp_aestronglyMeasurable (by fun_prop)
-  obtain ⟨h_int, h_deriv⟩ :=
-    hasFDerivAt_integral_of_dominated_loc_of_lip' h_near (by fun_prop) h_int_t h_meas_deriv
-      (.of_forall h_lip) h_int_bound (.of_forall h_diff)
-  simp only [smear_apply_eq_integral_inv_mul]
-  -- `bumpDeriv` is by definition the restriction of `rightDeriv`.
-  change HasDerivAt (fun s : ℝ ↦ ∫ y : USign ε, α.val.val (y⁻¹ * γ s) • F y)
-    (∫ y : USign ε, (rightDeriv ε ℂ X α.val).val (y⁻¹ * γ t) • F y) t
-  simpa [integral_apply h_int] using h_deriv.hasDerivAt
+  rw [smear_eq_tauCeti, smear_eq_tauCeti, toTauBump_bumpDeriv]
+  exact TauCeti.hasDerivAt_smear volume isHermitian.eq mul_self F (toTauBump α) hF hγ
 
 /-- Suppose the convolution `smear F α` of a continuous function `F` with a bump function `α` is
 the smooth function `f`. Then for every matrix `X`, the convolution with the right derivative
@@ -519,17 +446,9 @@ the smooth function `f`. Then for every matrix `X`, the convolution with the rig
 theorem rightDeriv_smear (hF : Continuous F) {α : Bumps ε} {f : SmoothU ε E}
     (hf : smear F hF α = f.val) (X : Matrix n n ℂ) :
     smear F hF (bumpDeriv X α) = (rightDeriv ε E X f).val := by
-  -- For `Y` in the Lie algebra of the group, both sides at `g` are the derivative at `0` of the
-  -- same function along `g * expU (t • Y)`; then write `X = Y₁ + I • Y₂`.
-  have h_real (Y : unitaryLie (signMatrix ε)) :
-      smear F hF (bumpDeriv Y α) = (rightDeriv ε E Y f).val := by
-    funext g
-    have h_right : HasDerivAt (fun s : ℝ ↦ smear F hF α (g * expU (s • Y)))
-        ((rightDeriv ε E Y f).val g) 0 := by
-      simpa [hf, -smear_apply] using hasDerivAt_rightDeriv_expU f g Y 0
-    simpa [-smear_apply] using (hasDerivAt_smear F α hF (hasDerivAt_expU Y g 0)).unique h_right
-  rw [eq_unitaryLiePart_add_I_smul ε X]
-  simp [-smear_apply, h_real]
+  rw [smear_eq_tauCeti, toTauBump_bumpDeriv, rightDeriv_val_eq_tauCeti]
+  exact TauCeti.rightDeriv_smear volume isHermitian.eq mul_self F hF
+    ((smear_eq_tauCeti F hF α).symm.trans hf) X
 
 end New.DiscreteSeries
 

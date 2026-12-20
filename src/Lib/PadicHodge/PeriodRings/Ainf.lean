@@ -462,15 +462,13 @@ lemma smul_teichmuller : m • teichmuller p t = teichmuller p (m • t) :=
 /-- The Frobenius `φ` sends the Teichmüller lift `[t]` to `[t] ^ p`. -/
 @[simp]
 lemma frobEnd_teichmuller : frobEnd (teichmuller p t) = teichmuller p t ^ p := by
-  rw [show frobEnd (teichmuller p t) = teichmuller p (frobEnd t) from smul_teichmuller _ t,
-    OFlat.frobEnd_apply, map_pow]
+  simpa only [frobEnd_eq_frobenius] using WittVector.frobenius_teichmuller t
 
 /-- The `j`-th iterate of `φ` sends `[x]` to `[x ^ p ^ j]`. -/
 lemma iterate_frobEnd_teichmuller (j : ℕ) (x : OFlat) :
     frobEnd^[j] (teichmuller p x) = teichmuller p (x ^ p ^ j) := by
-  induction j with
-  | zero => simp
-  | succ j ih => simp [iterate_succ_apply', ih, ← map_pow, ← pow_mul, ← pow_succ]
+  rw [funext frobEnd_eq_frobenius, map_pow]
+  exact WittVector.iterate_frobenius_teichmuller x j
 
 /-- The untilt of `φ ^ n g t` is `(g t^♯) ^ p ^ n`. -/
 lemma untilt_ofAdd_smul (n : ℕ) (g : Gp p) (t : OFlat) :

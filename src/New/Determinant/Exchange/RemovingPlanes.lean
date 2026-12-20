@@ -606,6 +606,9 @@ lemma RowColExchangeIdentity.of_planeConstantTerm_eq {V' : Space E r' t'}
         field
 
 -- Both sides of Poisson's formula descend by the same constant-term argument.
+/-- Descends a `RowColExchangeIdentity` by removing one hyperbolic plane from `V'` (via `X`):
+integrating `coneIntegrand` and taking `realSlice A U 0 y` preserves the exchange identity while
+shifting the `L`-value product index by `1` and absorbing `lSharp 𝔠 (z + 1)`. -/
 private theorem RowColExchangeIdentity.descendCone {V' : Space E r' t'}
     (A : W'.Splitting W Unit) [IsBaseAdapted A] {μ : NumberField.InfinitePlace E → ℤ}
     {ℓ : SplitTameChar E μ → ℝ} {V : Space E r t} (X : V'.Splitting V Unit) [IsBaseAdapted X]

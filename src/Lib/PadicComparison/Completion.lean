@@ -1,9 +1,11 @@
 module
 
 import Mathlib.Algebra.Category.Grp.Ulift
-import Mathlib.RingTheory.Regular.Category
+import Mathlib.Algebra.Category.ModuleCat.Ulift
 import Mathlib.RingTheory.Regular.IsSMulRegular
-import Mathlib.RingTheory.RegularLocalRing.Defs
+import TauCeti.Algebra.Category.ModuleCat.QuotSMulTop
+import TauCeti.CategoryTheory.Abelian.FunctorCohomology.DerivedComplete
+import TauCeti.RingTheory.AdicCompletion.Bijective
 import TauCeti.RingTheory.AdicCompletion.DerivedComplete.BaseChange
 public import Lib.General.Algebra.CohomologyBaseChange
 
@@ -99,52 +101,18 @@ lemma IsDerivedComplete.pi {ι : Type*} (h : IsDerivedComplete π X) :
   -- `shiftDiff` acts on sequences in `ι → X` coordinate by coordinate
   (swap_bijective.comp h.comp_left).comp swap_bijective
 
-/-- Derived `π`-completeness in the sense of `New.shiftDiff` implies Tau Ceti's
+/-- Derived `π`-completeness in the sense of `New.shiftDiff` agrees with Tau Ceti's
 `TauCeti.IsDerivedComplete` for the principal ideal `(π)`. -/
-private lemma IsDerivedComplete.toTauCeti (h : IsDerivedComplete π X) :
-    TauCeti.IsDerivedComplete (span {π}) X := by
-  rw [TauCeti.isDerivedComplete_iff]
-  intro f hf
-  obtain ⟨r, rfl⟩ := mem_span_singleton'.1 hf
-  refine ⟨(injective_iff_map_eq_zero _).2 fun x hx ↦ funext fun k ↦ ?_, fun y ↦ ?_⟩
-  · -- For each `k`, the sequence `j ↦ r ^ j • x (k + j)` is killed by `shiftDiff X π`.
-    have hz : shiftDiff X π (fun j ↦ r ^ j • x (k + j)) = shiftDiff X π 0 := by
-      funext j
-      have hjk := congrFun hx (k + j)
-      simp only [TauCeti.telescope_apply, Pi.zero_apply] at hjk
-      simp only [shiftDiff, Pi.zero_apply, smul_zero, sub_zero, pow_succ, mul_smul, ← add_assoc]
-      rw [smul_comm π (r ^ j), smul_comm π r, ← mul_smul r π, ← smul_sub, hjk, smul_zero]
-    simpa using congrFun (h.injective hz) 0
-  · -- Solve `shiftDiff X π (z k) j = r ^ j • y (k + j)` for each `k`;
-    -- then `z k 1 = r • z (k + 1) 0`.
-    choose z hz using fun k ↦ h.surjective fun j ↦ r ^ j • y (k + j)
-    have hshift (k : ℕ) : (fun j ↦ z k (j + 1)) = fun j ↦ r • z (k + 1) j := by
-      refine h.injective (funext fun j ↦ ?_)
-      have h1 := congrFun (hz k) (j + 1)
-      have h2 := congrFun (hz (k + 1)) j
-      simp only [shiftDiff] at h1 h2 ⊢
-      rw [h1, smul_comm π r, ← smul_sub, h2, ← mul_smul, ← pow_succ',
-        show k + 1 + j = k + (j + 1) by omega]
-    refine ⟨fun k ↦ z k 0, funext fun k ↦ ?_⟩
-    have h0 := congrFun (hz k) 0
-    have h1 := congrFun (hshift k) 0
-    simp only [TauCeti.telescope_apply, shiftDiff, pow_zero, one_smul, add_zero] at h0 ⊢
-    rw [mul_comm, mul_smul, ← h1, h0]
-
-/-- Tau Ceti's `TauCeti.IsDerivedComplete` for `(π)` implies derived `π`-completeness in the sense
-of `New.shiftDiff`. -/
-private lemma IsDerivedComplete.ofTauCeti (h : TauCeti.IsDerivedComplete (span {π}) X) :
-    IsDerivedComplete π X := by
-  have h_eq : ⇑(TauCeti.telescope X π) = shiftDiff X π :=
-    funext fun x ↦ funext fun j ↦ TauCeti.telescope_apply π x j
-  rw [IsDerivedComplete, ← h_eq]
-  exact h.bijective (mem_span_singleton_self π)
+private lemma tauCeti_iff : IsDerivedComplete π X ↔ TauCeti.IsDerivedComplete (span {π}) X := by
+  rw [IsDerivedComplete, ← show ⇑(TauCeti.telescope X π) = shiftDiff X π from
+    funext fun _ ↦ funext fun _ ↦ TauCeti.telescope_apply ..,
+    TauCeti.isDerivedComplete_span_singleton_iff]
 
 /-- A retract, up to a power of `π`, of a derived π-complete module is derived π-complete. -/
 lemma IsDerivedComplete.of_retract (hE : IsDerivedComplete π E) (m : ℕ) (a : E →ₗ[W] X)
     (b : X →ₗ[W] E) (hab : ∀ x : X, a (b x) = π ^ m • x) :
     IsDerivedComplete π X :=
-  IsDerivedComplete.ofTauCeti <| hE.toTauCeti.of_comp_eq_smul a b hab <|
+  tauCeti_iff.2 <| (tauCeti_iff.1 hE).of_comp_eq_smul a b hab <|
     span_le.2 <| Set.singleton_subset_iff.2 ⟨m, mem_span_singleton_self _⟩
 
 /-- Linear isomorphisms preserve derived completeness across modules. -/
@@ -160,31 +128,26 @@ lemma IsDerivedComplete.baseChange [IsDomain W] [IsDiscreteValuationRing W]
     (hS : IsDerivedComplete (algebraMap W S π) S)
     (h_rank : Module.rank W X < Cardinal.aleph0) :
     IsDerivedComplete (algebraMap W S π) (S ⊗[W] X) :=
-  IsDerivedComplete.ofTauCeti <| hW.toTauCeti.baseChange hX.toTauCeti h_rank S hS.toTauCeti
+  tauCeti_iff.2 <| (tauCeti_iff.1 hW).baseChange (tauCeti_iff.1 hX) h_rank S (tauCeti_iff.1 hS)
+
+private abbrev liftMod (Φ : C ⥤ ModuleCat S) := Φ ⋙ uliftFunctor.{1, 0} S
+
+private lemma act_eq_moduleScalarAction (Φ : C ⥤ ModuleCat S) (s : S) :
+    (act (F := moduleCoeff Φ) s).asHom = (moduleScalarAction (liftMod Φ) s).asHom := by
+  ext A ⟨y⟩; exact (moduleScalarAction_app_apply (liftMod Φ) s A ⟨y⟩).symm
+
+private def extActionEquiv (Φ : C ⥤ ModuleCat S) (N : AbFunctor C) (n : ℕ) :
+    H N (moduleCoeff Φ) n ≃ₗ[S]
+      TauCeti.Abelian.ExtWithAction (moduleScalarAction (liftMod Φ)) N n :=
+  AddEquiv.toLinearEquiv (.refl _) fun s x ↦
+    congrArg (fun f ↦ x.comp (Abelian.Ext.mk₀ f) (add_zero n)) (act_eq_moduleScalarAction Φ s)
 
 /-- If every value of `Φ` is derived `a`-complete, so is the cohomology `Hⁿ(N, Φ)`. -/
 lemma IsDerivedComplete.cohomology (h_complete : ∀ A : C, IsDerivedComplete a (Φ.obj A))
     (N : AbFunctor C) (n : ℕ) : IsDerivedComplete a (H N (moduleCoeff Φ) n) := by
-  -- `shiftDiff` is induced by an endomorphism `δ` of the coefficients `∏ Φ` (product over `ℕ`).
-  -- It is an isomorphism by `h_complete`, and cohomology commutes with products (`H.pi_bijective`).
-  let P : AbFunctor C := piAbFunctor fun _ : ℕ ↦ moduleCoeff Φ
-  let π (j : ℕ) : P ⟶ moduleCoeff Φ := piAbFunctor.π (fun _ ↦ moduleCoeff Φ) j
-  let δ : P ⟶ P := piAbFunctor.lift fun j ↦ π j - π (j + 1) ≫ End.asHom (act a)
-  have δ_iso : IsIso δ :=
-    (isoOfAppBijective δ fun A ↦ ((h_complete A).congr moduleEquiv.symm :)).isIso_hom
-  have square (x : H N P n) :
-      (shiftDiff _ a fun j ↦ push N (π j) n x) = fun j ↦ push N (π j) n (push N δ n x) := by
-    funext j
-    -- `δ ≫ π j = π j - π (j + 1) ≫ act a`, and `push` is additive in the map of coefficients
-    have h_sub : pushHom N P (moduleCoeff Φ) n (π j - π (j + 1) ≫ End.asHom (act a)) x =
-        pushHom N P (moduleCoeff Φ) n (π j) x -
-          pushHom N P (moduleCoeff Φ) n (π (j + 1) ≫ End.asHom (act a)) x := by
-      rw [_root_.map_sub, AddMonoidHom.sub_apply]
-    simp only [shiftDiff, smul_eq_push, ← push_comp, π, δ]
-    exact h_sub.symm
-  have push_δ : Bijective (push N δ n) := push_bijective_of_isIso δ_iso n
-  have push_π : Bijective fun (x : H N P n) (j : ℕ) ↦ push N (π j) n x := pi_bijective n
-  exact (Comparison.bijective_iff_of_comm_sq square push_π push_π).1 push_δ
+  exact tauCeti_iff.2 <| (isDerivedComplete_extWithAction (Φ := liftMod Φ) (fun A ↦
+    (tauCeti_iff.1 (h_complete A)).of_linearEquiv ULift.moduleEquiv.symm) N n).of_linearEquiv
+    (extActionEquiv Φ N n).symm
 
 /-! ### Reduction modulo a scalar and the adic step -/
 
@@ -236,48 +199,15 @@ zero. -/
 @[stacks 09B9 "for a principal ideal, and for any divisible submodule"]
 lemma IsDerivedComplete.eq_zero_of_mem_of_isSMulDivisible (hX : IsDerivedComplete π X)
     {K : Submodule W X} (hK : IsSMulDivisible K π) {x : X} (hx : x ∈ K) : x = 0 := by
-  have h_bot := hX.toTauCeti.eq_bot_of_le_pointwise_smul (mem_span_singleton_self π) (K := K)
-    (fun y hy ↦ by
-      obtain ⟨z, hz⟩ := hK ⟨y, hy⟩
-      exact (Submodule.mem_smul_pointwise_iff_exists y π K).2
-        ⟨z, z.property, congrArg Subtype.val hz⟩)
-  simpa [h_bot] using hx
+  exact (Submodule.eq_bot_iff K).1 ((tauCeti_iff.1 hX).eq_bot_of_le_pointwise_smul
+    (mem_span_singleton_self π) fun y hy ↦ let ⟨z, hz⟩ := hK ⟨y, hy⟩
+      (Submodule.mem_smul_pointwise_iff_exists y π K).2 ⟨z, z.2, congrArg Subtype.val hz⟩) x hx
 
-/-- Given a morphism `(f₁, f₂, g)` of long exact sequences where `g` is bijective in every degree,
-every element in the kernel of `f₂ n` is the image under `L.f n` of an element in the kernel of
-`f₁ n`. -/
-private lemma LongExactSeq.Hom.exists_mem_ker_of_bijective.{u} {L L' : LongExactSeq.{u}}
-    {f₁ : ∀ n, L.A n →+ L'.A n} {f₂ : ∀ n, L.B n →+ L'.B n} {g : ∀ n, L.C n →+ L'.C n}
-    (h : L.Hom L' f₁ f₂ g) (hg : ∀ n, Bijective (g n)) (n : ℕ) {b : L.B n} (hb : f₂ n b = 0) :
-    ∃ z : L.A n, f₁ n z = 0 ∧ L.f n z = b := by
-  -- In the rotated sequences `g` becomes `L.f n`, so lifting `b` over `0` needs surjectivity in
-  -- degree `n - 1` (and the identity in degree `-1`).
-  refine h.rotate.exists_preimage (n := n) ?_ (hg n).injective 0 b (hb.trans (map_zero _).symm)
-  cases n with
-  | zero =>
-    -- degree `-1`: the rotated comparison map is the identity
-    exact fun y ↦ ⟨y, rfl⟩
-  | succ m =>
-    -- degree `n - 1`: `g m` is surjective
-    exact (hg m).surjective
-
-/-- Given short exact sequences `0 → Φ → Φ → G → 0` and `0 → Φ' → Φ' → G' → 0` whose first maps
-are multiplication by `a`, a morphism `β : φ ⋙ Φ ⟶ Φ'` inducing `γ : φ ⋙ G ⟶ G'` on the quotients
-yields a morphism between the covariant long exact cohomology sequences along `α`. -/
-private lemma Comparison.pull_hom_covariant_mod {q' : moduleCoeff Φ' ⟶ G'} {γ : φ ⋙ G ⟶ G'}
-    {zero_comp : End.asHom (act a) ≫ q = 0}
-    {zero_comp' : End.asHom (act a) ≫ q' = 0}
-    (h_short : (ShortComplex.mk (End.asHom (act a)) q zero_comp).ShortExact)
-    (h_short' : (ShortComplex.mk (End.asHom (act a)) q' zero_comp').ShortExact)
-    (h_comm : coeffMap β ≫ q' = φ.whiskerLeft q ≫ γ) :
-    (LongExactSeq.covariant h_short N).Hom (LongExactSeq.covariant h_short' N')
-      ((ofModuleHom φ β).pull α) ((ofModuleHom φ β).pull α) ((of φ γ).pull α) := by
-  have h_linear :
-      φ.whiskerLeft (act (F := moduleCoeff Φ) a).asHom ≫ coeffMap β =
-        coeffMap β ≫ End.asHom (act a) := by
-    ext
-    apply_rules [up_inj.mpr, LinearMap.map_smul]
-  exact pull_hom_covariant h_short h_short' ⟨coeffMap β, coeffMap β, γ, h_linear.symm, h_comm⟩ α
+private lemma isBijective_iff_extComparison {F : AbFunctor C} {F' : AbFunctor C'}
+    (c : Comparison F F') (a : N' ⟶ c.functor ⋙ N) :
+    c.IsBijective a ↔ IsExtComparisonBijective c.functor c.coeffHom a :=
+  (forall_congr' fun n ↦ by rw [show ⇑(c.pull a n) = _ from
+    funext fun _ ↦ (extComparison_apply ..).symm]).trans (isExtComparisonBijective_iff ..).symm
 
 /-- The adic step. Let `α : N' ⟶ φ ⋙ N`, let `0 → Φ → Φ → G → 0` and `0 → Φ' → Φ' → G' → 0` be exact
 with first maps multiplication by `a`, and let `β : φ ⋙ Φ ⟶ Φ'` induce `γ : φ ⋙ G ⟶ G'` on the
@@ -294,33 +224,23 @@ lemma Comparison.IsBijective.of_mod {q' : moduleCoeff Φ' ⟶ G'} {γ : φ ⋙ G
     (h_target : ∀ n : ℕ, IsDerivedComplete a (H N' (moduleCoeff Φ') n))
     (hγ : (of φ γ).IsBijective α) :
     (ofModuleHom φ β).IsBijective α := by
-  obtain ⟨zero_comp, h_short⟩ := h_exact
-  obtain ⟨zero_comp', h_short'⟩ := h_exact'
-  -- Compare the long exact sequences of `0 → Φ → Φ → G → 0` and `0 → Φ' → Φ' → G' → 0`.
-  have ladder : (LongExactSeq.covariant h_short N).Hom (LongExactSeq.covariant h_short' N')
-      ((ofModuleHom φ β).pull α) ((ofModuleHom φ β).pull α) ((of φ γ).pull α) :=
-    pull_hom_covariant_mod h_short h_short' h_comm
-  -- The kernel is `a`-divisible, as the comparison mod `a` is injective in degree `n` and
-  -- surjective in degree `n - 1`.
-  have ker_div (n : ℕ) : IsSMulDivisible (pullₗ β α n).ker a := fun b ↦ by
-    -- In the rotated sequences the map `g` is multiplication by `a`, so lifting `b` in the kernel
-    -- writes it as `a` times an element of the kernel.
-    obtain ⟨z, hz_ker, hz⟩ := ladder.exists_mem_ker_of_bijective hγ n b.prop
-    exact ⟨⟨z, hz_ker⟩, Subtype.ext hz⟩
-  have complete (n : ℕ) : IsDerivedComplete a (H N (moduleCoeff Φ) n) := h_source n (ker_div n)
-  -- The kernel is a divisible submodule of a complete module, hence zero.
-  have inj (n : ℕ) : Injective (pullₗ β α n) := (injective_iff_map_eq_zero _).mpr fun x hx ↦
-    (complete n).eq_zero_of_mem_of_isSMulDivisible (ker_div n) hx
-  -- The comparison is onto mod `a`, by injectivity in degree `n + 1`; approximate.
-  have surj_mod (n : ℕ) (y : H N' (moduleCoeff Φ') n) :
-      ∃ (x : H N (moduleCoeff Φ) n) (z : H N' (moduleCoeff Φ') n), y = pullₗ β α n x + a • z := by
-    -- lift a preimage `w` of the reduction of `y` with the ladder, whose `f` is multiplication
-    -- by `a`
-    obtain ⟨w, hw⟩ := (hγ n).surjective ((LongExactSeq.covariant h_short' N').g n y)
-    obtain ⟨x, ⟨z, hz⟩, -⟩ := ladder.exists_preimage_mod_f (inj (n + 1)) y w hw
-    exact ⟨x, z, hz⟩
-  exact fun n ↦ ⟨inj n,
-    (h_target n).exists_apply_eq_of_approx (complete n) (pullₗ β α n) (fun y ↦ y) (surj_mod n)⟩
+  let β' : φ ⋙ liftMod Φ ⟶ liftMod Φ' := whiskerRight β (uliftFunctor.{1, 0} S)
+  have hker (n : ℕ) (x : H N (moduleCoeff Φ) n) :
+      x ∈ (pullₗ β α n).ker ↔ extActionEquiv Φ N n x ∈ (extComparisonLinearMap β' α n).ker := by
+    rw [LinearMap.mem_ker, LinearMap.mem_ker,
+      ← (TauCeti.Abelian.ExtWithAction.toExt _).map_eq_zero_iff, extComparisonLinearMap_apply,
+      extComparison_apply, TauCeti.Abelian.ExtWithAction.toExt_apply]
+    rfl
+  exact (isBijective_iff_extComparison (ofModuleHom φ β) α).2 <| IsExtComparisonBijective.of_mod
+    (β := β') ((TauCeti.modShortExact_iff _ _).2 (act_eq_moduleScalarAction Φ a ▸ h_exact))
+    ((TauCeti.modShortExact_iff _ _).2 (act_eq_moduleScalarAction Φ' a ▸ h_exact')) h_comm
+    (fun n hdiv ↦ (tauCeti_iff.1 <| h_source n fun ⟨x, hx⟩ ↦
+      let ⟨⟨y, hy⟩, hyx⟩ := (TauCeti.isSMulDivisible_iff _ _).1 hdiv ⟨x, (hker n x).1 hx⟩
+      ⟨⟨y, (hker n y).2 hy⟩, Subtype.ext <|
+        ((extActionEquiv Φ N n).map_smul a y).trans (congrArg Subtype.val hyx)⟩).of_linearEquiv
+      (extActionEquiv Φ N n))
+    (fun n ↦ (tauCeti_iff.1 (h_target n)).of_linearEquiv (extActionEquiv Φ' N' n))
+    ((isBijective_iff_extComparison (of φ γ) α).1 hγ)
 
 /-! ### p-adic completion of algebras and modules -/
 
@@ -378,17 +298,7 @@ lemma isCompletionBijective_completion :
 lemma IsCompletionBijective.linearMap_comp_bijective {j : X →ₗ[W] E}
     (h_bij : IsCompletionBijective p j) [Module W Y] [IsAdicComplete (span {(p : W)}) Y] :
     Bijective fun f : E →ₗ[W] Y ↦ f ∘ₗ j := by
-  -- The inverse extends `g`: map `E` to its completion, identify that with the completion of `X`
-  -- by `h_bij`, apply the completion of `g`, and use that `Y` is its own completion.
-  let I : Ideal W := span {(p : W)}
-  let extend (g : X →ₗ[W] Y) : E →ₗ[W] Y :=
-    (ofLinearEquiv I Y).symm.toLinearMap ∘ₗ
-      (AdicCompletion.map I g ∘ₗ (ofBijective _ h_bij).symm.toLinearMap).restrictScalars W ∘ₗ of I E
-  refine bijective_iff_has_inverse.mpr ⟨extend, fun f ↦ ?_, fun g ↦ ?_⟩
-  · ext y
-    simp [extend, I, ← map_of, ← AdicCompletion.map_comp_apply, symm_apply_eq]
-  · ext x
-    simp [extend, I, ← map_of, symm_apply_eq]
+  exact AdicCompletion.bijective_comp_of_map_bijective h_bij
 
 /-- A reduction modulo `p` of the `p`-adic completion of `B` restricts to a reduction modulo `p`
 of `B`. -/
@@ -425,17 +335,11 @@ lemma HasFlatBaseChange.isBijective_of_isReductionMod [ThePrime p]
     (ofModuleHom (𝟭 C) j).IsBijective (𝟙 N) := by
   -- Apply `Comparison.IsBijective.of_mod` with `a = p`. Both `S ⊗ Θ` and `X` are
   -- `p`-torsion-free, and both reduce mod `p` to the same functor, `X` mod `p`.
-  let modp : ModuleCat S ⥤ ModuleCat S :=
-    { obj M := ModuleCat.of S (QuotSMulTop (p : S) M)
-      map f := ofHom (QuotSMulTop.map (p : S) f.hom) }
-  let reduce : 𝟭 (ModuleCat S) ⟶ modp := { app _ := ↟(Submodule.mkQ _) }
-  let q : asModules X ⟶ asModules X ⋙ modp := (asModules X).whiskerLeft reduce
+  let q := (asModules X).whiskerLeft (TauCeti.ModuleCat.quotSMulTopNatTrans S (p : S))
   have isMod_q (A : C) : IsReductionMod p (q.app A).hom.toAddMonoidHom := by
-    -- `q.app A` is the quotient map by `p`, and `p • x = (p : S) • x`
-    refine ⟨Submodule.mkQ_surjective _, ?_⟩
-    have h_exact_mkQ : Exact (fun x : X.obj A ↦ (p : S) • x) (q.app A).hom.toAddMonoidHom :=
-      exact_lsmul_mkQ_smul_top (X.obj A) (p : S)
-    simpa [← Nat.cast_smul_eq_nsmul S] using h_exact_mkQ
+    have ⟨hs, he⟩ := (TauCeti.isSMulReductionMod_iff _ _).1 <|
+      TauCeti.ModuleCat.isSMulReductionMod_quotSMulTopNatTrans_app S (p : S) ((asModules X).obj A)
+    exact ⟨hs, fun x ↦ (he x).trans <| by simp [← Nat.cast_smul_eq_nsmul S]⟩
   have reg_ten (A : C) : IsSMulRegular (S ⊗[W] Θ.obj A) p := fun _ _ e ↦
     (hΘ A).isSMulRegular_natCast.lTensor S (mod_cast e)
   have h_exact_source : ModShortExact (p : S) (coeffMap (j ≫ q)) :=

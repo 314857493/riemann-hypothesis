@@ -100,6 +100,9 @@ lemma aeval_root_finAdele_map (q : E[X]) :
       (AdjoinRoot.mk P q : 𝔸f (AdjoinRoot P)) := by
   simp [← aeval_eq, aeval_eq_sum_range, smul_def, algebraMap_eq_finAdeleIncl]
 
+/-- Because `finiteAdeleExtension` is the unique continuous extension of `algebraMap` from `E` to
+`AdjoinRoot P` on finite adeles, evaluating `q : (𝔸f E)[X]` at `root P` via `aeval` agrees with
+`eval₂` along `finiteAdeleExtension`. -/
 private lemma aeval_root_finAdele_eq_eval₂ (q : (𝔸f E)[X]) :
     aeval (root P : 𝔸f (AdjoinRoot P)) q =
       q.eval₂ (IsDedekindDomain.finiteAdeleExtension (𝓞 E) E (𝓞 (AdjoinRoot P)) (AdjoinRoot P))

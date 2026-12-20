@@ -6,10 +6,10 @@ public import Mathlib.CategoryTheory.Monoidal.Cartesian.FunctorCategory
 import Mathlib.Algebra.AddConstMap.Basic
 import Mathlib.Algebra.Category.Grp.Ulift
 import Mathlib.Algebra.Category.Grp.Zero
-import Mathlib.Algebra.Order.Star.Rat
 public import Lib.PadicComparison.Descent.AlmostDescent
 import Lib.PadicComparison.Descent.TestCovers
 public import TauCeti.Data.Nat.Factorial.Basic
+import TauCeti.Algebra.Algebra.PeriodicSequences.Hom
 
 /-!
 # Wang sequence on C × Bℕ, lines, and root systems of units via periodic sequences
@@ -565,57 +565,29 @@ lemma periodicSeq.koszulExact_shift :
     fun x hx ↦ (ab_exact_iff _).mp h_exact.exact x (sub_eq_zero.mpr hx),
     h_exact.ab_surjective_g⟩
 
+/-- Ring equivalence between `periodicSeq R` and `TauCeti.periodicSequences R R`. -/
+private def periodicSeq.equivTauCeti : periodicSeq R ≃+* TauCeti.periodicSequences R R :=
+  (Subalgebra.equivOfEq _ _ <| SetLike.ext fun _ ↦
+    ⟨fun hf ↦ TauCeti.mem_periodicSequences_iff.mpr <|
+        let ⟨n, hn⟩ := hf.exists; ⟨n !, factorial_pos n, hn⟩,
+      fun hf ↦ let ⟨n, hn, hp⟩ := TauCeti.mem_periodicSequences_iff.mp hf
+        mem_of_periodic n hn hp⟩).toRingEquiv
+
+private lemma periodicSeq.equivTauCeti_const (c : R) :
+    equivTauCeti (R := R) (algebraMap R (periodicSeq R) c) =
+      TauCeti.periodicSequences.const R R c :=
+  Subtype.ext (TauCeti.periodicSequences.const_apply_val c).symm
+
 /-- For a ring map ψ from the periodic R-valued sequences to a ring without zero divisors and
 finitely many sequences w_i, there is one index k with ψ(w_i) = ψ(w_i(k)) for all i, w_i(k)
 read as a constant sequence. -/
 lemma periodicSeq.exists_eq_eval {ι : Sort*} [Finite ι] (ψ : periodicSeq R →+* D)
     (w : ι → periodicSeq R) :
     ∃ k : ℕ, ∀ i : ι, ψ (w i) = ψ (algebraMap R (periodicSeq R) ((w i).val k)) := by
-  -- Let `N !` be a common period. If every `k` fails for some sequence `w (f k)`, then the product
-  -- over `k < N !` of `w (f k)` minus its value at `k` is `0`, while `ψ` of each factor is not.
-  obtain ⟨N, hN⟩ : ∃ N : ℕ, ∀ i : ι, Periodic (w i).val N ! :=
-    (eventually_all.mpr fun i ↦ (w i).prop).exists
-  by_contra! h_bad : ∀ k : ℕ, ∃ i : ι, ψ (w i) ≠ ψ (algebraMap R (periodicSeq R) ((w i).val k))
-  choose f hf using h_bad
-  have h_prod :
-      ∏ k ∈ range N !, (w (f k) - algebraMap R (periodicSeq R) ((w (f k)).val k)) = 0 := by
-    ext x
-    -- at `x` the factor of index `x % N !` vanishes
-    simp [prod_eq_zero (mem_range.mpr (x.mod_lt pos')), (hN _).map_mod_nat]
-  simpa [prod_eq_zero_iff, sub_eq_zero, hf] using congrArg ψ h_prod
-
-/-- For characters `ζ`, `r`, `u` of `ℚ≥0` into a domain `E` with `u 1 = r 1 ≠ 0` and `ζ a` a
-primitive root of unity of order the denominator of `a`, there exist exponents `a : ℕ → ℕ` such
-that `ζ (1 / n!) ^ (a n) * r (1 / n!) = u (1 / n!)`, uniquely modulo `n!`, and consequently
-`(ζ ^ a m * r) t = u t` for every `t` and all sufficiently large `m`. -/
-private lemma exists_kummerExp (ζ r u : Multiplicative ℚ≥0 →* E) (hr_ne : r (ofAdd 1) ≠ 0)
-    (hζ : ∀ a : Multiplicative ℚ≥0, IsPrimitiveRoot (ζ a) a.toAdd.den)
-    (hu : u (ofAdd 1) = r (ofAdd 1)) :
-    ∃ a : ℕ → ℕ,
-      (∀ n k : ℕ, ζ (ofAdd (n ! : ℚ≥0)⁻¹) ^ k * r (ofAdd (n ! : ℚ≥0)⁻¹) =
-          u (ofAdd (n ! : ℚ≥0)⁻¹) → a n = k % n !) ∧
-      ∀ t : Multiplicative ℚ≥0, ∀ᶠ m in atTop, (ζ ^ a m * r) t = u t := by
-  -- Write `q n = 1 / n !`. Both `u (q n)` and `r (q n)` are `n !`-th roots of `r 1`, so they differ
-  -- by a power `a n` of the primitive root `ζ (q n)`.
-  let q (n : ℕ) : Multiplicative ℚ≥0 := ofAdd (n ! : ℚ≥0)⁻¹
-  have h_one (n : ℕ) : ofAdd 1 = q n ^ n ! := by simp [q, ← ofAdd_nsmul]
-  have h_prim {n : ℕ} : IsPrimitiveRoot (ζ (q n)) n ! := by
-    simpa [q, NeZero.ne, den_inv_of_ne_zero] using hζ (q n)
-  have h_root (n : ℕ) : ∃ k ∈ range n !, ζ (q n) ^ k * r (q n) = u (q n) := by
-    have h_pow : u (q n) ^ n ! = r (q n) ^ n ! := by simpa [h_one n] using hu
-    rwa [← Polynomial.mem_nthRoots pos', h_prim.nthRoots_eq rfl, Multiset.mem_map] at h_pow
-  choose a ha_lt ha using h_root
-  refine ⟨a, fun n k hk ↦ ?_, fun t ↦ ?_⟩
-  · -- the exponent `a n` is unique modulo `n !`
-    have hr : r (q n) ≠ 0 :=
-      ne_zero_pow (factorial_ne_zero n) (by rwa [← map_pow, ← h_one n])
-    refine h_prim.pow_inj (mem_range.mp (ha_lt n)) (mod_lt k pos') (mul_right_cancel₀ hr ?_)
-    rw [← pow_eq_pow_mod k h_prim.pow_eq_one, ha, hk]
-  · -- `a m` works at every `t` that is a multiple of `1 / m !`, so at a given `t` for large `m`
-    filter_upwards [mem_atTop t.toAdd.den] with m hm
-    have h_pow : q m ^ (t.toAdd.num * (m ! / t.toAdd.den)) = t :=
-      toAdd.injective (by simp [q, field, dvd_factorial, hm])
-    rw [← h_pow, map_pow, map_pow, ← ha m, MonoidHom.mul_apply, MonoidHom.pow_apply]
+  have h :=
+    TauCeti.periodicSequences.exists_eq_eval (ψ.comp equivTauCeti.symm.toRingHom) (equivTauCeti ∘ w)
+  simp [← equivTauCeti_const] at h
+  exact h
 
 /-- The Kummer torsor. Let `ζ`, `r`, `u` be characters of `ℚ≥0` in a domain `E`, with `ζ a` a
 primitive root of unity of order the denominator of `a` and `u 1 = r 1 ≠ 0`. Let `D` be a ring
@@ -629,39 +601,18 @@ lemma periodicSeq.existsUnique_hom (f : R →+* D) (s : D → E) (ζ r u : Multi
     (hu : u (ofAdd 1) = r (ofAdd 1)) :
     ∃! ϕ : periodicSeq R →+* D,
       ϕ.comp (algebraMap R (periodicSeq R)) = f ∧ ∀ n : Multiplicative ℚ≥0, s (ϕ (x n)) = u n := by
-  -- A periodic sequence `y` takes the same value at the Kummer exponents `a n` for all large `n`,
-  -- and `ϕ y` is `f` of that value.
-  let q (n : ℕ) : Multiplicative ℚ≥0 := ofAdd (n ! : ℚ≥0)⁻¹
-  obtain ⟨a, h_mod, h_large⟩ := exists_kummerExp ζ r u hr_ne hζ hu
-  -- a sequence `y` of period `(N y) !` has the same value at every such exponent `k`
-  choose N hN using fun y : periodicSeq R ↦ y.prop.exists
-  have h_val (y : periodicSeq R) (k : ℕ) (hk : ζ (q (N y)) ^ k * r (q (N y)) = u (q (N y))) :
-      y.val (a (N y)) = y.val k := by rw [h_mod (N y) k hk, (hN y).map_mod_nat]
-  have h_lim (y : periodicSeq R) : (fun _ ↦ y.val (a (N y))) =ᶠ[atTop] fun m ↦ y.val (a m) :=
-    (h_large (q (N y))).mono fun m h_m ↦ h_val y (a m) h_m
-  -- the limit of `y (a m)` is a ring map in `y`
-  let lim : periodicSeq R →+* R :=
-    { toFun y := y.val (a (N y))
-      map_one' := rfl
-      map_zero' := rfl
-      map_mul' y y' :=
-        eventually_const.mp ((h_lim (y * y')).trans ((h_lim y).mul (h_lim y')).symm)
-      map_add' y y' :=
-        eventually_const.mp ((h_lim (y + y')).trans ((h_lim y).add (h_lim y')).symm) }
-  refine ⟨f.comp lim, ⟨rfl, fun t ↦ ?_⟩, ?_⟩
-  · obtain ⟨m, h_eq, h_exp⟩ : ∃ m : ℕ,
-        (x t).val (a (N (x t))) = (x t).val (a m) ∧ (ζ ^ a m * r) t = u t :=
-      ((h_lim (x t)).and (h_large t)).exists
-    change s (f ((x t).val (a (N (x t))))) = u t
-    rw [h_eq, hx, h_exp]
-  · rintro ψ ⟨rfl, hψ⟩
-    ext y
-    -- `ψ` is evaluation at one index `k` on both `y` and `x (q (N y))`; the latter pins `k` down
-    obtain ⟨k, hk⟩ := exists_eq_eval ψ ![y, x (q (N y))]
-    have hk_x : ψ (x (q (N y))) = ψ (algebraMap R (periodicSeq R) ((x (q (N y))).val k)) := hk 1
-    have h_exp : (ζ ^ k * r) (q (N y)) = u (q (N y)) := by rw [← hx, ← hψ, hk_x, RingHom.comp_apply]
-    calc ψ y = ψ (algebraMap R (periodicSeq R) (y.val k)) := hk 0
-      _ = ψ (algebraMap R (periodicSeq R) (y.val (a (N y)))) := by rw [h_val y k h_exp]
+  let e := equivTauCeti (R := R)
+  have h_const : e.toRingHom.comp (algebraMap R (periodicSeq R)) =
+      (TauCeti.periodicSequences.const R R : R →+* _) := RingHom.ext equivTauCeti_const
+  obtain ⟨ϕ, ⟨hϕ_comp, hϕ_x⟩, hϕ_uniq⟩ :=
+    TauCeti.periodicSequences.existsUnique_ringHom (R := R) f s ζ r u (e ∘ x) hx hr_ne hζ hu
+  refine ⟨ϕ.comp e.toRingHom, ⟨by rw [RingHom.comp_assoc, h_const, hϕ_comp], hϕ_x⟩,
+    fun ψ ⟨hψ_comp, hψ_x⟩ ↦ ?_⟩
+  have hψ := hϕ_uniq (ψ.comp e.symm.toRingHom)
+    ⟨by rw [← h_const, ← RingHom.comp_assoc, RingHom.comp_assoc e.toRingHom,
+        e.symm_toRingHom_comp_toRingHom, RingHom.comp_id, hψ_comp],
+      fun n ↦ by dsimp; rw [e.symm_apply_apply]; exact hψ_x n⟩
+  rw [← hψ, RingHom.comp_assoc, e.symm_toRingHom_comp_toRingHom, RingHom.comp_id]
 
 omit [ThePrime p] [Algebra OFlat R] in
 /-- If the `p`-th power map on `R` is bijective, so is the power map on periodic sequences.
