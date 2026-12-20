@@ -5,6 +5,7 @@ import Mathlib.Algebra.QuadraticAlgebra.NormDeterminant
 import Mathlib.Analysis.Complex.HalfPlane
 import Mathlib.RingTheory.PicardGroup
 import TauCeti.NumberTheory.NumberField.CMField.SumTwoSquares
+import TauCeti.RingTheory.Valuation.Pair.Star
 public import Lib.Adelic.Unitary.ComponentsAndBlockSums
 public import Lib.ClassField.Places.Ideles
 public import Lib.GaloisRep.BaseChange.Defs
@@ -139,24 +140,10 @@ variable {E : Type} {n : Type*} {s : n → ℤˣ} [Field E] [CMType E] [Fintype 
 `b = 1 + x a` of the same norm: `ā a = b̄ b`. -/
 private lemma exists_finAdele_norm_eq_norm_one_add_mul (x : 𝔸f E) :
     ∃ a b : 𝔸f E, 1 + x * a = b ∧ star a * a = star b * b := by
-  -- Patch `x (1 - x)` and `1 + x` along an idempotent `e` to an adele `d` dividing both.
-  obtain ⟨e, d, p, q, he, hd, hp, hq⟩ : ∃ e d p q : 𝔸f E, e * e = e ∧
-      d = x * (1 - x) - e * (x * (1 - x) - (1 + x)) ∧ x * (1 - x) = d * p ∧ 1 + x = d * q := by
-    obtain ⟨e, he, ⟨p, -, hp⟩, -, q, -, hq⟩ := by
-      simpa [-IsIdempotentElem.mul_one_sub_self] using isValuationPair_Ô (x * (1 - x)) (1 + x)
-    exact ⟨e, _, p, q, he, rfl, hp, hq⟩
-  -- As `(2 - x) (1 + x) - x (1 - x) = 2` is a unit, so is `d`, with inverse `z`.
-  obtain ⟨t, ht⟩ : ∃ t : 𝔸f E, t * 2 = 1 :=
-    mod_cast (isUnit_natCast_finAdele (E := E) two_ne_zero).exists_left_inv
-  set z : 𝔸f E := t * ((2 - x) * q - p)
-  have hz : z * d = 1 := by linear_combination ht - t * (2 - x) * hq + t * hp
-  refine ⟨z * (x * (1 - e) - star e), z * (x * (1 - star e) + e), ?_, ?_⟩
-  · -- The second bracket minus `x` times the first is `d`.
-    linear_combination (-1 : 𝔸f E) * hz + z * hd
-  · -- Both brackets have norm `x x̄ (1 - e) (1 - ē) + e ē`, because `e` and `ē` are idempotent.
-    have he_star : star e * star e = star e := by rw [← star_mul, he]
-    simp only [star_mul', star_sub, star_add, star_one, star_star]
-    linear_combination star z * z * (x + star x) * (he_star + he)
+  have h_two : IsUnit (2 : 𝔸f E) := by
+    exact_mod_cast isUnit_natCast_finAdele (E := E) two_ne_zero
+  exact (isValuationPair_iff.mp isValuationPair_Ô).exists_one_add_mul_eq_and_star_mul_self_eq
+    h_two x
 
 /-- Let `E` be a CM field and `σ` an adele of `E`, written as a `1 × 1` matrix. Then there are
 adeles `a` and `b = 1 + σ a` of the same norm: `ā a = b̄ b`. -/
