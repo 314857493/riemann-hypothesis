@@ -1,5 +1,6 @@
 module
 
+import TauCeti.CategoryTheory.Subfunctor.Pullback
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.EnoughProjectives
 public import Mathlib.CategoryTheory.Monoidal.FunctorCategory
 public import Mathlib.CategoryTheory.Monoidal.Types.Basic
@@ -649,12 +650,8 @@ lemma isPullback_iff :
 /-- The preimage of a subfunctor, with its two natural maps, is a pullback of the inclusion. -/
 lemma isPullback_subfunctor_preimage.{w} {D : Type*} [Category D] {X Z : D ⥤ Type w}
     (U : Subfunctor Z) (f : X ⟶ Z) :
-    IsPullback (U.fromPreimage f) (U.preimage f).ι U.ι f := by
-  rw [IsPullback.iff_app]
-  intro B
-  refine (Types.isPullback_iff ..).mpr ⟨rfl, fun _ _ h ↦ Subtype.ext h.2, ?_⟩
-  intro x w (hx : x.val = f.app B w)
-  exact ⟨⟨w, (hx ▸ x.property : f.app B w ∈ U.obj B)⟩, Subtype.ext hx.symm, rfl⟩
+    IsPullback (U.fromPreimage f) (U.preimage f).ι U.ι f :=
+  (U.isPullback_fromPreimage f).flip
 
 /-- The fibre product of `u : W ⟶ Y` and `p : E ⟶ Y` with its two projections is a pull-back
 square. -/

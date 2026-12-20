@@ -364,7 +364,7 @@ omit [(volume : Measure G).IsMulRightInvariant] [LocallyCompactSpace G] [PolishS
 private lemma IsIdempotentKernel.isBoundedMeasurable (hψ : IsIdempotentKernel ψ) :
     IsBoundedMeasurable ψ := by
   let f (z : G) : ℝ := ‖ψ z‖ ^ 2
-  have hf : Integrable f := hψ.toTauCeti.memLp_two.norm.integrable_sq
+  have hf : Integrable f := hψ.memLp_two.norm.integrable_sq
   refine ⟨hψ.continuous.stronglyMeasurable, ∫ z, f z, fun y ↦ ?_⟩
   have h_bound : ‖∫ z, ψ z * ψ (z⁻¹ * y)‖ ≤ ∫ z, (f z + f (y⁻¹ * z)) / 2 := by
     refine norm_integral_le_of_norm_le ((hf.add (hf.comp_mul_left y⁻¹)).div_const 2)
@@ -625,7 +625,7 @@ omit [IsTopologicalGroup G] [(volume : Measure G).IsMulRightInvariant] [LocallyC
 squared absolute value of the kernel. -/
 theorem IsIdempotentKernel.apply_one_nonneg (hψ : IsIdempotentKernel ψ) (hψ_one : ψ 1 = d) :
     0 ≤ d := by
-  rw [Complex.ofReal_injective (hψ_one.symm.trans hψ.toTauCeti.apply_one_eq_integral_norm_sq)]
+  rw [Complex.ofReal_injective (hψ_one.symm.trans hψ.apply_one_eq_integral_norm_sq)]
   positivity
 
 /-- If `w : G → Lp E 2 ν` is bounded strongly measurable and each `w a` represents the right

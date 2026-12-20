@@ -11,6 +11,7 @@ import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
 import Mathlib.RingTheory.TotallySplit
 import Mathlib.Topology.Compactness.CompactlyGeneratedSpace
 import Mathlib.Topology.Germ
+import TauCeti.RepresentationTheory.DiscreteSeries.LowestKType.Order
 import TauCeti.Topology.Instances.Matrix
 public import Lib.DiscreteSeries.FlenstedJensen.RightDerivatives
 public import Lib.General.Analysis.GaussianIntegral
@@ -198,25 +199,12 @@ e_i − e_j with ε_i = ε_j that are positive for l, is K-dominant for the orde
 ε_i = ε_j and l_j < l_i. -/
 theorem HCParam.HasGap.isKDominant_lowestKType :
     IsKDominant ε (-l) l.lowestKType := by
-  intro i j h_sign (_ : -l i < -l j)
-  -- The entries of `l` are distinct and of one parity, so the numbers `l a` and `l a - 1` are all
-  -- distinct, and at most `l i - l j` of them lie in `Ico (l j) (l i)`.
-  let s : Finset (n × Fin 2) := {x | l x.1 - x.2 ∈ Ico (l j) (l i)}
-  have h_card : #s ≤ #(Ico (l j) (l i)) :=
-    card_le_card_of_injOn (fun x ↦ l x.1 - x.2) (by grind [Set.MapsTo]) fun _ ↦ by grind [HasGap]
-  have h_count : (#s : ℤ) = ∑ a : n,
-      ((if l j ≤ l a ∧ l a < l i then 1 else 0) + (if l j < l a ∧ l a ≤ l i then 1 else 0)) := by
-    simp [s, ← sum_boole, Fintype.sum_prod_type]
-  have h_value (m : n) : 2 * l.lowestKType m - l m =
-      twoRho l (fun a b ↦ ε a ≠ ε b) m - twoRho l (fun a b ↦ ε a = ε b) m := by
-    linarith [two_mul_lowestKType hl m]
-  -- `2 * l.lowestKType - l` is a difference of `twoRho` terms. To its value at `j` less its value
-  -- at `i`, each index `a` contributes at most the number of `l a`, `l a - 1` in that interval.
-  have h_diff : 2 * l.lowestKType j - l j - (2 * l.lowestKType i - l i) ≤ #s := by
-    simp only [h_value, twoRho, h_count, ← sum_boole, h_sign, ← sum_sub_distrib]
-    refine sum_le_sum fun a _ ↦ ?_
-    lia
-  grind [Int.card_Ico]
+  have h_parity (i j : n) : Even (l i - l j) := by
+    convert (hl.parity i).sub (hl.parity j) using 1
+    ring
+  simpa only [IsKDominant, TauCeti.isKDominant_iff, lowestKType, TauCeti.lowestKType_def,
+    paramAddRho, TauCeti.paramAddRho_def, twoRho, TauCeti.twoRhoOn_def, Pi.top_apply,
+    Prop.top_eq_true] using TauCeti.isKDominant_lowestKType ε hl.injective h_parity
 
 end
 

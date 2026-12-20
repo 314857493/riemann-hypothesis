@@ -13,6 +13,7 @@ public import Mathlib.Combinatorics.Quiver.ReflQuiver
 public import Mathlib.Topology.LocallyConstant.Algebra
 public import Mathlib.Algebra.Category.Grp.Abelian
 public import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.Basic
+public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Basic
 import Mathlib.Algebra.Category.Grp.AB
 import Mathlib.Algebra.Category.Grp.Zero
 import Mathlib.Algebra.Divisibility.Prod
@@ -29,6 +30,7 @@ import Mathlib.RingTheory.SimpleRing.Principal
 import Mathlib.RingTheory.Valuation.LocalSubring
 import TauCeti.Algebra.Homology.ShortComplex.FunctorCategory
 import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Comparison
+import TauCeti.GroupTheory.FreeAbelianGroup.FiberCancels
 import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.TestRing
 import TauCeti.Topology.LocallyConstant.CompactSupport
@@ -306,18 +308,11 @@ free abelian group on `V`. -/
 def Cancels (m : I → ℤ) (v : I → V) : Prop := ∑ i : I, m i • FreeAddCommGroup.of (v i) = 0
 
 /-- If the integers `m i` cancel on the fibres of `v` and `v'` factors through `v` (equal values
-of `v` give equal values of `v'`), then they cancel on the fibres of `v'`. -/
+of `v` give equal values of `v'`), then they cancel on the fibres of `v'`. The induced map
+of free abelian groups sends each generator `of (v i)` to `of (v' i)`. -/
 lemma Cancels.mono {m : I → ℤ} {v : I → V} {v' : I → V'} (h : Cancels m v)
-    (hv : FactorsThrough v' v) : Cancels m v' := by
-  -- Apply to `∑ m i • of (v i) = 0` the additive map that sends `of (v i)` to `of (v' i)`;
-  -- it exists because `v'` factors through `v`.
-  let g : V → FreeAddCommGroup V' := extend v (of ∘ v') 0
-  have hg (i : I) : g (v i) = of (v' i) := (hv.comp_left of).extend_apply 0 i
-  unfold Cancels at h ⊢
-  calc ∑ i : I, m i • of (v' i)
-      = lift g (∑ i : I, m i • of (v i)) := by
-        simp [_root_.map_sum, _root_.map_zsmul, lift_apply_of, hg]
-    _ = 0 := by rw [h, map_zero]
+    (hv : FactorsThrough v' v) : Cancels m v' :=
+  TauCeti.fiberCancels_def.mp (TauCeti.FiberCancels.mono (TauCeti.fiberCancels_def.mpr h) hv)
 
 /-- For a family `F : ι → AbFunctor C` of abelian-group-valued functors on C (here `ι` is an index
 type), the functor sending A to the product of the groups F_i(A). -/
@@ -529,43 +524,27 @@ lemma exists_map_dvd_of_mem_map [PreValuationRing A] {J : Ideal A} {x : B}
   (Ideal.mem_map_iff_exists_dvd_of_dvd_total f
     (fun a _ b _ ↦ (dvd_total a b).imp (map_dvd f) (map_dvd f))).mp hx
 
+private lemma IsTest.toTestRing (h : IsTest A) : TauCeti.IsTestRing A :=
+  { exists_root := h.exists_root, eq_zero := h.isReduced.eq_zero,
+    exists_isIdempotentElem_dvd_mul := h.isComparableRing }
+
+private lemma isTest_of_testRing (h : TauCeti.IsTestRing A) : IsTest A :=
+  { exists_root := h.exists_root, isComparableRing := h.exists_isIdempotentElem_dvd_mul,
+    isReduced := h.toIsReduced }
+
 /-- An absolutely integrally closed domain `A` in which of any two elements one divides the other
 (`PreValuationRing A`) is a test ring: the idempotent `e` can be taken to be `1` or `0`. -/
 lemma isTest_of_preValuationRing [IsDomain A] [PreValuationRing A] [IsAbsIntegrallyClosed A] :
-    IsTest A where
-  toIsAbsIntegrallyClosed := inferInstance
-  isComparableRing := by
-    -- take `e = 1` if `a ∣ b` and `e = 0` if `b ∣ a`
-    intro a b
-    obtain h_dvd | h_dvd := dvd_total a b
-    · exact ⟨1, .one, by simpa using h_dvd, by simp⟩
-    · exact ⟨0, .zero, by simp, by simpa using h_dvd⟩
-  isReduced := inferInstance
+    IsTest A :=
+  letI : TauCeti.IsAbsolutelyIntegrallyClosed A := ⟨exists_root⟩
+  isTest_of_testRing .of_preValuationRing
 
 /-! ### Products, localisations and quotients of test rings -/
 
 /-- A product of test rings is a test ring. -/
 lemma IsTest.pi {ι : Type*} {R : ι → Type*} [∀ i : ι, CommRing (R i)]
-    (h_test : ∀ i : ι, IsTest (R i)) : IsTest (∀ i : ι, R i) := by
-  have h_red (i : ι) : IsReduced (R i) := (h_test i).isReduced
-  refine
-    { exists_root := fun P hP h_deg ↦ ?_
-      isComparableRing := fun a b ↦ ?_
-      isReduced := inferInstance }
-  · -- choose a root of `P` in every factor
-    have h_root (i : ι) : ∃ x : R i, P.eval₂ (Pi.evalRingHom R i) x = 0 :=
-      (h_test i).exists_eval₂_eq_zero (Pi.evalRingHom R i) hP h_deg
-    choose x hx using h_root
-    -- the `i`-th component of `P(x)` is `P` evaluated at `x i` through the projection to `R i`
-    have h_eval (i : ι) : P.eval x i = P.eval₂ (Pi.evalRingHom R i) (x i) := by
-      simp [P.eval₂_eq_sum_range, Polynomial.eval]
-    exact ⟨x, funext fun i ↦ (h_eval i).trans (hx i)⟩
-  · -- choose a comparing idempotent in every factor
-    have h_idem (i : ι) :
-        ∃ e : R i, IsIdempotentElem e ∧ a i ∣ e * b i ∧ b i ∣ (1 - e) * a i :=
-      (h_test i).isComparableRing (a i) (b i)
-    choose e he_idem h_dvd_ab h_dvd_ba using h_idem
-    exact ⟨e, funext he_idem, pi_dvd_iff.mpr h_dvd_ab, pi_dvd_iff.mpr h_dvd_ba⟩
+    (h_test : ∀ i : ι, IsTest (R i)) : IsTest (∀ i : ι, R i) :=
+  letI (i : ι) := (h_test i).toTestRing; isTest_of_testRing .pi
 
 /-- Let `A` be a test ring and `f : A →+* B` a ring map such that every element of `B` is
 associated to (a unit times) the image of an element of `A`. Then any `y`, `z` in `B` have an
@@ -600,16 +579,11 @@ lemma exists_associated_localization (y : Localization M) :
 
 /-- The localisation of a test ring `A` at a submonoid `M` is a test ring. -/
 lemma IsTest.localization (h : IsTest A) : IsTest (Localization M) :=
-  have : IsReduced A := h.isReduced
-  ⟨h.of_isLocalization M,
-    (h.isComparableRing_of_associated exists_associated_localization).id, inferInstance⟩
+  letI := h.toTestRing; isTest_of_testRing (.localization M)
 
 /-- The quotient of a test ring by a radical ideal is a test ring. -/
-lemma IsTest.quotient (h : IsTest A) {J : Ideal A} (hJ : J.IsRadical) : IsTest (A ⧸ J) := by
-  have h_assoc (y : A ⧸ J) : ∃ x : A, Associated (Ideal.Quotient.mk J x) y :=
-    (mk_surjective y).imp fun _ hx ↦ .of_eq hx
-  exact ⟨h.of_surjective mk_surjective, (h.isComparableRing_of_associated h_assoc).id,
-    J.isRadical_iff_quotient_reduced.mp hJ⟩
+lemma IsTest.quotient (h : IsTest A) {J : Ideal A} (hJ : J.IsRadical) : IsTest (A ⧸ J) :=
+  letI := h.toTestRing; isTest_of_testRing (.quotient hJ)
 
 /-- Let `A` be a test ring, `p` a prime ideal of `A` and `L` the localisation of `A` at `p`. Then
 `L` is an absolutely integrally closed local domain (`IsAbsIntegrallyClosedLocal`), of any two
@@ -621,23 +595,16 @@ lemma IsTest.exists_valuationSubring_atPrime (h : IsTest A) (p : Ideal A) [p.IsP
     IsAbsIntegrallyClosedLocal L ∧ PreValuationRing L ∧
     ∃ (K : Type u) (_ : Field K) (_ : IsAlgClosed K) (O : ValuationSubring K) (_ : Algebra A O),
       IsLocalization.AtPrime O p := by
-  let : TauCeti.IsTestRing A :=
-    { exists_root := h.exists_root
-      eq_zero := h.isReduced.eq_zero
-      exists_isIdempotentElem_dvd_mul := h.isComparableRing }
   intro L
-  have h_test_L : IsTest L := h.localization
-  have h_test_frac : IsTest (FractionRing L) := h_test_L.localization
-  have h_aic_local : IsAbsIntegrallyClosedLocal L := { h_test_L.toIsAbsIntegrallyClosed with }
+  have : TauCeti.IsTestRing A := h.toTestRing
   -- The fraction field of `L` is algebraically closed because it is a localisation of
   -- the test ring `L`. Identify `L` with the ring of integers of its valuation.
   let O : ValuationSubring (FractionRing L) := (valuation L (FractionRing L)).valuationSubring
   let e_int : L ≃+* O.toSubring := equivInteger L (FractionRing L)
-  let h_alg : Algebra A O := (e_int.toRingHom.comp (algebraMap A L)).toAlgebra
-  have h_loc : IsLocalization.AtPrime O p :=
-    (isLocalization_iff_of_ringEquiv p.primeCompl e_int).1 inferInstance
-  exact ⟨h_aic_local, inferInstance, FractionRing L, inferInstance, h_test_frac.isAlgClosed, O,
-    h_alg, h_loc⟩
+  exact ⟨{ h.localization.toIsAbsIntegrallyClosed with }, inferInstance, FractionRing L,
+    inferInstance, h.localization.localization.isAlgClosed, O,
+    (e_int.toRingHom.comp (algebraMap A L)).toAlgebra,
+    (isLocalization_iff_of_ringEquiv p.primeCompl e_int).1 inferInstance⟩
 
 /-- The residue field of an absolutely integrally closed local domain is algebraically closed. -/
 instance [IsAbsIntegrallyClosedLocal A] : IsAlgClosed (ResidueField A) :=
@@ -1076,14 +1043,9 @@ lemma homReprEquiv_comp (f : freeAb (reprBy A) ⟶ M) (g : M ⟶ N) :
   rfl
 
 /-- The free abelian group ℤ[h_A] on a represented functor is projective. -/
-instance : Projective (freeAb (reprBy A)) where
-  factors {E X} f e h_epi := by
-    -- By `homReprEquiv` a lift of `f` along `e` is a preimage of `homReprEquiv A X f` under the
-    -- value of `e` at `A`, which is surjective since `e` is an epimorphism.
-    obtain ⟨x, hx⟩ :=
-      (AddCommGrpCat.epi_iff_surjective (e.app A)).mp inferInstance (homReprEquiv A X f)
-    refine ⟨(homReprEquiv A E).symm x, (homReprEquiv A X).injective ?_⟩
-    rw [homReprEquiv_comp, AddEquiv.apply_symm_apply, hx]
+instance : Projective (freeAb (reprBy A)) :=
+  haveI : (reprBy A).IsCorepresentable := ⟨⟨A, ⟨Equiv.ulift.symm, fun _ _ ↦ rfl⟩⟩⟩
+  projective_free
 
 /-- The value at `x ∈ N(A)` of a finite sum of maps `N ⟶ F` is the sum of their values. -/
 lemma sum_app_apply {ι : Type*} {A : C} {x : N.obj A} [Fintype ι] {g : ι → (N ⟶ F)} :

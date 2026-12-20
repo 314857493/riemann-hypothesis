@@ -1,5 +1,6 @@
 module
 
+import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.TopFloor.Cartan
 import Mathlib.Algebra.Order.Star.Int
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.LocallyConvex.AbsConvexOpen
@@ -102,7 +103,7 @@ lemma continuous_normalizedCellIntegral :
   have boost_cont : Continuous fun c : (ℕ → ℂˣ) × 𝔰.G₁ ↦ cellChart 𝔰 𝔰.ϱ (c.1 𝔰.ϱ) := by
     -- At a nonzero entry of the top floor, `cellChart` is given by the formula for the boost.
     have chart_eq (c : ℂˣ) : cellChart 𝔰 𝔰.ϱ c =
-        cellBoost 𝔰 (c / (min 1 ‖(c : ℂ)‖ : ℝ)) (one_le_norm_div_min c.ne_zero) :=
+        cellBoost 𝔰 (c / (min 1 ‖(c : ℂ)‖ : ℝ)) (TauCeti.one_le_norm_div_min c.ne_zero) :=
       dite_eq_left ⟨rfl, c.ne_zero⟩
     simp only [continuous_U_iff_matrix, chart_eq]
     fun_prop (disch := simp [ne_of_gt])

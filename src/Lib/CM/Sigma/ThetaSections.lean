@@ -7,6 +7,7 @@ import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.RingTheory.TotallySplit
 import TauCeti.Analysis.Analytic.ExtractZeros
 import TauCeti.Analysis.SpecialFunctions.Elliptic.AdditionTheorem
+import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.TranslatedCoordinates
 public import Lib.CM.Sigma.Basic
 public import Lib.Shimura.ComplexTheta.DimensionFormula
 import Lib.General.Groups.CongruenceSubgroups
@@ -254,13 +255,10 @@ include hz
 y(z) = ½(℘′(z + t) − a₁x(z)) is `translatedY`. -/
 lemma deriv_translatedY_eq :
     deriv C.translatedY z = 1 + 3 * C.translatedX z ^ 2 - C.a₁ * C.translatedY z := by
-  -- Differentiate y(z) = ½(℘′(z + t) − a₁x(z)) by ℘″ = 6℘² − g₂/2.
-  have h_deriv : deriv C.translatedY z = (6 * ℘[C.periodPair] (z + C.t) ^ 2 - C.g₂ / 2 -
-      C.a₁ * ℘'[C.periodPair] (z + C.t)) / 2 := by
-    simp (disch := fun_prop) [translatedY.eq_unfold, translatedX.eq_unfold,
-      deriv_derivWeierstrassP _ hz, deriv_comp_add_const]
-  -- The normalisations `g₂ = 12 ℘(t)² - 4` and `a₁² = 12 ℘(t)` identify the two sides.
-  grind [translatedY, translatedX.eq_1, a₁_sq, g₂_eq]
+  have h_Y : C.periodPair.translatedY C.t C.a₁ = C.translatedY :=
+    funext fun z ↦ by simp [translatedY, translatedX]
+  simpa only [h_Y, PeriodPair.translatedX_apply, translatedX] using
+    (C.periodPair.hasDerivAt_translatedY C.g₂_eq C.a₁_sq hz).deriv
 
 /-- Let ℘ be the Weierstrass function of the lattice `Λ` of `C`, let `t` be its point of order two
 (normalised so that ℘''(t) = 2), and let `a₁` be the chosen square root of 12℘(t). Then the function
@@ -707,17 +705,9 @@ them. Then f/g, with the value f′(z)/g′(z) at a zero z of g, is entire. -/
 lemma differentiable_ite_deriv_div_deriv {f g : ℂ → ℂ} (hf : Differentiable ℂ f)
     (hg : Differentiable ℂ g) (h_simple : ∀ z : ℂ, g z = 0 → deriv g z ≠ 0)
     (h_zero : ∀ z : ℂ, g z = 0 → f z = 0) :
-    Differentiable ℂ fun z : ℂ ↦ if g z = 0 then deriv f z / deriv g z else f z / g z := by
-  intro z
-  by_cases hz : g z = 0
-  · -- Remove the simple zero at `z` via `differentiableAt_of_eventuallyEq_div`.
-    refine TauCeti.differentiableAt_of_eventuallyEq_div (c := deriv f z / deriv g z)
-      (hf.analyticAt z) (hg.analyticAt z) (h_zero z hz) hz ?_ (hg z).hasDerivAt (h_simple z hz)
-      (ite_eq_left hz)
-      (((hg z).hasDerivAt.eventually_ne (h_simple z hz)).mono fun _ hw ↦ ite_eq_right hw)
-    simpa [div_mul_cancel₀ _ (h_simple z hz)] using (hf z).hasDerivAt
-  · refine ((hf z).div (hg z) hz).congr_of_eventuallyEq ?_
-    filter_upwards [(hg z).continuousAt.eventually_ne hz] with w hw using ite_eq_right hw
+    Differentiable ℂ fun z : ℂ ↦ if g z = 0 then deriv f z / deriv g z else f z / g z :=
+  fun z ↦ TauCeti.differentiableAt_ite_deriv_div (hf.analyticAt z) (hg.analyticAt z)
+    (h_simple z) (h_zero z)
 
 /-- Let g be a section of degree m of C of the form g(z) = (T_uθ)(az), where T_u =
 `D.twistedTranslate 1 u`, and θ belongs to an arbitrary CM datum D, not necessarily C. A section f

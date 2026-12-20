@@ -5,6 +5,7 @@ import Mathlib.Algebra.Order.Star.Int
 import Mathlib.Data.Nat.Prime.Factorial
 import Mathlib.RingTheory.Finiteness.Quotient
 import Mathlib.RingTheory.LocalRing.Quotient
+public import TauCeti.NumberTheory.Padics.CupOrthogonality.TameType
 public import New.Congruences.Lifting.TameCharts
 public import New.Congruences.Lifting.SidePoints
 import Lib.ClassField.Places.TameInertia
@@ -83,12 +84,7 @@ open Period Polynomial Module Finset KummerChart JumpLattice Function IsLocalRin
 
 variable {p : ℕ} [l : ThePrime p] {O : Type} [CommRing O] {r N : ℕ} [PadicIntegerRing O p]
 
-variable (p r N) in
-/-- `K` holds for `X ^ e - 1`, with `e` the least common multiple of the `p ^ i - 1` for
-`1 ≤ i ≤ r`, and for some monic polynomial over `ℤ_[p]` of degree at most `N`. -/
-def IsTameType (K : O[X] → Prop) : Prop :=
-  K (X ^ ((Icc 1 r).lcm fun i ↦ p ^ i - 1) - 1) ∧
-  ∃ q : ℤ_[p][X], q.Monic ∧ q.natDegree ≤ N ∧ K (q.map (algebraMap ℤ_[p] O))
+export TauCeti.Padics.CupOrthogonality (IsTameType)
 
 /-- The length of `O / p` over `O` times the residue degree of `O` is the rank of `O` over
 `ℤ_[p]`.
@@ -611,12 +607,14 @@ lemma hasCupExponent_of_isTameType [TopologicalSpace Γ] (ho : IsOpenEmbedding �
     exists_tameChart_e_eq_lcm h_surj (by omega)
   have he_le : d.e ≤ p ^ r ^ 2 := he.trans_le (lcm_pow_sub_one_le l.out.one_lt r)
   have h_pow (s : Γ) (hs : IsWeilPair (toGp s) 0) : K s (X ^ d.e - 1) := by
-    simpa only [he] using (hK s hs).left
+    simpa only [he, ← TauCeti.Padics.CupOrthogonality.lcmPowSubOne_def] using
+      ((TauCeti.Padics.CupOrthogonality.isTameType_iff p r N (K s)).mp (hK s hs)).1
   -- Monic polynomials of degree at most `N` in `K s` and `K s⁻¹`, `s` the tame generator: `q` kills
   -- `s` on the lattices `Y` of the class, `q'` kills `s` on `L`.
-  obtain ⟨-, q, hq, hq_deg, hKq⟩ : IsTameType p r N (K d.tameGen) := hK _ d.isWeilPair_tameGen
-  obtain ⟨-, q', hq', hq'_deg, hKq'⟩ : IsTameType p r N (K d.tameGen⁻¹) :=
-    hK _ d.isWeilPair_tameGen.inv
+  obtain ⟨-, q, hq, hq_deg, hKq⟩ :=
+    (TauCeti.Padics.CupOrthogonality.isTameType_iff p r N _).mp (hK _ d.isWeilPair_tameGen)
+  obtain ⟨-, q', hq', hq'_deg, hKq'⟩ :=
+    (TauCeti.Padics.CupOrthogonality.isTameType_iff p r N _).mp (hK _ d.isWeilPair_tameGen.inv)
   have class_le : InClass F K U ≤ InClass (map d.subgroup.subtype ⊤) ⊥ U :=
     d.inClass_of_pow_sub_one ho h_surj h_pow
   have hL_crys : InClass (map d.subgroup.subtype ⊤) ⊥ U' L :=

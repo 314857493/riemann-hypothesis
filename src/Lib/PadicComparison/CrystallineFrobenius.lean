@@ -10,6 +10,7 @@ import Lib.PadicComparison.Crystalline.DividedPowerEnvelope
 import Lib.PadicComparison.HodgeTate.PeriodMap
 import Lib.PadicComparison.Primitive.ComparisonTheorem
 import Lib.PadicHodge.Crystalline.Regularity
+import TauCeti.RingTheory.Valuation.Ideal.ProductDvd
 
 /-!
 # Crystallinity of p-adic cohomology of charted proper schemes and Frobenius congruences
@@ -102,26 +103,6 @@ to points with values in p-adic tests (`New.Variety.PadicTest`), modulo an eleme
 section DenseRelation
 
 open CategoryTheory AlgebraicGeometry Ideal CommRingCat Finset Quotient Spec ULift Fact Pi
-
-/-- Let `φ` map `T` to a valuation ring, and let `x` be neither zero nor a unit. If the product of
-`n` ideals `𝔮 l` lies in `α` and `x ^ (n + 1)` divides `φ α`, then `x` divides `φ (𝔮 l)` for
-some `l`. -/
-lemma New.Variety.exists_factor_forall_dvd {T V J : Type*} [CommSemiring T] [CommRing V]
-    [IsDomain V] [ValuationRing V] [Fintype J] (φ : T →+* V) {α : Ideal T} {𝔮 : J → Ideal T}
-    (h𝔮 : ∏ l : J, 𝔮 l ≤ α) {x : V} (hx_ne : x ≠ 0) (hx_nonunit : ¬IsUnit x)
-    (hα : ∀ r ∈ α, x ^ (Fintype.card J + 1) ∣ φ r) :
-    ∃ l : J, ∀ r ∈ 𝔮 l, x ∣ φ r := by
-  -- Otherwise pick `r l ∈ 𝔮 l` with `φ (r l)` not divisible by `x`, hence dividing `x`. Then
-  -- `x ^ (card J + 1)` divides `φ (∏ l, r l)`, which divides `x ^ card J`.
-  by_contra! h_none : ∀ l : J, ∃ r ∈ 𝔮 l, ¬x ∣ φ r
-  choose r hr_mem hr_ndvd using h_none
-  have h_prod_dvd : φ (∏ l, r l) ∣ x ^ Fintype.card J := by
-    rw [map_prod, ← Finset.card_univ, ← Finset.prod_const]
-    exact prod_dvd_prod_of_dvd _ _ fun l _ ↦
-      (ValuationRing.dvd_total ..).resolve_left (hr_ndvd l)
-  have pow_succ_dvd : x ^ (Fintype.card J + 1) ∣ x ^ Fintype.card J :=
-    (hα _ (h𝔮 (prod_mem_prod fun l _ ↦ hr_mem l))).trans h_prod_dvd
-  exact Nat.not_succ_le_self _ ((pow_dvd_pow_iff hx_ne hx_nonunit).mp pow_succ_dvd)
 
 /-- In a noetherian ring `T`, every ideal `α` contains a product of finitely many primes, each
 containing `α`. -/
@@ -243,11 +224,11 @@ private lemma map_eq_zero_of_dvd_of_isUnit_ite {ι J D : Type*} [DecidableEq J] 
 
 /-- In a cell `c.Cell i` of a `p`-adic test `c`, let `β : T →+* c.ProdRing` commute with
 `f : R →+* T` and `c.structureMap`. If a product of ideals `∏ l, 𝔮 l` lies in `𝔴.map f`,
-`p ∈ 𝔴`, `p` divides a power of `z : OC`, and `z ^ (#J + 1)` divides the image of every element
-of `𝔴`, then on the `i`-th cell `c.structureMap z i` divides `β r i` for every `r` in some `𝔮 l`.
+`p` divides a power of `z : OC`, and `z ^ (#J + 1)` divides the image of every element of `𝔴`,
+then on the `i`-th cell `c.structureMap z i` divides `β r i` for every `r` in some `𝔮 l`.
 -/
 private lemma New.Variety.exists_prime_forall_dvd_cell {p : ℕ} [ThePrime p] {R T : Type}
-    [CommRing R] [CommRing T] [Algebra R OC] {f : R →+* T} {𝔴 : Ideal R} (hp : (p : R) ∈ 𝔴)
+    [CommRing R] [CommRing T] [Algebra R OC] {f : R →+* T} {𝔴 : Ideal R}
     {J : Type*} [Fintype J] {𝔮 : J → Ideal T} (prod_le : ∏ l : J, 𝔮 l ≤ 𝔴.map f)
     {z : OC} {j : ℕ} (hj : (p : OC) ∣ z ^ j)
     (hz : ∀ r ∈ 𝔴, z ^ (Fintype.card J + 1) ∣ algebraMap R OC r)
@@ -256,9 +237,7 @@ private lemma New.Variety.exists_prime_forall_dvd_cell {p : ℕ} [ThePrime p] {R
     ∃ l : J, ∀ r ∈ 𝔮 l, c.structureMap z i ∣ β r i := by
   let σ : OC →+* c.Cell i := (evalRingHom _ i).comp c.structureMap
   let φ : T →+* c.Cell i := (evalRingHom _ i).comp β
-  refine exists_factor_forall_dvd φ prod_le (fun hz0 ↦ ?_) (fun hz1 ↦ ?_) fun r hr ↦ ?_
-  · -- A power of `z` divides `p ≠ 0`.
-    simpa [σ, hz0, IsCell.p_ne_zero] using map_dvd σ (hz _ hp)
+  refine φ.exists_forall_dvd_of_prod_le prod_le (fun hz1 ↦ ?_) fun r hr ↦ ?_
   · -- The non-unit `p` divides a power of `z`.
     have h_p_dvd : (p : c.Cell i) ∣ σ z ^ j := by simpa using map_dvd σ hj
     exact mt (isUnit_of_dvd_unit h_p_dvd) out (hz1.pow j)
@@ -313,7 +292,7 @@ lemma New.Variety.exists_cancels_frobPow_locally {p : ℕ} [ThePrime p] {R : Typ
   have h_spec_preimage : Spec.map (preimage (t ≫ W.hom) ≫ β) = (Spec.map β ≫ t) ≫ W.hom := by simp
   have β_comm (r : R) : β ((preimage (t ≫ W.hom)).hom r) = c.structureMap (algebraMap R _ r) :=
     ConcreteCategory.congr_hom (map_injective (h_spec_preimage.trans h_over)) r
-  choose τ hτ using exists_prime_forall_dvd_cell hp prod_le hj hz β.hom β_comm
+  choose τ hτ using exists_prime_forall_dvd_cell prod_le hj hz β.hom β_comm
   -- The idempotents `ε l` of the factors with `τ i = l` add up to `1`, so one is outside `m`.
   let ε (l : J) : c.ProdRing := fun i ↦ if τ i = l then 1 else 0
   obtain ⟨l, hl⟩ : ∃ l, ε l ∉ m := exists_ite_notMem_of_isMaximal (A := c.Cell) τ m hm

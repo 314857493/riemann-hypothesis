@@ -2,11 +2,11 @@ module
 
 import Mathlib.Algebra.Order.Star.Int
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
+import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Iwasawa
 public import Lib.Weil.Periods.PointLattice
 import Lib.Adelic.Adeles.IdeleModulus
 import Lib.Adelic.Unitary.GramMatrix
 import Lib.Adelic.Witt.WittTheorem
-import Lib.General.LinearAlgebra.HermiteForm
 
 /-!
 # Iwasawa decomposition for the flag of the grades
@@ -260,17 +260,12 @@ lemma exists_basis_hasDegreeGe (Z : GL ι (𝔸f E)) :
       Z⁻¹ * b ∈ intGL ι (Ô E) ∧
       HasDegreeGe Y.gradeOf Y.gradeOf 0 b.val ∧
       HasDegreeGe Y.gradeOf Y.gradeOf 0 b⁻¹.val := by
-  -- Upper triangularity for the reverse order on grades means that the basis does not lower grades.
-  let wt : ι → ℤᵒᵈ := OrderDual.toDual ∘ Y.gradeOf
-  have h_deg {A : Matrix ι ι (𝔸f E)} (hA : A.BlockTriangular wt) :
-      HasDegreeGe Y.gradeOf Y.gradeOf 0 A := by
-    simpa [HasDegreeGe, Matrix.BlockTriangular, wt] using hA
-  obtain ⟨b, h_tri, h_prim⟩ : ∃ b : GL ι (𝔸f E),
-      b.val.BlockTriangular wt ∧ IsPrimitiveMatrix (Ô E) (Z⁻¹.val * b.val) :=
-    isValuationPair_Ô.exists_isPrimitiveMatrix_mul (X := Z⁻¹.val) ⟨Z, Z.mul_inv⟩ wt
-  have h_mem : Z⁻¹ * b ∈ intGL ι (Ô E) := by
-    simpa only [isPrimitiveMatrix_iff, ← Units.val_mul, Units.val_inj, exists_eq_right] using h_prim
-  exact ⟨b, h_mem, h_deg h_tri, h_deg ((parabolic wt).inv_mem h_tri)⟩
+  obtain ⟨k, hb, hb_inv⟩ :=
+    IsDedekindDomain.FiniteAdeleRing.exists_raisesDegree_mul_integralGL E Y.gradeOf Z.val
+  let K : GL ι (𝔸f E) := IsDedekindDomain.FiniteAdeleRing.integralGL E ι k
+  refine ⟨Z * K, by simp [Ô, K, mem_intGL], fun _ _ h ↦ hb.apply_eq_zero h, fun _ _ h ↦ ?_⟩
+  rw [Matrix.coe_units_inv, Units.val_mul]
+  exact hb_inv.apply_eq_zero h
 
 /-- The matrix `gradedGram Y.indexEquiv M`, the standard Gram matrix for the indexing of `Y` with
 any constant `M`, has row `i` zero outside column `Y.stringReversal i`, so it pairs grade `d` only

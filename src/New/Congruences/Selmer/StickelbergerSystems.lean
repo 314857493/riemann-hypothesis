@@ -1,7 +1,9 @@
 module
 
 import Mathlib.FieldTheory.Galois.Profinite
+import TauCeti.Analysis.Normed.Field.UnitPerturbation
 import TauCeti.Analysis.Normed.Ring.CompactMonoid
+import TauCeti.Analysis.Normed.Ring.Ultra
 public import New.Congruences.Selmer.AuxiliaryPrimes
 import Lib.General.NumberTheory.GaussValuation
 import Lib.General.NumberTheory.PadicLimitsValuation
@@ -228,7 +230,7 @@ end EulerFactor
 
 section Valuation
 
-variable {ℓ : ℕ} [ThePrime ℓ] {a b c : PadicAlgCl ℓ} {M : ℝ≥0∞}
+variable {ℓ : ℕ} [ThePrime ℓ] {a b : PadicAlgCl ℓ} {M : ℝ≥0∞}
 
 /-- If `ellVal b < ellVal (a - b)`, then `a` and `b` have the same valuation. -/
 lemma ellVal_eq_of_lt_ellVal_sub (h_lt : ellVal b < ellVal (a - b)) : ellVal a = ellVal b := by
@@ -236,69 +238,37 @@ lemma ellVal_eq_of_lt_ellVal_sub (h_lt : ellVal b < ellVal (a - b)) : ellVal a =
   refine ellVal_congr_norm ?_
   simpa [max_eq_right h_norm.le] using IsUltrametricDist.norm_add_eq_max_of_norm_ne_norm h_norm.ne
 
-/-- For units `a` and `b`, the differences `a⁻¹ - b⁻¹` and `a - b` have the same valuation. -/
-lemma ellVal_inv_sub_inv (ha : ‖a‖ = 1) (hb : ‖b‖ = 1) : ellVal (a⁻¹ - b⁻¹) = ellVal (a - b) := by
-  refine ellVal_congr_norm ?_
-  rw [inv_sub_inv (norm_ne_zero_iff.1 (by simp [ha])) (norm_ne_zero_iff.1 (by simp [hb])),
-    norm_div, norm_mul, ha, hb, mul_one, div_one, norm_sub_rev]
-
 /-- For a unit `a`, the valuation of `a ^ k - 1` is at least that of `a - 1`, for every integer
 `k`. -/
 lemma ellVal_sub_one_le_ellVal_zpow_sub_one (ha : ‖a‖ = 1) (k : ℤ) :
-    ellVal (a - 1) ≤ ellVal (a ^ k - 1) := by
-  have h_nat (n : ℕ) : ellVal (a - 1) ≤ ellVal (a ^ n - 1) := by
-    simpa using dvd_iff_ellVal_le.1 (sub_one_dvd_pow_sub_one (⟨a, ha.le⟩ : intQpBar ℓ) n)
-  obtain ⟨n, rfl | rfl⟩ : ∃ n : ℕ, k = n ∨ k = -n := k.eq_nat_or_neg
-  · simpa using h_nat n
-  · calc ellVal (a - 1) ≤ ellVal (a ^ n - 1) := h_nat n
-      _ = ellVal (a ^ (-n : ℤ) - 1) := by
-        simpa using (ellVal_inv_sub_inv (a := a ^ n) (by simp [ha]) norm_one).symm
+    ellVal (a - 1) ≤ ellVal (a ^ k - 1) :=
+  ellVal_le_ellVal (TauCeti.norm_zpow_sub_one_le_norm_sub_one ha k)
 
-/-- If `‖a‖ = 1`, and `a ≡ b` and `c ≡ 1` up to valuation `M > v(b - 1)`, where `v = ellVal`, then
-`v(1 - a * c) = v(b - 1)`. -/
-lemma ellVal_one_sub_mul_eq (ha : ‖a‖ = 1) (hab : M ≤ ellVal (a - b)) (hc : M ≤ ellVal (c - 1))
-    (hb : ellVal (b - 1) < M) : ellVal (1 - a * c) = ellVal (b - 1) := by
-  have h_congr : M ≤ ellVal (a * c - 1 - (b - 1)) := by
-    rw [show a * c - 1 - (b - 1) = a * (c - 1) + (a - b) by ring]
-    exact le_ellVal_add (hc.trans_eq (ellVal_congr_norm (by simp [ha]))) hab
-  rw [ellVal_congr_norm (norm_sub_rev 1 (a * c)), ellVal_eq_of_lt_ellVal_sub (hb.trans_le h_congr)]
-
-/-- Let `a`, `b` and `q` be `ℓ`-adic units with `a ≡ b` and `q ≡ 1` up to valuation
-`M > v(b - 1)`. Then `(1 - a q ^ k) (1 - a⁻¹ q ^ k)` has valuation at most `2 v(b - 1)`, since each
-factor has the valuation of `b - 1`. -/
-lemma ellVal_one_sub_mul_one_sub_inv_le {q : PadicAlgCl ℓ} (k : ℤ) (ha : ‖a‖ = 1) (hb : ‖b‖ = 1)
-    (hq_norm : ‖q‖ = 1) (hab : M ≤ ellVal (a - b)) (hq : M ≤ ellVal (q - 1))
-    (hM : ellVal (b - 1) < M) :
-    ellVal ((1 - a * q ^ k) * (1 - a⁻¹ * q ^ k)) ≤ 2 * ellVal (b - 1) := by
-  have hq_zpow : M ≤ ellVal (q ^ k - 1) :=
-    hq.trans (ellVal_sub_one_le_ellVal_zpow_sub_one hq_norm k)
-  have hab_inv : M ≤ ellVal (a⁻¹ - b⁻¹) := hab.trans (ellVal_inv_sub_inv ha hb).ge
-  have hb_inv : ellVal (b⁻¹ - 1) = ellVal (b - 1) := by
-    rw [← ellVal_inv_sub_inv hb norm_one, inv_one]
-  calc ellVal ((1 - a * q ^ k) * (1 - a⁻¹ * q ^ k))
-      ≤ ellVal (1 - a * q ^ k) + ellVal (1 - a⁻¹ * q ^ k) := ellVal_mul_le
-    _ = ellVal (b - 1) + ellVal (b⁻¹ - 1) := by
-        rw [ellVal_one_sub_mul_eq ha hab hq_zpow hM,
-          ellVal_one_sub_mul_eq (by simp [ha]) hab_inv hq_zpow (hb_inv.trans_lt hM)]
-    _ = 2 * ellVal (b - 1) := by rw [hb_inv, two_mul]
-
-/-- Let `a`, `b` and `q` be `ℓ`-adic units with `a ≡ b` and `q ≡ 1` up to valuation `M`, and let
+/-- Let `a` be an `ℓ`-adic unit with `a ≡ b` and `q ≡ 1` up to valuation `M`, and let
 `M > 2 r v(b - 1)`, where `r` is the length of the list `exps`. Then the product
 `eulerFactor exps a q` of the factors `1 - a ^ (±1) q ^ (-e)`, `e ∈ exps`, has valuation at most
 `2 r v(b - 1)`. -/
-lemma ellVal_eulerFactor_le {q : ℕ} (exps : List ℤ) (ha : ‖a‖ = 1) (hb : ‖b‖ = 1)
-    (hq_norm : ‖(q : PadicAlgCl ℓ)‖ = 1) (hab : M ≤ ellVal (a - b))
+lemma ellVal_eulerFactor_le {q : ℕ} (exps : List ℤ) (ha : ‖a‖ = 1) (hab : M ≤ ellVal (a - b))
     (hq : M ≤ ellVal (q - 1 : PadicAlgCl ℓ)) (hM : exps.length * (2 * ellVal (b - 1)) < M) :
     ellVal (eulerFactor exps a q) ≤ exps.length * (2 * ellVal (b - 1)) := by
   induction exps with
   | nil => simp [ellVal, eulerFactor_nil]
   | cons e exps ih =>
     rw [List.length_cons, Nat.cast_succ, add_one_mul] at hM ⊢
+    have hlt : ellVal (b - 1) < M :=
+      (le_self_add.trans_eq (two_mul _).symm).trans_lt (le_add_self.trans_lt hM)
+    have hab' : ‖a - b‖ < ‖b - 1‖ :=
+      lt_of_not_ge fun h ↦ (hlt.trans_le hab).not_ge (ellVal_le_ellVal h)
+    have hq' : ‖(q : PadicAlgCl ℓ) - 1‖ < ‖b - 1‖ :=
+      lt_of_not_ge fun h ↦ (hlt.trans_le hq).not_ge (ellVal_le_ellVal h)
+    have hfac : ellVal ((1 - a * (q : PadicAlgCl ℓ) ^ (-e)) *
+        (1 - a⁻¹ * (q : PadicAlgCl ℓ) ^ (-e))) = 2 * ellVal (b - 1) := by
+      rw [← Nat.cast_two, ← ellVal_pow]
+      exact ellVal_congr_norm <| by
+        simpa [norm_pow] using
+          TauCeti.norm_one_sub_mul_zpow_mul_one_sub_inv_mul_zpow_eq ha hab' hq' (-e)
     rw [eulerFactor_cons, add_comm]
-    exact ellVal_mul_le.trans (add_le_add
-      (ellVal_one_sub_mul_one_sub_inv_le (-e) ha hb hq_norm hab hq <|
-        (le_self_add.trans_eq (two_mul _).symm).trans_lt (le_add_self.trans_lt hM))
-      (ih (le_self_add.trans_lt hM)))
+    exact ellVal_mul_le.trans (add_le_add hfac.le (ih (le_self_add.trans_lt hM)))
 
 end Valuation
 

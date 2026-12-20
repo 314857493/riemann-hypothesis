@@ -3,6 +3,7 @@ module
 public import New.Spanning.Frames.Densities
 import New.Spanning.Frames.Gains
 import New.Spanning.Frames.OneFrame
+import TauCeti.MeasureTheory.Integral.Lebesgue.ShellSum
 
 /-!
 # The sum over the shells
@@ -299,8 +300,6 @@ theorem Gauge.lintegral_le_of_shells {S : ℕ → Set T.G}
     (hr : 9 * 10 ^ 7 * 𝔰.n ^ 4 + r ≤ F.volumeExponent) :
     F.headDensity j p q * ∫⁻ x : T.G, f x ∂F.groupMeasure ≤
       V * min 1 e ^ r * Γ.loss ^ (4 * 10 ^ 8 * 𝔰.n ^ 4) * F.shellNormalization W := by
-  have h_sum : ∑' i : ℕ, ((2 : ℝ≥0∞) ^ i)⁻¹ ≤ 2 := by
-    simp [ENNReal.inv_pow, ENNReal.tsum_geometric]
   set B : ℝ≥0∞ := V * min 1 e ^ r * Γ.loss ^ (3 * 10 ^ 8 * 𝔰.n ^ 4) * F.shellNormalization W with hB
   have h_gain_min (x : T.G) (hx : x ∈ F.positions) :
       f x ^ 2 ≤ (V * min 1 e ^ F.volumeExponent) ^ 2 * Γ.weightedSquareProduct j p q W x :=
@@ -310,15 +309,11 @@ theorem Gauge.lintegral_le_of_shells {S : ℕ → Set T.G}
     (hS i).setLIntegral_le_inv_height hW hj hp hq h_mass hV (min_le_left 1 e) hf
       (fun x hx ↦ h_gain_min x ((hS i).subset_positions hx)) hr
   calc F.headDensity j p q * ∫⁻ x : T.G, f x ∂F.groupMeasure
-      = F.headDensity j p q * ∫⁻ x in ⋃ i, S i, f x ∂F.groupMeasure := by
-        rw [setLIntegral_eq_of_support_subset h_cover]
-    _ ≤ ∑' i : ℕ, F.headDensity j p q * ∫⁻ x in S i, f x ∂F.groupMeasure := by
-        grw [lintegral_iUnion_le, ENNReal.tsum_mul_left]
-    _ ≤ ∑' i : ℕ, (2 ^ i)⁻¹ * B := tsum_le_tsum h_shell
+      ≤ 2 * B := TauCeti.mul_lintegral_le_of_dyadic_shells h_cover h_shell
     _ ≤ Γ.loss ^ (10 ^ 8 * 𝔰.n ^ 4) * B := by
         have h_two : (2 : ℝ≥0∞) ≤ Γ.loss ^ (10 ^ 8 * 𝔰.n ^ 4) :=
           Γ.two_le_loss.trans (le_self_pow₀ Γ.one_le_loss (by positivity))
-        grw [ENNReal.tsum_mul_right, h_sum, h_two]
+        grw [h_two]
     _ = V * min 1 e ^ r * Γ.loss ^ (4 * 10 ^ 8 * 𝔰.n ^ 4) * F.shellNormalization W := by
         rw [hB]
         ring
