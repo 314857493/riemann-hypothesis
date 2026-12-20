@@ -218,19 +218,29 @@ lemma thetaSmall_mul_of_mem_stdLevel (v' : PairFock E s t')
     atPlaces_eq_one_of_mem_trivialOn,
     atPlaces_star, hk_int, hk_triv]
 
+/-- The linear map sending a finite-place matrix function `Φ` to the adelic datum
+`localDatum W U v Φ hπ`, for a fixed archimedean vector `v` and reading section `hπ`. -/
+private noncomputable def localDatumLinear {F : Type} [SemilocalField F]
+    {A : Set (FinPlace E)} {π : 𝔸f E →+* F} {p : Type} [Fintype p] [DecidableEq p] {u : p → ℤˣ}
+    (U : Space E p u) (v : PairFock E s u) (hπ : ReadsAt A π) :
+    (Matrix p n F → ℂ) →ₗ[ℂ] 𝒮 (W.hom U) :=
+  IsLinearMap.mk' (localDatum W U v · hπ)
+    ⟨by simp [localDatum, ← add_def], by simp [localDatum, ← Pi.smul_def, -smul_eq_mul]⟩
+
 /-- For `v'` with all moments finite, `thetaSmall` is linear on Schwartz–Bruhat functions. -/
 lemma exists_linear_thetaSmall {v' : PairFock E s t'} (hv' : IsSchwartzVector v') :
     ∃ T : (Matrix n b (LocProd 𝔠.ramifiedPlaces) → ℂ) →ₗ[ℂ] G E s → ℂ,
       ∀ Ψ ∈ schwartzBruhat {y | HasLeftInv y}, T Ψ = thetaSmall W V' 𝔠 v' Ψ := by
   -- `Λ` is linear and is the theta integral on data of polynomial growth
   obtain ⟨Λ, hΛ⟩ := exists_linear_thetaIntegral W V' (rankTwist 𝔠.character n) (upsilonU1 ^ card b)
-  let D : (Matrix n b (LocProd 𝔠.ramifiedPlaces) → ℂ) →ₗ[ℂ] 𝒮 (W.hom V') :=
-    IsLinearMap.mk' (fun Ψ ↦ localDatum W V' v' (fun y ↦ Ψ yᵀ) 𝔠.readsAt.star)
-      ⟨by simp [localDatum, ← add_def], by simp [localDatum, ← Pi.smul_def, -smul_eq_mul]⟩
-  refine ⟨Λ ∘ₗ D, fun Ψ hΨ ↦ ?_⟩
+  let transposeFun : (Matrix n b (LocProd 𝔠.ramifiedPlaces) → ℂ) →ₗ[ℂ]
+      (Matrix b n (LocProd 𝔠.ramifiedPlaces) → ℂ) :=
+    { toFun Ψ y := Ψ yᵀ, map_add' _ _ := rfl, map_smul' _ _ := rfl }
+  refine ⟨Λ ∘ₗ localDatumLinear W V' v' 𝔠.readsAt.star ∘ₗ transposeFun, fun Ψ hΨ ↦ ?_⟩
   have h_bdd : IsTargetBounded W V' (localDatum W V' v' (fun y ↦ Ψ yᵀ) 𝔠.readsAt.star) :=
     𝔠.readsAt.star.isTargetBounded hv' hΨ.transpose_mem_schwartzBruhat
-  rw [thetaSmall, ← hΛ h_bdd, LinearMap.comp_apply, IsLinearMap.mk'_apply]
+  rw [thetaSmall, ← hΛ h_bdd]
+  rfl
 
 /-- The local character `t ↦ ν (t / t̄) |t| ^ (rk W / 2)` on `LocProd 𝔠.ramifiedPlaces` that links
 matched pairs `(Φ, Ψ)` in `sameSectionPairs`. -/
@@ -285,8 +295,7 @@ lemma exists_linear_thetaLarge {v : PairFock E s t}
   -- `Λ` is linear and is the theta integral on data of polynomial growth
   obtain ⟨Λ, hΛ⟩ := exists_linear_thetaIntegral W V ρ ρ
   let D : (Matrix a n (LocProd 𝔠.ramifiedPlaces) → ℂ) →ₗ[ℂ] 𝒮 (W.hom V) :=
-    IsLinearMap.mk' (localDatum W V v · 𝔠.readsAt)
-      ⟨by simp [localDatum, ← add_def], by simp [localDatum, ← Pi.smul_def, -smul_eq_mul]⟩
+    localDatumLinear W V v 𝔠.readsAt
   -- the theta integral does not see the action of `U(V)` on the datum
   have h_invariant (g : GL a (LocProd 𝔠.ramifiedPlaces))
       (Φ : Matrix a n (LocProd 𝔠.ramifiedPlaces) → ℂ)
