@@ -2,6 +2,7 @@ module
 
 import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
+import TauCeti.RingTheory.Valuation.ValuationSubring
 public import Mathlib.AlgebraicGeometry.Noetherian
 import Mathlib.AlgebraicGeometry.Morphisms.Immersion
 import Mathlib.Analysis.CStarAlgebra.Classes
@@ -360,17 +361,13 @@ lemma exists_valuationSubring_comap_maximalIdeal_eq {R K : Type*} [CommRing R] [
     {B : Subring K} (e : R ≃+* B) (P : Ideal R) [P.IsPrime] :
     ∃ (U : ValuationSubring K) (f : R →+* U),
       (∀ a : R, (f a : K) = e a) ∧ (maximalIdeal U).comap f = P := by
-  -- `U` dominates the localisation `L` of `B` at the image of `P`.
-  let L : LocalSubring K := LocalSubring.ofPrime B (P.map e)
-  obtain ⟨U, hU, _⟩ := L.exists_le_valuationSubring
-  let f : R →+* U := (Subring.inclusion hU).comp ((algebraMap B L.toSubring).comp e.toRingHom)
-  -- The maximal ideal of `U` meets `B` in the image of `P`, as `U` dominates `L`.
+  let φ : R →+* K := B.subtype.comp e.toRingHom
+  have hφ : Function.Injective φ := Subtype.val_injective.comp e.injective
+  obtain ⟨U, hU, hP⟩ := φ.exists_valuationSubring_mem_and_mem_nonunits_iff P
+    (by simp [(RingHom.injective_iff_ker_eq_bot φ).mp hφ])
+  let f := φ.codRestrict U hU
   refine ⟨U, f, fun _ ↦ rfl, ext fun a ↦ ?_⟩
-  calc f a ∈ maximalIdeal U
-      ↔ algebraMap B L.toSubring (e a) ∈ maximalIdeal L.toSubring :=
-        map_mem_nonunits_iff (Subring.inclusion hU) _
-    _ ↔ e a ∈ P.map e := to_map_mem_maximal_iff _ _ (e a)
-    _ ↔ a ∈ P := apply_mem_of_equiv_iff
+  exact (ValuationSubring.coe_mem_nonunits_iff (a := f a)).symm.trans (hP a)
 
 /-- If `U` is a valuation subring of `K` with centre `p.map C` over a transcendence basis `t` of
 `K` over `A`, and `q` is a prime of `U` minimal over the extension of `p.map C`, then the
