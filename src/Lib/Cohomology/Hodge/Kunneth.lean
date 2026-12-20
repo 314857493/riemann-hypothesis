@@ -147,7 +147,6 @@ private lemma exists_exteriorMap_coprodInl_mul_coprodInr {k : Type} [Field k]
       exteriorMap (coprodInl c' c).snd (c'.formBasis S) *
           exteriorMap (coprodInr c' c).snd (c.formBasis T) =
         η • (coprodTest c' c).formBasis (S.disjSum T) := by
-  classical
   have hl (i : c'.Index) : (coprodInl c' c).snd (Pi.single i 1) = Pi.single (Sum.inl i) 1 :=
     semilinearOfBasis_single ..
   have hq (i : c.Index) : (coprodInr c' c).snd (Pi.single i 1) = Pi.single (Sum.inr i) 1 :=
