@@ -26,6 +26,7 @@ facts on places of `Ω` above a rational prime for use with Gauss sums.
   `L`.
 * `New.Selmer.tateTwist`, `New.Selmer.shaOdd`: the Tate twist `Λ(-e)` and a module of cocycles that
   for `e ≠ 0` describes the odd part of `Ш¹`.
+* `New.Selmer.tateSelmer`: the Selmer module of `Λ/ℓ^ν(-e)` unramified outside a set of places.
 * `New.cyclotomicPowDirichlet l e ψ`: the character of `Gal(Ω/ℚ)` with values in `Oˣ` that is the
   `e`-th power of the `l`-adic cyclotomic character times the Dirichlet character `ψ` modulo `N`.
   The latter is read through the action on `N`-th roots of unity.
@@ -180,6 +181,12 @@ def cyclotomicInv : Gal(Ω/E) →* Λ :=
 def tateTwist : Gal(Ω/E) →* Matrix Unit Unit Λ :=
   (Matrix.scalar Unit).toMonoidHom.comp (cyclotomicInv ℓ E Λ ^ e)
 
+/-- The Selmer module of `Λ/ℓ^ν(-e)` that is unramified outside `S`: the locally constant cocycles
+for the Tate twist `Λ(-e)` with values in `Λ/ℓ^ν`, zero on the inertia groups at the places off `S`,
+with no further local conditions. -/
+abbrev tateSelmer (S : Set (FinPlace E)) : Submodule Λ (Gal(Ω/E) → Unit → QuotSpan (ℓ ^ ν : Λ)) :=
+  selmerModule (tateTwist ℓ E Λ e) S ∅ (QuotSpan (ℓ ^ ν : Λ))
+
 /-- The elements of `Gal(Ω/E)` on which the local condition above `ℓ` is imposed. For `e = 0` they
 form the union of the inertia groups at the places `A` of `Ω` above `ℓ`. For `e ≠ 0` they are the
 elements of the decomposition groups at these places with trivial cyclotomic character. -/
@@ -195,7 +202,7 @@ is odd under `conjGal` if `e ≠ 0`, and `z` is a continuous cocycle for `Λ(-e)
 def shaOdd : Submodule Λ (Gal(Ω/E) → Unit → QuotSpan (ℓ ^ ν : Λ)) where
   carrier := {z : Gal(Ω/E) → Unit → QuotSpan ((ℓ : Λ) ^ ν) | (∀ g ∈ shaLocalSet ℓ E e, z g = 0) ∧
     (e ≠ 0 → ∀ g : Gal(Ω/E), z (conjGal g) = -z g) ∧
-    z ∈ selmerModule (tateTwist ℓ E Λ e) (placesDividing E ℓ) ∅ (QuotSpan (ℓ ^ ν : Λ))}
+    z ∈ tateSelmer ℓ E Λ e ν (placesDividing E ℓ)}
   add_mem' := by
     rintro z z' ⟨hz_local, hz_odd, hz_sel⟩ ⟨hz'_local, hz'_odd, hz'_sel⟩
     exact ⟨fun g hg ↦ by simp [hz_local g hg, hz'_local g hg],
@@ -216,7 +223,7 @@ lemma mem_shaOdd {ℓ : ℕ} [Fact ℓ.Prime] {E : Type} [Field E] [EmbeddedNumb
     z ∈ shaOdd ℓ E Λ e ν ↔
       (∀ g ∈ shaLocalSet ℓ E e, z g = 0) ∧
       (e ≠ 0 → ∀ g : Gal(Ω/E), z (conjGal g) = -z g) ∧
-      z ∈ selmerModule (tateTwist ℓ E Λ e) (placesDividing E ℓ) ∅ (QuotSpan (ℓ ^ ν : Λ)) :=
+      z ∈ tateSelmer ℓ E Λ e ν (placesDividing E ℓ) :=
   Iff.rfl
 
 end New.Selmer

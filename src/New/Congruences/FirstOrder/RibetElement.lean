@@ -386,8 +386,8 @@ lemma ribet_columns {ν : ℕ} {w : K → FinPlace D.E} {τ φ : K → AbsGal D}
     exists_tame_relations hc h_twist h_type h_quad hu' (h_tw π).twist_eq
   obtain ⟨s, -, hs_card : (card K + (#s + 1)) * (D.halfGap * h) ≤ D.halfGap ^ 22 * h, hs, -⟩ :=
     h_tri.exists_test_points
-  have h_detect (e : ℕ) : IsDetectedBy (selmerModule (tateTwist ℓ D.E O e) (placesDividing D.E ℓ) ∅
-      (QuotSpan (ℓ ^ ν : ↑O))) (insert g₀ s) :=
+  have h_detect (e : ℕ) :
+      IsDetectedBy (tateSelmer ℓ D.E O e ν (placesDividing D.E ℓ)) (insert g₀ s) :=
     fun z hz h_zero ↦ hs O e z hz (h_zero g₀ (by simp)) fun g hg ↦ h_zero g (by simp [hg])
   let s' : Finset (AbsGal D) := insert g₀ s ∪ image (withConjInv τ) univ
   have hs'_card : #s' ≤ 2 * (card K + (#s + 1)) := by
