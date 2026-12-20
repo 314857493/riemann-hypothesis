@@ -21,6 +21,7 @@ correlation is a kernel on pairs of points with a character law; integrating it 
   partial correlations.
 * `New.Floors.PlaceData.weightedSquare`, `New.Floors.PlaceData.weightedSquareIntegral`: the second
   moments of one frame.
+* `New.Floors.Size.HasDualColumnSize`: the size of the vector (x - 1) e*_a up to the e_b with b < a.
 * `New.Floors.Gauge.isBalanced_of_isNear`: near points are balanced.
 
 Notions from other files:
@@ -314,18 +315,28 @@ lemma quotientMeasureFrom_isNear_le {V : ℝ≥0∞} (hV : ∀ a : Fin 𝔰.n, F
 
 end PlaceData
 
+/-- The dual column of x on floor a is the vector (x - 1) e*_a. Divided by the unit u, it has size i
+if v / u has size i for some vector v that differs from it by a combination of the e_b with b < a
+(`CongrBelow`). These coordinates are left free because a factor ν in U_(<a) = `unipotentBelow a`
+changes them: for n in `floorGroup a`, the dual columns of n and ν n differ only there
+(`congrBelow_sub_one_mulVec`). For n in the Heisenberg group of floor a, the other coordinates
+contain the parameters of n, so the size of the dual column bounds these parameters
+(`Size.mem_vecsOfSize_of_hasDualColumnSize`). -/
+def Size.HasDualColumnSize (S : Size T) (a : Fin 𝔰.ϱ) (u : Aˣ) (i : ℕ) (x : T.G) : Prop :=
+  ∃ v : 𝔰.BesselIndex → A, CongrBelow a ((x.val.val - 1) *ᵥ Pi.single (eStar a) 1) v ∧
+    u⁻¹.val • v ∈ S.vecsOfSize i
+
 /-- Coordinates of a Heisenberg element. Let n = `heisenbergElem a t` have the parameters
 t = (ω, β) on floor a, so that (n - 1) e*_a = ω + (β - τ ⟨ω, ω⟩) e_a, where τ = `element` has trace
-one and ω is extended by zero. If v differs from (n - 1) e*_a only in the coordinates e_b, b < a
-(`CongrBelow`), and v / u has size i, then ω / u and (β - τ ⟨ω, ω⟩) / u have size i. -/
-lemma Size.mem_vecsOfSize_of_congrBelow_heisenbergElem {S : Size T} {u : Aˣ}
-    {t : ({k : 𝔰.BesselIndex // a + 1 ≤ floorOf k} → A) × skewAdjoint A} {v : 𝔰.BesselIndex → A}
-    (h_congr : CongrBelow a
-      (((heisenbergElem (T := T) a t).val.val - 1) *ᵥ Pi.single (eStar a) 1) v)
-    (h_short : u⁻¹.val • v ∈ S.vecsOfSize i) :
+one and ω is extended by zero. If this dual column, divided by u, has size i
+(`Size.HasDualColumnSize`), then so have ω / u and (β - τ ⟨ω, ω⟩) / u. -/
+lemma Size.mem_vecsOfSize_of_hasDualColumnSize {S : Size T} {u : Aˣ}
+    {t : ({k : 𝔰.BesselIndex // a + 1 ≤ floorOf k} → A) × skewAdjoint A}
+    (h_column : S.HasDualColumnSize a u i (heisenbergElem (T := T) a t)) :
     u⁻¹.val • inclMatrix A Subtype.val *ᵥ t.1 ∈ S.vecsOfSize i ∧
     u⁻¹ * (t.2.val - element * star (inclMatrix A Subtype.val *ᵥ t.1) ⬝ᵥ
       T.splitGram *ᵥ inclMatrix A Subtype.val *ᵥ t.1) ∈ S.ofSize i := by
+  obtain ⟨v, h_congr, h_short⟩ := h_column
   set ω : 𝔰.BesselIndex → A := inclMatrix A Subtype.val *ᵥ t.1 with hω
   have hω_low (k : 𝔰.BesselIndex) (hk : floorOf k ≤ a) : ω k = 0 := by
     simp [hω, inclMatrix_val_mulVec, hk.not_gt]
@@ -376,7 +387,7 @@ lemma Size.mem_vecsOfSize_and_mem_ofSize_of_heisenbergElem {S : Size T} {u : Aˣ
   obtain ⟨ν, hν, _⟩ := h_column
   have h_floor : heisenbergElem (T := T) a t ∈ floorGroup a :=
     (heisenbergElem_mem_floorUnipotent a t).1
-  refine mem_vecsOfSize_of_congrBelow_heisenbergElem (congrBelow_sub_one_mulVec h_floor hν) ?_
+  refine mem_vecsOfSize_of_hasDualColumnSize ⟨_, congrBelow_sub_one_mulVec h_floor hν, ?_⟩
   rwa [mulVec_single_one]
 
 namespace Gauge

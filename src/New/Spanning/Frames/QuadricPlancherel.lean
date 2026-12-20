@@ -32,6 +32,8 @@ Notions from other files:
 * `orbitPoint b σ`: the vector σ⁻¹ f_b, for the b-th frame vector f_b; its law on floor b is
   `F.floorQuadricMeasure b`.
 * `Γ.vecsOfSize i`, `Γ.HasMatrixSize i`: vectors and matrices all of whose entries have size i.
+* `Γ.HasDualColumnSize a u j x`: the vector (x - 1) e*_a, divided by u, has size j up to a
+  combination of the e_b with b < a.
 * `FourierSqNormLe`: a bound for the kernel ψ(ξ ⟨v, y⟩) on square norms.
 
 ## Relation to the literature
@@ -404,13 +406,13 @@ pairing kernel from floor a + 1 on for the element d, and let the characters of 
 differ by the invertible frequency ξ on N. For n ∈ N with Φ(n) ≠ 0, let n lie in S and let Φ(n) be
 at most C times the squared correlation `F.partialCorrelation` from floor a + 1 on at (n^ε x, n y).
 For each n₀ ∈ S let there be t in `partialUnitriangularGroup (a + 1) ⊓ floorGroup a` and q in
-`unipotentBelow (a + 1)` such that t q x has entries of size i and, for each n ∈ S, v / u has size
-j for some v congruent to (t n₀ (t n)⁻¹ - 1) e*_a modulo the e_b with b < a (`CongrBelow`). Then
-the integral of Φ over N is at most C (c / |ξ u|)^(rank X') |u|^(ρ+1/2) Λ^(100 n (i+j+31)) times
-the integral over σ on floor a + 1 of the squared correlation from floor a + 2 on at (σ x, σ y).
-Here c = `P.kernelBound`, rank X' = `card F.FreeIndex`, |u|^(ρ+1/2) = `F.floorModulus a u` with ρ
-the rank of the vector part of N, Λ = `Γ.loss` is the constant of the gauge, and the n in its
-exponent is `𝔰.n`. -/
+`unipotentBelow (a + 1)` such that t q x has entries of size i and, for each n ∈ S, the dual column
+(t n₀ (t n)⁻¹ - 1) e*_a, divided by u, has size j (`Size.HasDualColumnSize`). Then the integral of
+Φ over N is at most C (c / |ξ u|)^(rank X') |u|^(ρ+1/2) Λ^(100 n (i+j+31)) times the integral over
+σ on floor a + 1 of the squared correlation from floor a + 2 on at (σ x, σ y). Here c =
+`P.kernelBound`, rank X' = `card F.FreeIndex`, |u|^(ρ+1/2) = `F.floorModulus a u` with ρ the rank
+of the vector part of N, Λ = `Γ.loss` is the constant of the gauge, and the n in its exponent is
+`𝔰.n`. -/
 lemma parseval_heisenbergMeasure_le {S : Set T.G} {i : ℕ} {Φ : T.G → ℝ≥0∞} (ξ u : Aˣ) (ε : ℕ)
     (C : ℝ≥0∞) (hk : F.IsPairingKernel (a + 1) k d) (x y : T.G)
     (h_twist : ∀ s ∈ floorUnipotent a,
@@ -421,9 +423,7 @@ lemma parseval_heisenbergMeasure_le {S : Set T.G} {i : ℕ} {Φ : T.G → ℝ≥
     (h_centre : ∀ n₀ ∈ S, ∃ t ∈ partialUnitriangularGroup (a + 1) ⊓ floorGroup a,
       ∃ q ∈ unipotentBelow (a + 1),
       Γ.HasMatrixSize i (t * q * x).val.val ∧
-      ∀ n ∈ S, ∃ v : 𝔰.BesselIndex → A,
-        CongrBelow a (((t * n₀ * (t * n)⁻¹).val.val - 1) *ᵥ Pi.single (eStar a) 1) v ∧
-        u⁻¹.val • v ∈ Γ.vecsOfSize j) :
+      ∀ n ∈ S, Γ.HasDualColumnSize a u j (t * n₀ * (t * n)⁻¹)) :
     ∫⁻ n : T.G, Φ n ∂heisenbergMeasure a ≤
       C * ((P.kernelBound / P.modulus (ξ * u)) ^ Fintype.card F.FreeIndex * F.floorModulus a u *
         Γ.loss ^ (100 * 𝔰.n * (i + j + 31)) *
