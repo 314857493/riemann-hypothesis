@@ -2,12 +2,12 @@ module
 
 public import Mathlib.CategoryTheory.Limits.FunctorCategory.BinaryBiproducts
 public import Mathlib.Algebra.Category.Grp.Biproducts
-import Mathlib.Algebra.Category.Grp.Zero
-import Mathlib.CategoryTheory.Abelian.CommSq
-import Mathlib.CategoryTheory.Limits.Types.Multicoequalizer
 import TauCeti.RingTheory.Idempotents.Product
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Zariski.Descent
 public import Lib.Cohomology.Etale.BijectiveComparisons
+import TauCeti.CategoryTheory.Abelian.FunctorCohomology.CoeffSupport
+import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Dense
+import TauCeti.CategoryTheory.Abelian.FunctorCohomology.RelationLocus
 import TauCeti.CategoryTheory.Subfunctor.MayerVietoris
 
 /-!
@@ -72,36 +72,33 @@ lemma mono_of_app_injective (h : ∀ A : C, Function.Injective (g A)) : Mono g :
 U → Y is one. -/
 lemma isCohomEquiv_iff_range [hg : Mono g] (h : range g = U) :
     IsCohomEquiv F (freeAb.map g) ↔ IsCohomEquiv F (freeAb.map U.ι) := by
-  -- `g` is the isomorphism `toRange g` onto its range followed by the inclusion of the range
-  subst h
-  rw [show freeAb.map g = freeAb.map (toRange g) ≫ freeAb.map (range g).ι by
-    rw [← Functor.map_comp, toRange_ι]]
-  exact comp_iff (of_isIso (freeAb.map (toRange g)))
+  exact (isExtEquivFor_iff _).symm.trans <|
+    (isExtEquivFor_map_iff_of_range_eq freeAb g h).trans (isExtEquivFor_iff _)
 
 namespace IsCohomDense
 
 /-! ### Dense subfunctors -/
 
+/-- `IsCohomDense` agrees with `Subfunctor.IsDenseFor` via `uliftCoyonedaCoreprXIso`. -/
+private lemma iff_isDenseFor : IsCohomDense F U ↔ U.IsDenseFor.{2} F := by
+  rw [isDenseFor_iff_forall_isExtEquivFor]
+  refine ⟨fun h R _ y ↦ ?_, fun h A y ↦
+    (isExtEquivFor_iff _).mp (h (R := uliftCoyoneda.{1}.obj ⟨A⟩) (pointMap y))⟩
+  let e := R.uliftCoyonedaCoreprXIso
+  refine ((isExtEquivFor_of_isIso
+    (Functor.whiskerRight ((U.preimage y).fromPreimage e.hom) _)).comp_iff_right _).mp ?_
+  rw [← Functor.whiskerRight_comp, fromPreimage_ι, ← U.preimage_comp, Functor.whiskerRight_comp,
+    ← uliftCoyonedaEquiv.symm_apply_apply (e.hom ≫ y)]
+  exact ((isExtEquivFor_iff _).mpr (h _ _)).comp (isExtEquivFor_of_isIso (freeAb.map e.hom))
+
 /-- If the subfunctor U of Y is dense for F, then the inclusion U → Y is an equivalence: it
 induces bijections H^n(Y,F) → H^n(U,F) for all n. -/
 lemma isCohomEquiv (h : IsCohomDense F U) : IsCohomEquiv F (freeAb.map U.ι) := by
-  -- It suffices to test on the fibres over the points `y` (`isBijective_of_fibers`); such a fibre
-  -- injects into the representable h_A with image the preimage of `U`.
-  refine (isBijective_of_fibers (𝟙 _) .of_id_snd fun A y ↦ IsCohomEquiv.bij ?_).eqv
-  -- written in the form of the goal that `isBijective_of_fibers` leaves, so that `exact` matches it
-  have h_range : range (fiberProd.snd U.ι
-        ((Comparison.id F).functor.whiskerLeft (pointMap (NatTrans.app (𝟙 Y) A y)))) =
-      U.preimage (pointMap y) := by
-    aesop (add simp [toFunctor, fiberProd, fiberProd.snd])
-  -- the projection is a monomorphism as a pullback of `U.ι`
-  exact (isCohomEquiv_iff_range (hg := isPullback_fiberProd.mono_fst_of_mono) h_range).mpr (h A y)
+  exact (isExtEquivFor_iff _).mp (IsDenseFor.isExtEquivFor.{2, 0} (iff_isDenseFor.mp h))
 
 /-- The preimage of a dense subfunctor `U` of `Y` under `p : E ⟶ Y` is dense in `E`. -/
 lemma preimage (h : IsCohomDense F U) (p : E ⟶ Y) : IsCohomDense (Y := E) F (U.preimage p) := by
-  -- over a point `y` of `E`, this is the density of `U` over the point `p y` of `Y`
-  intro A y
-  have h_point := h A (p.app A y)
-  rwa [← pointMap_comp] at h_point
+  exact iff_isDenseFor.mpr ((iff_isDenseFor.mp h).preimage p)
 
 /-- A subfunctor U that is all of Y is dense for F. The hypothesis is stated as `⊤ ≤ U`. -/
 lemma of_top_le (h : ⊤ ≤ U) : IsCohomDense F U := by
@@ -111,23 +108,7 @@ lemma of_top_le (h : ⊤ ≤ U) : IsCohomDense F U := by
 /-- Let U, V be subfunctors of Y. If V is dense in Y for F (`h`) and U ∩ V, the preimage of U in V,
 is dense in V (`k`), then U is dense in Y. -/
 lemma trans (h : IsCohomDense F V) (k : IsCohomDense F (U.preimage V.ι)) : IsCohomDense F U := by
-  -- Over a point `y`, compare the preimages `U_y` and `V_y` in h_A through `U_y ⊓ V_y`.
-  intro A y
-  let U_y : Subfunctor (reprBy A) := U.preimage (pointMap y)
-  let V_y : Subfunctor (reprBy A) := V.preimage (pointMap y)
-  -- `U_y ⊓ V_y ⊆ V_y` is an equivalence by `k`, and `V_y ⊆ h_A` is one by `h`.
-  have h_inf : IsCohomEquiv F (freeAb.map (U_y ⊓ V_y).ι) := by
-    have h_comp : IsCohomEquiv F
-        (freeAb.map ((U.preimage V.ι).preimage (V.fromPreimage (pointMap y))).ι ≫
-          freeAb.map V_y.ι) :=
-      (k.preimage (fromPreimage V (pointMap y))).isCohomEquiv.comp_iff.mpr (h A y)
-    -- the composite of the two inclusions is injective with image `U_y ⊓ V_y`
-    rwa [← freeAb.map_comp, isCohomEquiv_iff_range (U := U_y ⊓ V_y) (by aesop (add simp toFunctor))]
-      at h_comp
-  -- `U_y ⊓ V_y ⊆ U_y` is an equivalence by `h`, so `U_y ⊆ h_A` is one by cancellation.
-  refine (h.preimage (U_y.ι ≫ pointMap y)).isCohomEquiv.comp_iff.mp ?_
-  -- again the composite of the two inclusions has image `U_y ⊓ V_y`
-  rwa [← freeAb.map_comp, isCohomEquiv_iff_range (U := U_y ⊓ V_y) (by aesop (add simp toFunctor))]
+  exact iff_isDenseFor.mpr (IsDenseFor.trans.{2, 0} (iff_isDenseFor.mp h) (iff_isDenseFor.mp k))
 
 /-- A subfunctor that contains a dense subfunctor is dense. -/
 lemma mono (h : IsCohomDense F U) (hU : U ≤ V) : IsCohomDense F V := by
@@ -235,16 +216,9 @@ lemma H.sum_map_eq_zero_of_relationLocus {C : Type 1} [Category C] {Y W : C ⥤ 
     {F : AbFunctor C} {n : ℕ} {ι : Type _} [Fintype ι] (c : ι → ℤ) (f : ι → (W ⟶ Y))
     (h : IsCohomEquiv F (freeAb.map (relationLocus c f).ι)) (x : H (freeAb.obj Y) F n) :
     ∑ i : ι, c i • map F (freeAb.map (f i)) n x = 0 := by
-  -- Pull-back along the locus is injective, and pull-back is additive in the morphism.
-  apply (h n).injective
-  have h_zero : mapHom F (freeAb.obj (relationLocus c f).toFunctor) (freeAb.obj Y) n
-      (freeAb.map (relationLocus c f).ι ≫ ∑ i : ι, c i • freeAb.map (f i)) x = 0 := by
-    rw [relationLocus_sum_eq_zero, map_zero, AddMonoidHom.zero_apply]
-  -- `mapHom` is additive in the morphism, and applied to a morphism it is the pull-back along it
-  have h_sum : ∑ i : ι, c i • mapHom F (freeAb.obj (relationLocus c f).toFunctor) (freeAb.obj Y) n
-      (freeAb.map (relationLocus c f).ι ≫ freeAb.map (f i)) x = 0 := by
-    simpa [comp_sum] using h_zero
-  simpa [H.mapHom, ← map_comp] using h_sum
+  refine relationLocus_sum_zsmul_precomp_eq_zero_of_isExtEquivFor Finset.univ c f
+    ((isExtEquivFor_iff _).mpr ((isCohomEquiv_iff_range ?_).mp h)) x
+  ext A y; simp only [range_ι, mem_relationLocus_iff, AddCommGrpCat.freeMk_eq_of]; rfl
 
 end Relations
 
@@ -271,13 +245,7 @@ the map Hⁿ(Y,F) → Hⁿ(Y,G) induced by β. -/
 lemma H.push_bijective_of_points {G : AbFunctor C} (β : F ⟶ G)
     (hβ_bij : ∀ A : C, Y A → Bijective (β A)) (n : ℕ) :
     Bijective (push (freeAb Y) β n) := by
-  rw [← pull_id_eq_push β, ← freeAb.map_id Y]
-  -- over a point `y ∈ Y(A)` the pair `(y, 𝟙 A)` is universal
-  refine HasUniversalPoints.isBijective (fun A y ↦ ⟨A, y, 𝟙 A, by simp,
-    -- a pair `(z, f)` over `y` comes from `(y, 𝟙 A)` by `f`, and by no other map
-    fun D z f hz ↦ ⟨f, ⟨hz.symm, Category.id_comp f⟩, fun g ⟨_, h_comp⟩ ↦ by simpa using h_comp⟩,
-    -- on coefficients the map is `β A`
-    by simpa using hβ_bij A y⟩) n
+  exact Y.bijective_postcomp_free_of_points β hβ_bij n
 
 /-- Let U be a subfunctor of Hom(A,−) and z: A → L a member of U. If every member of U factors
 uniquely through z, then z represents U: the map Hom(L,D) → U(D) is bijective for every D. -/
@@ -331,15 +299,8 @@ whenever Y(B) is non-empty, then H^n(Y,F) = 0 for all n. -/
 lemma _root_.CategoryTheory.HasPartitions.eq_zero_of_zero_ring (hF : HasPartitions ι F)
     (h_zero_ring : ∀ B : C, Y B → (0 : ι B) = 1) (n : ℕ) (x : H (freeAb Y) F n) :
     x = 0 := by
-  -- If the ring of `B` is zero, then so is `F.obj B` (`CategoryTheory.HasPartitions.subsingleton`).
-  have h_triv (B : C) (y : Y.obj B) : Subsingleton (F.obj B) :=
-    have := subsingleton_of_zero_eq_one (h_zero_ring B y)
-    hF.subsingleton
-  -- Hence the zero map of `F` is bijective where `Y` has points, and so is injective on `H`.
-  have h_zero_bij (B : C) (y : Y.obj B) : Bijective ((0 : F ⟶ F) B) :=
-    have := h_triv B y
-    bijective_of_subsingleton _
-  exact (H.push_bijective_of_points 0 h_zero_bij n).injective (by simp [H.push])
+  exact (hF.subsingleton_ext_free_of_subsingleton_ring Y
+    (fun B y ↦ subsingleton_of_zero_eq_one (h_zero_ring B y)) n).elim x 0
 
 /-- Let `e` be an idempotent of the ring `ι A`, let `π : A ⟶ B` kill `e` and `ρ : A ⟶ E` kill
 `1 - e`, both onto on rings, with kernels in the ideals `(e)` and `(1 - e)`. Then
@@ -514,13 +475,8 @@ to `W`, then `u` is an equivalence. -/
 lemma IsCohomDense.isCohomEquiv_of_fromPreimage {u : X ⟶ Y} (hd : IsCohomDense F W)
     (h : IsCohomEquiv F (freeAb.map (W.fromPreimage u))) :
     IsCohomEquiv F (freeAb.map u) := by
-  -- in the square from `W.preimage u` to `Y`, the way through `W` is an equivalence by `h` and
-  -- `hd`, and `W.preimage u → X` is one because density passes to preimages
-  have h_via_W : IsCohomEquiv F (freeAb.map (W.fromPreimage u) ≫ freeAb.map W.ι) :=
-    h.comp_iff.mpr hd.isCohomEquiv
-  have h_square : IsCohomEquiv F (freeAb.map (W.preimage u).ι ≫ freeAb.map u) := by
-    rwa [← Functor.map_comp, ← W.fromPreimage_ι, Functor.map_comp]
-  exact (hd.preimage u).isCohomEquiv.comp_iff.mp h_square
+  exact (isExtEquivFor_iff _).mp (Subfunctor.IsDenseFor.isExtEquivFor_of_fromPreimage.{2, 0}
+    (IsCohomDense.iff_isDenseFor.mp hd) ((isExtEquivFor_iff _).mpr h))
 
 end DenseRestriction
 
