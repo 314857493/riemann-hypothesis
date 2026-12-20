@@ -1,7 +1,5 @@
 module
 
-import Mathlib.Algebra.Order.Star.Int
-import Mathlib.Algebra.Order.Star.Real
 public import Lib.Shimura.HeckeTower.HeckeData
 public import Lib.Shimura.ThetaModuli.PELThetaTori
 import Lib.Adelic.Adeles.StrongApproximation
