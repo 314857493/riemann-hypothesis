@@ -1,13 +1,6 @@
 module
 
-import Mathlib.Algebra.Module.StablyFree.Basic
-import Mathlib.Algebra.Order.Star.Int
 import Mathlib.GroupTheory.FiniteAbelian.Duality
-import Mathlib.LinearAlgebra.PerfectPairing.Basic
-import Mathlib.RingTheory.Coalgebra.IsFrobenius
-import Mathlib.RingTheory.Etale.Weakly
-import Mathlib.RingTheory.PiTensorProduct
-import Mathlib.RingTheory.TotallySplit
 public import Lib.PadicHodge.BlochKato
 public import Lib.ClassField.GaloisCohomology.KummerCyclicClasses
 public import Lib.ClassField.Places.DecompositionCompletion
