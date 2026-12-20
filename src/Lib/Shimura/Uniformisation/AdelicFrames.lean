@@ -4,7 +4,9 @@ public import Aesop.BuiltinRules
 import Mathlib.Algebra.Order.Star.Int
 import Mathlib.Algebra.Order.Star.Rat
 import Mathlib.Analysis.LocallyConvex.AbsConvexOpen
+import Mathlib.LinearAlgebra.Quotient.Pi
 import Mathlib.RingTheory.Coalgebra.CoassocSimps
+import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.TorsionClass
 public import Lib.Shimura.ComplexTheta.AppellHumbertData
 public import Lib.Adelic.Adeles.Basic
 import Lib.Adelic.Adeles.StrongApproximation
@@ -637,66 +639,34 @@ end PeriodMultiplication
 
 section TorsionMatrix
 
-open Set Matrix New NumberField Pointwise
+open Matrix New NumberField
 
 variable {E n : Type} [Field E] [NumberField E] [Fintype n] (φ : (n → E) →ₗ[𝓞 E] AdelicTorsion E n)
-
-omit [Fintype n] in
-/-- For any finite subset `u` of `E`, an `𝓞 E`-linear map `f : E →ₗ[𝓞 E] AdelicTorsion E n`
-agrees on `u` (and at `1`) with `x ↦ torsionClass (x • v)` for some `v : n → 𝔸f E`. -/
-private lemma New.Variety.exists_vector_torsionClass_eq_finset
-    (f : E →ₗ[𝓞 E] AdelicTorsion E n) (u : Finset E) :
-    ∃ v : n → 𝔸f E, torsionClass v = f 1 ∧ ∀ x ∈ u, torsionClass (x • v) = f x := by
-  -- For a common denominator `m` of the finite set `u`, lift `f m⁻¹` to `w` and take `v = m • w`.
-  obtain ⟨m, hm⟩ :=
-    IsLocalization.exist_integer_multiples (nonZeroDivisors (𝓞 E)) u fun x : E ↦ x
-  obtain ⟨w, hw⟩ : ∃ w : n → 𝔸f E, torsionClass w = f ((m : 𝓞 E) : E)⁻¹ := Quot.exists_rep _
-  refine ⟨(m : 𝓞 E) • w, ?_, fun x hx ↦ ?_⟩
-  · rw [map_smul, hw, ← map_smul, Algebra.smul_def, mul_inv_cancel₀ (by simp)]
-  · obtain ⟨b, hb⟩ : ∃ b : 𝓞 E, algebraMap (𝓞 E) E b = (m : 𝓞 E) • x := hm x hx
-    -- `x • m = b` is integral, so `torsionClass (x • (m • w)) = f (b • m⁻¹) = f x`.
-    rw [smul_comm, ← smul_assoc, ← hb, algebraMap_smul, map_smul, hw, ← map_smul]
-    simp [hb, Algebra.smul_def, ← division_def]
-
-/-- For a number field `E` and finite index type `n`, an `𝓞 E`-linear map `f` from `E` to the
-torsion module `(𝔸f / Ô)ⁿ` (`AdelicTorsion E n`) is given by scalar multiplication by an adelic
-vector `a`: `torsionClass (x • a) = f x` for every `x` in `E`. -/
-private lemma New.Variety.exists_vector_torsionClass_eq (f : E →ₗ[𝓞 E] AdelicTorsion E n) :
-    ∃ a : n → 𝔸f E, ∀ x : E, torsionClass (x • a) = f x := by
-  -- `a` is found by compactness: the conditions `torsionClass (x • a) = f x` are closed on a
-  -- compact coset `C`, and any finitely many of them can be met by clearing denominators.
-  obtain ⟨a₀, ha₀⟩ : ∃ a₀ : n → 𝔸f E, torsionClass a₀ = f 1 := Quot.exists_rep _
-  let T (x : E) : Set (n → 𝔸f E) := {a | torsionClass (x • a) = f x}
-  let C : Set (n → 𝔸f E) := a₀ +ᵥ {x : n → 𝔸f E | ∀ i : n, x i ∈ Ô E}
-  have h_compact : IsCompact C :=
-    (isCompact_pi_infinite fun _ : n ↦ isCompact_Ô (E := E)).vadd a₀
-  -- the complement of `T x` is the preimage under `a ↦ x • a` of the other classes, an open set
-  have h_closed (x : E) : IsClosed (T x) := isOpen_compl_iff.mp <|
-    (isOpen_preimage_torsionClass {f x}ᶜ).preimage (by fun_prop)
-  have h_finite (u : Finset E) : (C ∩ ⋂ x ∈ u, T x).Nonempty := by
-    obtain ⟨v, hv_one, hv_u⟩ := exists_vector_torsionClass_eq_finset f u
-    exact ⟨v, ⟨v - a₀, fun i ↦ torsionClass_eq_iff.mp (hv_one.trans ha₀.symm) i,
-      add_sub_cancel a₀ v⟩, mem_biInter hv_u⟩
-  obtain ⟨a, -, ha⟩ := h_compact.inter_iInter_nonempty T h_closed h_finite
-  exact ⟨a, fun x ↦ mem_iInter.mp ha x⟩
 
 /-- An `𝓞 E`-linear map `φ` from `Eⁿ` to the torsion module `(𝔸f / Ô)ⁿ` is given by a matrix
 `h` of finite adeles: `φ y` is the class of `h y`. Here `frameCoords 1 y` is `y` as an adelic
 vector. -/
 lemma New.Variety.exists_matrix_torsionClass_eq [DecidableEq n] :
     ∃ h : Matrix n n (𝔸f E), ∀ y : n → E, torsionClass (h *ᵥ frameCoords 1 y) = φ y := by
-  -- Column `j` of the matrix is an adelic vector `a` with
-  -- `torsionClass (x • a) = φ (Pi.single j x)` for all `x`.
-  have h_column (j : n) :
-      ∃ a : n → 𝔸f E, ∀ x : E, torsionClass (x • a) = φ (Pi.single j x) :=
-    exists_vector_torsionClass_eq (φ.comp (LinearMap.single (𝓞 E) (fun _ : n ↦ E) j))
-  choose a ha using h_column
-  refine ⟨aᵀ, fun y ↦ ?_⟩
-  -- `aᵀ` applied to `y` is `∑ j, y j • a j`; expand `y` in the standard basis.
-  calc torsionClass (aᵀ *ᵥ frameCoords 1 y) = ∑ j : n, torsionClass (y j • a j) := by
-        simp [← map_sum, mulVec_eq_sum, frameCoords, transpose_transpose a]
-    _ = ∑ j : n, φ (Pi.single j (y j)) := by simp only [ha]
-    _ = φ y := by rw [← map_sum φ, Finset.univ_sum_single]
+  let p : Submodule (𝓞 E) (𝔸f E) :=
+    Subalgebra.toSubmodule (R := 𝓞 E) ⟨(Ô E).toSubsemiring, (algebraMap_mem_Ô.2 ·.property)⟩
+  have hpq : Submodule.pi Set.univ (fun _ : n ↦ p) = Submodule.pi Set.univ (fun _ : n ↦
+      Subalgebra.toSubmodule (IsDedekindDomain.FiniteAdeleRing.integralAdeles (𝓞 E) E)) :=
+    Submodule.ext fun _ ↦ Iff.rfl
+  let e : AdelicTorsion E n ≃ₗ[𝓞 E]
+      (n → IsDedekindDomain.FiniteAdeleRing.AdeleQuotient (𝓞 E) E) :=
+    (Submodule.quotEquivOfEq _ _ hpq).trans <|
+      Submodule.quotientPi fun _ : n ↦
+        Subalgebra.toSubmodule (IsDedekindDomain.FiniteAdeleRing.integralAdeles (𝓞 E) E)
+  have he (v : n → 𝔸f E) (i : n) : e (torsionClass v) i = Submodule.Quotient.mk (v i) := rfl
+  obtain ⟨h, hh⟩ := LinearMap.exists_eq_mulVecQuotient (e.toLinearMap.comp φ)
+  refine ⟨h, fun y ↦ e.injective <| funext fun i ↦ ?_⟩
+  have h1 : frameCoords 1 y = fun j ↦ algebraMap E (𝔸f E) (y j) := by
+    simp only [frameCoords, inv_one, Units.val_one, LinearMap.comp_apply,
+      LinearMap.coe_restrictScalars, Matrix.mulVecLin_apply, Matrix.one_mulVec]
+    rfl
+  rw [he, h1, ← Matrix.mulVecQuotient_apply h y i, ← hh]
+  rfl
 
 end TorsionMatrix
 
