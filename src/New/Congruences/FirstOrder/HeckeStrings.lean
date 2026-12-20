@@ -68,7 +68,7 @@ finitely many hyperplanes do not cover a space over the infinite residue field o
 
 section DeterminantBound
 
-open Module Matrix Finset Real NormedField Submodule
+open Module Matrix NormedField
 
 /-- Let `Good` be a set of operators on `Z` that contains every combination of `m` of its members
 with `ℓ`-adically integral coefficients. If for each `k` the operator that is diagonal in the basis
@@ -134,7 +134,7 @@ Congruences are coefficientwise modulo the maximal ideal of the integers of ℚ�
 
 section HeckeString
 
-open Matrix Polynomial Fintype GaloisRep ComplexOrder IsUltrametricDist NormedField Patching
+open Matrix Polynomial Fintype GaloisRep ComplexOrder IsUltrametricDist Patching
 
 variable {ℓ : ℕ} [ThePrime ℓ]
 
