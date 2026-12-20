@@ -381,8 +381,8 @@ lemma New.Variety.ellAdicCohom.woods_hole {p h : ℕ} [CharZero E] [IsAlgClosed 
   obtain ⟨s, hs, hS⟩ :=
     exists_coincidenceSet_of_isTangentPoly hW_atlas c (fun _ ↦ ULift.down_inj) hP
   have h_fix (i : b.support) (t : k) :
-      Φ t i δ = ∑ w ∈ s i, ((P ⟨i, w⟩).eval t / (P ⟨i, w⟩).eval 1) • pointClass d w := by
-    exact eq_sum_eval_div_eval_one_smul_pointClass hW_atlas (f := D (u i)) (g := D c)
+      Φ t i δ = ∑ w ∈ s i, ((P ⟨i, w⟩).eval t / (P ⟨i, w⟩).eval 1) • pointClass d w :=
+    eq_sum_eval_div_eval_one_smul_pointClass hW_atlas (f := D (u i)) (g := D c)
       (P := fun w ↦ P ⟨i, w⟩) (fun w hw ↦ hP ⟨i, w⟩ (by rw [hS]; simpa using hw)) t fun r hr ↦
         (hδ (D (u i)) (D c) (s i) t r (hs i) hr).right
   obtain ⟨Q, hQ, hQeval⟩ :=
