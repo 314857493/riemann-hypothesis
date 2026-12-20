@@ -237,20 +237,29 @@ lemma rightRegular_kernelValue_blockDatum (g : Gf E Unit)
   simpa [kernelValue, rep_apply_apply, smul_mulVec] using
     congr_fun (congr_fun (congr_arg (X.kernelValue 1 · g) h_omega) h') i
 
+/-- Left-translating `(g, h)` by rational points `(γ, δ)` of `U(1) × U(n)` multiplies
+`X.kernelValue 1 X.descentPair.blockDatum` by the weight representation of `δ`; the rational point
+`γ` of `U(1)` acts trivially on the one-row weight of exponent `0`. -/
+private lemma kernelValue_blockDatum_rat_mul (γ : U (stdSpace E Unit).J) (δ : U (stdSpace E n).J)
+    (g : Gf E Unit) (h : Gf E n) :
+    X.kernelValue 1 X.descentPair.blockDatum (stdEmbFin γ * g) (stdEmbFin δ * h) =
+      (stdSpace E n).weightRep X.descentPair.columnCount X.descentPair.detExp δ
+        (X.kernelValue 1 X.descentPair.blockDatum g h) := by
+  have h_eq := X.liftKernel.equivariant γ δ (X.liftKernel.ω (g, h) X.descentPair.blockDatum) 1
+  have h_triv : (stdSpace E Unit).weightRep X.descentPair.columnCount 0 γ 1 = 1 := by
+    simp [weightRep]
+  simp only [Kernel.omega_omega, Prod.mk_mul_mk, h_triv] at h_eq
+  exact h_eq
+
 /-- For a finite point `g` of `U(1)`, the function `h ↦ X.kernelValue 1 f g h` as an algebraic
 form on the standard space `V` of rank `card n`. Here `f = X.descentPair.blockDatum` is the block
 datum at the places of `X` times the vacuum. -/
 def kernelForm (g : Gf E Unit) : X.descentPair.FormV :=
-  -- Equivariance under the rational points of `V` is that of the theta kernel; smoothness and
-  -- the level character come from `rightRegular_kernelValue_blockDatum`.
+  -- Equivariance under the rational points of `V` is `kernelValue_blockDatum_rat_mul` at `(1, γ)`;
+  -- smoothness and the level character come from `rightRegular_kernelValue_blockDatum`.
   ⟨⟨X.kernelValue 1 X.descentPair.blockDatum g,
     mem_smoothFunctions_of_eigen _ isOpen_levelOf (X.rightRegular_kernelValue_blockDatum g),
-      fun γ h ↦ by
-        have h_eq :=
-          X.liftKernel.equivariant 1 γ (X.liftKernel.ω (g, h) X.descentPair.blockDatum) 1
-        simp only [Kernel.omega_omega, Prod.mk_mul_mk, map_one, one_mul, one_apply_eq_self]
-          at h_eq
-        exact h_eq⟩,
+      fun γ h ↦ by simpa using X.kernelValue_blockDatum_rat_mul 1 γ g h⟩,
     fun k ↦ Subtype.ext (X.rightRegular_kernelValue_blockDatum g k)⟩
 
 /-- The principal level of the finite adelic U(1) at the places `chosenPlace`: integral elements
@@ -270,12 +279,11 @@ in `X`. -/
 lemma kernelForm_invariant :
     stdRatPoints.FixesLeft X.kernelForm ∧ X.chosenLevel ≤ rightStabilizer X.kernelForm := by
   constructor
-  · -- Left invariance is the equivariance of the theta kernel; `U(1)` acts trivially on the weight.
+  · -- Left invariance is `kernelValue_blockDatum_rat_mul` at `(γ, 1)`.
     rintro _ ⟨γ, rfl⟩ g
     refine Subtype.ext (Subtype.ext (funext fun h ↦ ?_))
-    have h_eq := X.liftKernel.equivariant γ 1 (X.liftKernel.ω (g, h) X.descentPair.blockDatum) 1
-    simp only [Kernel.omega_omega, Prod.mk_mul_mk, map_one, one_mul, weightRep,
-      MonoidHom.comp_apply, conjWeylRep_eq_one, one_apply_eq_self] at h_eq
+    have h_eq := X.kernelValue_blockDatum_rat_mul γ 1 g h
+    simp only [map_one, one_mul, one_apply_eq_self] at h_eq
     exact h_eq
   · -- By `omega_blockDatum_eq_smul` at `(k, 1)`, `k` multiplies `blockDatum` by a character of its
     -- reduction at the places `chosenPlace`, and that is `1`.

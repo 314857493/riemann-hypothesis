@@ -82,31 +82,14 @@ lemma of_isIntegrallyClosedIn [hA : IsAbsIntegrallyClosed A] [Algebra B A]
   obtain ⟨b, rfl⟩ : ∃ b : B, algebraMap B A b = x := h_range ⟨P, hP, hx⟩
   exact ⟨b, h_inj (by simpa using hx)⟩
 
-/-- Let `A` be absolutely integrally closed and `f : A →+* B` a ring map. A monic polynomial over
-`B` of positive degree whose coefficients lie in the image of `f` has a root in `B`. -/
-lemma exists_root_of_coeffs_subset_range [hA : IsAbsIntegrallyClosed A] {f : A →+* B} {P : B[X]}
-    (h_coeffs : (P.coeffs : Set B) ⊆ Set.range f) (hP : P.Monic) (h_deg : 0 < P.natDegree) :
-    ∃ x : B, P.IsRoot x := by
-  -- `P` is the image of a monic `Q` of the same degree, and `f` maps a root of `Q` to one of `P`.
-  obtain ⟨Q, rfl, _, hQ⟩ :=
-    lifts_and_natDegree_eq_and_monic ((lifts_iff_coeffs_subset_range P).2 h_coeffs) hP
-  obtain ⟨x, hx⟩ := hA.exists_root Q hQ (by lia)
-  exact ⟨f x, hx.map f⟩
-
 /-- A nonempty directed union of absolutely integrally closed subrings is absolutely integrally
 closed. The coefficients of a monic polynomial all occur in one member of the family. -/
 lemma iSup_of_directed {ι : Type*} [Nonempty ι] {S : ι → Subring A}
     (hS : Directed (· ≤ ·) S) (h_closed : ∀ i, IsAbsIntegrallyClosed (S i)) :
     IsAbsIntegrallyClosed (⨆ i, S i : Subring A) := by
-  classical
-  let U : Subring A := ⨆ i, S i
-  refine ⟨fun (P : U[X]) ↦ ?_⟩
-  choose stage h_stage using fun x : U ↦ (Subring.mem_iSup_of_directed hS).mp x.property
-  obtain ⟨i, hi⟩ := hS.finset_le (P.coeffs.image stage)
-  have h_coeffs (x : U) (hx : x ∈ P.coeffs) : (x : A) ∈ S i :=
-    hi (stage x) (Finset.mem_image_of_mem stage hx) (h_stage x)
-  exact (h_closed i).exists_root_of_coeffs_subset_range (f := Subring.inclusion (le_iSup S i))
-    fun x hx ↦ ⟨⟨x, h_coeffs x hx⟩, rfl⟩
+  have (i : ι) := isAbsIntegrallyClosed_iff_tauCeti.mp (h_closed i)
+  exact isAbsIntegrallyClosed_iff_tauCeti.mpr
+    (TauCeti.IsAbsolutelyIntegrallyClosed.iSup_of_directed hS)
 
 /-- In an absolutely integrally closed ring, every element has an `n`-th root for `n ≠ 0`. -/
 lemma exists_pow_eq [hA : IsAbsIntegrallyClosed A] (n : ℕ) [hn : NeZero n] (a : A) :
@@ -141,8 +124,10 @@ lemma exists_pow_sub_mul_eq [hA : IsAbsIntegrallyClosed A] [Nontrivial A] (n : �
 absolutely integrally closed. -/
 @[stacks 0DCN "first assertion"]
 lemma of_surjective [hA : IsAbsIntegrallyClosed A] {f : A →+* B} (hf : Function.Surjective f) :
-    IsAbsIntegrallyClosed B :=
-  ⟨fun _ ↦ hA.exists_root_of_coeffs_subset_range fun b _ ↦ hf b⟩
+    IsAbsIntegrallyClosed B := by
+  let := isAbsIntegrallyClosed_iff_tauCeti.mp hA
+  exact isAbsIntegrallyClosed_iff_tauCeti.mpr
+    (TauCeti.IsAbsolutelyIntegrallyClosed.of_surjective f hf)
 
 /-- A localization `B` of an absolutely integrally closed ring `A` at a submonoid is absolutely
 integrally closed. -/

@@ -812,7 +812,7 @@ lemma exists_charpoly_roots_eq_erase [DecidableEq n]
   -- The first block `ν` is written `0 - -ν • 1` so that `charpoly_sub_smul` gives its
   -- characteristic polynomial `X - C ν`.
   have Y_eq : Y = .prodMap (0 - -ν • 1) N.toLin' := by
-    ext <;> simp [N, hY_first, hY_second, Prod.mk_zero_zero]
+    ext <;> simp [N, hY_first, hY_second]
   have charpoly_eq : Y.charpoly = (X - C ν) * N.charpoly := by
     rw [Y_eq, charpoly_prodMap, charpoly_sub_smul]
     simp [sub_eq_add_neg]
@@ -925,8 +925,8 @@ the ball chart and a in E: multiplication by Φ_{v₀}(a)μ, by the conjugate of
 and by Φ_v(a)Φ_v(z) at each place v ≠ v₀. -/
 private def fibreEnd (μ : ℂ) (N : Matrix (Fin (card D.Index - 1)) (Fin (card D.Index - 1)) ℂ)
     (z : GL D.Index E) (a : E) : Module.End ℂ (BallFibre E D.Index) :=
-  ((mulLeft ℂ (Φ v₀ a * μ)).prodMap (star (Φ v₀ a) • N).toLin').prodMap
-    (piMap fun v : {v // v ≠ v₀} ↦ (Φ v.val a • z.val.map (Φ v.val)).toLin')
+  ((mulLeft ℂ (Φ v₀ a * μ)).prodMap (star (Φ v₀ a) • N).mulVecLin).prodMap
+    (piMap fun v : {v // v ≠ v₀} ↦ (Φ v.val a • z.val.map (Φ v.val)).mulVecLin)
 
 /-- The linear map on the coordinates (b, (z_i)_i) of points near the base point of a ball family
 that an isomorphism z with eigenvalue μ and block `N` induces: (μ̄)⁻¹N on b, and
@@ -935,7 +935,7 @@ private def ballEnd {ν : ℕ} (μ : ℂ)
     (N : Matrix (Fin (card D.Index - 1)) (Fin (card D.Index - 1)) ℂ) (z : GL D.Index E)
     (α : Fin ν → NumberField.RingOfIntegers E) :
     Module.End ℂ (BallBase D.Index × (Fin ν → BallFibre E D.Index)) :=
-  (star μ⁻¹ • N).toLin'.prodMap (piMap fun i : Fin ν ↦ fibreEnd μ N z (α i))
+  (star μ⁻¹ • N).mulVecLin.prodMap (piMap fun i : Fin ν ↦ fibreEnd μ N z (α i))
 
 /-- The map 1 − t·`ballEnd μ N z α` is block diagonal, so its determinant is the product of the
 factors 1 − tλ over the eigenvalues λ of its blocks: (μ̄)⁻¹ times the roots of `N`; and for each i,
@@ -952,11 +952,11 @@ private lemma det_one_sub_smul_ballEnd {ν : ℕ} (μ : ℂ)
             ((z.val.charpoly.map (Φ v)).roots.map
               fun r : ℂ ↦ 1 - t * Φ v.val (α i : E) * r).prod := by
   have h_block : 1 - t • ballEnd μ N z α =
-      .prodMap (1 - t • (star μ⁻¹ • N).toLin') (piMap fun i : Fin ν ↦
+      .prodMap (1 - t • (star μ⁻¹ • N).mulVecLin) (piMap fun i : Fin ν ↦
         .prodMap (.prodMap (1 - t • mulLeft ℂ (Φ v₀ (α i : E) * μ))
-            (1 - t • (star (Φ v₀ (α i : E)) • N).toLin'))
+            (1 - t • (star (Φ v₀ (α i : E)) • N).mulVecLin))
           (piMap fun v : {v // v ≠ v₀} ↦
-            1 - t • (Φ v.val (α i : E) • z.val.map (Φ v.val)).toLin')) := rfl
+            1 - t • (Φ v.val (α i : E) • z.val.map (Φ v.val)).mulVecLin)) := rfl
   simp [h_block, det_prodMap, det_pi, piMap, ← det_toMatrix', map_smul,
     det_one_sub_smul_eq_prod_roots, charpoly_map, prod_mul_distrib, smul_smul]
 
@@ -1006,7 +1006,7 @@ private lemma ballPeriod_smul_mulVec (χ : (D.Index → ℂ) ≃L[ℂ] ℂ × Ba
     (hform : ∀ x w : D.Index → ℂ,
       x ᵥ* (z.val.map (Φ v₀))ᴴ ⬝ᵥ H *ᵥ z.val.map (Φ v₀) *ᵥ w = (μ * star μ) * x ⬝ᵥ H *ᵥ w)
     (hN : ∀ y : ℂ × BallBase D.Index,
-      χ.conj (z.val.map (Φ v₀))ᴴᵀ.toLin' y = (star μ * y.fst, N *ᵥ y.snd))
+      χ.conj (z.val.map (Φ v₀))ᴴᵀ.mulVecLin y = (star μ * y.fst, N *ᵥ y.snd))
     (b : BallBase D.Index) (a : E) (w : RealVectors E D.Index) :
     ballPeriod E χ H (1, (star μ⁻¹ • N) *ᵥ b) (cmEmbedding a • z.val.map cmEmbedding *ᵥ w) =
       fibreEnd μ N z a (ballPeriod E χ H (1, b) w) := by
@@ -1019,7 +1019,7 @@ private lemma ballPeriod_smul_mulVec (χ : (D.Index → ℂ) ≃L[ℂ] ℂ × Ba
     Prod.smul_fst, one_smul, Prod.ext_iff, Prod.fst_sub, Prod.fst_add, Prod.snd_sub,
     Prod.snd_add, Prod.smul_snd, zero_add]
   simpa only [smul_mulVec, star_inv₀, star_def, map_smul, fibreEnd, ne_eq, mulLeft_mul,
-    prodMap_apply, LinearMap.smul_apply, toLin'_apply, coe_piMap, mulVec_mulVec, smul_eq_mul,
+    prodMap_apply, LinearMap.smul_apply, mulVecLin_apply, coe_piMap, mulVec_mulVec, smul_eq_mul,
     mul_one, star_mulVec, hconj, ContinuousLinearEquiv.apply_symm_apply, add_sub_cancel_right,
     Prod.fst_sub, Prod.fst_add, coe_comp, Function.comp_apply, mulLeft_apply, Prod.snd_sub,
     Prod.snd_add, zero_add, mulVec_sub, mulVec_smul, LinearMap.coe_smul, mul_eq_mul_left_iff,
@@ -1092,15 +1092,16 @@ private lemma AnalyticFamily.exists_linear_isLevelIso {ν : ℕ} (f : AnalyticFa
       map_smul'] using congrArg (fun M : Matrix D.Index D.Index E ↦ x ⬝ᵥ M.map (Φ v₀) *ᵥ w) hsim
   -- In the chart `χ` the complex conjugate of `z` preserves both factors (the second by `hform`),
   -- so it is `star μ ⊕ N`; the eigenvalues of `N` are the conjugates of the other roots.
-  have h_first : χ.conj (z.val.map (Φ v₀))ᴴᵀ.toLin' (1, 0) = (star μ, 0) := by
-    simp [hμ, he₀, ← star_mulVec, ← χ.symm_apply_eq.1 he₀, mulVec_transpose]
-  have h_second (w : BallBase D.Index) : (χ.conj (z.val.map (Φ v₀))ᴴᵀ.toLin' (0, w)).fst = 0 := by
+  have h_first : χ.conj (z.val.map (Φ v₀))ᴴᵀ.mulVecLin (1, 0) = (star μ, 0) := by
+    simp [hμ, he₀, ← star_mulVec, ← χ.symm_apply_eq.1 he₀]
+  have h_second (w : BallBase D.Index) :
+      (χ.conj (z.val.map (Φ v₀))ᴴᵀ.mulVecLin (0, w)).fst = 0 := by
     simpa [hμ, ← he (_ ᵥ* _), ← he (χ.symm _), hu₀.ne', hμ_ne, mulVec_smul, mulVec_transpose] using
       hform (χ.symm (0, w)) u₀
   obtain ⟨N, hN, hN_roots⟩ := exists_charpoly_roots_eq_erase (star μ) _ h_first h_second
   -- `ᴴᵀ` is the entrywise conjugate after unfolding.
   have h_roots : N.charpoly.roots = (z.val.charpoly.map (star (Φ v₀))).roots.erase (star μ) := by
-    rw [hN_roots, χ.charpoly_conj, charpoly_toLin',
+    rw [hN_roots, χ.charpoly_conj, charpoly_mulVecLin,
       show (z.val.map (Φ v₀))ᴴᵀ = z.val.map ⇑(star (Φ v₀)) from rfl, z.val.charpoly_map]
   -- `fibreEnd μ N z a` is the action of `a • z` on periods; `ballEnd μ N z α` moves the base
   -- point by `(star μ)⁻¹ • N`.

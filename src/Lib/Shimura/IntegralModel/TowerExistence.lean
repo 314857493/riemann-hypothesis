@@ -405,6 +405,15 @@ private lemma ModuliPoint.act_mul {n : Type} [Fintype n] [DecidableEq n]
     (a : ModuliPoint E n ν) (g h : GUPlus E n) : (a.act g).act h = a.act (g * h) := by
   simp only [act, Submonoid.coe_mul, mul_assoc, Pi.one_apply, map_one, one_smul]
 
+/-- The inclusion of `levelGU D.Index D.level` into `GUPlus E D.Index`. -/
+private noncomputable abbrev levelToGUPlus (D : PEL E) (κ : levelGU D.Index D.level) :
+    GUPlus E D.Index :=
+  ⟨κ.val, mem_GUPlus_of_mem_levelGU κ.property⟩
+
+private lemma levelToGUPlus_mul (D : PEL E) (κ₁ κ₂ : levelGU D.Index D.level) :
+    levelToGUPlus D (κ₁ * κ₂) = levelToGUPlus D κ₁ * levelToGUPlus D κ₂ :=
+  rfl
+
 /-- The finite quotient of `levelGU D.Index D.level` by the normal core of its subgroup of level
 `M`: the deck group of a cover of the tower in `New.Variety.exists_model`. -/
 private abbrev TowerQuot (D : PEL E) (M : nonZeroDivisors (𝓞 E)) : Type :=
@@ -419,7 +428,7 @@ private noncomputable abbrev towerPairs (D : PEL E) (M : nonZeroDivisors (𝓞 E
     (i : Finset (nonZeroDivisors (𝓞 E) × GUPlus E D.Index))
     (j : TowerQuot D M × ↥(insert (M, 1) (insert 1 i))) :
     nonZeroDivisors (𝓞 E) × GUPlus E D.Index :=
-  (j.2.val.1, ⟨_, mem_GUPlus_of_mem_levelGU j.1.out.property⟩ * j.2.val.2)
+  (j.2.val.1, levelToGUPlus D j.1.out * j.2.val.2)
 
 open scoped Classical in
 /-- On the cover `C` of level `i` with pairs `New.Variety.towerPairs D M i`, the factor `(⟦κ⟧, x)`
@@ -432,7 +441,7 @@ private lemma UniversalFamily.GraphClosure.point_comp_proj_towerPairs
     (C : U.GraphClosure (towerPairs D M i) ν) {a : ModuliPoint E D.Index ν}
     (x : ↥(insert (M, 1) (insert 1 i))) (κ : levelGU D.Index D.level) :
     C.point a ≫ C.proj (⟦κ⟧, x) =
-      U.datumPoint x.val.1 (a.act (⟨κ, mem_GUPlus_of_mem_levelGU κ.property⟩ * x.val.2)) := by
+      U.datumPoint x.val.1 (a.act (levelToGUPlus D κ * x.val.2)) := by
   -- `κ⁻¹` times the chosen representative of `⟦κ⟧` has level `M`
   have h_deep : (κ.val⁻¹ * (κ : TowerQuot D M).out) ∈ levelGU D.Index (M : 𝓞 E) := by
     have h := Subgroup.normalCore_le _ (QuotientGroup.eq.1 (κ : TowerQuot D M).out_eq.symm)
@@ -454,12 +463,11 @@ private lemma UniversalFamily.GraphClosure.exists_deck_towerPairs
       (∀ j : TowerQuot D M × ↥(insert (M, 1) (insert 1 i)),
         p ≫ C.proj j = C.proj (κ⁻¹ * j.1, j.2)) ∧
         ∀ a : ModuliPoint E D.Index ν,
-          C.point a ≫ p = C.point (a.act ⟨↑κ⁻¹, mem_GUPlus_of_mem_levelGU κ⁻¹.property⟩) :=
+          C.point a ≫ p = C.point (a.act (levelToGUPlus D κ⁻¹)) :=
   C.exists_lift _ _ fun a j ↦ by
     rw [← j.1.out_eq, ← QuotientGroup.mk_mul, C.point_comp_proj_towerPairs hM]
     refine congrArg (U.datumPoint j.2.val.1) ?_
-    rw [act_mul, ← mul_assoc]
-    rfl
+    rw [act_mul, ← mul_assoc, levelToGUPlus_mul]
 
 open scoped Classical in
 /-- The deck maps `p κ` act freely on complex points: if `p κ` and `p κ'` agree at the point of `x`,
@@ -473,7 +481,7 @@ private lemma UniversalFamily.GraphClosure.eq_of_point_comp_deck_eq
       (x.2 : GL D.Index (𝔸f E))⁻¹ * k * x.2 ∈ levelGU D.Index D.level ⊓ levelGU D.Index x.1)
     (C : U.GraphClosure (towerPairs D M i) ν) {p : levelGU D.Index D.level → (C.scheme ⟶ C.scheme)}
     (hp : ∀ (κ : levelGU D.Index D.level) (a : ModuliPoint E D.Index ν),
-      C.point a ≫ p κ = C.point (a.act ⟨↑κ⁻¹, mem_GUPlus_of_mem_levelGU κ⁻¹.property⟩))
+      C.point a ≫ p κ = C.point (a.act (levelToGUPlus D κ⁻¹)))
     {x : ModuliPoint E D.Index ν} {κ κ' : levelGU D.Index D.level}
     (h_eq : C.point x ≫ p κ = C.point x ≫ p κ') :
     (κ : TowerQuot D M) = κ' := by
@@ -508,8 +516,7 @@ private lemma UniversalFamily.GraphClosure.isGaloisCovering_towerCover [NeZero �
     (C : U.GraphClosure (towerPairs D M i) ν)
     {deck : TowerQuot D M →* End C.scheme}
     (pt_deck : ∀ (κ : levelGU D.Index D.level) (a : ModuliPoint E D.Index ν),
-      C.point a ≫ (deck ⟦κ⟧).asHom =
-        C.point (a.act ⟨↑κ⁻¹, mem_GUPlus_of_mem_levelGU κ⁻¹.property⟩))
+      C.point a ≫ (deck ⟦κ⟧).asHom = C.point (a.act (levelToGUPlus D κ⁻¹)))
     (dense : IsDenseFamily fun a : ModuliPoint E D.Index ν ↦ (U.datumPoint 1 a).left)
     {leg : C.scheme ⟶ (Over.map U.base.hom).obj
       (ThetaFamily.fibrePower (NonzeroTorsion 1 D.Index ⊕ Fin ν))}
@@ -551,8 +558,7 @@ private lemma UniversalFamily.GraphClosure.exists_towerQuot_deck
     (C : U.GraphClosure (towerPairs D M i) ν) :
     ∃ deck : TowerQuot D M →* End C.scheme,
       ∀ (κ : levelGU D.Index D.level) (a : ModuliPoint E D.Index ν),
-        C.point a ≫ (deck ⟦κ⟧).asHom =
-          C.point (a.act ⟨↑κ⁻¹, mem_GUPlus_of_mem_levelGU κ⁻¹.property⟩) := by
+        C.point a ≫ (deck ⟦κ⟧).asHom = C.point (a.act (levelToGUPlus D κ⁻¹)) := by
   -- `κ` acts on `C` by permuting the factors: this is the deck transformation `p κ`
   choose p p_proj pt_p using C.exists_deck_towerPairs hM
   -- `p` is a homomorphism, trivial on the normal core, so the finite group `TowerQuot D M` acts
@@ -561,15 +567,9 @@ private lemma UniversalFamily.GraphClosure.exists_towerQuot_deck
         change C.point a ≫ p 1 = C.point a ≫ 𝟙 _
         rw [Category.comp_id, pt_p]
         exact congrArg C.point (act_eq_self a (by simp only [inv_one, Subgroup.coe_one]))⟩,
-      fun κ₁ κ₂ ↦
-        have hg : (⟨↑(κ₁ * κ₂)⁻¹, mem_GUPlus_of_mem_levelGU (κ₁ * κ₂)⁻¹.2⟩ : GUPlus E D.Index) =
-            ⟨↑κ₂⁻¹, mem_GUPlus_of_mem_levelGU κ₂⁻¹.property⟩ *
-              ⟨↑κ₁⁻¹, mem_GUPlus_of_mem_levelGU κ₁⁻¹.property⟩ :=
-          Subtype.ext (by simp only [Submonoid.coe_mul, Subgroup.coe_inv, Subgroup.coe_mul,
-            mul_inv_rev])
-        End.ext <| C.isSeparatingFamily.hom_ext fun a ↦ by
-          change C.point a ≫ p (κ₁ * κ₂) = C.point a ≫ (p κ₂ ≫ p κ₁)
-          rw [pt_p, ← assoc, pt_p, pt_p, act_mul, hg]⟩
+      fun κ₁ κ₂ ↦ End.ext <| C.isSeparatingFamily.hom_ext fun a ↦ by
+        change C.point a ≫ p (κ₁ * κ₂) = C.point a ≫ (p κ₂ ≫ p κ₁)
+        rw [pt_p, ← assoc, pt_p, pt_p, act_mul, mul_inv_rev, levelToGUPlus_mul]⟩
     fun κ hκ ↦ End.ext <| C.hom_ext fun j ↦ by
       change p κ ≫ C.proj j = 𝟙 _ ≫ C.proj j
       rw [p_proj, Category.id_comp, (QuotientGroup.eq_one_iff κ⁻¹).2 (inv_mem hκ), one_mul],

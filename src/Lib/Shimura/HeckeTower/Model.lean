@@ -482,9 +482,9 @@ lemma invHeckeIsogeny_mem_GUPlus (w : SplitFinPlace E)
         (transposeGL (basicCosetRep U))⁻¹ i j) ≤ 1 := by
     have h_adj : v ((basicCosetRep U).valᵀ.adjugate i j) ≤ 1 :=
       (IsIntMatrix.transpose (R := (LocInt _).toSubring) h_int).adjugate i j
-    have h_pow := pow_le_one'
+    have h_pow := pow_le_one
       (v_uniformizer_inv_mul_le_one_iff.2 (v_uniformizerNorm_lt_one w)) (finrank (ResField w.1) U)
-    simpa [mul_comm (exp _), inv_def, h_det, mul_pow, mul_assoc] using mul_le_one' h_pow h_adj
+    simpa [mul_comm (exp _), inv_def, h_det, mul_pow, mul_assoc] using mul_le_one h_pow h_adj
   refine ⟨mul_mem (mem_GU_centralScalar _) (conjAtSplit_mem_GU _), ?_⟩
   unfold invHeckeIsogeny
   -- write the inverse as the transpose of `singleGL w D * (q ^ dim U • singleGL w D⁻¹)ᴴ`
