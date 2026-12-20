@@ -4,6 +4,7 @@ import Mathlib.Probability.Kernel.Composition.IntegralCompProd
 import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.Tactic.Monotonicity.Lemmas
 import Mathlib.Topology.Sheaves.Presheaf
+import TauCeti.MeasureTheory.Integral.Bochner.Holder
 import TauCeti.Probability.Kernel.Composition.MeasureCompProd
 public import Lib.DiscreteSeries.Bruhat.QuadricBlocks
 import Lib.DiscreteSeries.Bruhat.FloorMeasures
@@ -48,18 +49,9 @@ lemma enorm_integral_sq_le {Y E : Type*} [MeasurableSpace Y] [NormedAddCommGroup
     [NormedSpace ℝ E] {μ : Measure Y} {g : Y → E} {S : Set Y}
     (hg_supp : ∀ y : Y, g y ≠ 0 → y ∈ S) :
     ‖∫ y : Y, g y ∂μ‖ₑ ^ 2 ≤ μ S * ∫⁻ y : Y in S, ‖g y‖ₑ ^ 2 ∂μ := by
-  -- The Bochner integral of a nonintegrable function is zero.
-  by_cases! hg_int : ¬ Integrable g μ
-  · simp [integral_undef hg_int]
-  have hg_meas := hg_int.aestronglyMeasurable
-  have h_supp : Function.support (fun y : Y ↦ ‖g y‖ₑ) ⊆ S :=
-    fun y hy ↦ hg_supp y (eNorm_ne_zero.1 hy)
-  have h_cs : (∫⁻ y : Y in S, ‖g y‖ₑ ∂μ) ^ 2 ≤
-      (∫⁻ _ : Y in S, 1 ∂μ) * ∫⁻ y : Y in S, ‖g y‖ₑ ^ 2 ∂μ :=
-    sq_lintegral_le aemeasurable_const (hg_meas.eNorm.pow_const 2).restrict
-      fun y : Y ↦ (one_mul (‖g y‖ₑ ^ 2)).ge
-  grw [eNorm_integral_le_lintegral_eNorm, ← setLIntegral_eq_of_support_subset h_supp, h_cs,
-    setLIntegral_one]
+  exact TauCeti.MeasureTheory.eNorm_integral_sq_le_of_ae_compl_eq_zero
+    (.of_forall fun y hy ↦ not_not.mp (mt (hg_supp y) hy))
+
 
 section Fibres
 
