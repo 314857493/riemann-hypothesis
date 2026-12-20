@@ -52,7 +52,7 @@ namespace New.Variety
 
 section GaloisTwist
 
-open CategoryTheory Period PadicTest MulSemiringAction AddCommGrpCat TotalH
+open CategoryTheory Period MulSemiringAction AddCommGrpCat TotalH
 
 variable {p : ℕ} {k : Type} [Field k]
 
