@@ -457,8 +457,7 @@ lemma valued_twistIdele (w : FinPlace D.E) :
   have h_mult : multiplicity w.asIdeal 𝔪.ideal =
       multiplicity w.asIdeal (Ideal.span {D.piM}) + if w ∈ ϑ.Q then 1 else 0 := by
     have h_Q : multiplicity w.asIdeal (∏ v ∈ ϑ.Q, v.asIdeal) = if w ∈ ϑ.Q then 1 else 0 := by
-      rw [← count_normalizedFactors_eq_multiplicity
-        (Finset.prod_ne_zero_iff.2 fun v _ ↦ v.prime.ne_zero), Finset.prod,
+      rw [← Ideal.count_normalizedFactors_eq_multiplicity, Finset.prod,
         normalizedFactors_prod_of_prime (by simp [prime])]
       -- the places of `ϑ.Q` are distinct, so `w` occurs in their product at most once
       simp [count_map_eq_count', asIdeal_injective, count_eq_of_nodup ϑ.Q.nodup]
