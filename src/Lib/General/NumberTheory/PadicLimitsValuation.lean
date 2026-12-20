@@ -1,9 +1,10 @@
 module
 
+import TauCeti.Analysis.Normed.Ring.IteratedPower
 import TauCeti.RingTheory.Valuation.ValuationSubring
 
-public import Mathlib.NumberTheory.Padics.AddChar
 import Mathlib.Algebra.Ring.IsFormallyReal
+public import Mathlib.NumberTheory.Padics.ProperSpace
 public import Mathlib.Topology.Algebra.Ring.Compact -- shake: keep (needed public by an exposed definition)
 import TauCeti.RingTheory.Huber.Normed
 public import Lib.ClassField.Places.ValuationSubrings
@@ -54,26 +55,8 @@ Proof idea: lift the residue of `ζ` to an integer `a` of `K` and take the power
 
 section TeichmullerLimits
 
-open NumberField Complex IsLocalRing PadicInt QuadField AddChar ComplexConjugate
+open NumberField Complex IsLocalRing QuadField ComplexConjugate
 variable {p : ℕ} [hp : Fact p.Prime]
-
-/-- If `‖u - 1‖ < 1` in `ℂ_p` and `p ∣ q`, then `u ^ q ^ n` tends to `1` as `n → ∞`. -/
-lemma tendsto_pow_pow_of_norm_sub_one_lt {u : ℂ_[p]} (hu : ‖u - 1‖ < 1) {q : ℕ} (hq : p ∣ q) :
-    Filter.Tendsto (fun n : ℕ ↦ u ^ q ^ n) Filter.atTop (nhds 1) := by
-  -- `k ↦ u ^ k` extends to a continuous character `κ` of `ℤ_p`, the one attached to `u - 1`,
-  -- and `q ^ n → 0` in `ℤ_p`. The correspondence needs a bounded action of `ℤ_p` on `ℂ_p`.
-  let alg : Algebra ℤ_[p] ℂ_[p] := .compHom _ Coe.ringHom
-  let _ : SMul ℤ_[p] ℂ_[p] := alg.toSMul
-  have : IsBoundedSMul ℤ_[p] ℂ_[p] :=
-    ⟨fun a ↦ dist_smul_pair a.val, fun a b ↦ dist_pair_smul a.val b.val⟩
-  let κ : {κ : AddChar ℤ_[p] ℂ_[p] // Continuous κ} :=
-    (continuousAddCharEquiv_of_norm_mul p ℂ_[p]).symm ⟨u - 1, hu⟩
-  have hκ (k : ℕ) : κ.val k = u ^ k := by simpa [κ] using κ.val.map_nsmul_eq_pow k 1
-  -- by continuity, `κ (q ^ n) → κ 0 = 1`, as `q ^ n → 0`
-  simpa [Function.comp_def, ← hκ] using (κ.prop.tendsto 0).comp
-    (tendsto_pow_atTop_nhds_zero_of_norm_lt_one (norm_natCast_lt_one_iff.mpr hq))
-
-section PowerLimit
 
 /-- A nonzero fixed point of the `q`-th power map has norm one when `q ≠ 1`. -/
 private lemma norm_eq_one_of_pow_eq_self {q : ℕ} (hq_one : q ≠ 1) {y : ℂ_[p]}
@@ -83,31 +66,18 @@ private lemma norm_eq_one_of_pow_eq_self {q : ℕ} (hq_one : q ≠ 1) {y : ℂ_[
   apply pow_right_injective₀ (norm_pos_iff.mpr hy_ne) h_norm
   simpa only [norm_pow, pow_one] using congrArg norm hy
 
-variable {q : ℕ} (hq : p ∣ q)
-include hq
-
 /-- If `x` and `y` have the same residue in the valuation ring of `ℂ_p`, `p ∣ q`, and `y ^ q = y`,
 then the powers `x ^ (q ^ n)` tend to `y`. -/
-lemma tendsto_pow_pow_of_residue_eq {x y : valRingCp p}
+lemma tendsto_pow_pow_of_residue_eq {q : ℕ} (hq : p ∣ q) {x y : valRingCp p}
     (hxy : residue (valRingCp p) x = residue (valRingCp p) y) (hy : y.val ^ q = y.val) :
     Filter.Tendsto (fun n : ℕ ↦ x.val ^ q ^ n) Filter.atTop (nhds y.val) := by
   have h_sub : ‖x.val - y.val‖ < 1 := (Valuation.residue_eq_residue_iff_sub_lt_one _).1 hxy
-  obtain rfl | hy_ne := eq_or_ne y 0
-  · -- A lift of zero has norm less than one, and the exponents tend to infinity.
-    have hq_ne : q ≠ 0 := fun h ↦ by simp [h] at hy
-    have h_small : ‖x.val‖ < 1 := by simpa using h_sub
-    have hq_gt : 1 < q := hp.out.one_lt.trans_le (Nat.le_of_dvd (Nat.pos_of_ne_zero hq_ne) hq)
-    exact (tendsto_pow_atTop_nhds_zero_of_norm_lt_one h_small).comp
-      (tendsto_pow_atTop_atTop_of_one_lt hq_gt)
-  have hy_val : y.val ≠ 0 := fun h ↦ hy_ne (Subtype.ext h)
-  have hy_norm := norm_eq_one_of_pow_eq_self (fun h ↦ hp.out.not_dvd_one (h ▸ hq)) hy_val hy
-  have hy_fixed (n : ℕ) : y.val ^ q ^ n = y.val := by
-    simpa using Function.iterate_fixed (f := (· ^ q)) hy n
-  have h_div : ‖x.val / y.val - 1‖ < 1 := by simpa [div_sub_one hy_val, hy_norm] using h_sub
-  simpa [div_pow, hy_fixed, hy_val] using
-    (tendsto_pow_pow_of_norm_sub_one_lt h_div hq).mul_const y.val
-
-end PowerLimit
+  have hq_norm : ‖(q : ℂ_[p])‖ < 1 := by
+    calc
+      ‖(q : ℂ_[p])‖ = ‖(q : ℚ_[p])‖ := by simpa using norm_algebraMap' ℂ_[p] (q : ℚ_[p])
+      _ < 1 := Padic.norm_natCast_lt_one_iff.mpr hq
+  exact TauCeti.tendsto_pow_pow_of_norm_sub_lt_one (Commute.all _ _)
+    (mem_valRingCp.mp y.property) h_sub hq_norm hy
 
 /-- A fixed point of Frobenius in a field of characteristic `p` lies in the prime field, so it is
 the image of an integer. -/
