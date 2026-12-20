@@ -280,19 +280,16 @@ omit [TopologicalSpace G] [IsTopologicalGroup G] in
 the natural projection `π` to `K`-orbits (`L ≤ K`), multiplying each coarse orbit weight by
 `L.relIndex K`. -/
 private lemma finsum_inv_cardStabilizerOnOrbit_smul {L : Subgroup G} (hLK : L ≤ K)
-    [L.IsFiniteRelIndex K] [Finite (MulAction.orbitRel.Quotient L (G ⧸ Γ))]
+    [L.IsFiniteRelIndex K]
     (value : MulAction.orbitRel.Quotient K (G ⧸ Γ) → W) :
     ∑ᶠ q : MulAction.orbitRel.Quotient L (G ⧸ Γ),
         (TauCeti.cardStabilizerOnOrbit q : ℚ)⁻¹ •
           value (Setoid.map_of_le (TauCeti.MulAction.orbitRel_le_of_subgroup_le hLK) q) =
       ∑ᶠ p : MulAction.orbitRel.Quotient K (G ⧸ Γ),
         ((L.relIndex K : ℚ) * (TauCeti.cardStabilizerOnOrbit p : ℚ)⁻¹) • value p := by
-  let π := Setoid.map_of_le (TauCeti.MulAction.orbitRel_le_of_subgroup_le (X := G ⧸ Γ) hLK)
-  rw [← TauCeti.finsum_fiberwise π _ (Set.toFinite _)]
-  refine finsum_congr fun p ↦ ?_
-  rw [← TauCeti.finsum_mem_inv_cardStabilizerOnOrbit_preimage hLK p,
-    ← finsum_set_coe_eq_finsum_mem, finsum_smul]
-  exact finsum_congr fun q ↦ congrArg (_ • value ·) q.property
+  simpa only [TauCeti.orbitSum_def, Function.comp_apply, ← Nat.cast_smul_eq_nsmul ℚ,
+    smul_finsum, smul_smul] using
+    (TauCeti.orbitSum_comp_map_of_le (α := G ⧸ Γ) hLK value)
 
 /-- Change of level and of variable in a class sum, for `(Γ, K)` and `(Γ, K')` of finite type. Let
 `L = a⁻¹ K' a ≤ K`, and let `F g` be the value of `f` at the representative of the class
@@ -314,7 +311,6 @@ lemma classSum_eq_relIndex_smul [H : HasFiniteType Γ K] [J : HasFiniteType Γ K
   have : L₀.IsFiniteRelIndex K := by
     rw [← hL]
     exact ⟨H.isCompact.relIndex_ne_zero (J.isOpen.preimage (continuous_conj a))⟩
-  have : Finite (MulAction.orbitRel.Quotient L₀ (G ⧸ Γ)) := Finite.of_equiv _ fineEquiv
   have translate_aut (g : G) : classAut Γ L₀ (g * a) = classAut Γ K' g :=
     Subgroup.ext (by simp [mem_classAut, ← hL, conj_apply, mul_assoc])
   calc classSum Γ K' F =
