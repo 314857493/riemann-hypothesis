@@ -1,8 +1,6 @@
 module
 
-import Mathlib.RingTheory.Valuation.LocalSubring
 public import TauCeti.CategoryTheory.Preorder.MayerVietoris
-import TauCeti.RingTheory.Subring.Basic
 import TauCeti.RingTheory.IntegralClosure.AbsolutelyIntegrallyClosed.Splitting
 public import Lib.Cohomology.Etale.Basic
 public import Lib.General.Algebra.AdicCompletion
@@ -45,8 +43,7 @@ section SubringSplitting
 
 namespace New.Variety
 
-open CategoryTheory CommRingCat Subring Ideal.Quotient IsLocalization Away PrimeSpectrum Fact
-  LocallyConstant IsLocalRing Ideal LocalSubring
+open CategoryTheory CommRingCat Subring Ideal.Quotient Ideal
 
 variable {ℓ : ℕ} {K : Type} [ThePrime ℓ] [Field K]
   {D : CommRingCat} (J : Ideal D) (γ : D →+* K)
