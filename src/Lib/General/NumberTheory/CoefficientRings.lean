@@ -154,6 +154,14 @@ Noetherian valuation ring, and it is not a field. -/
 instance : DVR O :=
   { TauCeti.PadicAlgCl.CoeffRing.instIsDiscreteValuationRing (coeffRingOrderIso O) with }
 
+/-- If a coefficient ring `O`, the ring of integers of a finite Galois extension of `ℚ_ℓ`, is
+contained in a finite extension `K` of `ℚ_ℓ`, then its ramification index, the valuation of `ℓ`
+in `O`, is at most the degree of `K`. -/
+lemma Selmer.addVal_ell_le_finrank (O : CoeffRing ℓ) (K : IntermediateField ℚ_[ℓ] (PadicAlgCl ℓ))
+    [FiniteDimensional ℚ_[ℓ] K] (hK : ∀ x ∈ (O : Subalgebra ℤ_[ℓ] (PadicAlgCl ℓ)), x ∈ K) :
+    addVal O (ℓ : ↑O) ≤ finrank ℚ_[ℓ] K :=
+  TauCeti.PadicAlgCl.CoeffRing.addVal_p_le_finrank (coeffRingOrderIso O) K hK
+
 /-- For a finite set s in ℚ̄_ℓ, some coefficient ring (the ring of integers of a finite Galois
 extension of ℚ_ℓ inside ℚ̄_ℓ) contains all elements of ℚ_ℓ(s) of norm at most 1. -/
 lemma CoeffRing.exists_mem_of_mem_adjoin (s : Finset (PadicAlgCl ℓ)) :

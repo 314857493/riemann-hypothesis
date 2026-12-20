@@ -1,6 +1,5 @@
 module
 
-import TauCeti.Analysis.Normed.Unbundled.SpectralNorm.Basic
 import TauCeti.Analysis.Polynomial.ExpGrowth
 import TauCeti.NumberTheory.LocalField.Padic
 import TauCeti.NumberTheory.LocalField.Unramified.Existence
@@ -32,39 +31,6 @@ namespace New.Selmer
 open IsDiscreteValuationRing IsLocalRing IntermediateField Module
 
 variable {ℓ : ℕ} [ThePrime ℓ]
-
-/-- An element `x` of `ℚ̄_ℓ` of norm less than `1` and of degree `d` over `ℚ_ℓ` satisfies
-`‖x‖ ^ d ≤ ‖ℓ‖`. -/
-lemma norm_pow_natDegree_minpoly_le {x : PadicAlgCl ℓ} (hx : ‖x‖ < 1) :
-    ‖x‖ ^ (minpoly ℚ_[ℓ] x).natDegree ≤ ‖(ℓ : PadicAlgCl ℓ)‖ := by
-  -- `‖x‖ ^ d` is the norm of the constant coefficient, an element of `ℚ_ℓ` of norm less than `1`.
-  have h_coeff := NormedAlgebra.norm_pow_natDegree_minpoly_eq_norm_coeff_zero ℚ_[ℓ]
-    (Algebra.IsAlgebraic.isAlgebraic x)
-  have h_lt : ‖(minpoly ℚ_[ℓ] x).coeff 0‖ < (ℓ : ℝ) ^ (0 : ℤ) := by
-    simpa [← h_coeff] using pow_lt_one₀ (norm_nonneg x) hx
-      (minpoly.natDegree_pos (Algebra.IsIntegral.isIntegral x)).ne'
-  rw [h_coeff, ← map_natCast (algebraMap ℚ_[ℓ] (PadicAlgCl ℓ)), PadicAlgCl.norm_extends]
-  simpa using (Padic.norm_lt_pow_iff_norm_le_pow_sub_one _ 0).1 h_lt
-
-/-- If a coefficient ring `O`, the ring of integers of a finite Galois extension of `ℚ_ℓ`, is
-contained in a finite extension `K` of `ℚ_ℓ`, then its ramification index, the valuation of `ℓ`
-in `O`, is at most the degree of `K`. -/
-lemma addVal_ell_le_finrank (O : CoeffRing ℓ) (K : IntermediateField ℚ_[ℓ] (PadicAlgCl ℓ))
-    [FiniteDimensional ℚ_[ℓ] K] (hK : ∀ x ∈ (O : Subalgebra ℤ_[ℓ] (PadicAlgCl ℓ)), x ∈ K) :
-    addVal O (ℓ : ↑O) ≤ finrank ℚ_[ℓ] K := by
-  -- For a uniformiser `ϖ` of degree `d`, `ℓ` divides `ϖ ^ d`.
-  obtain ⟨ϖ, hϖ⟩ := exists_irreducible O
-  let d : ℕ := (minpoly ℚ_[ℓ] ϖ.val).natDegree
-  have h_norm : ‖(ϖ : PadicAlgCl ℓ)‖ < 1 :=
-    (O.norm_le_one ϖ).lt_of_ne (mt (O.isUnit_iff_norm_eq_one ϖ).2 hϖ.not_isUnit)
-  have h_dvd : (ℓ : ↑O) ∣ ϖ ^ d := by
-    simpa [O.dvd_iff_norm_le] using norm_pow_natDegree_minpoly_le h_norm
-  have h_deg : d ≤ finrank ℚ_[ℓ] K := by
-    simpa only [d,
-      K.minpoly_eq] using minpoly.natDegree_le (A := ℚ_[ℓ]) (⟨ϖ.val, hK _ ϖ.property⟩ : K)
-  calc addVal O (ℓ : ↑O) ≤ addVal O (ϖ ^ d) := addVal_le_iff_dvd.2 h_dvd
-    _ = d := hϖ.addVal_pow _
-    _ ≤ finrank ℚ_[ℓ] K := Nat.cast_le.2 h_deg
 
 /-- The degree-`k` unramified extension contains every `(ℓ ^ k - 1)`-st root of unity. -/
 private lemma mem_unramifiedExtension_of_pow_eq_one {k : ℕ} [NeZero k] {ζ : PadicAlgCl ℓ}
