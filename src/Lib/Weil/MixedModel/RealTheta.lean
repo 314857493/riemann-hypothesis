@@ -350,21 +350,9 @@ lemma measurePreserving_realMatrix_mulVec (h_card : card n = card p) :
     MeasurePreserving (realMatrix A *ᵥ ·) (normalizedVolume (InfinitePlace E × p))
       (normalizedVolume (InfinitePlace E × n)) := by
   classical
-  -- `realMatrix A` is a unitary matrix, so it keeps the Gaussian and hence
-  -- (`measurePreserving_equiv`) the measure.
-  have h_orth := conjTranspose_realMatrix_mul_self A hA
-  have h_orth' : realMatrix A * (realMatrix A)ᴴ = 1 :=
-    (mul_eq_one_comm_of_card_eq _ _ _ (by rw [card_prod, card_prod, h_card])).1 h_orth
-  let φ : (InfinitePlace E × p → ℂ) ≃ₜ+ (InfinitePlace E × n → ℂ) :=
-    { toFun := (realMatrix A *ᵥ ·)
-      invFun := ((realMatrix A)ᴴ *ᵥ ·)
-      left_inv y := by dsimp only; rw [mulVec_mulVec, h_orth, one_mulVec]
-      right_inv y := by dsimp only; rw [mulVec_mulVec, h_orth', one_mulVec]
-      map_add' := mulVec_add _
-      continuous_toFun := continuous_const.matrix_mulVec continuous_id
-      continuous_invFun := continuous_const.matrix_mulVec continuous_id }
-  exact measurePreserving_equiv (realHeisenberg 1) (realHeisenberg 1) (φ := φ)
-    (realVac_realMatrix_mulVec A hA)
+  simpa only [measure_eq_normalizedVolume] using
+    TauCeti.Fock.measurePreserving_mulVec_of_conjTranspose_mul_self
+      (conjTranspose_realMatrix_mul_self A hA) (by rw [card_prod, card_prod, h_card])
 
 end
 

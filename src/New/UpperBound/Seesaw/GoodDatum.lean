@@ -227,7 +227,7 @@ lemma mulVec_mem_translations (hg : g ∈ levelAway E n q)
   refine sum_mem fun j _ i w hw ↦ ?_
   calc v ((d * (M i j * x j)) w)
     _ = v (M i j w) * v ((d * x j) w) := by rw [mul_left_comm, FiniteAdeleRing.mul_apply, map_mul]
-    _ ≤ 1 := mul_le_one' ((hg w hw).isIntMatrix i j) (hx j w hw)
+    _ ≤ 1 := mul_le_one ((hg w hw).isIntMatrix i j) (hx j w hw)
 
 omit [Fintype n] [DecidableEq n] in
 /-- If `d` is an integral adele and `x` lies in the standard lattice of integral vectors, then

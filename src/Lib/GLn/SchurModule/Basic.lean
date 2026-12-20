@@ -655,7 +655,6 @@ private lemma pderiv_rowSubst (Q : MatrixPoly ((τ : Φ) × n' τ) R) (τ : Φ) 
 lemma fockPairing_rowSubst (p : MatrixPoly ((τ : Φ) × n' τ) R) :
     ∀ q : MvPolynomial (((τ : Φ) × n τ) × ℕ) R,
       fockPairing R (rowSubst z p) q = fockPairing R p (rowSubst (fun τ : Φ ↦ (z τ)ᵀ) q) := by
-  classical
   set w : MatrixPoly ((τ : Φ) × n τ) R →ₐ[R] MatrixPoly ((τ : Φ) × n' τ) R :=
     rowSubst fun τ ↦ (z τ)ᵀ
   -- The chain rule for the transposed substitution `w`.

@@ -46,7 +46,7 @@ Notions from other files:
 
 namespace New
 
-open Matrix Fintype
+open Matrix
 
 variable {N T : Type}
 
@@ -113,14 +113,11 @@ end New
 
 namespace New.Exchange
 
-open Finset TauCeti.ArrowTriangle
+open TauCeti.ArrowTriangle
 
 variable {I : Type} {F : ℕ → ℕ → Type} [∀ i n, NormedAddCommGroup (F i n)]
   [∀ i n, InnerProductSpace ℂ (F i n)]
-  {m : ℕ} {w : I → ℕ → ℝ} {M : (I → ℂ) → (I → ℝ) → Prop}
-  {L : ℕ → ℕ → I → ℝ}
-  {a : I → ∀ i n, F i n →ₗ[ℂ] F i (n + 1)}
-  {d : I → ∀ i n, F i (n + 1) →ₗ[ℂ] F (i + 1) n}
+  {w : I → ℕ → ℝ} {a : I → ∀ i n, F i n →ₗ[ℂ] F i (n + 1)}
 
 /-- The weighted chain is the composite of the weighted arrows. -/
 lemma weightedChain_eq_compUpTo (t : I) (i n : ℕ) :

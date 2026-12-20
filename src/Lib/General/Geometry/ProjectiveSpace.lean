@@ -839,13 +839,10 @@ ring map from `R[X_j]` to sections over `U` sending each variable `X_j` to the `
 coordinate of that tautological point is surjective. -/
 private lemma surjective_eval₂Hom_transition {R : CommRingCat} {s : X ⟶ Spec R} (i : ι)
     {f : X ⟶ ProjSpace ι ⨯ Spec R} [IsClosedImmersion f] (hf_snd : f ≫ snd = s)
-    (hW : IsAffineOpen (((hyperplaneBundle ι).pull (fst (Y := Spec R))).opens i))
-    (hU : IsAffineOpen ((((hyperplaneBundle ι).pull (fst (Y := Spec R))).pull f).opens i))
-    (hU_in : LandsIn hU.fromSpec
-      ((((hyperplaneBundle ι).pull (fst (Y := Spec R))).pull f).opens i)) :
-    Function.Surjective
-      (eval₂Hom (preimage (hU.fromSpec ≫ s)).hom fun j ↦
-        (((hyperplaneBundle ι).pull (fst (Y := Spec R))).pull f).transition i j _ hU.fromSpec) := by
+    (hW : IsAffineOpen ((hyperplanePull ι R).opens i))
+    (hU : IsAffineOpen (((hyperplanePull ι R).pull f).opens i))
+    (hU_in : LandsIn hU.fromSpec (((hyperplanePull ι R).pull f).opens i)) :
+    Function.Surjective (transitionEvalHom (s := s) (f := f) i hU.fromSpec).hom := by
   obtain ⟨t, ht_in, h_image⟩ : ∃ t : Spec (of (MvPolynomial ι R)) ⟶ ProjSpace ι ⨯ Spec R,
       LandsIn t ((hyperplanePull ι R).opens i) ∧
       Spec.map (transitionEvalHom (s := s) (f := f) i hU.fromSpec) ≫ t = hU.fromSpec ≫ f :=
@@ -873,7 +870,7 @@ lemma exists_affine_chart {R : CommRingCat} {s : X ⟶ Spec R} (h : L.IsProjEmbe
           eval₂Hom (preimage (t ≫ s)).hom (fun j : ι ↦ L.transition i j A t) P := by
   -- By `exists_isClosedImmersion`, `X` is closed in `ℙ × Spec R` and `L.opens i` is the preimage of
   -- the standard chart `N.opens i`, which is affine.
-  let N : LineBundle (ProjSpace ι ⨯ Spec R) ι := (hyperplaneBundle ι).pull fst
+  let N : LineBundle (ProjSpace ι ⨯ Spec R) ι := hyperplanePull ι R
   have h_fst : IsAffineHom (fst : ProjSpace ι ⨯ Spec R ⟶ ProjSpace ι) :=
     of_isPullback (.flip (.of_hasBinaryProduct' (ProjSpace ι) (Spec R))) inferInstance
   have hW : IsAffineOpen (N.opens i) := (isAffineOpen_chart i).preimage fst

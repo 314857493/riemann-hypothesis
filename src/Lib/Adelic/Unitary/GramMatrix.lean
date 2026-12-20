@@ -77,8 +77,8 @@ variable [Fintype n]
 type, commutes with the conjugate transpose of matrices. -/
 @[simp]
 lemma conjTranspose_map_toAdele {m k : Type*} (a : Matrix m k E) :
-    (a.map toAdele)ᴴ = aᴴ.map toAdele := by
-  exact (conjTranspose_map _ fun x ↦ (star_toAdele x).symm).symm
+    (a.map toAdele)ᴴ = aᴴ.map toAdele :=
+  (conjTranspose_map _ fun x ↦ (star_toAdele x).symm).symm
 
 /-- At an infinite place `w`, the adelic pairing `xᴴ (stdForm E s) y` of two rectangular frames
 is the pairing of their components for the sign matrix. -/

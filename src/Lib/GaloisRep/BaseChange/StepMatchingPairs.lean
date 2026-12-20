@@ -126,7 +126,6 @@ private lemma det_aeval_mem_kerCompNorm {μ : (𝔸f E)ˣ →* ℂˣ} (hμ : IsS
     (h_coprime : IsCoprime P z) {m : Type _} [Fintype m] [DecidableEq m]
     {M : Matrix m m (𝔸f E')} (hM : aeval M P = 0) :
     (aeval M z).det ∈ Submonoid.map (Units.coeHom (𝔸f E')) (kerCompNorm E' μ).toSubmonoid := by
-  classical
   -- `det z(M)` is an idele `d`; above `T` use `hμ_loc`, elsewhere its component is `1`
   obtain ⟨d, hd⟩ := (isUnit_iff_isUnit_det _).1 (Polynomial.isUnit_aeval_of_isCoprime hM h_coprime)
   refine ⟨d, mem_of_locIdele_mem hμ.isClopen_kerCompNorm.isClosed fun u ↦ ?_, hd⟩
@@ -479,7 +478,6 @@ lemma isMatchingPairAbove_of_mem_biInvariantPairs {μ : (𝔸f E)ˣ →* ℂˣ} 
     {x : (Gf E n → ℂ) × (Gf E' n → ℂ)} (hx : x ∈ biInvariantPairs E n V) :
     IsMatchingPairAbove σ μ (FinPlace.below E '' V)
       (localLevel n (placesAbove E' (FinPlace.below E '' V))) x.1 x.2 := by
-  classical
   -- The root is `X` at `V` and `1` elsewhere. Write `A` for the other conjugates.
   obtain ⟨F, hF, rfl⟩ := hx
   set A := otherConjugates E V with hA

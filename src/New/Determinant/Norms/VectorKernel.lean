@@ -40,7 +40,7 @@ noncomputable section
 
 namespace New.DescentPair
 
-open Matrix Space ComplexConjugate ComplexOrder
+open Matrix ComplexConjugate ComplexOrder
 
 variable {E r n : Type} [Field E] [CMType E] [WeilData E] [Fintype r] [DecidableEq r] [Fintype n]
   [DecidableEq n] (O : DescentPair E r n)

@@ -46,7 +46,7 @@ See `New.Spanning.MainTerm.EnergyEstimate` for related work.
 
 namespace New.Floors
 
-open Matrix MeasureTheory Measure ENNReal Sum Set Function FloorGroups Size Place TraceOne PlaceData
+open Matrix MeasureTheory ENNReal Sum Set Function FloorGroups Size Place TraceOne PlaceData
   HyperbolicBasis Finset
 
 variable {A ι : Type} {𝔰 : Shape} [CommRing A] [StarRing A] [TopologicalSpace A] [MeasureSpace A]

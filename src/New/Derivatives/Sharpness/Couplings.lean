@@ -526,9 +526,9 @@ private lemma leastValLE_of_norm_coeff_pairExponent_rescale [PadicPlace p] {J X 
   have h_coeff :
       coeff (pairExponent ν' ν'')
           (∏ c : Fin 6, copySubst (couplingSubst δ c) ((C.thetaProd μ m).rescale fun _ ↦ ϖ)) =
-        ϖ ^ (pairExponent ν' ν'').degree * coeff (pairExponent ν' ν'') G := by
-    exact MvPowerSeries.coeff_prod_copySubst_rescale Finset.univ (couplingSubst δ)
-        (fun _ : Fin 6 ↦ C.thetaProd μ m) ϖ (pairExponent ν' ν'')
+        ϖ ^ (pairExponent ν' ν'').degree * coeff (pairExponent ν' ν'') G :=
+    MvPowerSeries.coeff_prod_copySubst_rescale Finset.univ (couplingSubst δ)
+      (fun _ : Fin 6 ↦ C.thetaProd μ m) ϖ (pairExponent ν' ν'')
   have h_rpow :
       p ^ (-valFactorial p ν'' + -ρ * (ν' + ν'').degree) * ‖coeff (pairExponent ν' ν'') G‖ =
         p ^ ((1 - 1 / (p - 1)) * (n : ℝ)) := by

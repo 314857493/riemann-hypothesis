@@ -6,6 +6,7 @@ import Mathlib.Tactic.Monotonicity.Lemmas
 import Mathlib.Topology.Sheaves.Presheaf
 import TauCeti.MeasureTheory.Integral.Bochner.Holder
 import TauCeti.Probability.Kernel.Composition.MeasureCompProd
+import TauCeti.Probability.Kernel.Composition.IntegralCompProd
 public import Lib.DiscreteSeries.Bruhat.QuadricBlocks
 import Lib.DiscreteSeries.Bruhat.FloorMeasures
 import Lib.General.Measure.IdempotentKernel
@@ -72,17 +73,13 @@ lemma setLIntegral_comp_fst_le {B : Set W} {F : W → ℝ≥0∞} (hB : Measurab
 unless its second variable lies in V. Integration over the fibres multiplies the square norm of f by
 at most M. -/
 lemma lintegral_enorm_integral_kernel_sq_le {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E] {f : W × Z → E}
+    [MeasurableSpace E] [BorelSpace E] {f : W × Z → E}
     (hf : Measurable f)
     (h_supp : ∀ p : W × Z, f p ≠ 0 → p.2 ∈ V) (h_fibre : ∀ w : W, ζ w V ≤ M) :
     ∫⁻ w : W, ‖∫ z : Z, f (w, z) ∂ζ w‖ₑ ^ 2 ∂ν ≤ M * ∫⁻ p : W × Z, ‖f p‖ₑ ^ 2 ∂ν ⊗ₘ ζ := by
-  rw [Measure.lintegral_compProd (by fun_prop),
-    ← lintegral_const_mul M (Measurable.lintegral_kernel_prod_right (by fun_prop))]
-  refine lintegral_mono fun w ↦ ?_
-  have h_cs : ‖∫ z : Z, f (w, z) ∂ζ w‖ₑ ^ 2 ≤
-      ζ w V * ∫⁻ z : Z in V, ‖f (w, z)‖ₑ ^ 2 ∂ζ w :=
-    enorm_integral_sq_le fun z ↦ h_supp (w, z)
-  grw [h_cs, h_fibre w, setLIntegral_le_lintegral]
+  exact Measure.lintegral_eNorm_integral_kernel_sq_le (hf.eNorm.pow_const 2)
+    (.of_forall fun p hp ↦ not_not.mp (mt (h_supp p) hp))
+    (.of_forall h_fibre)
 
 /-- The integral over the fibres of an integrable function is integrable. -/
 lemma integrable_integral_kernel {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]

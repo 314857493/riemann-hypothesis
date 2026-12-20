@@ -12,7 +12,7 @@ import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
 import Mathlib.Order.CompletePartialOrder
 import Mathlib.RingTheory.SimpleRing.Principal
 public import Lib.Speed
-import Lib.General.Measure.IdempotentKernel
+import TauCeti.MeasureTheory.Integral.Prod.Basic
 public import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 import TauCeti.MeasureTheory.Integral.Circle.Haar
 
@@ -65,13 +65,9 @@ theorem integral_eq_of_probability_mean {G Ω : Type*} [MeasurableSpace G] [Meas
     {f g : G → ℂ} {T : Ω → G → G} (hT_meas : Measurable T.uncurry)
     (hT : ∀ θ : Ω, MeasurePreserving (T θ) μ μ) (hf : Integrable f μ)
     (h_mean : ∀ x : G, ∫ θ : Ω, f (T θ x) ∂ν = g x) :
-    ∫ x : G, f x ∂μ = ∫ x : G, g x ∂μ := by
-  -- Fubini's theorem: average over `θ` last; each `T θ` preserves `μ`, so the inner integral is
-  -- then the integral of `f`.
-  calc ∫ x : G, f x ∂μ = ∫ _ : Ω, (∫ x : G, f x ∂μ) ∂ν := by simp
-    _ = ∫ x : G, (∫ θ : Ω, f (T θ x) ∂ν) ∂μ :=
-      (integral_integral_skew_product (fun θ ↦ (hT θ).map_eq) (hf.comp_snd ν) hT_meas).symm
-    _ = ∫ x : G, g x ∂μ := by simp only [h_mean]
+    ∫ x : G, f x ∂μ = ∫ x : G, g x ∂μ :=
+  MeasureTheory.integral_eq_of_probability_mean hT_meas
+    (.of_forall fun θ ↦ (hT θ).map_eq) hf (.of_forall h_mean)
 
 /-- The mean value property: the mean over the unit circle of a function holomorphic on the closed
 unit disc is its value at the centre. -/

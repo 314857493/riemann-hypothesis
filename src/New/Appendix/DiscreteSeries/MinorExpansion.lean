@@ -32,7 +32,7 @@ noncomputable section
 section SizeOfOneMinor
 
 open Matrix hiding principalMinor
-open Finset Norms.Frobenius Complex
+open Finset Norms.Frobenius
 open scoped ComplexOrder
 
 namespace New.DiscreteSeries

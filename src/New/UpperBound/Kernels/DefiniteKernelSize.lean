@@ -49,7 +49,7 @@ noncomputable section
 
 namespace New.Rows
 
-open Matrix MvPolynomial Real Fintype Finset Space Parameters RingHom NeZero
+open MvPolynomial Real Fintype Finset Space Parameters RingHom NeZero
 open NumberField (InfinitePlace)
 
 variable {E L N : Type} [Field E] [CMType E] [Fintype L] [DecidableEq L] [Fintype N] [DecidableEq N]

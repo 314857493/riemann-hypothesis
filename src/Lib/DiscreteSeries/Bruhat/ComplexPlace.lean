@@ -14,6 +14,7 @@ import Mathlib.Topology.Separation.CompletelyRegular
 import Mathlib.Topology.Sheaves.Presheaf
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
+import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.TopFloor.Hyperboloid
 public import Lib.DiscreteSeries.Bessel.Basic
 public import Lib.DiscreteSeries.Bruhat.FloorMeasures
 import Lib.Adelic.Adeles.AdditiveCharacter
@@ -359,20 +360,18 @@ lemma lintegral_hyperboloidMeasure (Γ : ℝ) {g : (𝔰.BesselIndex → ℂ) �
     lintegral_const_mul, lintegral_withDensity_eq_lintegral_mul, Pi.mul_apply]
 
 /-- For Γ + |c|² ≥ 0 the point `hyperboloidPoint Γ (c, u)` has h(v, v) = Γ. -/
-lemma star_dotProduct_hyperboloidPoint {Γ : ℝ} {c : ℂ} (hΓ : 0 ≤ Γ + ‖c‖ ^ 2)
-    (u : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ)) :
+lemma star_dotProduct_hyperboloidPoint {Γ : ℝ} {c : ℂ} (hΓ : 0 ≤ Γ + ‖c‖ ^ 2) (u : U 1) :
     star (hyperboloidPoint Γ (c, u)) ⬝ᵥ
       (𝔰.middleGram (1 : ℂ)).splitGram *ᵥ hyperboloidPoint Γ (c, u) = Γ := by
-  -- the column of `u` at `k₀` has norm one
-  have h_col : ∑ i, (‖u.val.val i 𝔰.k₀‖ : ℂ) ^ 2 = 1 := by
-    simpa [Matrix.mul_apply,
-      conj_mul'] using congr_fun₂ (mem_unitaryGroupOf_iff.1 u.property) 𝔰.k₀ 𝔰.k₀
-  -- the part in X₀ has squared norm `Γ + ‖c‖²` and the entry at z contributes `-‖c‖²`
-  suffices ((√(Γ + ‖c‖ ^ 2) ^ 2 : ℝ) : ℂ) + -(‖c‖ : ℂ) ^ 2 = Γ by
-    simpa [apply_ite conj, -map_mul, ← Finset.sum_mul, ← Finset.mul_sum, h_col,
-      abs_of_nonneg (sqrt_nonneg _), dotProduct, mulVec, splitGram, middleGram,
-      Matrix.one_apply, Pi.single_apply, conj_mul', mul_pow, inclMatrix] using this
-  simp [sq_sqrt hΓ]
+  let h : unitaryGroup 𝔰.κ ℂ := ⟨u.val.val, by
+    simpa [mem_unitaryGroup_iff'] using mem_unitaryGroupOf_iff.1 u.property⟩
+  have h_point : TauCeti.hyperboloidPoint 𝔰.ϱ 𝔰.k₀ Γ (c, h) = hyperboloidPoint Γ (c, u) := by
+    funext x; rcases x with a | ((i | j) | a) <;> (try cases j) <;>
+      simp [hyperboloidPoint, inclMatrix, Matrix.one_apply, mulVec, dotProduct, h]
+  simpa [h_point, TauCeti.splitGram_eq_fromBlocks, splitGram, hyperbolicGram, show
+    TauCeti.middleGram 1 = 𝔰.middleGram (1 : ℂ) by ext (i | i) (j | j) <;> simp [middleGram]]
+    using TauCeti.star_hyperboloidPoint_dotProduct_splitGram_mulVec_hyperboloidPoint (ϱ := 𝔰.ϱ)
+      𝔰.k₀ hΓ h
 
 section HyperboloidPolar
 

@@ -1,11 +1,5 @@
 module
 
-import Mathlib.Algebra.Azumaya.Basic
-import Mathlib.AlgebraicGeometry.Morphisms.WeaklyEtale
-import Mathlib.AlgebraicGeometry.Sites.Fpqc
-import Mathlib.RingTheory.Henselian
-import Mathlib.RingTheory.PiTensorProduct
-import Mathlib.RingTheory.SimpleRing.Principal
 public import TauCeti.AlgebraicGeometry.Frobenius.Iterate
 import TauCeti.CategoryTheory.Limits.MorphismProperty
 import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic

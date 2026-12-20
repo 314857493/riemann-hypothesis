@@ -4,16 +4,6 @@ import TauCeti.Analysis.Matrix.Accretive
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Accretive.Basic
 import TauCeti.Analysis.Matrix.L2OpNorm
 public import Mathlib.Analysis.CStarAlgebra.Matrix
-import Mathlib.Algebra.Algebra.Field
-import Mathlib.Algebra.Module.StablyFree.Basic
-import Mathlib.Algebra.Ring.IsFormallyReal
-import Mathlib.Analysis.Matrix.Order
-import Mathlib.MeasureTheory.Integral.Pi
-import Mathlib.RingTheory.Complex
-import Mathlib.RingTheory.PiTensorProduct
-import Mathlib.RingTheory.SimpleRing.Principal
-import Mathlib.RingTheory.TotallySplit
-import Mathlib.Topology.Separation.CompletelyRegular
 public import Lib.Speed
 import Lib.Base
 

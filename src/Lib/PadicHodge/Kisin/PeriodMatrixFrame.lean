@@ -345,7 +345,6 @@ private lemma eq_mul_map_of_mul_eq_smul_mul {U Z Z' : Matrix d d BPlus}
     (hUZ : U * Z = a • Q.map ainfToBPlus)
     (hZ' : U * Z' = a • ρ.map ainfToBPlus) (hG : Q * G = ρ) :
     Z' = Z * G.map ainfToBPlus := by
-  classical
   have h_eq : U * Z' = U * (Z * G.map ainfToBPlus) := by
     rw [hZ', ← hG, Matrix.map_mul, ← smul_mul_assoc, ← hUZ, Matrix.mul_assoc]
   exact isLeftRegular_iff_mulVec_injective.mpr hU_inj h_eq
