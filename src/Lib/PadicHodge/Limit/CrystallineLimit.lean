@@ -8,6 +8,7 @@ import Mathlib.RingTheory.TotallySplit
 import Mathlib.Topology.Algebra.Ring.Compact
 import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
+import TauCeti.RingTheory.AdicCompletion.TopologicalBasis
 public import Lib.General.LinearAlgebra.MatrixPolynomials
 public import Lib.PadicHodge.Crystalline.Basic
 public import Lib.PadicHodge.Kisin.Charts
@@ -530,26 +531,20 @@ lemma exists_forall_sub_mem_nsmulRange_of_sub_mem {M : Type} [AddCommGroup M] [M
 
 /-- For finite families `b k` in a module with topological basis `c` there are increasing finite
 sets `S k` of indices that give every `b k i` modulo `I ^ k`; the other coordinates of `b k i` lie
-in `I ^ k`. -/
+in `I ^ k`. Tau Ceti obtains the increasing sets by taking successive unions of finite
+supports that approximate each family modulo `I ^ k`. -/
 lemma exists_monotone_coord_support {Λ A : Type} [CommRing Λ] [AddCommGroup A] [Module Λ A]
     {I : Ideal Λ} (c : AdicBasis I A) {n : ℕ → ℕ} (b : ∀ k : ℕ, Fin (n k) → A) :
     ∃ S : ℕ → Finset c.Index, Monotone S ∧
       (∀ (k : ℕ) (i : Fin (n k)),
         b k i - ∑ s ∈ S k, c.coord s (b k i) • c.b s ∈ I ^ k • (⊤ : Submodule Λ A)) ∧
       ∀ (k : ℕ) (i : Fin (n k)) (s : c.Index), s ∉ S k → c.coord s (b k i) ∈ I ^ k := by
-  classical
-  -- For each `k`, every large enough finite set of indices approximates all `b k i`; the partial
-  -- unions of such sets are increasing.
-  choose S hS using fun k : ℕ ↦ show ∃ S₀ : Finset c.Index, ∀ S' ⊇ S₀, ∀ i : Fin (n k),
-      b k i - ∑ s ∈ S', c.coord s (b k i) • c.b s ∈ I ^ k • (⊤ : Submodule Λ A) from
-    (Filter.eventually_all.mpr fun i ↦ c.eventually_sub_sum_mem (b k i) k).exists_forall_of_atTop
-  refine ⟨partialSups S, (partialSups S).mono, fun k ↦ hS k _ (le_partialSups S k), ?_⟩
-  -- The coordinate `s ∉ S k` of the approximating sum is `0`, so that of `b k i` lies in `I ^ k`.
-  intro k i s hs
-  have h_approx : b k i - Finsupp.linearCombination Λ c.b (∑ s' ∈ partialSups S k,
-      Finsupp.single s' (c.coord s' (b k i))) ∈ I ^ k • (⊤ : Submodule Λ A) := by
-    simpa only [map_sum, Finsupp.linearCombination_single] using hS k _ (le_partialSups S k) i
-  simpa [Finsupp.single_apply, hs] using c.coord_sub_mem_pow h_approx s
+  let basis : TauCeti.AdicBasis c.Index I A :=
+    { b := c.b
+      coord := c.coord
+      dense := c.dense
+      dual := c.dual }
+  exact basis.exists_monotone_coord_support b
 
 /-- Given a topological basis `c` of `Amax` over `Λ`, a `p`-saturated finite free `Λ`-submodule `D`
 of a finite free `Amax`-module `N`, and expansions `x = ∑ i, b k i • y k i` whose `c`-coordinate
