@@ -34,7 +34,7 @@ The main result is `New.Filling.sum_pairDiscriminant_inv_le`.
 
 namespace New.Filling
 
-open NumberField Matrix Module Fintype ENNReal Pointwise
+open Module Fintype ENNReal
 
 variable {E : Type} [Field E] [CMType E] [HasEnoughRootsOfUnity E 5040] {𝔰 : Shape}
   {S : Filling E 𝔰}
