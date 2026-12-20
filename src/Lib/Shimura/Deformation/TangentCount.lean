@@ -10,7 +10,6 @@ import Mathlib.RingTheory.PicardGroup
 import Mathlib.RingTheory.TotallySplit
 public import Lib.Shimura.CongruenceRelation.KernelReduction
 import Lib.PadicComparison.Descent.TestCategory
-import Lib.Shimura.AbelianScheme.Pairings
 import Lib.Shimura.HeckeTower.Model
 
 /-!
