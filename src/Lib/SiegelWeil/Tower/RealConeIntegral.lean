@@ -3,6 +3,7 @@ module
 public import Mathlib.Topology.Algebra.Group.Units
 import Mathlib.Algebra.Order.Star.Int
 import Mathlib.Topology.Algebra.Group.Matrix
+import TauCeti.Analysis.SpecialFunctions.Pow.LogSqWeight
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
 public import Lib.SiegelWeil.SingularForms.UnimodularCoefficients
@@ -82,57 +83,6 @@ def cone (z : ℝ) (v : PairFock E s' t') : PairFock E s t :=
 /-- The cone integral formed with the terms on the other side of Poisson's formula on the line. -/
 def dualCone (z : ℝ) (v : PairFock E s' t') : PairFock E s t :=
   ∫ p : maxCompact E t' × (InfinitePlace E → ℂ)ˣ, coneIntegrand A X μ false z v p ∂haar.prod haar
-
-/-- For `z > 0` the function `y ^ (2 z) (1 + log² y)` of `y > 0` is at most a constant times a power
-of `1 + y`. -/
-lemma exists_sq_rpow_mul_one_add_log_sq_le {z : ℝ} (hz : 0 < z) :
-    ∃ (C : ℝ) (M : ℕ), 0 ≤ C ∧ ∀ y : ℝ, 0 < y →
-      (y ^ 2) ^ z * (1 + Real.log y ^ 2) ≤ C * (1 + y) ^ M := by
-  let k : ℕ := 2 * ⌈z⌉₊
-  refine ⟨1 + z⁻¹ ^ 2, k + 2, by positivity, fun y hy ↦ ?_⟩
-  have h_one : (1 : ℝ) ≤ 1 + y := by linarith
-  have h_pow : (y ^ 2) ^ z ≤ (1 + y) ^ k := by
-    grw [show y ≤ 1 + y by linarith, pow_mul, ← Real.rpow_natCast _ ⌈z⌉₊]
-    exact rpow_le_rpow_of_exponent_le (one_le_pow₀ h_one) (Nat.le_ceil z)
-  -- For `y ≤ 1` use `|log y * y ^ z| ≤ z⁻¹`, for `y ≥ 1` use `0 ≤ log y ≤ y`.
-  have h_log : (y ^ 2) ^ z * Real.log y ^ 2 ≤ z⁻¹ ^ 2 + (1 + y) ^ k * y ^ 2 := by
-    obtain h_le | h_ge := le_total y 1
-    · have h_small : |Real.log y * y ^ z| ≤ z⁻¹ := by
-        simpa using (abs_log_mul_self_rpow_lt y z hy h_le hz).le
-      calc (y ^ 2) ^ z * Real.log y ^ 2 = |Real.log y * y ^ z| ^ 2 := by
-            rw [sq_abs, mul_pow, mul_comm, ← rpow_pow_comm hy.le]
-        _ ≤ z⁻¹ ^ 2 + (1 + y) ^ k * y ^ 2 := le_add_of_le_of_nonneg (by gcongr) (by positivity)
-    · refine le_add_of_nonneg_of_le (by positivity) ?_
-      gcongr
-      exacts [log_nonneg h_ge, log_le_self hy.le]
-  calc (y ^ 2) ^ z * (1 + Real.log y ^ 2) ≤ z⁻¹ ^ 2 * 1 + (1 + y) ^ k * (1 + y ^ 2) := by
-        linarith only [h_pow, h_log]
-    _ ≤ z⁻¹ ^ 2 * (1 + y) ^ (k + 2) + (1 + y) ^ k * (1 + y) ^ 2 := by
-        gcongr
-        exacts [one_le_pow₀ h_one, by linarith]
-    _ = (1 + z⁻¹ ^ 2) * (1 + y) ^ (k + 2) := by ring
-
-/-- For `z > 0`, a finite index type `ι` and a normed division ring `K`, the power
-`(∏ w, ‖a w‖ ^ 2) ^ z` is at most a power of `1 + ‖a‖` times a constant multiple of
-`∏ w, (1 + log² ‖a w‖)⁻¹`, for `a` with invertible coordinates. -/
-lemma exists_prod_norm_sq_rpow_le {ι K : Type*} [Fintype ι] [NormedDivisionRing K]
-    {z : ℝ} (hz : 0 < z) :
-    ∃ (c : ℝ) (M : ℕ), 0 ≤ c ∧ ∀ a : (ι → K)ˣ,
-      (∏ w : ι, ‖a.val w‖ ^ 2) ^ z ≤
-        (1 + ‖a.val‖) ^ M * (c * ∏ w : ι, (1 + Real.log ‖a.val w‖ ^ 2)⁻¹) := by
-  obtain ⟨c, m, _, h_log⟩ := exists_sq_rpow_mul_one_add_log_sq_le hz
-  let d : ℕ := Fintype.card ι
-  refine ⟨c ^ d, m * d, by positivity, fun a ↦ ?_⟩
-  have h_place (w : ι) :
-      (‖a.val w‖ ^ 2) ^ z ≤ (1 + ‖a.val‖) ^ m * c * (1 + log ‖a.val w‖ ^ 2)⁻¹ := by
-    rw [le_mul_inv_iff₀ (by positivity)]
-    grw [h_log _ (norm_pos_iff.2 (a.isUnit.apply w).ne_zero), norm_le_pi_norm, mul_comm]
-  rw [← finsetProd_rpow _ _ (by simp) z]
-  calc ∏ w, (‖a.val w‖ ^ 2) ^ z ≤ ∏ w, (1 + ‖a.val‖) ^ m * c * (1 + log ‖a.val w‖ ^ 2)⁻¹ := by
-        gcongr with w
-        exact h_place w
-    _ = (1 + ‖a.val‖) ^ (m * d) * (c ^ d * ∏ w, (1 + log ‖a.val w‖ ^ 2)⁻¹) := by
-        rw [prod_mul_distrib, prod_const, card_univ, mul_pow, ← pow_mul, mul_assoc]
 
 variable (β : Bool)
 
@@ -219,7 +169,8 @@ lemma exists_integrable_fockMoment_coneIntegrand_le {z : ℝ} (hz : 0 < z)
   -- The moment at `(k, a)` is at most a continuous function of `k`, which runs over a compact
   -- group, times `∏ w, (1 + log² ‖a w‖)⁻¹`: the scalar factor grows polynomially in `a` and the
   -- vector decays rapidly.
-  obtain ⟨c, M, _, h_scalar⟩ := exists_prod_norm_sq_rpow_le (ι := InfinitePlace E) (K := ℂ) hz
+  let c : ℝ := (1 + z⁻¹ ^ 2) ^ card (InfinitePlace E)
+  let M : ℕ := (⌈2 * z⌉₊ + 2) * card (InfinitePlace E)
   obtain ⟨C, hC, h_decay⟩ := exists_fockMoment_lineTermReal_le A X β N M
   obtain ⟨K, hK_cont, hK⟩ := exists_continuous_fockMoment_realWeil_le hv (N + M)
   let L (a : (InfinitePlace E → ℂ)ˣ) : ℝ := c * ∏ w, (1 + log ‖a.val w‖ ^ 2)⁻¹
@@ -229,7 +180,9 @@ lemma exists_integrable_fockMoment_coneIntegrand_le {z : ℝ} (hz : 0 < z)
     fun ⟨k, a⟩ ↦ ?_⟩
   have h_enorm : ‖(∏ w, ‖a.val w‖ ^ 2) ^ z‖ₑ ≤ (1 + ‖a.val‖ₑ) ^ M * ‖L a‖ₑ := by
     have h_abs : |(∏ w, ‖a.val w‖ ^ 2) ^ z| ≤ (1 + ‖a.val‖) ^ M * |L a| := by
-      simpa (disch := positivity) only [abs_of_nonneg, L] using h_scalar a
+      dsimp only [L]
+      rw [abs_of_nonneg (by positivity), abs_of_nonneg (by positivity), mul_left_comm, ← mul_assoc]
+      exact TauCeti.prod_norm_sq_rpow_le_one_add_norm_pow_mul_prod_inv_one_add_log_sq hz a.val
     simpa [← toReal_le_toReal, mul_eq_top, toReal_add] using h_abs
   calc fockMoment N (coneIntegrand A X μ β z v (k, a))
       = ‖(∏ w, ‖a.val w‖ ^ 2) ^ z‖ₑ *
