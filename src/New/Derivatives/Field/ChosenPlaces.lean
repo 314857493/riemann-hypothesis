@@ -63,7 +63,7 @@ open TauCeti.OneSidedBound (towerDeg)
 
 namespace New.Data
 
-open Ideal NumberField Finset MulChar Parameters NeZero AutChar Nat
+open Ideal NumberField Finset MulChar Parameters AutChar Nat
 
 attribute [local instance low] Fintype.ofFinite
 
@@ -304,7 +304,7 @@ a given weight and tame part (`New.AutChar.finite_setOf_hasWeight`).
 
 section FinitePairs
 
-open Set New AutChar Data CriticalPair
+open Set New AutChar Data
 
 /-- There are finitely many pairs for the data `D`: an integer `z ∈ [1, t]` with a character of
 `U(1)(𝔸)` of weight `-c`, `z ≤ c v ≤ 4 b`, whose tame part is trivial off the chosen places. -/
@@ -343,7 +343,7 @@ end FinitePairs
 
 namespace New.Parameters
 
-open Real Polynomial NeZero Finset NumberField
+open Real Polynomial
 
 variable {P : Parameters} {s : ℕ}
 
@@ -370,7 +370,7 @@ end New.Parameters
 
 namespace New.Data
 
-open Real Polynomial NeZero Parameters Finset
+open Real Parameters
 
 variable {P : Parameters} (D : Data P)
 
