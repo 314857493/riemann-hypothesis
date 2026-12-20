@@ -51,8 +51,8 @@ lemma New.exists_det_dvd_prod_and_dvd_mulVec {p : ℕ} [Fact p.Prime] {ι : Type
     ∃ g : Matrix (Fin m) (Fin m) (valRingCp p),
       g.det ∣ ∏ i ∈ t, α i ∧ ∀ i ∈ t, ∀ k : Fin m, α i ∣ (g *ᵥ A i) k := by
   -- Apply the coordinate divisibility conditions to the family of columns of `A`.
-  obtain ⟨g, hg_det, hg⟩ := colengthDvd_iInf_comap_span
-    (LinearMap.proj (R := valRingCp p) (φ := fun _ : ι ↦ valRingCp p)) α t m
+  obtain ⟨g, hg_det, hg⟩ := (colengthDvd_iInf_comap_span
+    (LinearMap.proj (R := valRingCp p) (φ := fun _ : ι ↦ valRingCp p)) α t).exists_matrix
     (fun k i ↦ A i k) (fun _ ↦ Submodule.mem_top)
   simp only [Submodule.mem_iInf] at hg
   refine ⟨g, hg_det, fun i hi k ↦ ?_⟩

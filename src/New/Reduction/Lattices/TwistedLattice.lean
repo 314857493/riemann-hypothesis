@@ -209,19 +209,20 @@ lemma IndexLe.of_comp_equiv {y : S → V} {δ : ℝ} (f : S' ≃ S) (hy : L.Inde
 /-- Let `L` be a twisted lattice on `V`, and let `e l ≥ 0` with `∑ e l log l ≤ δ` over every finite
 set of primes. Suppose that for every prime `l` and every `ι ∣ l` (so `l = ι.prime`) the family `y`
 lies in an `𝒪_ι`-module `M` all of whose finite families are taken into the vectors integral at `ι`
-by matrices with determinant dividing `l ^ j` (`New.ColengthDvd`), where `j ≤ e l`. Then `y` has
-index at most `δ` (`IndexLe`): for some `δ_l ≥ 0` with `∑ δ_l log l ≤ δ` and each `ι ∣ l`, a matrix
-`u` over `𝒪_ι` with `‖ι (det u)‖ ≥ l ^ (-δ_l)` takes `y` into the vectors integral at `ι`. -/
+by matrices with determinant dividing `l ^ j` (`Submodule.ColengthDvd`), where `j ≤ e l`.
+Then `y` has index at most `δ` (`IndexLe`): for some `δ_l ≥ 0` with `∑ δ_l log l ≤ δ` and
+each `ι ∣ l`, a matrix `u` over `𝒪_ι` with `‖ι (det u)‖ ≥ l ^ (-δ_l)` takes `y` into the vectors
+integral at `ι`. -/
 lemma indexLe_of_colengthDvd {n : ℕ} {y : Fin n → V} {δ : ℝ} {e : ℕ → ℝ}
     (he_nonneg : ∀ l : ℕ, 0 ≤ e l)
     (he_sum : ∀ U : Finset ℕ, (∀ l ∈ U, l.Prime) → ∑ l ∈ U, e l * log l ≤ δ)
     (h_local : ∀ ι : PrimePadicIso, ∃ (j : ℕ) (M : Submodule ι.valuationSubring V),
-      j ≤ e ι.prime ∧ (∀ i : Fin n, y i ∈ M) ∧ ColengthDvd M (L.integralVectors ι)
+      j ≤ e ι.prime ∧ (∀ i : Fin n, y i ∈ M) ∧ Submodule.ColengthDvd M (L.integralVectors ι)
         ((ι.prime : ℕ) ^ j)) :
     L.IndexLe y δ := by
   refine ⟨e, he_nonneg, he_sum, fun ι ↦ ?_⟩
   obtain ⟨j, M, hj, hy, h_colength⟩ := h_local ι
-  obtain ⟨u, hu_dvd, hu_mem⟩ := h_colength n y hy
+  obtain ⟨u, hu_dvd, hu_mem⟩ := h_colength.exists_matrix y hy
   set l : ℕ := (ι.prime : ℕ)
   refine ⟨u, ?_, hu_mem⟩
   calc (l : ℝ) ^ (-e l) ≤ (l : ℝ) ^ (-(j : ℝ)) :=
