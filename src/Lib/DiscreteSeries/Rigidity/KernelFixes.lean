@@ -165,7 +165,7 @@ theorem isIdempotentKernel_dsKernel :
   integrable := by simpa using hg.integrable_dsKernel_mul_norm_pow 0 (Nat.zero_le _)
   apply_inv g := by simp [↓dsCoeff_inv, dsKernel, RingHom.map_mul]
   apply_one_ne_zero := by simp [dsKernel, ne_of_gt]
-  convolution_eq x y := by
+  integral_mul_mul_inv_mul x y := by
     -- the integrand is that of Schur orthogonality for `dsCoeff`, times `l.formalDegree ^ 2`
     have h_schur : l.formalDegree * ∫ z : USign ε, l.dsCoeff ↑(y⁻¹ * z * x) * conj (l.dsCoeff z) =
         l.dsCoeff ↑y⁻¹ * l.dsCoeff x :=

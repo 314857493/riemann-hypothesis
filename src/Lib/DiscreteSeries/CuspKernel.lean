@@ -76,7 +76,7 @@ theorem integral_idempotentKernel_mul_eq_zero {G : Type*} [Group G] [Topological
       Real.log ‖(c : ℂ)‖ ≠ 0 ∧ ∀ x : G, ∃ b ∈ W, (x * b * x⁻¹, c) ∈ D)
     (f : G →ᵇ ℂ) (hf : ∀ r : G, (r, 1) ∈ D → ∀ g : G, f (r * g) = f g) (x : G) :
     ∫ g : G, e g * f (x * g) = 0 :=
-  h_ker.toTauCeti.integral_mul_comp_mul_left_eq_zero hH hH_lip
+  h_ker.integral_mul_comp_mul_left_eq_zero hH hH_lip
     (fun z hz g ↦ by rw [hD_shift z hz g, neg_add_eq_sub]) hD_near f hf x
 
 end New.DiscreteSeries
