@@ -217,7 +217,6 @@ private lemma exists_groupRingEval_eq_at_auxiliary {F : D.TameChar → ℂ}
       ∀ (τ : D.TameChar) (hτ : ∀ v : FinPlace D.E, v ∉ I → τ.tamePart v = 1),
         IsFromU1 (placesDividing D.E ℓ) I τ.invAvatar →
           groupRingEval τ.invAvatar Θ = ιℓ (F (τ.zpowOfAuxiliary δ hI hτ)) := by
-  classical
   -- At the auxiliary modulus `I`, the measure is given by points `u j` and coefficients `α j`.
   obtain ⟨J, _, u, α, hα, h_sum⟩ : ∃ (J : Type) (_ : Fintype J) (u : J → unitary (𝔸 D.E))
       (α : J → ℂ), (∀ j, α j ∈ Seesaw.integralAway (∏ v ∈ I, v.q)) ∧
