@@ -33,9 +33,10 @@ a Haar measure on the unitary group, and `F.massIntegral Z` is the mass integral
   (`New.Filling.chosenPlacesAndConj`), few integers are not units.
 * `New.Filling.IsFillingData.exists_intermediateGroup_one_place`: for one place `w`, some group `Z`
   contains the elements that fix the given vectors, and `F.massIntegral Z / F.groupMeasure Z` is
-  smaller than `F.massIntegral K / F.groupMeasure K` by at least the factor `b ^ (6 * 𝔰.k)` (for no
-  place, the factor is `1`). Here `𝔰.k` is the rank of the block `X₀` of the shape `𝔰`. The proof
-  takes the stabiliser of the vector at `w`, which has large index in `K`.
+  smaller than `F.massIntegral K / F.groupMeasure K` by at least the factor `b ^ (6 * 𝔰.k)`
+  (`New.Floors.PlaceData.HasMassGain`; for no place, the factor is `1`). Here `𝔰.k` is the rank of
+  the block `X₀` of the shape `𝔰`. The proof takes the stabiliser of the vector at `w`, which has
+  large index in `K`.
 * `New.Filling.IsFillingData.exists_intermediateGroup_places`: for several places, take the product;
   the factors multiply. The places of `T` are cut into the fibres `New.Filling.placeFiber` of a map
   `blk`; `New.Filling.evalFiber` and `New.Filling.toFibers` restrict elements of `LocProd T` and
@@ -353,19 +354,15 @@ private lemma IsFillingData.massIntegral_le_mul_add_groupMeasure (h : S.IsFillin
 every place of `T` is a chosen place or the conjugate of one. Let `K = unitaryLevel P.integers 1 _`
 be the integral unitary group over the completions at `T` and `K(g) = F.congruenceSubgroup` its
 subgroup of elements congruent to `1` modulo `g`. Let `Z` with `K(g) ≤ Z ≤ K` have index
-`p₀ ^ r - 1` in `K`, for the first level prime `p₀` and the size `r = 𝔰.r` of the matrices. Then
-`ϰ(Z) vol(K) b ^ (6 k) ≤ ϰ(K) vol(Z)`. Here `vol = F.groupMeasure` is a Haar measure,
-`ϰ(Z) = F.massIntegral Z` is ∫ |∫_Z χ_g(y x y⁻¹) dy|² dx for the function
-χ_g = `extendedBesselChar g`, and `k = 𝔰.k` is the rank of the block `X₀` of the shape `𝔰`. -/
-theorem IsFillingData.massIntegral_mul_le_of_relIndex_eq (h : S.IsFillingData T F)
+`p₀ ^ r - 1` in `K`, for the first level prime `p₀` and the size `r = 𝔰.r` of the matrices. Then the
+mass integral per volume of `Z` is smaller than that of `K` by at least the factor `b ^ (6 k)`
+(`PlaceData.HasMassGain`), where `k = 𝔰.k` is the rank of the block `X₀` of the shape `𝔰`. -/
+theorem IsFillingData.hasMassGain_of_relIndex_eq (h : S.IsFillingData T F)
     (hT : T ⊆ S.chosenPlacesAndConj) (Z : F.IntermediateGroup)
     (h_index : Z.val.relIndex (unitaryLevel P.integers 1 (S.latticeMiddle (LocProd T)).splitGram) =
       S.levelPrime 0 ^ 𝔰.r - 1) :
-    F.massIntegral Z *
-          F.groupMeasure (unitaryLevel P.integers 1 (S.latticeMiddle (LocProd T)).splitGram) *
-        ENNReal.ofReal (S.b ^ (6 * 𝔰.k)) ≤
-      F.massIntegral (unitaryLevel P.integers 1 (S.latticeMiddle (LocProd T)).splitGram) *
-        F.groupMeasure Z := by
+    F.HasMassGain Z (unitaryLevel P.integers 1 (S.latticeMiddle (LocProd T)).splitGram)
+      (ENNReal.ofReal (S.b ^ (6 * 𝔰.k))) := by
   -- The large index makes the volume of `Z` small; then
   -- `IntegralPlace.IsLargeLatticeData.massIntegral_le_main_add_error` bounds the mass integral of
   -- `Z` from above, `IntegralPlace.IsLargeLatticeData.setLIntegral_congruenceSubgroup_integral_sq`
@@ -404,19 +401,15 @@ theorem IsFillingData.massIntegral_mul_le_of_relIndex_eq (h : S.IsFillingData T 
 /-- For a filling datum `h : S.IsFillingData T F` with `T ⊆ S.chosenPlacesAndConj`, a place
 `w ∈ T` and a frame vector `v` at `w`, the image `Z` of `(S.vectorFixer w v).comap S.reduction`
 under `S.toPlaces T` is an intermediate group containing `S.toPlaces T k` whenever
-`S.reduction k ∈ S.vectorFixer w v`, and satisfies
-`F.massIntegral Z * F.groupMeasure K * S.b ^ (6 * 𝔰.k) ≤ F.massIntegral K * F.groupMeasure Z`,
-where `K = unitaryLevel P.integers 1 (S.latticeMiddle (LocProd T)).splitGram`. -/
+`S.reduction k ∈ S.vectorFixer w v`. Its mass integral per volume is smaller than that of the
+integral unitary group by at least the factor `S.b ^ (6 * 𝔰.k)`. -/
 private lemma IsFillingData.exists_intermediateGroup_of_mem [S.IsAdmissible]
     (h : S.IsFillingData T F) (w : S.chosenPlaces 0) (hwT : (w : FinPlace E) ∈ T)
     (hT_sub : T ⊆ S.chosenPlacesAndConj) (v : S.FrameVector w) :
     ∃ Z : F.IntermediateGroup,
       (∀ k : S.latticeStabilizer, S.reduction k ∈ S.vectorFixer w v → S.toPlaces T k ∈ Z.val) ∧
-      F.massIntegral Z *
-            F.groupMeasure (unitaryLevel P.integers 1 (S.latticeMiddle (LocProd T)).splitGram) *
-          ENNReal.ofReal (S.b ^ (6 * 𝔰.k)) ≤
-        F.massIntegral (unitaryLevel P.integers 1 (S.latticeMiddle (LocProd T)).splitGram) *
-          F.groupMeasure Z := by
+      F.HasMassGain Z (unitaryLevel P.integers 1 (S.latticeMiddle (LocProd T)).splitGram)
+        (ENNReal.ofReal (S.b ^ (6 * 𝔰.k))) := by
   -- Take for `Z` the image of the group `H` of those `k` whose reduction at `w` fixes `v`;
   -- its index in `K` is that of `H`.
   let p : S.latticeStabilizer →* U (S.latticeMiddle (LocProd T)).splitGram :=
@@ -442,7 +435,7 @@ private lemma IsFillingData.exists_intermediateGroup_of_mem [S.IsAdmissible]
     rw [← h_range, ← index_comap, comap_map_eq_self h_ker]
     exact index_comap_vectorFixer w v
   let Z : F.IntermediateGroup := ⟨H.map p, h_lower, h_upper⟩
-  exact ⟨Z, fun k hk ↦ ⟨k, hk, rfl⟩, h.massIntegral_mul_le_of_relIndex_eq hT_sub Z h_index⟩
+  exact ⟨Z, fun k hk ↦ ⟨k, hk, rfl⟩, h.hasMassGain_of_relIndex_eq hT_sub Z h_index⟩
 
 /-- Let `S` be an admissible filling and `F` a filling datum at `T`, of modulus `g`. Let `Sg` be a
 set of chosen places above the first level prime, `d w` a nonzero vector modulo `w` or its
@@ -450,9 +443,9 @@ conjugate, and let the inverse of the level `S.ideleM` be integral off `T₀`. L
 place `w` of `Sg` such that `T` consists of the places of `T₀` equal to `w` or `w̄`. Then some group
 `Z` with `K(g) ≤ Z ≤ K`, for the integral unitary group `K = unitaryLevel P.integers 1 _` and its
 congruence subgroup `K(g) = F.congruenceSubgroup`, has two properties. (a) `Z` contains the
-`T`-component of every integral element whose reduction fixes `d w` for all `w ∈ Sg`. (b) With the
-mass integral `ϰ = F.massIntegral` and `vol = F.groupMeasure`, `ϰ(Z) vol(K) B ≤ ϰ(K) vol(Z)`, where
-`B` is `S.b ^ (6 * 𝔰.k)` if `o` is a place, and `1` otherwise. -/
+`T`-component of every integral element whose reduction fixes `d w` for all `w ∈ Sg`. (b) The mass
+integral per volume of `Z` is smaller than that of `K` by at least the factor `S.b ^ (6 * 𝔰.k)` if
+`o` is a place, and `1` otherwise (`PlaceData.HasMassGain`). -/
 theorem IsFillingData.exists_intermediateGroup_one_place [S.IsAdmissible] (h : S.IsFillingData T F)
     (Sg : Finset (S.chosenPlaces 0)) (o : Option Sg)
     (d : ∀ w : S.chosenPlaces 0, S.FrameVector w)
@@ -462,16 +455,14 @@ theorem IsFillingData.exists_intermediateGroup_one_place [S.IsAdmissible] (h : S
       -- (a)
       (∀ k : S.latticeStabilizer, S.reduction k ∈ S.fixer Sg d → S.toPlaces T k ∈ Z.val) ∧
       -- (b)
-      F.massIntegral Z *
-            F.groupMeasure (unitaryLevel P.integers 1 (S.latticeMiddle (LocProd T)).splitGram) *
-          o.elim 1 (fun _ : Sg ↦ ENNReal.ofReal (S.b ^ (6 * 𝔰.k))) ≤
-        F.massIntegral (unitaryLevel P.integers 1 (S.latticeMiddle (LocProd T)).splitGram) *
-          F.groupMeasure Z := by
+      F.HasMassGain Z (unitaryLevel P.integers 1 (S.latticeMiddle (LocProd T)).splitGram)
+        (o.elim 1 (fun _ : Sg ↦ ENNReal.ofReal (S.b ^ (6 * 𝔰.k)))) := by
   -- Without a place take `Z = K`. At a place `w` apply `exists_intermediateGroup_of_mem`.
   obtain _ | ⟨w, hw⟩ := o
   · let K : F.IntermediateGroup := ⟨unitaryLevel integers 1 (S.latticeMiddle (LocProd T)).splitGram,
       unitaryLevel_le_unitaryLevel_one, le_rfl⟩
-    exact ⟨K, fun k _ ↦ range_toPlaces_latticeStabilizer.le ⟨k, rfl⟩, by simp [K]⟩
+    exact ⟨K, fun k _ ↦ range_toPlaces_latticeStabilizer.le ⟨k, rfl⟩,
+      by simp [K, PlaceData.HasMassGain]⟩
   replace h_places (j : FinPlace E) : j ∈ T ↔ j ∈ T₀ ∧ (j = w ∨ star j = w) :=
     h_places ⟨w, hw⟩ rfl j
   have hwT : (w : FinPlace E) ∈ T :=
@@ -803,18 +794,15 @@ lemma IsFillingData.exists_massIntegral_pi_eq (h : S.IsFillingData T F)
   · rw [coe_comap, coe_pi, ← h_emb.map_apply, ht, smul_apply, Measure.pi_pi, smul_eq_mul]
 
 /-- Let `F` be a filling datum at `T` and `F' i` a filling datum at each fibre of a map `blk` from
-the places to a finite type, and let `ϰ` be the mass integral and `vol` the Haar volume. If on each
-fibre `ϰ(Y i) vol(W i) c i ≤ ϰ(W i) vol(Y i)`, then the products of the groups, read in the group
-over `T` through `S.toFibers`, satisfy `ϰ(∏ Y i) vol(∏ W i) (∏ c i) ≤ ϰ(∏ W i) vol(∏ Y i)`. -/
-lemma IsFillingData.massIntegral_pi_mul_le (h : S.IsFillingData T F)
+the places to a finite type. Gains in the mass integral per volume multiply: if on each fibre
+passing from `W i` to `Y i` gains the factor `c i`, then passing from the product of the `W i` to
+that of the `Y i`, both read in the group over `T` through `S.toFibers`, gains `∏ c i`. -/
+lemma IsFillingData.hasMassGain_pi (h : S.IsFillingData T F)
     (h' : ∀ i : ι, S.IsFillingData (placeFiber T blk i) (F' i))
     {Y W : ∀ i : ι, Subgroup (S.latticeMiddle (LocProd (placeFiber T blk i))).G} {c : ι → ℝ≥0∞}
-    (h_le : ∀ i : ι, (F' i).massIntegral (Y i) * (F' i).groupMeasure (W i) * c i ≤
-      (F' i).massIntegral (W i) * (F' i).groupMeasure (Y i)) :
-    F.massIntegral ((Subgroup.pi .univ Y).comap (S.toFibers T blk)) *
-          F.groupMeasure ((Subgroup.pi .univ W).comap (S.toFibers T blk)) * ∏ i : ι, c i ≤
-      F.massIntegral ((Subgroup.pi .univ W).comap (S.toFibers T blk)) *
-        F.groupMeasure ((Subgroup.pi .univ Y).comap (S.toFibers T blk)) := by
+    (h_gain : ∀ i : ι, (F' i).HasMassGain (Y i) (W i) (c i)) :
+    F.HasMassGain ((Subgroup.pi .univ Y).comap (S.toFibers T blk))
+      ((Subgroup.pi .univ W).comap (S.toFibers T blk)) (∏ i : ι, c i) := by
   -- Mass integral and volume of a product are products, up to constants that agree on both sides.
   obtain ⟨t, h_prod⟩ := h.exists_massIntegral_pi_eq blk h'
   calc F.massIntegral ((Subgroup.pi .univ Y).comap (S.toFibers T blk)) *
@@ -825,7 +813,7 @@ lemma IsFillingData.massIntegral_pi_mul_le (h : S.IsFillingData T F)
       ring
     _ ≤ ‖t.toReal‖ₑ ^ 2 * t * t * ∏ i : ι,
         (F' i).massIntegral (W i) * (F' i).groupMeasure (Y i) := by
-      grw [prod_le_prod fun i _ ↦ h_le i]
+      grw [prod_le_prod fun i _ ↦ h_gain i]
     _ = F.massIntegral ((Subgroup.pi .univ W).comap (S.toFibers T blk)) *
         F.groupMeasure ((Subgroup.pi .univ Y).comap (S.toFibers T blk)) := by
       simp only [h_prod, prod_mul_distrib]
@@ -866,9 +854,9 @@ coordinates `v` modulo `w` if `ε` is false and modulo its conjugate if `ε` is 
 is the group that fixes these vectors for all `w` in `Sg`. Then some group `Z` between the
 congruence subgroup `F.congruenceSubgroup` and the integral unitary group
 `K = unitaryLevel P.integers 1 _` has two properties. (a) `Z` contains the `T`-component of every
-integral element `k` whose reduction modulo the chosen places lies in `S.fixer Sg d`. (b) With
-`ϰ = F.massIntegral` (the mass integral), `vol = F.groupMeasure` (a Haar measure) and `b = S.b`,
-`ϰ(Z) vol(K) (b ^ (6 * 𝔰.k)) ^ #Sg ≤ ϰ(K) vol(Z)`. -/
+integral element `k` whose reduction modulo the chosen places lies in `S.fixer Sg d`. (b) The
+mass integral per volume of `Z` is smaller than that of `K` by at least the factor
+`(S.b ^ (6 * 𝔰.k)) ^ #Sg` (`PlaceData.HasMassGain`). -/
 theorem IsFillingData.exists_intermediateGroup_places [WeilData E] [S.IsAdmissible]
     {T : Finset (FinPlace E)} [fT : T.StarStable] [P : IntegralPlace (LocProd T)]
     {F : PlaceData (Fin (𝔰.k - (6 * 𝔰.ϱ + 13))) (S.latticeMiddle (LocProd T)) (𝔰.ϱ + 1 + 2 * 𝔰.ϱ +
@@ -880,11 +868,8 @@ theorem IsFillingData.exists_intermediateGroup_places [WeilData E] [S.IsAdmissib
       -- (a)
       (∀ k : S.latticeStabilizer, S.reduction k ∈ S.fixer Sg d → S.toPlaces T k ∈ Z.val) ∧
       -- (b)
-      F.massIntegral Z *
-            F.groupMeasure (unitaryLevel P.integers 1 (S.latticeMiddle (LocProd T)).splitGram) *
-          ENNReal.ofReal (S.b ^ (6 * 𝔰.k)) ^ #Sg ≤
-        F.massIntegral (unitaryLevel P.integers 1 (S.latticeMiddle (LocProd T)).splitGram) *
-          F.groupMeasure Z := by
+      F.HasMassGain Z (unitaryLevel P.integers 1 (S.latticeMiddle (LocProd T)).splitGram)
+        (ENNReal.ofReal (S.b ^ (6 * 𝔰.k)) ^ #Sg) := by
   classical
   -- Split `T` into the blocks `T ∩ {w, star w}`, `w ∈ Sg`, and the rest;
   -- `IsFillingData.exists_intermediateGroup_one_place` gives a group on each block. The unitary
@@ -905,7 +890,7 @@ theorem IsFillingData.exists_intermediateGroup_places [WeilData E] [S.IsAdmissib
   let K' (i : Option Sg) : Subgroup (S.latticeMiddle (LocProd (placeFiber T blk i))).G :=
     unitaryLevel integers 1 (S.latticeMiddle (LocProd (placeFiber T blk i))).splitGram
   let B : ℝ≥0∞ := ENNReal.ofReal (S.b ^ (6 * 𝔰.k))
-  choose Z hZ_mem hZ_le using fun i ↦
+  choose Z hZ_mem hZ_gain using fun i ↦
     (h' i).exists_intermediateGroup_one_place Sg i d hT (h_places i)
   -- `Q Y` is the product of the groups `Y i`, read in the group over `T`.
   let Q (Y : ∀ i : Option Sg, Subgroup (S.latticeMiddle (LocProd (placeFiber T blk i))).G) :
@@ -928,6 +913,6 @@ theorem IsFillingData.exists_intermediateGroup_places [WeilData E] [S.IsAdmissib
   have h_gain : ENNReal.ofReal (S.b ^ (6 * 𝔰.k)) ^ #Sg =
       ∏ i : Option Sg, i.elim 1 fun _ ↦ B := by simp [B]
   simp only [hK, h_gain]
-  exact h.massIntegral_pi_mul_le blk h' hZ_le
+  exact h.hasMassGain_pi blk h' hZ_gain
 
 end New.Filling
