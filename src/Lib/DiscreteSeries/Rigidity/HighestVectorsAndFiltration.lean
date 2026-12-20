@@ -383,7 +383,7 @@ theorem HCParam.IsKHighest.casimirK_bound_of_highest (hx : l.IsKHighest ρ ν x)
   let B : End ℂ U := U.orthogonalProjectionOnto.toLinearMap ∘ₗ T.domRestrict U
   have hB_symm : B.IsSymmetric :=
     fun _ ↦ by simp [B, T, ← inner_conj_symm (D _), ← hD_form, hJ.sum_inner_casimirK hρ,
-      inner_sub_left, inner_sub_right, inner_smul_left_eq_star_smul, inner_smul_right_eq_smul,
+      inner_smul_left_eq_star_smul, inner_smul_right_eq_smul,
       -Submodule.coe_orthogonalProjectionOnto_apply]
   suffices h_nonneg : ∀ e : ℝ, HasEigenvalue B e → 0 ≤ e by
     -- In an eigenvector basis `B` is a diagonal matrix with nonnegative entries.
