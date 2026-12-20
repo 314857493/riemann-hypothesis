@@ -1,13 +1,5 @@
 module
 
-import Mathlib.AlgebraicGeometry.Morphisms.WeaklyEtale
-import Mathlib.Analysis.LocallyConvex.AbsConvexOpen
-import Mathlib.CategoryTheory.EffectiveEpi.Comp
-import Mathlib.RingTheory.Coalgebra.CoassocSimps
-import Mathlib.RingTheory.Etale.Weakly
-import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
-import Mathlib.RingTheory.PiTensorProduct
-import Mathlib.RingTheory.TotallySplit
 import TauCeti.Analysis.SpecialFunctions.Complex.Circle.Basic
 import TauCeti.LinearAlgebra.Pi
 public import Lib.Shimura.Uniformisation.TorusModel
