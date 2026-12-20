@@ -17,6 +17,7 @@ import Lib.GaloisRep.Hilbert90.TameActions
 import Lib.GaloisRep.Hilbert90.UnitaryGroups
 import Lib.General.LinearAlgebra.MatrixPolynomials
 import TauCeti.LinearAlgebra.Charpoly.Aeval.Comp
+import TauCeti.NumberTheory.NumberField.CMField.Extension
 import Lib.General.NumberTheory.CMFields
 
 /-!
@@ -200,7 +201,6 @@ lemma New.IsStep.exists_isSelfAdjoint_of_mem_kerCompNorm {E E' L : Type} [Field 
   have : IsGalois K L := of_fixed_field L (zpowers g)
   have : IsCyclic Gal(L/K) :=
     (subgroupEquivAlgEquiv (zpowers g)).isCyclic.mp (isCyclic_zpowers g)
-  have : IsCMField K := isCMField_intermediateField K
   have h_norm : finAdeleIncl K L (adeleNorm K L u) =
       ∏ i ∈ range (orderOf g), adeleMap (↑(g ^ i) : L →+* L) u :=
     finAdeleIncl_adeleNorm_fixedField_zpowers g u
