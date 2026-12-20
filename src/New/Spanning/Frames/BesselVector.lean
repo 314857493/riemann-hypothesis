@@ -388,7 +388,7 @@ theorem massRatio_ne_zero_and_ne_top : Z.massRatio ≠ 0 ∧ Z.massRatio ≠ ∞
   have hZ_fin : F.groupMeasure Z ≠ ∞ := groupMeasure_ne_top Z.le_unitaryLevel_one
   have hK_fin : F.groupMeasure F.congruenceSubgroup ≠ ∞ :=
     groupMeasure_ne_top unitaryLevel_le_unitaryLevel_one
-  simp [IntermediateGroup.massRatio, hZ_pos, hK_pos, hZ_fin, hK_fin, div_eq_top, mul_eq_top]
+  simp [IntermediateGroup.massRatio, hZ_pos, hK_pos, hZ_fin, hK_fin, mul_eq_top]
 
 /-- For a large lattice datum `F` (hypothesis `IsLargeLatticeData F`) and a group `Z` with
 K(g) ≤ Z ≤ K, the contribution of K(g) = `F.congruenceSubgroup` to the integral `F.massIntegral Z`
