@@ -6,7 +6,17 @@ Names below omit the prefix `New.`. Throughout, `P : Parameters` and `D : Data P
 
 To trust the result, read `Statements.lean`, the five statements of `Main.lean` and the list of axioms that `#print axioms` gives. All other definitions occur only inside the proof. The rest of this guide is for reading the proof.
 
-`Statements.lean` states the theorems in Mathlib's terms. `Main.lean` derives them from `grh` (no Dirichlet L-function vanishes in re s > 1/2, the pole excepted), with the two lemmas of `New/Main`. First read the files that fix the data: `New/Reduction/Data/FieldsAndPlaces`, `New/Reduction/Data/AdmissibleData` (a table near its top translates letters into names), `New/Reduction/Data/LevelAndTwists` and `New/Reduction/Data/Sizes`. Then read `New/Reduction/Lattices/Heights` for heights, `New/Reduction/Lattices/TwistedLattice` for index and covolume, `New/Reduction/PrimeSums` and `New/Reduction/IntegralTargetForms` for the quantities compared, `New/Reduction/ShortAndEnough` for Theorems A and B (named below), `New/Determinant/Twist/LongForms` for Theorem C, and `New/Reduction/MainInequality`. Its head lists the inputs, what cancels and the errors. `New/Reduction/OneSidedBound` ends with `grh`.
+`Statements.lean` states the theorems in Mathlib's terms. `Main.lean` derives them from `grh` (no Dirichlet L-function vanishes in re s > 1/2, the pole excepted), with the two lemmas of `New/Main`. For a first reading of the argument, follow these interfaces:
+
+| Step | File | What passes to the next step |
+|---|---|---|
+| Admissible data | [Data/AdmissibleData](src/New/Reduction/Data/AdmissibleData.lean), [Data/Sizes](src/New/Reduction/Data/Sizes.lean) | Fields, places, levels and scale bounds. The table near the top of `AdmissibleData` translates letters into names; see also `FieldsAndPlaces` and `LevelAndTwists`. |
+| Arithmetic framework | [Heights](src/New/Reduction/Lattices/Heights.lean), [TwistedLattice](src/New/Reduction/Lattices/TwistedLattice.lean), [IntegralTargetForms](src/New/Reduction/IntegralTargetForms.lean) | A common determinant to which both local integrality and archimedean size estimates apply. |
+| Prime sums | [PrimeSums](src/New/Reduction/PrimeSums.lean) | The main amount and the exact expression of the total remainder in terms of the prime remainders. |
+| Theorems A and B | [ShortAndEnough](src/New/Reduction/ShortAndEnough.lean) | An upper bound for size and index of short forms, and enough translates to span almost all of the target. |
+| Theorem C | [LongForms](src/New/Determinant/Twist/LongForms.lean) | A lower bound for covolume plus twice the index, using auxiliary forms to complete the family. |
+| Comparison | [MainInequality](src/New/Reduction/MainInequality.lean) | `star_inequality`: cancellation of the main amount leaves an upper bound for the total remainder. The head of `MainInequality` lists the inputs, what cancels and the errors. |
+| Analytic reduction | [OneSidedBound](src/New/Reduction/OneSidedBound.lean), [Criterion](src/New/Reduction/Zeros/Criterion.lean) | The one-sided bound for the prime remainder implies the zero-free half-plane via the Landau criterion. |
 
 The spaces and maps, with ranks (words and letters: sections 2 and 3): source forms on X₀ (k) go by the Poincaré series to forms of principal level on Y₀ (r), which `D.e₀` projects to the target forms, and from Y₀ by m lifts to Y_m (r + mt). Source forms also go by m lifts to X_m (r + mt + 1) and by restriction to Y_m. The single lifts are W_j (r) → V_j (r + t).
 
