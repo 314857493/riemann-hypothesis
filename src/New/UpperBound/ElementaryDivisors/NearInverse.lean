@@ -231,7 +231,9 @@ lemma regroup_surjective (J : I ≃ L × H) :
   fun G ↦ ⟨fun ((h, x), l) ↦ G x (J.symm (l, h)), by simp [funext_iff, regroup_apply]⟩
 
 /-- The map on functions of edges with values in `O ^ H ⊗ O ^ L` that acts on the value at the edge
-`e` by `u e ⊗ A`. -/
+`e` by `u e ⊗ A`. Because `blockDiagonal u` never mixes distinct edges, composing two such maps
+multiplies the blocks separately at each edge while the Kronecker product rule composes the common
+`O ^ L` factors. -/
 def edgewise (u : Ed → Matrix H H O) (A : Matrix L L O) :
     Matrix ((H × Ed) × L) ((H × Ed) × L) O := blockDiagonal u ⊗ₖ A
 
