@@ -1,5 +1,6 @@
 module
 
+public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.TopFloor.Cartan
 import TauCeti.MeasureTheory.Integral.Dilation
 import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
 import Mathlib.Algebra.Order.Archimedean.Real.Hom
@@ -217,16 +218,12 @@ lemma continuous_cellBoost {X : Type*} [TopologicalSpace X] {a : X → ℂ}
   simp only [cellBoost, U.of, IsUnit.unit_spec]
   fun_prop
 
-/-- For a ≠ 0 the point a / min(1, |a|) lies outside the open unit disc. -/
-lemma one_le_norm_div_min {a : ℂ} (ha : a ≠ 0) : 1 ≤ ‖a / (min 1 ‖a‖ : ℝ)‖ := by
-  have h_pos : 0 < min 1 ‖a‖ := lt_min one_pos (norm_pos_iff.2 ha)
-  simp [abs_of_pos h_pos, one_le_div h_pos]
-
 /-- The chart of the big cell of floor l. On the top floor and for c ≠ 0 it is the boost at
 c / min(1, |c|), which is c if 1 ≤ |c| and c / |c| otherwise. In all other cases it is
 `floorWeyl l c`. -/
 def cellChart (l : ℕ) (c : ℂ) : 𝔰.G₁ :=
-  if h : l = 𝔰.ϱ ∧ c ≠ 0 then cellBoost 𝔰 (c / (min 1 ‖c‖ : ℝ)) (one_le_norm_div_min h.2)
+  if h : l = 𝔰.ϱ ∧ c ≠ 0 then
+    cellBoost 𝔰 (c / (min 1 ‖c‖ : ℝ)) (TauCeti.one_le_norm_div_min h.2)
   else floorWeyl l c
 
 /-- The density of floor l at c: |c|^{2(k−1)+4(ϱ−l)} for l < ϱ; otherwise
@@ -267,7 +264,7 @@ lemma cellChart_mem_floorGroup {l : ℕ} {c : ℂ} : cellChart 𝔰 l c ∈ floo
   unfold cellChart
   split_ifs with h
   · obtain ⟨rfl, hc⟩ := h
-    exact cellBoost_mem_floorGroup (one_le_norm_div_min hc)
+    exact cellBoost_mem_floorGroup (TauCeti.one_le_norm_div_min hc)
   · exact floorWeyl_mem_floorGroup
 
 /-- The embedding of U(X₀) in G₁ takes its values in the group of the top floor, which fixes the
