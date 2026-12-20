@@ -405,10 +405,17 @@ lemma normLength_addVal (x : ↑O) : O.normLength (addVal O x) = ellVal x.val :=
   -- `x = u * ϖ ^ n` with `‖u‖ = 1`, and both sides are `n` times the valuation of `ϖ`
   obtain ⟨n, u, rfl⟩ := eq_unit_mul_pow_irreducible hx hϖ
   have hu_norm : ‖(u : ↑O).val‖ = 1 := (isUnit_iff_norm_eq_one _).1 u.isUnit
-  have h_ellVal : ellVal (u * O.uniformizer ^ n : ↑O).val =
-      n * ENNReal.ofReal (-logb ℓ ‖O.uniformizer.val‖) := by
-    simp [← mul_neg, hϖ.ne_zero, hu_norm, ellVal, logb_pow]
-  rw [addVal_def' u hϖ n, h_ellVal, normLength_natCast]
+  have h_pow_norm : ‖O.uniformizer.val ^ n‖ ≤ 1 := by
+    rw [norm_pow]
+    exact pow_le_one₀ (norm_nonneg _) (norm_le_one O.uniformizer)
+  have h_ellVal : ellVal ((u : ↑O).val * O.uniformizer.val ^ n) =
+      n * ellVal O.uniformizer.val := by
+    rw [Selmer.ellVal_mul_eq_add_of_norm_le_one hu_norm.le h_pow_norm,
+      ellVal_eq_zero_iff.2 hu_norm.ge, zero_add, ellVal_pow]
+  rw [addVal_def' u hϖ n, normLength_natCast]
+  change _ = ellVal ((u : ↑O).val * O.uniformizer.val ^ n)
+  rw [h_ellVal]
+  simp [ellVal, hϖ.ne_zero]
 
 /-- The normalised length of `k * g` is `k` times that of `g`, for `k` a natural number. -/
 @[simp]
