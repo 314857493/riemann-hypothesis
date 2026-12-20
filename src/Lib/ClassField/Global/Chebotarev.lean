@@ -10,7 +10,6 @@ public import Lib.Adelic.Adeles.Basic
 public import Lib.ClassField.Places.GaloisDefs
 import Lib.ClassField.GaloisCohomology.KummerCyclicClasses
 import Lib.ClassField.Places.DecompositionCompletion
-import Lib.ClassField.Places.ProfiniteGalois
 
 /-!
 # Chebotarev: Frobenii at primes of degree one in every nonempty open set
