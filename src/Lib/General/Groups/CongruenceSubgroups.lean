@@ -114,14 +114,6 @@ lemma New.DiscreteSeries.integrable_of_compactSpace [CompactSpace X]
 
 namespace New
 
-/-- A unit lifts along an injective monoid map if its value and inverse both lift. -/
-lemma exists_units_map_eq {M N : Type*} [Monoid M] [Monoid N] (f : M →* N)
-    (hf : Function.Injective f) {u : Nˣ} (hu : ↑u ∈ Set.range f)
-    (hv : ↑u⁻¹ ∈ Set.range f) : ∃ v : Mˣ, Units.map f v = u := by
-  obtain ⟨a, ha⟩ := hu
-  obtain ⟨b, hb⟩ := hv
-  exact ⟨⟨a, b, hf (by simp [ha, hb]), hf (by simp [ha, hb])⟩, Units.ext ha⟩
-
 section Matrices
 
 variable {m n R S : Type*} [DecidableEq n]

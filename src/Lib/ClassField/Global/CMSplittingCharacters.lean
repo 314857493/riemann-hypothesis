@@ -4,6 +4,7 @@ import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Topology.Algebra.Group.Units
 import TauCeti.FieldTheory.Galois.Basic
 import TauCeti.NumberTheory.NumberField.Units.Signature.Integer
+import TauCeti.Algebra.Group.Units.Basic
 public import Lib.GaloisRep.Main.SelmerModules
 public import Lib.Weil.Construction.WeilData
 import Lib.Adelic.Adeles.LocalFactors
@@ -127,7 +128,7 @@ lemma exists_map_finAdeleIncl_eq_of_star_eq {t : (𝔸f L)ˣ} (ht : star t.val =
     · exact adeleMap_id _
     · exact (star_eq_adeleMap _).symm.trans (congrArg Units.val hu)
   have ht' : star t = t := Units.ext ht
-  exact exists_units_map_eq (finAdeleIncl (maximalRealSubfield L) L).toMonoidHom
+  exact TauCeti.exists_units_map_eq_of_mem_range (f := finAdeleIncl (maximalRealSubfield L) L)
     (adeleMap_injective _) (lift t ht') (lift t⁻¹ (by simp [ht']))
 
 /-- For an embedding of `L` in `Ω`, some character `χ` of `Gal(Ω/L⁺)` cuts out `L`: its kernel is
