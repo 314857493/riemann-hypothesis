@@ -344,7 +344,8 @@ lemma Space.nonempty_cuspFrame (W : Space E n s) {θ κ : ℝ}
   -- The `k - i` independent columns of `X i.rev` lie in the orthogonal of the `i + 1` independent
   -- columns of `X i`, which has dimension `k - i`; so they span it.
   have h_range : (X i.rev).mulVecLin.range = ((X i)ᴴ * W.J).mulVecLin.ker := by
-    refine eq_of_le_of_finrank_le (by simp [h_orth i.rev le_rfl, IsConcreteLE.le_iff, mul_assoc]) ?_
+    refine eq_of_le_of_finrank_le
+      (by simp [h_orth i.rev le_rfl, IsMemLE.le_iff_mem_imp_mem, mul_assoc]) ?_
     have h_rank (j : Fin k) : (X j).rank = j + 1 :=
       (rank_transpose _).trans (rank_of_apply_min e hy_indep j.castSucc)
     have rank_left : ((X i)ᴴ * W.J).rank = i + 1 := by
@@ -470,9 +471,9 @@ lemma Space.exists_mem_Gamma_adeleMatrix_mul_eq_radicalElem (W : Space E n s)
 take `2 b` to be a generalised inverse of `Xᴴ J`. -/
 lemma exists_orthogonal_one_sub (J X : Matrix n n E) :
     ∃ b : Matrix n n E, Xᴴ * (J * (1 - 2 * b * (Xᴴ * J))) = 0 := by
-  obtain ⟨σ, hσ⟩ := exists_generalized_inverse (Xᴴ * J).toLin'
+  obtain ⟨σ, hσ⟩ := exists_generalized_inverse (Xᴴ * J).mulVecLin
   have h_inv : Xᴴ * J * (σ.toMatrix' * (Xᴴ * J)) = Xᴴ * J := ext_iff_mulVec.2 fun v ↦ by
-    simpa only [← mulVec_mulVec, LinearMap.toMatrix'_mulVec, toLin'_apply] using hσ v
+    simpa only [← mulVec_mulVec, LinearMap.toMatrix'_mulVec, mulVecLin_apply] using hσ v
   have h_half : 2 * ((2⁻¹ : E) • σ.toMatrix') = σ.toMatrix' := by norm_num [two_mul, ← add_smul]
   exact ⟨(2⁻¹ : E) • σ.toMatrix', by rw [h_half, ← mul_assoc, mul_sub, mul_one, h_inv, sub_self]⟩
 
