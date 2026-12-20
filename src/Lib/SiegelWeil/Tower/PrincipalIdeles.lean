@@ -1,9 +1,6 @@
 module
 
-public import Mathlib.Topology.Algebra.Group.Units
-public import Mathlib.Topology.Separation.CompletelyRegular
 public import Lib.Adelic.Adeles.Basic
-public import Lib.General.Groups.CongruenceSubgroups
 import Lib.Adelic.Adeles.AdditiveCharacter
 import TauCeti.MeasureTheory.Measure.Haar.LogNorm
 
