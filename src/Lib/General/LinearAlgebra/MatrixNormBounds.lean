@@ -53,7 +53,7 @@ lemma exists_auerbach {K U A L ι : Type*} [Field K] [AddCommGroup U] [Module K 
   let e := z₀.indexEquiv b
   refine ⟨a ∘ e.symm, z₀.reindex e, fun k ↦ ?_, fun x k ↦ ?_⟩
   · refine (z₀.reindex e).ext fun j ↦ ?_
-    simp [h_dual, Finsupp.single_apply, eq_comm]
+    simp [h_dual, Finsupp.single_apply]
   · simpa using h_bound x (e.symm k)
 
 end Auerbach
