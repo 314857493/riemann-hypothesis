@@ -1,7 +1,7 @@
 module
 
 import Mathlib.Algebra.AffineMonoid.UniqueSums
-import Mathlib.Dynamics.PeriodicPts.Defs
+import TauCeti.FieldTheory.Finite.Minpoly.BaseChange
 import TauCeti.FieldTheory.Finite.Minpoly.Orbit
 import TauCeti.NumberTheory.NumberField.CMField.ResidueField
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField
@@ -180,15 +180,6 @@ include hP hx
 lemma root_pow_card_pow_eq_self_iff {n : ℕ} : x ^ Nat.card k ^ n = x ↔ P.natDegree ∣ n := by
   simpa only [Nat.card_eq_fintype_card] using TauCeti.FiniteField.pow_card_pow_eq_self_iff hP hx
 
-/-- The Frobenius orbit of a root of an irreducible polynomial has minimal period equal to
-the degree of the polynomial. -/
-private lemma minimalPeriod_frobenius_of_root :
-    Function.minimalPeriod (fun y : K ↦ y ^ Nat.card k) x = P.natDegree := by
-  rw [← Nat.dvd_right_iff_eq]
-  intro n
-  simpa only [← Function.isPeriodicPt_iff_minimalPeriod_dvd, Function.IsPeriodicPt,
-    Function.IsFixedPt, pow_iterate] using root_pow_card_pow_eq_self_iff hP hx (n := n)
-
 end RootPeriod
 
 omit [Finite k] in
@@ -199,13 +190,7 @@ lemma natDegree_eq_div_gcd_of_common_root (k' : Type*) [Field k'] [Finite k'] [A
     {x : K} (hxP : aeval x P = 0) (hxQ : aeval x Q = 0) :
     Q.natDegree = P.natDegree / Nat.gcd P.natDegree (Module.finrank k k') := by
   let : Finite k := Finite.of_injective _ (algebraMap k k').injective
-  have h_iterate :
-      (fun y : K ↦ y ^ Nat.card k)^[Module.finrank k k'] = fun y ↦ y ^ Nat.card k' := by
-    funext y
-    rw [pow_iterate, ← Module.natCard_eq_pow_finrank (K := k) (V := k')]
-  rw [← minimalPeriod_frobenius_of_root hQ hxQ, ← h_iterate,
-    Function.minimalPeriod_iterate_eq_div_gcd Module.finrank_pos.ne',
-    minimalPeriod_frobenius_of_root hP hxP]
+  exact hP.natDegree_eq_div_gcd_of_aeval_eq_zero hQ hxP hxQ
 
 section IrreducibleRoot
 
