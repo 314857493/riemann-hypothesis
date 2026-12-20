@@ -125,14 +125,13 @@ instance : FaithfulSMul ℤ_[ℓ] (PadicAlgCl ℓ) := .trans ℤ_[ℓ] ℚ_[ℓ]
 those of K of norm at most 1. -/
 lemma CoeffRing.exists_mem_iff (O : CoeffRing ℓ) :
     ∃ K : FiniteGaloisIntermediateField ℚ_[ℓ] (PadicAlgCl ℓ),
-      ∀ x : PadicAlgCl ℓ, x ∈ O.val ↔ ‖x‖ ≤ 1 ∧ x ∈ K.toIntermediateField := by
-  obtain ⟨_, K, rfl⟩ := O
-  exact ⟨K, fun x ↦ Iff.rfl⟩
+      ∀ x : PadicAlgCl ℓ, x ∈ O.val ↔ ‖x‖ ≤ 1 ∧ x ∈ K.toIntermediateField :=
+  TauCeti.PadicAlgCl.CoeffRing.exists_mem_iff (coeffRingOrderIso O)
 
 /-- The elements of a coefficient ring have norm at most 1. -/
 @[simp]
 lemma CoeffRing.norm_le_one (x : ↑O) : ‖x.val‖ ≤ 1 :=
-  (CoeffRing.exists_mem_iff O).elim fun _ hK ↦ ((hK x.val).mp x.prop).1
+  TauCeti.PadicAlgCl.CoeffRing.norm_le_one (O := coeffRingOrderIso O) x
 
 /-- A coefficient ring O, the ring of integers of a finite Galois extension of ℚ_ℓ inside ℚ̄_ℓ, is
 a finite ℤ_ℓ-module. -/
@@ -145,8 +144,8 @@ lemma CoeffRing.dvd_iff_norm_le (x y : ↑O) : x ∣ y ↔ ‖y.val‖ ≤ ‖x.
 
 /-- In a coefficient ring `O`, an element `x` is a unit if and only if
 `‖x.val‖ = 1`. -/
-lemma CoeffRing.isUnit_iff_norm_eq_one (x : ↑O) : IsUnit x ↔ ‖x.val‖ = 1 := by
-  simp [isUnit_iff_dvd_one, dvd_iff_norm_le, le_antisymm_iff]
+lemma CoeffRing.isUnit_iff_norm_eq_one (x : ↑O) : IsUnit x ↔ ‖x.val‖ = 1 :=
+  TauCeti.PadicAlgCl.CoeffRing.isUnit_iff_norm_eq_one (O := coeffRingOrderIso O)
 
 /-- A coefficient ring O is a discrete valuation ring (`New.DVR O`: a domain and a DVR): it is a
 Noetherian valuation ring, and it is not a field. -/

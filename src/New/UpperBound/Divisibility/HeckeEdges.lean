@@ -34,7 +34,7 @@ four steps:
 
 Notions from other files:
 * `New.IsOntoUpToColength`: The endomorphism `y` keeps `M`, and for some natural number `i ≤ c` the
-  sum `y (M) + p ^ j₀ • M` has index dividing `p ^ i` in `M` (in the sense of `New.ColengthDvd`):
+  sum `y (M) + p ^ j₀ • M` has index dividing `p ^ i` in `M` (see `Submodule.ColengthDvd`):
   `y` is onto on `M` modulo `p ^ j₀` up to an index `p ^ i`.
 * `New.Data.IsMarked`: a marked set `Λ` of primes of `E` is disjoint from its complex conjugate,
   each of its primes is induced by an a-place (an element of `D.aPlaces`), `p` is exceptional

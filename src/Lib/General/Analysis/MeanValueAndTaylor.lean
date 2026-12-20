@@ -148,21 +148,21 @@ lemma taylorAtZero_comp_mul (a : ℂ) (f : ℂ → ℂ) :
   ext n
   simp [TauCeti.iteratedDeriv_comp_mul_left, smul_eq_mul, mul_div_assoc]
 
-/-- Two entire functions with the same Taylor series at 0 are equal. -/
-lemma eq_of_taylorAtZero_eq {f g : ℂ → ℂ} (hf_diff : Differentiable ℂ f)
-    (hg_diff : Differentiable ℂ g) (h_eq : taylorAtZero f = taylorAtZero g) : f = g := by
-  ext z
-  -- an entire function is the sum of its Taylor series
-  rw [← taylorSeries_eq_of_entire' 0 z hf_diff, ← taylorSeries_eq_of_entire' 0 z hg_diff]
-  simp [inv_mul_eq_div, ← coeff_taylorAtZero, h_eq]
-
 /-- For a function analytic at zero, the derivative formula for the Taylor series agrees
 with Tau Ceti's construction by iterated divided differences. -/
 private lemma taylorAtZero_eq_taylorSeries {f : ℂ → ℂ} (hf : AnalyticAt ℂ f 0) :
     taylorAtZero f = TauCeti.taylorSeries f 0 := by
   ext n
-  rw [coeff_taylorAtZero, ← hf.factorial_smul_coeff_taylorSeries n, nsmul_eq_mul,
-    mul_comm, mul_div_cancel_right₀ _ (Nat.cast_ne_zero.mpr (factorial_ne_zero n))]
+  rw [coeff_taylorAtZero, hf.coeff_taylorSeries_eq_iteratedDeriv_div n]
+
+/-- Two entire functions with the same Taylor series at 0 are equal. -/
+lemma eq_of_taylorAtZero_eq {f g : ℂ → ℂ} (hf_diff : Differentiable ℂ f)
+    (hg_diff : Differentiable ℂ g) (h_eq : taylorAtZero f = taylorAtZero g) : f = g := by
+  have h_tau : TauCeti.taylorSeries f 0 = TauCeti.taylorSeries g 0 := by
+    rwa [← taylorAtZero_eq_taylorSeries (hf_diff.analyticAt 0),
+      ← taylorAtZero_eq_taylorSeries (hg_diff.analyticAt 0)]
+  exact AnalyticOnNhd.eq_of_taylorSeries_eq (fun z _ ↦ hf_diff.analyticAt z)
+    (fun z _ ↦ hg_diff.analyticAt z) h_tau
 
 /-- The Taylor series at 0 of a sum of two functions analytic at 0 is the sum of their Taylor
 series. -/

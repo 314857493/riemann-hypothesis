@@ -2,7 +2,7 @@ module
 
 import Mathlib.RingTheory.Etale.Weakly
 import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
-import TauCeti.Algebra.BigOperators.Finset.Periodic
+import TauCeti.RingTheory.Hilbert90.UpperUnitriangular
 public import Lib.GaloisRep.BaseChange.PrimeDegreeTransfer
 public import Lib.GaloisRep.LocalGlobal.LocalFormTypes
 import Lib.Adelic.Landherr
@@ -137,40 +137,16 @@ endomorphism of `F` that keeps the valuation, with `σ ^ p = 1`, and let `c` be 
 with trace `∑ i < p, σ ^ i c = 1`. If `s ∈ proIwahori` has twisted norm
 `s * σ s * ⋯ * σ ^ (p - 1) s = 1` (`New.twistedNorm`, with `σ` acting on the entries), then
 `s * σ t = t` for some `t ∈ proIwahori`. -/
-lemma exists_coboundary_proIwahori (hv : ∀ x : F, v (σ x) = v x) (hσ : σ ^ p = 1) {c : F}
+lemma exists_coboundary_proIwahori (hv : ∀ x : F, v (σ x) = v x) {c : F}
     (hc_int : v c ≤ 1) (hc_trace : ∑ i ∈ range p, (σ ^ i) c = 1)
     {s : GL (Fin N) F} (hs_mem : s ∈ proIwahori) (hs_norm : twistedNorm (.map σ) p s = 1) :
     ∃ t ∈ proIwahori, s * t.map σ = t := by
-  -- Take `t = ∑ l < p, σ ^ l c • n l`, where `n l` is the partial twisted norm of `s` of length
-  -- `l`. Every `n l` lies in `proIwahori`, which gives three conditions on its entries.
-  have hn (l : ℕ) := mem_proIwahori.mp <| twistedNorm_mem (GeneralLinearGroup.map σ) l
-    (fun _ ↦ (map_mem_proIwahori_iff_of_isometry hv).mpr) hs_mem
-  let a (l : ℕ) : Matrix (Fin N) (Fin N) F := (σ ^ l) c • (twistedNorm (.map σ) l s).val
-  let M := ∑ l ∈ range p, a l
-  have hc_pow (l : ℕ) : v ((σ ^ l) c) ≤ 1 := by rwa [v_ringHom_pow_apply hv]
-  have hM (i j : Fin N) : M i j = ∑ l ∈ range p, (σ ^ l) c * twistedNorm (.map σ) l s i j := by
-    simp [M, a, Matrix.sum_apply]
-  -- Modulo the maximal ideal `M` is upper triangular, with diagonal entries `∑ σ ^ l c = 1`.
-  obtain ⟨t, ht, htM⟩ := exists_proIwahori_coe_eq_of_residue_unitriangular M
-    (fun i j ↦ hM i j ▸ v.map_sum_le fun l _ ↦
-      (v.map_mul _ _).trans_le (mul_le_one' (hc_pow l) ((hn l).1 i j)))
-    (fun i j hij ↦ hM i j ▸ v.map_sum_lt one_ne_zero fun l _ ↦
-      (v.map_mul _ _).trans_lt (mul_lt_of_le_one_of_lt (hc_pow l) ((hn l).2.1 i j hij)))
-    (fun i ↦ by
-      rw [show M i i - 1 = ∑ l ∈ range p, (σ ^ l) c * (twistedNorm (.map σ) l s i i - 1) by
-        simp [hM, mul_sub_one, hc_trace, -RingHom.coe_pow]]
-      exact v.map_sum_lt one_ne_zero fun l _ ↦
-        (v.map_mul _ _).trans_lt (mul_lt_of_le_one_of_lt (hc_pow l) ((hn l).2.2 i)))
-  -- The map `τ : m ↦ s * σ m` sends `a l` to `a (l + 1)` and `a p = a 0`, so `τ` fixes `M`.
-  let τ : Matrix (Fin N) (Fin N) F →+ Matrix (Fin N) (Fin N) F :=
-    (AddMonoidHom.mulLeft s.val).comp σ.mapMatrix.toAddMonoidHom
-  have h_period : a p = a 0 := by
-    simp only [a, hσ, hs_norm]
-    simp [twistedNorm]
-  refine ⟨t, ht, Units.ext ?_⟩
-  change τ t.val = t.val
-  rw [htM, Finset.map_sum_range_eq_self_of_periodic τ a h_period fun l ↦ by
-    simp [a, τ, pow_succ', twistedNorm_succ', map_smul', -RingHom.coe_pow]]
+  have hσA : (Valued.v (R := F)).valuationSubring.comap σ =
+      (Valued.v (R := F)).valuationSubring :=
+    ValuationSubring.ext _ _ fun x ↦ show v (σ x) ≤ 1 ↔ v x ≤ 1 by rw [hv]
+  rw [proIwahori_eq_map_iwahoriOne] at hs_mem ⊢
+  exact TauCeti.exists_mul_map_eq_of_twistedNorm_eq_one_map_iwahoriOne hσA (c := ⟨c, hc_int⟩)
+    hc_trace hs_mem (by rw [MonoidHom.twistedNorm_eq_list_prod_iterate]; exact hs_norm)
 
 /-- Let `σ` be an endomorphism of `F` that keeps the valuation, with `σ ^ p = 1` for some
 `p > 0`, and let `t` be diagonal with `v (t i)` strictly increasing. Let `K` be the pro-`p` Iwahori
@@ -557,7 +533,7 @@ private lemma cocyclesSplit_comap_proIwahori {τ : Gal(E'/E)} (hτ : τ ≠ 1) (
     rw [← map_twistedNorm ρ hρ_gal, h_cocycle, map_one]
   obtain ⟨t, _, ht_eq⟩ : ∃ t ∈ proIwahori, ρ δ * t.map σ = t :=
     exists_coboundary_proIwahori (v_locMap_eq_of_surjective _ hs τ.surjective)
-      (locMap_pow_finrank_eq_one hs) (mem_Ô.mp c.prop u) h_trace hδ hδ_norm
+      (mem_Ô.mp c.prop u) h_trace hδ hδ_norm
   obtain ⟨h_supp, h_retract, h_ker⟩ := hρ_retr
   refine ⟨embedAtSplit hu t, ?_, ?_, ?_⟩
   · -- `ρ` retracts `embedAtSplit hu`, so the component at `u` is `t ∈ proIwahori`

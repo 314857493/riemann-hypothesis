@@ -365,7 +365,7 @@ lemma integrableOn_mul {F : (n → 𝔸f E) → ℂ} (hF : LocallyIntegrable F (
       C + (stdLattice E n : Set (n → 𝔸f E)) := by
     rintro x ⟨hx_box, hx⟩
     -- `x` is its part at `S`, in `C`, plus its part off `S`, in the lattice.
-    have h_split : idem S • x + idem Sᶜ • x = x := by aesop (add simp idem_apply)
+    have h_split : idem S • x + idem Sᶜ • x = x := idem_smul_add_compl_smul S x
     exact ⟨idem S • x, h_supp x (right_ne_zero_of_mul hx), idem Sᶜ • x, hx_box, h_split⟩
   exact .of_inter_support isOpen_integralBox.measurableSet (h_int.mono_set h_subset)
 

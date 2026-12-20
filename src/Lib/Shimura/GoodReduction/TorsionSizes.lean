@@ -4,6 +4,7 @@ import Mathlib.Tactic.Linarith.NNRealPreprocessor -- shake: keep (`nlinarith` ov
 import Mathlib.Algebra.GroupWithZero.Torsion
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.LocallyConvex.AbsConvexOpen
+import TauCeti.Algebra.Module.ZLattice.TorsionPoints
 public import TauCeti.Algebra.Module.Torsion.Int
 public import Lib.Shimura.ComplexTheta.AppellHumbertData
 import Lib.General.Topology
@@ -27,7 +28,6 @@ have valuation `1`, so sizes are periodic and do not see these multipliers.
 * `New.ThetaTori.mul_shift_mem_sizes`: products of sizes with torsion translates of sizes are sizes.
 * `New.ThetaTori.bddAbove_of_mem_sizes`, `New.ThetaTori.IsAmpleType.thetaNorm_pos`: sizes are
   bounded, and the sup norm of `f ≠ 0` is positive.
-* `New.ThetaTori.dense_torsionPoints`: the vectors torsion modulo a full-rank lattice are dense.
 * `New.ThetaTori.LatticeForm.HasShiftBound`: the bound `φ ^ 2 ≤ C * ⨆ x, φ x * φ (x + w)`. It passes
   from `B` to `B'` when the Riemann form of `B - B'` is positive
   (`New.ThetaTori.LatticeForm.HasShiftBound.of_isPosRiemann_sub`), and with `C = 1` it compares
@@ -284,22 +284,6 @@ lemma eq_zero_of_small_mesh (hf : Continuous f)
     f = 0 :=
   Continuous.ext_on (dense_of_small_mesh (s := {y | f y = 0}) h_small) hf continuous_const
     (fun _ hy ↦ hy)
-
-/-- The vectors in `V` that are torsion modulo the full-rank lattice `L` are dense. -/
-lemma dense_torsionPoints : Dense (torsionPoints L : Set V) := by
-  -- The torsion points contain the lattices `n⁻¹ L`, of mesh tending to zero.
-  have h_mesh : Tendsto (fun n : ℕ ↦ (n : ℝ)⁻¹ • (1 : V →L[ℂ] V)) atTop (nhds 0) :=
-    tendsto_inv_atTop_nhds_zero_nat.zero_smul_const _
-  -- For `d = n⁻¹ • 1`, the map `c = n • 1` is a left inverse.
-  refine dense_of_small_mesh (L := L) <|
-    h_mesh.frequently ((eventually_ne_atTop 0).frequently.mono fun n hn ↦ ?_)
-  refine ⟨n, fun y ↦ ?_, fun _ hy ↦ mem_torsionPoints_iff.mpr ⟨n, hn, hy⟩⟩
-  simp [← smul_assoc, hn]
-
-/-- A continuous function that vanishes on the torsion points is zero. -/
-lemma eq_zero_of_torsionPoints (hf : Continuous f) (h_zero : ∀ x : torsionPoints L, f x = 0) :
-    f = 0 :=
-  Continuous.ext_on dense_torsionPoints hf continuous_const fun x hx ↦ h_zero ⟨x, hx⟩
 
 section SizeBounds
 

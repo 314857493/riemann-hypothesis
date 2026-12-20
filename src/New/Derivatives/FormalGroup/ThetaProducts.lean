@@ -1,7 +1,10 @@
 module
 
 import Mathlib.Algebra.Order.Star.Real
+import TauCeti.NumberTheory.Padics.Coupling.Resolution
 import TauCeti.NumberTheory.Padics.Coupling.Scale
+import TauCeti.RingTheory.PowerSeries.Exp.Subst
+import TauCeti.RingTheory.PowerSeries.LinearPullback
 import TauCeti.RingTheory.PowerSeries.Rescale
 public import New.Derivatives.Divisibility.NormalForm
 public import New.Derivatives.FormalGroup.Resolution
@@ -55,25 +58,14 @@ namespace New
 
 variable {p : ℕ} [Fact p.Prime] {X : Type} [Fintype X]
 
-open MvPolynomial
-
 /-- The coefficient of `z ^ D` in `g(∑ c_x z_x)` is `c ^ D g⁽ⁿ⁾(0) / D!` with `n = |D|`, where
 `c ^ D = ∏ c_x ^ D_x`, `D! = ∏ D_x!` and `g⁽ⁿ⁾(0)` is `n!` times the `n`-th coefficient of `g`. -/
 @[simp] lemma coeff_subst_linearSeries {D : X →₀ ℕ} (c : X → ℂ_[p]) (g : PowerSeries ℂ_[p]) :
     (g.subst (linearSeries c)).coeff D =
       (∏ x : X, c x ^ D x) * (D.degree ! * g.coeff D.degree) / ∏ x : X, ((D x)! : ℂ_[p]) := by
-  -- Apply the chain rule to the jet along the monomial `z ^ D`, and evaluate both jets.
-  have h_monomial : linSubst (fun _ : Unit ↦ c) (monomial D 1) =
-      (∏ x : X, c x ^ D x) • MvPolynomial.X () ^ D.degree := by
-    simp only [linSubst, aeval_monomial]
-    simp [prod_fintype, smul_pow, prod_smul, prod_pow_eq_pow_sum, degree_eq_sum]
-  have h_chain : jetPairing (monomial D 1) (g.subst (linearSeries c)) =
-      jetPairing (linSubst (fun _ : Unit ↦ c) (monomial D 1)) g :=
-    jet_subst_linearSeries (fun _ : Unit ↦ c) (monomial D 1) g
-  rw [h_monomial, X_pow_eq_monomial, map_smul, LinearMap.smul_apply, jetPairing_monomial,
-    jetPairing_monomial] at h_chain
   rw [eq_div_iff (Finset.prod_ne_zero_iff.2 fun x _ ↦ mod_cast factorial_ne_zero (D x)), mul_comm]
-  simpa [prod_fintype, PowerSeries.coeff] using h_chain
+  simpa [linearSeries, prod_fintype] using
+    (PowerSeries.prod_factorial_mul_coeff_subst_sum_smul_X g c D).trans (mul_comm _ _)
 
 /-- Scaling all variables of `g(∑ c_x z_x)` by `a` is scaling the variable of `g` by `a`. -/
 @[simp] lemma rescale_subst_linearSeries {a : ℂ_[p]} (c : X → ℂ_[p]) (g : PowerSeries ℂ_[p]) :
@@ -255,26 +247,21 @@ lemma piPrimeInt_dvd_sum_linearSeries_sub_coupling {n J : Type} [Fintype n] [Fin
     C (piPrimeInt P.d) ∣
       ∑ j : J, m j * (linearSeries (μ j) ^ p ^ e * linearSeries (μ j)) -
         coupling (P.partner s p) e := by
-  -- `ν j (τ, c)` is the coordinate `c` of `u j` at the partner of `τ`.
+  -- `ν j (τ, c)` is the coordinate `c` of `u j` at `τ`.
   let ν (j : J) (x : P.Φ s × n) : valRingCp p :=
-    ⟨ιₚ (Φ (P.partner s p e x.1) (u j x.2)), (hu j x.2).norm_le_one (ιₚ.comp _)⟩
-  have h_pow (j : J) :
-      C (piPrimeInt P.d) ∣ linearSeries (μ j) ^ p ^ e - ∑ x, ν j x • X x ^ p ^ e :=
-    dvd_pow_sub_sum_partner he (hu j) (hμ j) fun _ ↦ rfl
-  have h_identity (x : P.Φ s × n) :
-      ∑ j, (m j * ν j x) • linearSeries (μ j) = X (P.partner s p e x.1, x.2) :=
-    h_res.sum_smul_linearSeries (P.partner s p e x.1, x.2) (fun _ ↦ rfl) hμ
-  have h_coupling : coupling (P.partner s p) e =
-      ∑ j, (m j : MvPowerSeries (P.Φ s × n) (valRingCp p)) *
-        ((∑ x, ν j x • X x ^ p ^ e) * linearSeries (μ j)) := by
-    simp only [coupling, MvPowerSeries.coupling_def, ← h_identity, mul_sum, sum_mul, smul_eq_C_mul,
-      map_mul, map_natCast]
-    rw [sum_comm]
-    exact sum_congr rfl fun j _ ↦ sum_congr rfl fun x _ ↦ by ring
-  rw [h_coupling, ← sum_sub_distrib]
-  refine dvd_sum fun j _ ↦ ?_
-  rw [← mul_sub, ← sub_mul]
-  exact ((h_pow j).mul_right _).mul_left _
+    ⟨ιₚ (Φ x.1 (u j x.2)), (hu j x.2).norm_le_one (ιₚ.comp _)⟩
+  have h_res' (x y : P.Φ s × n) :
+      piPrimeInt P.d ∣ (∑ j, (m j : valRingCp p) * ν j x * μ j y) - if x = y then 1 else 0 := by
+    suffices ∑ j, (m j : valRingCp p) * ν j x * μ j y = if x = y then 1 else 0 by simp [this]
+    ext
+    simpa [ν, hμ, daggerForms, mul_assoc, apply_ite] using congrArg ιₚ (h_res x y)
+  have h_partner (j : J) (x : P.Φ s × n) :
+      piPrimeInt P.d ∣ μ j x ^ p ^ e - ν j (P.partner s p e x.1, x.2) := by
+    rw [piPrimeInt_dvd_iff, AddSubgroupClass.coe_sub, SubmonoidClass.coe_pow, hμ]
+    exact norm_conj_pow_sub_partner_le he x.1 (hu j x.2)
+  simpa [linearSeries, smul_eq_C_mul] using
+    MvPowerSeries.C_dvd_sum_sub_coupling_pow (pr := P.partner s p) (e := e)
+      (Fact.out : p.Prime) (piPrimeInt_dvd_natCast P.d) 0 h_res' h_partner
 
 end Parameters
 
@@ -373,8 +360,8 @@ lemma dvd_sum_subst_sub_couplingSum {Φ n J : Type} [Fintype Φ] [Fintype n] [Fi
 
 /-- For a series `g` without constant term, `exp (n g) = exp(g) ^ n`. -/
 lemma expSubst_nsmul {σ : Type} {g : MvPowerSeries σ ℂ_[p]} (hg : constantCoeff g = 0) (n : ℕ) :
-    expSubst (n • g) = expSubst g ^ n := by
-  simpa using expSubst_sum (t := Finset.range n) (a := fun _ ↦ g) fun _ ↦ hg
+    expSubst (n • g) = expSubst g ^ n :=
+  TauCeti.subst_exp_nsmul (.of_constantCoeff_zero hg) n
 
 /-- For a linear form `L = ∑ ν_x z_x` with integral coefficients, `g(L)` at `ϖ z` is the series
 `g(ϖ t)` at `t = L`. -/
@@ -446,11 +433,9 @@ lemma rescale_thetaProd_eq_mul_expSubst {κ : ℂ_[p]} {W Ξ : PowerSeries (valR
       seriesToCp_subst (hL i), seriesToCp_subst (hL i), ← PowerSeries.subst_smul h_subst]
     -- It remains that substitution into an exponential is substitution into the exponent.
     exact congrArg _ (subst_expSubst (by simpa using .inr hΞ) h_subst.const)
-  rw [thetaProd, map_prod, map_prod, map_sum, Finset.smul_sum, expSubst_sum fun i ↦ ?_,
-    ← Finset.prod_mul_distrib]
-  · refine Finset.prod_congr rfl fun i _ ↦ ?_
-    rw [map_pow, h_factor, mul_pow, map_pow, map_nsmul, smul_comm κ, expSubst_nsmul (h_zero i)]
-  · rw [map_nsmul, smul_comm κ, map_nsmul, h_zero i, smul_zero]
+  simpa [thetaProd, map_prod, map_sum, Finset.smul_sum, smul_comm κ] using
+    (1 : MvPowerSeries X ℂ_[p]).rescale_mul_prod_pow_eq_mul_subst_exp (s := .univ) (m := m)
+      (fun i _ ↦ .of_constantCoeff_zero (h_zero i)) (fun i _ ↦ h_factor i)
 
 end CMLattice
 

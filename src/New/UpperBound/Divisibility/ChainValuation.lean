@@ -145,7 +145,7 @@ lemma exists_supported_translateDatum_eq {q : ℕ} {x : D.Translations}
   have h_comp := (D.homX j).finHeisenbergOp_finHeisenbergOp (x := idem S • x j) (y := idem Sᶜ • x j)
     (f := (D.homX j).vacElem)
   rw [finHeisenbergOp_vacElem h_int, star_smul, smul_dotProduct, dotProduct_smul, smul_smul, h_orth,
-    ← add_smul, idem_compl, add_sub_cancel, one_smul] at h_comp
+    idem_smul_add_compl_smul] at h_comp
   have h_datum : (D.homX j).finHeisenbergOp (x j) (D.homX j).vacElem =
       (D.homX j).finHeisenbergOp (idem S • x j) (D.homX j).vacElem := by simpa using h_comp.symm
   ext1

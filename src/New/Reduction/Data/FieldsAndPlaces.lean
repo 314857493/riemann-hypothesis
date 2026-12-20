@@ -36,8 +36,7 @@ of `E`.
   group, identified with `Gal(E/K)` and `(ℤ/q₁)ˣ`. Composing a fixed embedding of `E` in `ℂ` over
   `K` with these automorphisms gives one embedding for each infinite place, the CM type of `E`.
 * `New.Parameters.numInfPlaces_E`, `New.Parameters.card_placeClass_eq_one_eq_towerDeg`: there are
-  `towerDeg s * φ(q₀)` places, `towerDeg s` of them of class `1` modulo `q₀`; this rests on
-  `cyclotomic q₁ = (cyclotomic q₀)(X ^ towerDeg s)` (`New.Parameters.expand_towerDeg_cyclotomic`).
+  `towerDeg s * φ(q₀)` places, `towerDeg s` of them of class `1` modulo `q₀`.
 * `New.Parameters.exists_zeta_pow_eq`: every root of unity of `E` is a power of `ζ`.
 * `New.Parameters.prod_phi_eq_norm`: the product of the images of `y` under the `K`-embeddings `Φ v`
   of `E` in `ℂ` is the norm of `y` from `E` to `K`.
@@ -142,10 +141,8 @@ lemma sixty_four_lt_d : 64 < P.d := P.toTauCeti.sixty_four_lt_d
 
 /-- Every prime factor of `q₁ = P.q₁ s` divides `n = (d + 1) / 4`, so `q₁ ∣ n ^ q₁`. -/
 lemma q₁_dvd_pow_q₁ : P.q₁ s ∣ ((P.d + 1) / 4) ^ P.q₁ s := by
-  have hn : (P.d + 1) / 4 ≠ 0 := by grind [P.sixty_four_lt_d]
-  refine (Nat.dvd_pow_self_iff (NeZero.ne _) hn).2 fun p hp ↦ ?_
-  obtain ⟨h_prime, h_dvd, -⟩ := Nat.mem_primeFactors.1 hp
-  exact h_prime.mem_primeFactors (P.dvd_d_add_one_div_four_of_dvd_q₁ h_prime h_dvd) hn
+  rw [← P.toTauCeti_q₁]
+  exact P.toTauCeti.q₁_dvd_norm_pow s
 
 variable {s} in
 /-- For every natural divisor `p` of `P.q₁ s = q₀ * towerDeg s`, the Legendre symbol
@@ -321,28 +318,6 @@ open IsCyclotomicExtension Finset Polynomial Complex Fintype ZMod NeZero
 namespace New.Parameters
 
 variable {P : Parameters} {s : ℕ}
-
-/-- If the prime `p` divides `N`, then substituting `X ^ (p ^ k)` in the cyclotomic polynomial of
-order `N` gives that of order `N p ^ k`, over any commutative ring `R`. -/
-lemma expand_pow_cyclotomic {p N : ℕ} (hp : p.Prime) (hpN : p ∣ N) (k : ℕ) (R : Type*)
-    [CommRing R] : expand R (p ^ k) (cyclotomic N R) = cyclotomic (N * p ^ k) R := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    -- One more factor `p`: substituting `X ^ p` in `cyclotomic M` gives `cyclotomic (M p)` for
-    -- `p ∣ M = N p ^ k`.
-    rw [pow_succ', expand_mul, ih, cyclotomic_expand_eq_cyclotomic hp (hpN.mul_right _)]
-    ring_nf
-
-/-- Substitution identity `cyclotomic q₁ = (cyclotomic q₀)(X ^ towerDeg s)` for
-`q₁ = q₀ * towerDeg s`, proved by factoring `towerDeg s` into powers of `2` and `3`
-dividing `q₀`. -/
-lemma expand_towerDeg_cyclotomic :
-    expand ℂ (towerDeg s) (cyclotomic P.q₀ ℂ) = cyclotomic (P.q₁ s) ℂ := by
-  -- `towerDeg s` is a power of 3 times a power of 2, and both primes divide `q₀`.
-  rw [q₁, TauCeti.OneSidedBound.towerDeg_eq, expand_mul,
-    expand_pow_cyclotomic Nat.prime_two P.two_dvd_q₀,
-    expand_pow_cyclotomic Nat.prime_three (P.three_dvd_q₀.mul_right _), mul_right_comm, mul_assoc]
 
 variable (s) in
 /-- The number of infinite places `Core.numInfPlaces` of E = K(ζ), ζ of order q₁ = 3^c 2^s q₀, is

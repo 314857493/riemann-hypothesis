@@ -329,7 +329,7 @@ lemma IsCuspidalType.exists_mem_range_splittingRadical {F : Type*} {n : Type} [F
   obtain ⟨j, Y, hj, hχj⟩ : ∃ (j : J) (Y : Matrix n n F),
       1 + splittingIdempotent g * Y * (1 - splittingIdempotent g) = j.val ∧ χ j ≠ 1 :=
     hχ _ (isIdempotentElem_splittingIdempotent g) h_ne_zero h_ne_one
-  exact ⟨j, ⟨ofAdd Y, Units.ext hj⟩, hχj⟩
+  exact ⟨j, ⟨ofAdd Y, Units.ext ((coe_radicalHom _ _).trans hj)⟩, hχj⟩
 
 /-! ### The blocks of triples -/
 

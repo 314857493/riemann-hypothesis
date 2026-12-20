@@ -1,9 +1,8 @@
 module
 
-import TauCeti.Algebra.Module.Submodule.ColengthDvd
+public import TauCeti.Algebra.Module.Submodule.ColengthDvd
 public import Aesop.BuiltinRules
-import Mathlib.LinearAlgebra.Matrix.Module
-import TauCeti.RingTheory.Valuation.ColengthDvd
+public import TauCeti.RingTheory.Valuation.ColengthDvd
 public import Lib.Speed
 
 /-!
@@ -12,95 +11,31 @@ public import Lib.Speed
 A substitute for the colength of one module in another, and the bookkeeping of such colengths under
 images, preimages, sums of submodules and products of endomorphisms.
 
-* `New.ColengthDvd`: every finite family in `M` is carried into `N` by a square matrix whose
-  determinant divides `z`; read it as "the colength of `N` in `M` divides `z`" or, over a valuation
-  ring, "`N` has colength at most `v(z)` in `M`". `N ≤ M` is not required.
-* `New.ColengthDvd.comap`, `New.ColengthDvd.map`, `New.ColengthDvd.trans`:
-  it passes along linear maps, and the bounds multiply along chains.
 * `New.IsOntoUpToColength`, `New.IsOntoUpToColength.prod`: endomorphisms that keep `M` and are onto
   modulo `p ^ n` up to a colength dividing `p ^ l` with `l ≤ c`; the bounds `c` add under products.
-* `New.ColengthDvd.of_det_dvd`: over a ring with total divisibility, the image of a square matrix
-  `A` has colength dividing every multiple of `det A`, by Smith normal form.
 -/
 
 @[expose] public section
 
 namespace New
 
-open Matrix Submodule Finset Pointwise Module
+open Submodule Finset Pointwise Module
 
-variable {O U V ι : Type*} [CommRing O] [AddCommGroup U] [Module O U] [AddCommGroup V] [Module O V]
-  {M N P : Submodule O V} {M' N' : Submodule O U} {z z' a : O}
-
-variable (M N z) in
-/-- `New.ColengthDvd M N z`, for submodules `M`, `N` of `V` and `z : O`, is read as "the colength of
-`N` in `M` divides `z`" (over a valuation ring: it is at most `v(z)`). It needs no bases and no
-inclusion `N ≤ M`: for every finite family `Φ k` (`k : Fin n`) of vectors of `M` there is a square
-matrix `m` indexed by `Fin n` with `det m ∣ z` such that all `∑ k, m i k • Φ k` lie in `N`. -/
-def ColengthDvd : Prop :=
-  ∀ (n : ℕ) (Φ : Fin n → V), (∀ k : Fin n, Φ k ∈ M) → ∃ m : Matrix (Fin n) (Fin n) O,
-    det m ∣ z ∧ ∀ i : Fin n, ∑ k : Fin n, m i k • Φ k ∈ N
-
-private lemma colengthDvd_iff_submodule : ColengthDvd M N z ↔ M.ColengthDvd N z :=
-  Submodule.colengthDvd_iff.symm
-
-namespace ColengthDvd
-
-@[simp]
-lemma of_le (hMN : M ≤ N) : ColengthDvd M N z := fun _ _ hΦ ↦
-  ⟨1, by simp, fun i ↦ by simpa [Matrix.one_apply] using hMN (hΦ i)⟩
-
-section Operations
-
-variable (hMN : ColengthDvd M N z)
-include hMN
-
-lemma of_dvd (hz : z ∣ z') : ColengthDvd M N z' :=
-  fun n Φ hΦ ↦ (hMN n Φ hΦ).imp fun _ ⟨h_det, h_mem⟩ ↦ ⟨h_det.trans hz, h_mem⟩
-
-/-- Colength bounds multiply along chains. Let `M`, `N`, `P` be submodules of `V`, with no inclusion
-assumed. If every finite family in `M` is carried into `N` by a square matrix whose determinant
-divides `z` (this is `ColengthDvd M N z`), and likewise from `N` into `P` with `a`, then every
-finite family in `M` is carried into `P` by a square matrix whose determinant divides `z * a`. -/
-lemma trans (hNP : ColengthDvd N P a) :
-    ColengthDvd M P (z * a) :=
-  colengthDvd_iff_submodule.mpr
-    ((colengthDvd_iff_submodule.mp hMN).trans (colengthDvd_iff_submodule.mp hNP))
-
-/-- Colength bounds pull back along a linear map `f : U → V`. Let every finite family in `M` be
-carried into `N` by a square matrix whose determinant divides `z` (this is `ColengthDvd M N z`). If
-`M'`, `N'` are submodules of `U` such that `f (M') ⊆ M` and every `x ∈ M'` with `f x ∈ N` lies in
-`N'`, then the same holds for `M'`, `N'` and `z`. -/
-lemma comap (f : U →ₗ[O] V) (hM : M' ≤ M.comap f)
-    (hN : ∀ x ∈ M', f x ∈ N → x ∈ N') : ColengthDvd M' N' z :=
-  colengthDvd_iff_submodule.mpr
-    ((colengthDvd_iff_submodule.mp hMN).comap f (map_le_iff_le_comap.mpr hM)
-      fun x hx ↦ hN x hx.1 hx.2)
-
-/-- Colength bounds push forward along a linear map `f : V → U`. Let every finite family in `M` be
-carried into `N` by a square matrix whose determinant divides `z` (this is `ColengthDvd M N z`). If
-`M'`, `N'` are submodules of `U` such that `M' ⊆ f (M) + N'` and `f (N) ⊆ N'`, then the same holds
-for `M'`, `N'` and `z`. -/
-lemma map (f : V →ₗ[O] U) (hM' : M' ≤ M.map f ⊔ N')
-    (hN : N.map f ≤ N') : ColengthDvd M' N' z :=
-  colengthDvd_iff_submodule.mpr
-    ((colengthDvd_iff_submodule.mp hMN).map f hM' hN)
-
-end Operations
-
-end ColengthDvd
+variable {O V ι : Type*} [CommRing O] [AddCommGroup V] [Module O V]
+  {M : Submodule O V} {z : O}
 
 /-! ### Endomorphisms that are onto up to a bounded colength -/
 
 /-- The endomorphism `y` of `V` keeps `M` and is onto on `M` modulo `p ^ n` up to a colength
 dividing `p ^ l`, for some natural number `l ≤ c`: every finite family in `M` is carried into
-`y (M) + p ^ n • M` by a square matrix whose determinant divides `p ^ l` (see `ColengthDvd`). -/
+`y (M) + p ^ n • M` by a square matrix whose determinant divides `p ^ l`
+(see `Submodule.ColengthDvd`). -/
 def IsOntoUpToColength (p : O) (M : Submodule O V) (n : ℕ) (y : End O V) (c : ℝ) : Prop :=
-  M.map y ≤ M ∧ ∃ l : ℕ, l ≤ c ∧ ColengthDvd M (M.map y ⊔ p ^ n • M) (p ^ l)
+  M.map y ≤ M ∧ ∃ l : ℕ, l ≤ c ∧ Submodule.ColengthDvd M (M.map y ⊔ p ^ n • M) (p ^ l)
 
 private lemma isOntoUpToColength_iff_end {s : ℕ} {y : End O V} {c : ℝ} :
     IsOntoUpToColength z M s y c ↔ y.IsOntoUpToColength M z s c := by
-  simp only [IsOntoUpToColength, Module.End.isOntoUpToColength_iff, colengthDvd_iff_submodule]
+  simp only [IsOntoUpToColength, Module.End.isOntoUpToColength_iff]
 
 /-- The bounds on exponents add under products. Here `IsOntoUpToColength z M s y c` says that the
 endomorphism `y` keeps the submodule `M` and that, for some natural number `j ≤ c`, every finite
@@ -118,22 +53,9 @@ lemma IsOntoUpToColength.prod {s : ℕ} {T : ι → End O V} {t : ι → ℝ} (L
 /-- The simultaneous divisibility conditions `d j ∣ f j x` on finitely many linear forms
 have colength dividing the product of the moduli. -/
 lemma colengthDvd_iInf_comap_span [PreValuationRing O] (f : ι → V →ₗ[O] O) (d : ι → O)
-    (s : Finset ι) : ColengthDvd ⊤ (⨅ j ∈ s, Submodule.comap (f j) (Ideal.span {d j}))
+    (s : Finset ι) : Submodule.ColengthDvd ⊤ (⨅ j ∈ s, Submodule.comap (f j) (Ideal.span {d j}))
       (∏ j ∈ s, d j) :=
-  colengthDvd_iff_submodule.mpr <| s.colengthDvd_biInf fun j _ ↦
+  s.colengthDvd_biInf fun j _ ↦
     (Submodule.colengthDvd_inf_comap_span ⊤ (f j) (d j)).mono le_rfl inf_le_right
-
-/-- Suppose divisibility in `O` is total and the determinant of a square matrix `A` over `O`
-divides `z`. If the submodule `L` of `ι → O` contains the image of `A`, then `L` has colength
-dividing `z` in the sense of `ColengthDvd`: every finite family in `ι → O` is carried into `L` by a
-square matrix, of the size of the family, whose determinant divides `z`.
-
-A consequence of the elementary divisor theorem (Smith normal form). -/
-lemma ColengthDvd.of_det_dvd [PreValuationRing O] [Fintype ι] [DecidableEq ι]
-    {A : Matrix ι ι O} {L : Submodule O (ι → O)} (h_dvd : A.det ∣ z)
-    (h_le : LinearMap.range A.mulVecLin ≤ L) : ColengthDvd (⊤ : Submodule O (ι → O)) L z :=
-  Submodule.colengthDvd_iff.mp (Submodule.ColengthDvd.of_det_dvd h_dvd h_le)
-
-/-! ### Comparison with lengths -/
 
 end New

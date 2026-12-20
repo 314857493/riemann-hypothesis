@@ -136,21 +136,6 @@ def tiltPiEquiv :
       funext fun x ↦ funext fun i ↦ PreTilt.piEquiv_apply x i
     exact h_eq ▸ (PreTilt.piEquiv p).bijective
 
-/-- Divisibility in the tilt of a test can be checked after untilting. -/
-lemma dvd_of_untilt_dvd {x y : c.TiltRing} (h : x.untilt ∣ y.untilt) : x ∣ y := by
-  -- Divisibility is tested in each cell, where it is `PreTilt.untilt_dvd_untilt_iff`.
-  -- (`map_dvd_iff` does not apply: the multiplications of `PreTilt` and `Perfection` differ as
-  -- instances)
-  suffices h_dvd : c.tiltPiEquiv x ∣ c.tiltPiEquiv y by
-    obtain ⟨z, hz⟩ := h_dvd
-    exact ⟨c.tiltPiEquiv.symm z, c.tiltPiEquiv.injective (hz.trans
-      ((c.tiltPiEquiv.map_mul x _).trans (congrArg _ (c.tiltPiEquiv.apply_symm_apply z))).symm)⟩
-  refine pi_dvd_iff.mpr fun i ↦ PreTilt.untilt_dvd_untilt_iff.mp ?_
-  -- The `i`-th component of the tilt of `z` untilts to the `i`-th component of `z.untilt`.
-  have h_comp (z : c.TiltRing) : PreTilt.untilt (c.tiltPiEquiv z i) = z.untilt i :=
-    PreTilt.untilt_natural (Pi.evalRingHom c.Cell i) z
-  simpa [h_comp] using pi_dvd_iff.mp h i
-
 /-- The tilt of a p-adic test c is a perfect O^♭-algebra without `pFlat`-torsion, in the sense of
 `New.Variety.IsPerfectTorsionFree`. -/
 lemma isPerfectTorsionFree_tilt : IsPerfectTorsionFree (tilt c) := by
@@ -165,7 +150,7 @@ lemma isPerfectTorsionFree_tilt : IsPerfectTorsionFree (tilt c) := by
     rw [← map_natCast c.structureMap, he, map_mul, ← PreTilt.untilt_natural, mul_assoc, ← map_mul]
     rfl
   have h_untilt : (0 : c.TiltRing).untilt = y.untilt := c.isLeftRegular_p (by simp [h_mul, hy])
-  exact zero_dvd_iff.mp (c.dvd_of_untilt_dvd h_untilt.dvd)
+  exact PreTilt.untilt_eq_zero_iff.mp (by simpa using h_untilt.symm)
 
 /-- Let S be the ring of a p-adic test, that is, the product of its family of valuation rings, with
 its ring map from O_C. Then the kernel of Fontaine's map θ: W(S^♭) → S is the principal ideal

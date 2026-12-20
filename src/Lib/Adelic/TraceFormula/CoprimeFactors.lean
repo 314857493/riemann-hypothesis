@@ -85,11 +85,8 @@ lemma mem_blockDiagonalGroup {h : GL n k} : h ∈ blockDiagonalGroup ε ↔ h.1 
 /-- The radical of the idempotent `ε` consists of the `u` for which `u - 1` is an upper right
 block. -/
 lemma mem_range_radicalHom (hε : IsIdempotentElem ε) {u : GL n k} :
-    u ∈ (radicalHom hε).range ↔ u.val - 1 ∈ TauCeti.upperBlocks k ε := by
-  refine ⟨?_, fun hu ↦ ⟨ofAdd (u.val - 1), Units.ext ?_⟩⟩
-  · rintro ⟨Y, rfl⟩
-    simpa [coe_radicalHom] using hε.mul_mul_one_sub_mem_upperBlocks (k := k) Y.toAdd
-  · rw [coe_radicalHom_of_mem hε hu, add_sub_cancel]
+    u ∈ (radicalHom hε).range ↔ u.val - 1 ∈ TauCeti.upperBlocks k ε :=
+  hε.mem_range_radicalHom_iff (k := k)
 
 /-- The block diagonal group of an idempotent `ε` normalises the radical of `ε`. -/
 lemma conj_mem_range_radicalHom (hε : IsIdempotentElem ε) {h u : GL n k}

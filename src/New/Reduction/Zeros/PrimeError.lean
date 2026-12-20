@@ -4,6 +4,7 @@ public import Mathlib.NumberTheory.LSeries.PrimesInAP
 import Mathlib.MeasureTheory.Function.Floor
 import Mathlib.NumberTheory.LSeries.Linearity
 import Mathlib.NumberTheory.LSeries.SumCoeff
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Remainder
 public import TauCeti.NumberTheory.ArithmeticDirichletSeries.Riesz.Basic
 public import Lib.Analytic.EntireLFunction
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.Riesz.Laplace
@@ -76,17 +77,16 @@ def logDerivMean [NeZero q] (s : ℂ) : ℂ :=
 def primeRemainder [NeZero q] (x : ℝ) : ℝ :=
   lambdaKSum d q 0 x - lambdaKSum d q 1 x - x.log / φ q - re (logDerivMean d q 1)
 
-/-- For a prime `d`, the Legendre symbol `chiK d n = (n/d)` takes the values `0`, `1` and `-1`, so
-`0 ≤ 1 - (n/d) ≤ 2`. -/
-lemma one_sub_chiK_mem_Icc (n : ℕ) : 1 - (chiK d n : ℝ) ∈ Set.Icc (0 : ℝ) 2 := by
-  obtain h_val | h_val | h_val :
-      legendreSym d n = 0 ∨ legendreSym d n = 1 ∨ legendreSym d n = -1 :=
-    quadraticChar_isQuadratic (ZMod d) ((n : ℤ) : ZMod d) <;>
-    norm_num [chiK_eq_legendreSym, h_val]
+/-- The project and Tau Ceti use the same prime weight in the residue class `1`. -/
+private lemma lambdaKResidueClass_eq_primeWeight (n : ℕ) :
+    lambdaKResidueClass d q n = TauCeti.OneSidedBound.primeWeight d q n := by
+  simp [lambdaKResidueClass, ArithmeticFunction.vonMangoldt.residueClass, Set.indicator,
+    TauCeti.OneSidedBound.primeWeight_def, chiK_eq_legendreSym, ite_mul]
 
 /-- The weight `lambdaKResidueClass d q n` is nonnegative. -/
-lemma lambdaKResidueClass_nonneg (n : ℕ) : 0 ≤ lambdaKResidueClass d q n :=
-  mul_nonneg (residueClass_nonneg 1 n) (one_sub_chiK_mem_Icc d n).1
+lemma lambdaKResidueClass_nonneg (n : ℕ) : 0 ≤ lambdaKResidueClass d q n := by
+  rw [lambdaKResidueClass_eq_primeWeight]
+  exact TauCeti.OneSidedBound.primeWeight_nonneg d q n
 
 variable {d q} in
 /-- For a prime `d` and any `q : ℕ`, the weight `lambdaKResidueClass d q n`, which is
@@ -94,9 +94,8 @@ variable {d q} in
 `Λ = vonMangoldt`. -/
 lemma lambdaKResidueClass_le_two_mul_vonMangoldt (n : ℕ) :
     lambdaKResidueClass d q n ≤ 2 * vonMangoldt n := by
-  obtain ⟨h_chi_nonneg, h_chi_le⟩ := one_sub_chiK_mem_Icc d n
-  rw [lambdaKResidueClass, mul_comm 2]
-  exact mul_le_mul (residueClass_le 1 n) h_chi_le h_chi_nonneg vonMangoldt_nonneg
+  rw [lambdaKResidueClass_eq_primeWeight]
+  exact TauCeti.OneSidedBound.primeWeight_le_two_mul_vonMangoldt d q n
 
 variable [NeZero q]
 

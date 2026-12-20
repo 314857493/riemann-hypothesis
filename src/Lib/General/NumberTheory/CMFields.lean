@@ -5,7 +5,6 @@ public import TauCeti.NumberTheory.NumberField.AdjoinRoot
 import Mathlib.RingTheory.Coalgebra.CoassocSimps
 import Mathlib.RingTheory.PicardGroup
 import Mathlib.RingTheory.TotallySplit
-import TauCeti.NumberTheory.NumberField.CMField.Extension
 import TauCeti.NumberTheory.NumberField.CMField.SimpleExtension
 import TauCeti.NumberTheory.NumberField.Global.Adeles.AdjoinRoot
 public import Lib.Adelic.Adeles.Basic
@@ -15,8 +14,7 @@ import Lib.Adelic.Adeles.StrongApproximation
 /-!
 # Criteria for CM fields
 
-An intermediate field between a totally complex field and a CM field is CM. A number field is
-also CM if it contains a totally complex field and a map of the field to itself induces
+A number field is CM if it contains a totally complex field and a map of the field to itself induces
 conjugation under every complex embedding. This criterion applies to adjoining a root of a
 suitable polynomial to a CM field. The file also describes the finite adeles of the resulting field.
 
@@ -26,7 +24,6 @@ extends to its finite adeles.
 
 ## Main definitions and results
 
-* `New.isCMField_intermediateField`: an intermediate field of an extension of CM fields is CM.
 * `New.isCMField_of_forall_exists_conj`: a number field is CM if it contains a totally complex field
   and complex conjugation is induced, in all embeddings at once, by a map of the field to itself.
 * `New.isCMField_adjoinRoot_of_forall_root_mul_star_eq`: let `E` be a CM field and `P` an
@@ -42,14 +39,6 @@ extends to its finite adeles.
 @[expose] public section
 
 open NumberField
-
-/-! ## Intermediate fields of CM extensions -/
-
-/-- Every intermediate field between a totally complex field and a CM number field is CM. -/
-lemma New.isCMField_intermediateField {E L : Type*} [Field E] [NumberField E] [IsTotallyComplex E]
-    [Field L] [NumberField L] [IsCMField L] [Algebra E L] (K : IntermediateField E L) :
-    IsCMField K :=
-  K.isCMField
 
 /-! ## A CM criterion via a conjugation on the field -/
 

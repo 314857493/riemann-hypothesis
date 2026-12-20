@@ -915,6 +915,11 @@ lemma idem_mul_self : idem S * idem S = idem S := by rw [idem_mul_idem, Set.inte
 
 lemma idem_compl : idem Sᶜ = 1 - idem S := by aesop
 
+/-- The projections to a set of finite places and to its complement reconstruct the vector. -/
+lemma idem_smul_add_compl_smul {ι : Type*} (z : ι → 𝔸f E) :
+    idem S • z + idem Sᶜ • z = z := by
+  rw [← add_smul, idem_compl, add_sub_cancel, one_smul]
+
 /-- For a finitely supported family of integers `d` on the finite places of `E` there is a finite
 idele (a unit of the finite adeles `𝔸f E`) whose component at each place `w` is the chosen
 uniformiser `uniformizer w` of the completion at `w` to the power `-d w`. -/

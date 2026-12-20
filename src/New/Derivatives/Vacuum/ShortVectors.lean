@@ -1,5 +1,7 @@
 module
 
+import TauCeti.RingTheory.Polynomial.Cyclotomic.Expand
+
 import Mathlib.Algebra.GroupWithZero.Submonoid.CancelMulZero
 import Mathlib.Algebra.Order.Star.Int
 import Mathlib.Data.Rat.Cast.OfScientific
@@ -109,7 +111,15 @@ private lemma natCast_dvd_eval_derivative_cyclotomic_mul {R : Type*} [CommRing R
       cyclotomic N R * expand R (l ^ a) (cyclotomic M R) := by
     have h_step :=
       congrArg (expand R (l ^ a)) (cyclotomic_expand_eq_cyclotomic_mul hl_prime hl_ndvd_M R)
-    rw [expand_mul, h_step, map_mul, expand_pow_cyclotomic hl_prime (dvd_mul_left l M), hN_fac]
+    have h_primes : (l ^ a).primeFactors ⊆ (M * l).primeFactors := by
+      intro q hq
+      have hq_prime := Nat.prime_of_mem_primeFactors hq
+      exact hq_prime.mem_primeFactors
+        ((hq_prime.dvd_of_dvd_pow (Nat.dvd_of_mem_primeFactors hq)).trans (dvd_mul_left l M))
+        (mul_ne_zero (fun hM ↦ hl_ndvd_M (hM ▸ dvd_zero l)) hl_prime.ne_zero)
+    rw [expand_mul, h_step, map_mul,
+      TauCeti.cyclotomic_expand_eq_cyclotomic_of_primeFactors_subset R
+        (pow_ne_zero _ hl_prime.ne_zero) h_primes, hN_fac]
   have h_deriv_exp :
       (N : R) * ((cyclotomic M R).derivative.eval (ζ ^ (l ^ a * l)) * ζ ^ (l ^ a * l - 1)) =
         (M : R) * ((cyclotomic N R).derivative.eval ζ *

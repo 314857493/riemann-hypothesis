@@ -8,6 +8,8 @@ import Mathlib.NumberTheory.MulChar.Lemmas
 import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
 import TauCeti.Algebra.Group.AddChar.Basic
 import TauCeti.Data.ZMod.FinEquiv
+import TauCeti.NumberTheory.GaussSum.Basic
+import TauCeti.NumberTheory.GaussSum.JacobiTypeQuotient.Valuation
 public import Lib.GaloisRep.Main.SelmerModules
 import Lib.Adelic.Adeles.LocalFactors
 import Lib.ClassField.Global.AlbertBrauerHasseNoether
@@ -267,50 +269,6 @@ lemma isOfFinAddOrder_distribution (hB : B.valuation p < 1) {c M : ℕ} [NeZero 
         Int.cast_zero]
   · simp [hQ, toMul_sub, toMul_sum, h_abs, hx, smul_comm, ← map_nsmul, natCast_self]
 
-/-- The Jacobi-type quotient `G t ^ c / G (c • t)` (written additively in `DiscreteUnits Ω`). -/
-private noncomputable def jacobiQuotient {n : ℕ} (c : ℕ) (G : ZMod n → DiscreteUnits Ω)
-    (t : ZMod n) : DiscreteUnits Ω :=
-  c • G t - G (c • t)
-
-/-- If `Gal(Ω/ℚ)` acts on `G : ZMod n → DiscreteUnits Ω` by
-`σ (G t) = (K σ + G) (cyclotomicCharMod Ω n σ * t)` with `K σ` additive, then the `K σ` factors
-cancel in `jacobiQuotient c G`, and on `M`-torsion `t` any `σ` with cyclotomic character `a` mod `M`
-sends `jacobiQuotient c G t` to `jacobiQuotient c G (a • t)`. -/
-private lemma galUnitsRep_jacobiQuotient {n M : ℕ} [NeZero n] [NeZero M] {c : ℕ}
-    {G : ZMod n → DiscreteUnits Ω} {K : Gal(Ω/ℚ) → ZMod n →+ DiscreteUnits Ω}
-    (hK : ∀ (σ : Gal(Ω/ℚ)) (t : ZMod n),
-      galUnitsRep σ (G t) = (K σ + G) (cyclotomicCharMod Ω n σ * t))
-    {t : ZMod n} (ht : M • t = 0) (σ : Gal(Ω/ℚ)) {a : ℕ}
-    (ha : (cyclotomicCharMod Ω M σ).val = a) :
-    galUnitsRep σ (jacobiQuotient c G t) = jacobiQuotient c G (a • t) := by
-  -- The factors `K σ` cancel in `jacobiQuotient`, and `σ` acts on the index by `t ↦ a • t`. Test
-  -- this on an injective `μ : ZMod n →+ DiscreteUnits Ω`, where `M • μ t = 0` as `M • t = 0`.
-  let μ : ZMod n →+ DiscreteUnits Ω := (rootPowHom Ω n).val
-  have hμ : Function.Injective μ := (rootPowHom Ω n).property.left
-  have hμ_tors : M • μ t = 0 := by rw [← map_nsmul, ht, map_zero]
-  have cyc_mul : (cyclotomicCharMod Ω n σ).val * t = a • t := hμ <| by
-    rw [map_cyclotomicCharMod_mul, cyclotomicCharMod_eq_iff_unitsRep.mp ha hμ_tors, map_nsmul]
-  -- Without `-nsmul_eq_mul`, `a • t` becomes `↑a * t` and `cyc_mul` no longer applies.
-  simp [jacobiQuotient, hK, cyc_mul, -nsmul_eq_mul, ← map_nsmul]
-
-/-- Under the same Galois action on `G` as in `galUnitsRep_jacobiQuotient`, every complex embedding
-`τ : Ω →+* ℂ` sends `jacobiQuotient c G t - jacobiQuotient c G (-t)` to a number of absolute value
-one, since complex conjugation exchanges `t` and `-t`. -/
-private lemma norm_jacobiQuotient_sub_neg {n : ℕ} [NeZero n] {c : ℕ}
-    {G : ZMod n → DiscreteUnits Ω} {K : Gal(Ω/ℚ) → ZMod n →+ DiscreteUnits Ω}
-    (hK : ∀ (σ : Gal(Ω/ℚ)) (t : ZMod n),
-      galUnitsRep σ (G t) = (K σ + G) (cyclotomicCharMod Ω n σ * t))
-    (t : ZMod n) (τ : Ω →+* ℂ) :
-    ‖τ (jacobiQuotient c G t - jacobiQuotient c G (-t)).toMul.val‖ = 1 := by
-  -- A complex conjugation `σ` for `τ` sends `j t` to `j (-t)`, so `τ (j t / j (-t))` is
-  -- `z / conj z`.
-  obtain ⟨σ, hσ⟩ : ∃ σ : Gal(Ω/ℚ), ∀ z : Ω, τ (σ • z) = star τ z :=
-    exists_apply_smul_eq_of_comp_algebraMap_eq Gal(Ω/ℚ) τ (star τ) (RingHom.ext_rat _ _)
-  have j_neg : jacobiQuotient c G (-t) = galUnitsRep σ (jacobiQuotient c G t) := by
-    simp [jacobiQuotient, hK, IsComplexConj.cyclotomicCharMod_eq_neg_one ⟨τ, hσ⟩, ← map_nsmul]
-  -- `AlgEquiv.smul_def` would hide the action `σ • z` that `hσ` rewrites.
-  simp [j_neg, hσ, -AlgEquiv.smul_def]
-
 /-- The properties of a family `J : ℚ/ℤ → Ωˣ` (written additively) of Jacobi-type quotients of
 Gauss sums over `𝔽_p`, on the points `x` with `M • x = 0`. Here `B` is a place of `Ω` (above `p`
 where the family is built), and `c` is the exponent in `g(χ) ^ c / g(χ ^ c)`. -/
@@ -386,17 +344,6 @@ lemma exists_addChar_isPrimitive_and_mulChar_isPrimitive :
   exact ⟨_, _, zmodChar_primitive_of_primitive_root p hζp,
     zmodChar_primitive_of_primitive_root p.pred (IsPrimitiveRoot.iff_orderOf.mpr hχ₀)⟩
 
-/-- Let `A` be a place of `Ω` above a prime `q`, let `ψ` be an additive character of `𝔽_p` and
-`t ↦ χ t` a homomorphism from `ZMod n` to the multiplicative characters of `𝔽_p`. If `q • u = 0`,
-the Gauss sums of `χ (w + u)` and of `χ w` with `ψ` are congruent modulo the prime ideal
-`centerPrime Ω A`: the values of `χ u` on units are `q`-th roots of unity, so `≡ 1` at `A`. -/
-lemma gaussSum_add_sub_gaussSum_mem_centrePrime_of_nsmul_eq_zero {n q : ℕ} [Fact q.Prime]
-    {A : ClosurePlace} (hA : A.valuation q < 1) (ψ : AddChar (ZMod p) (𝓞 Ω))
-    (χ : AddChar (ZMod n) (MulChar (ZMod p) (𝓞 Ω))) (w u : ZMod n) (hu : q • u = 0) :
-    gaussSum (χ (w + u)) ψ - gaussSum (χ w) ψ ∈ centerPrime Ω A := by
-  simp [gaussSum, mk_centrePrime_eq_one_of_pow_eq_one hA, hu, sum_eq_add_sum_units,
-    map_add_eq_mul, ← Submodule.Quotient.mk_eq_zero, ← pow_apply_coe, ← map_nsmul_eq_pow]
-
 /-- Let `B` be a place of `Ω` above the prime `p` and let `c : ℕ`. There is a family `J : ℚ/ℤ → Ωˣ`
 (written additively) such that, for every `M` with `p ≡ 1` mod `M`, its values at the points `x`
 with `M • x = 0` have the properties `New.OddPart.IsJacobiFamily`. It is built from the Jacobi-type
@@ -421,33 +368,53 @@ lemma exists_isJacobiFamily (hB : B.valuation p < 1) (c : ℕ) :
       (gaussSum_dvd_natCast_of_isPrimitive hψ (χ t)))
   let G (t : ZMod n) : DiscreteUnits Ω := .ofNeZero (gaussSum (χ t) ψ : 𝓞 Ω) (gauss_ne t)
   have hG (t : ZMod n) : (G t).toMul.val = gaussSum (χ t) ψ := rfl
-  obtain ⟨K, hK⟩ := exists_galUnitsRep_gaussSum_eq G hG
   obtain ⟨S, hS, lift_S⟩ := stickelberger hB G hG hψ hχ h_cop
-  let j : ZMod n → DiscreteUnits Ω := jacobiQuotient c G
-  let J : QZ → DiscreteUnits Ω := (⇑S).extend (j - j ∘ fun t : ZMod n ↦ -t) 0
-  have J_S (t : ZMod n) : J (S t) = j t - j (-t) := hS.extend_apply _ 0 t
+  let χΩ : AddChar (ZMod n) (MulChar (ZMod p) Ω) :=
+    (MulChar.ringHomCompHom (algebraMap (𝓞 Ω) Ω)).compAddChar χ
+  let ψΩ : AddChar (ZMod p) Ω := (algebraMap (𝓞 Ω) Ω).toMonoidHom.compAddChar ψ
+  have hψΩ : ψΩ.IsPrimitive := hψ.compMulHom_of_isPrimitive Subtype.val_injective
+  let J₀ (t : ZMod n) : DiscreteUnits Ω :=
+    .ofNeZero (TauCeti.jacobiTypeQuotient c (χΩ t) ψΩ)
+      (TauCeti.jacobiTypeQuotient_ne_zero c (χΩ t) hψΩ)
+  have hJ₀_eq (t : ZMod n) : J₀ t = (c • G t - G (c • t)) - (c • G (-t) - G (c • (-t))) := by
+    have h_gauss (s : ZMod n) : gaussSum (χΩ s) ψΩ = (G s).toMul.val :=
+      MulChar.gaussSum_ringHomComp (χ s) ψ (algebraMap (𝓞 Ω) Ω)
+    apply DiscreteUnits.ext
+    simp only [J₀, DiscreteUnits.val_ofNeZero, TauCeti.jacobiTypeQuotient_def,
+      TauCeti.gaussSumPowDiv_def, ← map_neg_eq_inv, ← map_nsmul_eq_pow, toMul_sub, toMul_nsmul,
+      Units.val_div_eq_div_val, Units.val_pow_eq_pow_val, h_gauss]
+  let J : QZ → DiscreteUnits Ω := (⇑S).extend J₀ 0
+  have J_S (t : ZMod n) : J (S t) = J₀ t := hS.extend_apply _ 0 t
   refine ⟨J, fun M _ hM ↦ ?_⟩
   have S_surj {x : QZ} (hx : M • x = 0) : ∃ t : ZMod n, S t = x ∧ M • t = 0 :=
     exists_apply_eq_and_nsmul_eq_zero_of_injective hS hx hM.symm.dvd'
   have h_gal (x : QZ) (hx : M • x = 0) (σ : Gal(Ω/ℚ)) (a : ℕ)
       (ha : (cyclotomicCharMod Ω M σ).val = a) : galUnitsRep σ (J x) = J (a • x) := by
     obtain ⟨t, rfl, ht⟩ := S_surj hx
-    have hneg : M • (-t) = 0 := by rw [smul_neg, ht, neg_zero]
-    rw [J_S, map_sub, galUnitsRep_jacobiQuotient hK ht σ ha,
-      galUnitsRep_jacobiQuotient hK hneg σ ha, ← map_nsmul, J_S, smul_neg]
+    obtain ⟨μ, hμ⟩ := exists_isPrimitiveRoot Ω M
+    have hχt : χΩ t ^ M = 1 := by rw [← map_nsmul_eq_pow, ht, map_zero_eq_one]
+    rw [← map_nsmul, J_S, J_S]
+    refine DiscreteUnits.ext ?_
+    change (σ : Ω →+* Ω) (TauCeti.jacobiTypeQuotient c (χΩ t) ψΩ) =
+      TauCeti.jacobiTypeQuotient c (χΩ (a • t)) ψΩ
+    rw [map_nsmul_eq_pow]
+    exact TauCeti.map_jacobiTypeQuotient_of_apply_eq_pow hχt hμ (σ := (σ : Ω →+* Ω))
+      (cyclotomicCharMod_eq_iff.mp ha μ hμ.pow_eq_one) c ψΩ
   have h_unit (x : QZ) (hx : M • x = 0) (A : ClosurePlace) (hA : A.valuation p = 1) :
       A.valuation (J x).toMul.val = 1 := by
     obtain ⟨t, rfl, -⟩ := S_surj hx
-    simp [J_S, j, jacobiQuotient, hG, valuation_gaussSum_eq_one_of_valuation_eq_one hA hψ]
+    rw [J_S, DiscreteUnits.val_ofNeZero]
+    exact A.valuation.map_jacobiTypeQuotient_eq_one (by simpa [ZMod.ringChar_zmod_n] using hA) c
+      (χΩ t) hψΩ
   have h_ord (x : QZ) (hx : M • x = 0) : ordRat ℚ B (J x) = floorDiff c x := by
     obtain ⟨t, rfl, -⟩ := S_surj hx
-    -- With `x = S t`, the order of `j t` is `c ⟨x⟩ - ⟨c x⟩ = ⌊c ⟨x⟩⌋`.
-    simp [J_S, floorDiff, map_nsmul, ← nsmul_eq_mul, ← lift_S, j, jacobiQuotient, ← self_sub_fract,
+    -- With `x = S t`, the order of `c • G t - G (c • t)` is `c ⟨x⟩ - ⟨c x⟩ = ⌊c ⟨x⟩⌋`.
+    simp [J_S, hJ₀_eq, floorDiff, map_nsmul, ← nsmul_eq_mul, ← lift_S, ← self_sub_fract,
       ← fracRep_mk]
   have h_abs (x : QZ) (hx : M • x = 0) (τ : Ω →+* ℂ) : ‖τ (J x).toMul.val‖ = 1 := by
     obtain ⟨t, rfl, -⟩ := S_surj hx
-    rw [J_S]
-    exact norm_jacobiQuotient_sub_neg hK t τ
+    rw [J_S, DiscreteUnits.val_ofNeZero, TauCeti.map_jacobiTypeQuotient]
+    exact TauCeti.norm_jacobiTypeQuotient c _ (hψΩ.compMulHom_of_isPrimitive τ.injective)
   -- The distribution relation follows from these four properties; the congruence remains.
   refine
     { isOfFinAddOrder_sum_sub hx r := isOfFinAddOrder_distribution hB h_gal h_unit h_ord h_abs hx
@@ -457,21 +424,11 @@ lemma exists_isJacobiFamily (hB : B.valuation p < 1) (c : ℕ) :
       sub_mem_principalUnits := fun hx q _ A b hb hq hA ↦ ?_ }
   obtain ⟨t, rfl, -⟩ := S_surj hx
   obtain ⟨s, rfl, hs⟩ := exists_apply_eq_and_nsmul_eq_zero_of_injective hS hb hq
-  -- If `q • u = 0` the values of `χ u` on units are `q`-th roots of unity, `≡ 1` at `A`.
-  -- So `G (w + u) ≡ G w`, and both are units at `A` as `q ≠ p`.
-  have hA_p : A.valuation p = 1 := (h_cop.symm.of_dvd_left hq).valuation_eq_one hA
-  have G_congr (w u : ZMod n) (hu : q • u = 0) :
-      (G (w + u) : DiscreteUnits Ω ⧸ principalUnits A) = G w := by
-    have h_val : valuationVia Ω A (gaussSum (χ (w + u)) ψ - gaussSum (χ w) ψ) < 1 :=
-      mem_centerPrime.mp (gaussSum_add_sub_gaussSum_mem_centrePrime_of_nsmul_eq_zero hA ψ χ w u hu)
-    refine eq_iff_sub_mem.mpr (show A.valuation (((G (w + u) - G w).toMul : Ω) - 1) < 1 from ?_)
-    simpa [toMul_sub, valuationVia, div_sub_one, gauss_ne, map_div₀, hG,
-      valuation_gaussSum_eq_one_of_valuation_eq_one hA_p hψ] using h_val
-  have j_congr (w u : ZMod n) (hu : q • u = 0) :
-      (j (w + u) : DiscreteUnits Ω ⧸ principalUnits A) = j w := by
-    have hcu : q • c • u = 0 := by rw [smul_comm, hu, smul_zero]
-    simp [-nsmul_eq_mul, j, jacobiQuotient, G_congr w u hu, G_congr _ _ hcu]
-  rw [← map_add, J_S, J_S, ← eq_iff_sub_mem, neg_add, QuotientAddGroup.mk_sub,
-    QuotientAddGroup.mk_sub, j_congr t s hs, j_congr (-t) (-s) (by rw [smul_neg, hs, neg_zero])]
+  have hη : χΩ s ^ q = 1 := by rw [← map_nsmul_eq_pow, hs, map_zero_eq_one]
+  rw [← map_add, J_S, J_S]
+  change A.valuation (((J₀ (t + s) - J₀ t).toMul : Ω) - 1) < 1
+  simp only [J₀, toMul_sub, Units.val_div_eq_div_val, DiscreteUnits.val_ofNeZero, map_add_eq_mul]
+  exact A.valuation.map_jacobiTypeQuotient_mul_div_sub_one_lt_one_of_pow_eq_one Fact.out hA c
+    (χΩ t) hη hψΩ
 
 end New.OddPart
