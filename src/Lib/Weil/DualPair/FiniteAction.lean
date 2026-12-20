@@ -1,8 +1,6 @@
 module
 
 public import Lib.Weil.DualPair.Defs
-import Lib.Adelic.Adeles.LocalFactors
-import Lib.Adelic.Unitary.WeakApproximation
 import Lib.Weil.Construction.CanonicalTheta
 import Lib.Weil.DualPair.WeilAction
 import TauCeti.LinearAlgebra.Matrix.TensorProduct
