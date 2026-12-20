@@ -9,6 +9,9 @@ import TauCeti.Algebra.Polynomial.Star
 import TauCeti.Algebra.Star.RootQuotient
 import TauCeti.Algebra.Star.SelfAdjoint.OrbitTransport
 public import Lib.GaloisRep.BaseChange.CommutingHeckeFamilies
+import TauCeti.Algebra.Star.SelfAdjoint
+import TauCeti.NumberTheory.NumberField.CMField.Basic
+import TauCeti.RingTheory.AdjoinRoot.Automorphism
 import Lib.Adelic.Adeles.StrongApproximation
 import Lib.ClassField.Global.AlbertBrauerHasseNoether
 import Lib.ClassField.Global.ArtinMap
@@ -76,23 +79,12 @@ open Subgroup NumberField Algebra IntermediateField New.Cohomology IsGalois Comp
 lemma New.exists_isSelfAdjoint_principalIdele_mul {L : Type*} [Field L] [NumberField L]
     [IsCMField L] (x : L) {w : 𝔸f L} (hw : w = (x : 𝔸f L) * star w) :
     ∃ y : Lˣ, IsSelfAdjoint ((principalIdele y : (𝔸f L)ˣ) * w) := by
-  -- Take `y = star (z + x * star z)` with `z + x * star z ≠ 0`. Since `star x * w = star w`,
-  -- `y * w = star z * w + z * star w`, which is invariant under conjugation.
-  have h_star : algebraMap L (𝔸f L) (star x) * w = star w := by simpa using (congrArg star hw).symm
-  obtain ⟨z, hz⟩ : ∃ z : L, IsUnit (z + x * star z) := by
-    -- `z = 1` works unless `x = -1`, and then any `z ≠ star z` works
-    by_cases hx : x = -1
-    · simpa [hx, sub_eq_add_neg] using exists_isUnit_sub_star (E := L)
-    · refine ⟨1, Ne.isUnit fun h ↦ hx ?_⟩
-      rw [star_one, mul_one] at h
-      exact eq_neg_of_add_eq_zero_right h
-  have h_mul : (principalIdele hz.star.unit : (𝔸f L)ˣ) * w =
-      star (z : 𝔸f L) * w + (z : 𝔸f L) * star w := by
-    -- with `star w = star x * w`, both sides are `(star z + star x * z) * w`
-    simp [← h_star, add_mul, mul_assoc, mul_left_comm]
-  refine ⟨hz.star.unit, ?_⟩
-  rw [h_mul]
-  simp [IsSelfAdjoint, add_comm, mul_comm]
+  let : StarModule L (𝔸f L) := ⟨fun a b ↦ by
+    simp [Algebra.smul_def, mul_comm]⟩
+  obtain ⟨y, hy⟩ := TauCeti.exists_isSelfAdjoint_unit_smul
+    (TauCeti.NumberField.IsCMField.exists_star_ne_self L)
+    (x := x) (w := w) (by rwa [Algebra.smul_def])
+  exact ⟨y, by rwa [Algebra.smul_def] at hy⟩
 
 /-- The norm from `L` to the fixed field of `g` is the product of the conjugates under the powers
 of `g`. -/
@@ -497,26 +489,6 @@ lemma New.exists_isSelfAdjoint_along_orbits {α B : Type*} [Finite α] {A Y : α
   exact TauCeti.exists_isSelfAdjoint_along_periodicOrbits τ.injective.mem_periodicPts
     θ (fun a ↦ (ι a).toOneHom) (fun a x ↦ u (τ a) * g a x) h_step_unit hT h_period
 
-/-- An automorphism of `E'[X] / (q)` that extends `σ` and fixes the root has the prime order
-of `σ`. -/
-lemma New.orderOf_eq_of_semiconj {E E' : Type} [Field E] [Field E'] [Algebra E E'] {p : ℕ}
-    (hp : p.Prime) {σ : Gal(E'/E)} (hσ_pow : σ ^ p = 1) (hσ : σ ≠ 1) {q : E'[X]}
-    [Fact (Irreducible q)] {g : AdjoinRoot q ≃ₐ[E] AdjoinRoot q} (hg : Semiconj (of q) σ g)
-    (hg_root : g (root q) = root q) : orderOf g = p := by
-  have hp_fact : Fact p.Prime := ⟨hp⟩
-  have g_pow : g ^ p = 1 := by
-    apply coe_toAlgHom_injective
-    ext
-    · simp [← coe_pow σ, ← hg.iterate_right p _, hσ_pow]
-    · simp [iterate_fixed hg_root]
-  have g_ne : g ≠ 1 := by
-    intro h_one
-    apply hσ
-    ext x
-    have h_of : of q (σ x) = of q x := by simpa [h_one] using hg x
-    exact coe_injective' h_of
-  exact orderOf_eq_prime g_pow g_ne
-
 /-- If `γ * N(γ)ᴴ = N(γ)` and `v(γ)` inverts `γ`, the same relation holds for the polynomial `N`
 up to nilpotents modulo the characteristic polynomial of `γ`. -/
 lemma New.IsRootQuotient.charpoly_dvd_pow {R n : Type} [CommRing R] [StarRing R] [Fintype n]
@@ -620,11 +592,6 @@ theorem exists_mem_coe_eq_norm_aeval_of_forall_det_aeval_mem {R A : Type*} [Comm
   rw [Algebra.norm_eq_matrix_det b, ← aeval_algHom_apply]
   exact hd_det
 
-/-- The finite idele of `y` in `Lˣ` is the image of `y` in the finite adeles. -/
-private lemma New.coe_principalIdele {L : Type*} [Field L] [NumberField L] (y : Lˣ) :
-    ((principalIdele y : (𝔸f L)ˣ) : 𝔸f L) = algebraMap L (𝔸f L) y :=
-  rfl
-
 /-- The Hasse principle at one prime factor `q`, for the step `E'/E` with character `μ` and `σ` of
 prime order `p`. Here `θ` presents the adeles of the CM field `L = E'[X] / (q)` as adelic
 polynomials modulo `q`, and `T c = z * σ c`. Here `θ (f̄(v)) = star (θ f)`, `θ z` is a unit with
@@ -671,9 +638,10 @@ private lemma New.IsStep.exists_isSelfAdjoint_principalIdele_of_dvd_pow {E E' : 
     -- and the Hasse principle for `g` applies to the idele `θ z`
     rw [smul_eq_map E' σ] at h_fix
     let g : AdjoinRoot q ≃ₐ[E] AdjoinRoot q := mapAlgEquiv σ q q (.of_eq h_fix)
-    have g_conj : Semiconj (of q) σ g := by simp [g, Semiconj]
     have g_root : g (root q) = root q := by simp [g]
-    have g_ord : orderOf g = p := orderOf_eq_of_semiconj hp hσ_pow hσ g_conj g_root
+    have g_ord : orderOf g = p :=
+      orderOf_algEquiv_eq_prime_of_semiconj coe_injective' hp hσ_pow hσ
+        (semiconj_mapAlgEquiv σ (.of_eq h_fix)) g_root
     obtain ⟨d, hd, hd_norm⟩ := hz_norm
     -- the norm of `θ z` from `L` to `E` is that of `d` from `E'` to `E`
     have h_norm_eq : Units.map (adeleNorm E (AdjoinRoot q)) hz_unit.unit =
@@ -802,7 +770,8 @@ private lemma New.exists_isUnit_aeval_and_isRootQuotient_of_isSelfAdjoint {E E' 
   have local_prop (q : primeFactors P) :
       IsUnit (θ q x) ∧ IsSelfAdjoint (star (θ q c) * θ q x) := by
     have θ_x : θ q x = (principalIdele (y q)).val * θ q (T c) := by
-      rw [hx, map_mul, hθ_rat, hw_eq, coe_principalIdele]
+      rw [hx, map_mul, hθ_rat, hw_eq]
+      rfl
     rw [θ_x]
     exact h_local c hc_eq q
   choose x_unit x_adj using local_prop
