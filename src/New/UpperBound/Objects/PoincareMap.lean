@@ -53,8 +53,8 @@ of `z (x * (1, q.out))`. This is the value of `z` at `x` translated on the right
 representative of `q`. -/
 lemma levelTrace_apply (J K : Subgroup (Gf E n)) [Fintype (K ⧸ J.subgroupOf K)]
     (z : V.Form e) (x : G E s) :
-    z.levelTrace J K x = ∑ q : K ⧸ J.subgroupOf K, z (x * (1, (q.out : Gf E n))) := by
-  exact (congrFun (Submodule.coe_sum ..) x).trans (Finset.sum_apply ..)
+    z.levelTrace J K x = ∑ q : K ⧸ J.subgroupOf K, z (x * (1, (q.out : Gf E n))) :=
+  (congrFun (Submodule.coe_sum ..) x).trans (Finset.sum_apply ..)
 
 section LevelTrace
 
