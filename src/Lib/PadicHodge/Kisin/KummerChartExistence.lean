@@ -9,6 +9,7 @@ import Mathlib.RingTheory.MvPowerSeries.Inverse
 import Mathlib.Topology.Algebra.Valued.LocallyCompact
 import Mathlib.Topology.Separation.CompletelyRegular
 import Mathlib.Topology.Sheaves.Presheaf
+import TauCeti.RingTheory.WittVector.FiniteField
 public import Lib.PadicHodge.Kisin.Charts
 public import Lib.ClassField.Places.DecompositionCompletion
 public import Lib.PadicHodge.Crystalline.Basic
@@ -178,17 +179,11 @@ Every x in K with x^{p^f} = x is s([a]) for the Teichmüller lift [a] of some a 
 lemma exists_flatFq_teichmuller_eq {K : Type*} [Field K] (s : WittFq f →+* K) (x : K)
     (hx : x ≠ 0 → x ^ (p ^ f.val - 1) = 1) :
     ∃ a : flatFq f, s (teichmuller p a) = x := by
-  -- `a ↦ s [a]` is injective and multiplicative, so it carries a primitive `(p ^ f - 1)`-th root
-  -- of unity `g` to one in `K`, whose powers are all the nonzero solutions `x`.
-  obtain ⟨g, hg⟩ : ∃ g : flatFq f, IsPrimitiveRoot g (p ^ f.val - 1) := prim
-  have h_inj : Function.Injective ((s : WittFq f →* K).comp (teichmuller p)) := by
-    intro a b h_eq
-    by_contra h_ne
-    exact ((isUnit_teichmuller_sub h_ne).map s).ne_zero (by simpa [sub_eq_zero] using h_eq)
   obtain rfl | hx₀ := eq_or_ne x 0
   · exact ⟨0, by simp⟩
-  · obtain ⟨i, -, hi⟩ := (hg.map_of_injective h_inj).eq_pow_of_pow_eq_one (hx hx₀)
-    exact ⟨g ^ i, by simpa using hi⟩
+  · obtain ⟨a, ha⟩ := (RingHom.pow_natCard_sub_one_eq_one_iff_exists_teichmuller s x).1
+      (by simpa [card_flatFq] using hx hx₀)
+    exact ⟨a, ha⟩
 
 /-- An element of G_p fixes all (p^f - 1)-th roots of unity in Q̄_p if and only if it fixes the
 image of W(F_{p^f}) in A_inf pointwise. -/
