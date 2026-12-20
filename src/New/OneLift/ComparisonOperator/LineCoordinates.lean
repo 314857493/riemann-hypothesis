@@ -5,6 +5,7 @@ import Mathlib.Data.Rat.Cast.OfScientific
 import Mathlib.RingTheory.Etale.Weakly
 import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
 import TauCeti.Analysis.InnerProductSpace.Gram.Hadamard
+import TauCeti.LinearAlgebra.Matrix.Determinant.Block.FixedColumns
 public import New.OneLift.ComparisonOperator.DeterminantProducts
 public import New.OneLift.ComparisonOperator.ExchangeData
 public import New.OneLift.ComparisonOperator.GluedLattices
@@ -207,7 +208,7 @@ private lemma det_fromCols_fromRows_eq_mul {a N r c : Type}
   let Q := Uᴴ.submatrix e.symm id
   have h₁ : Q.toRows₁ * Z = 0 := congrArg Matrix.toRows₁ h_fixed
   have h₂ : Q.toRows₂ * Z = C := congrArg Matrix.toRows₂ h_fixed
-  have h_det := New.det_mul_det_fromCols e Uᴴ (fromRows 0 X) Z h₁
+  have h_det := Matrix.det_mul_det_fromCols_submatrix e Uᴴ (fromRows 0 X) Z h₁
   rw [h₂, ← fromCols_toCols Q.toRows₁, fromCols_mul_fromRows, Matrix.mul_zero, zero_add] at h_det
   have hUU := congrArg Matrix.det (mem_unitaryGroup_iff.mp hU)
   rw [det_mul, det_one] at hUU
