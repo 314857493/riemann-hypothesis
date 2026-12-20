@@ -29,9 +29,9 @@ elements) with a compact open ring of integers `R` of volume `1`.
   `(modulus β)⁻¹`.
 * `New.Floors.IntegralPlace.topEichler`, `New.Floors.IntegralPlace.orbitPoint_topEichler`: an
   explicit isometry `g` of `T.splitGram` with `FloorGroups.orbitPoint 𝔰.top g` (that is `g⁻¹ z` for
-  the last frame vector `z`) equal to `e`. With `l` the index of `z`, it is built from a vector `u`
-  such that h(u, y) = `y l` for all `y` and `u l = 0`. The equation holds if h(e, e) = h(z, z) and
-  `e l` is a unit.
+  the last frame vector `z`) equal to `e`. It is built from a vector `u` dual to `z`
+  (`New.Shape.Form.IsDualToTop`): h(u, y) is the coordinate of `y` at `z`, and this coordinate of
+  `u` is zero. The equation holds if h(e, e) = h(z, z) and the coordinate of `e` at `z` is a unit.
 * `New.Floors.IntegralPlace.ascConv_mconv_unfolding`: the mass of a coset of the congruence subgroup
   `New.unitaryLevel`.
 * `New.Floors.IntegralPlace.setIntegral_eq_slab`,
@@ -321,6 +321,18 @@ namespace IntegralPlace
 variable {A : Type} [SemilocalField A] [StarRing A] [P : IntegralPlace A] {𝔰 : Shape}
 
 /-! ### Eichler maps to the last frame vector -/
+
+/-- The vector `u` is dual to the last frame vector `z` for the form `h` with Gram matrix
+`T.splitGram`: `h(u, y)` is the coordinate of `y` at `z`, for every `y`, and this coordinate of `u`
+itself is zero. So `u` is isotropic with `h(u, z) = 1`, and it is orthogonal to all other basis
+vectors. An Eichler map along such a `u` can move `z` and still fix the basis vectors of lower
+floors. -/
+structure _root_.New.Shape.Form.IsDualToTop (T : 𝔰.Form A) (u : 𝔰.BesselIndex → A) : Prop where
+  /-- Pairing with `u` reads the coordinate at `z`. -/
+  star_vecMul : star u ᵥ* T.splitGram = Pi.single (𝔰.besselFrame 𝔰.top) 1
+  /-- The coordinate of `u` at `z` is zero, so `h(u, u) = 0`. -/
+  apply_top : u (𝔰.besselFrame 𝔰.top) = 0
+
 /-- Let `z` be the last frame vector, `l` its index, `h` the form and `v = e - z`. This is the
 matrix of the scaled Eichler map `1 + u h(v, ·) - (e l)⁻¹ (v + s u) h(u, ·)` along `u`, where
 `s = h(v, e) - τ (h(e, e) - h(z, z))` and `τ = P.element`. It is the identity if `e l` is not a
@@ -353,17 +365,16 @@ private lemma topEichlerMatrix_mulVec {u : 𝔰.BesselIndex → A}
   simp [topEichlerMatrix, vecMulVec_mulVec, ← dotProduct_mulVec, ↓op_smul_eq_smul,
     h_dual, -mulVec_single, -Pi.star_single, add_mulVec, smul_mulVec, sub_mulVec]
 
-/-- If pairing with `u` under the Gram matrix `T.splitGram` reads the coordinate at the last frame
-vector `z` and this coordinate of `u` is zero, the scaled Eichler map attached to `e` along `u` is
+/-- The scaled Eichler map attached to `e` along a vector `u` dual to the last frame vector `z` is
 an isometry of `T.splitGram`. -/
-lemma gram_topEichlerMatrix {u : 𝔰.BesselIndex → A}
-    (hu_dual : star u ᵥ* T.splitGram = Pi.single (𝔰.besselFrame 𝔰.top) 1)
-    (hu_last : u (𝔰.besselFrame 𝔰.top) = 0) (e : 𝔰.BesselIndex → A) :
+lemma gram_topEichlerMatrix {u : 𝔰.BesselIndex → A} (hu_dual : T.IsDualToTop u)
+    (e : 𝔰.BesselIndex → A) :
     (topEichlerMatrix T u e)ᴴ * T.splitGram * topEichlerMatrix T u e = T.splitGram := by
   have hJ : T.splitGram.IsHermitian := IsHermitianUnit.conjTranspose_eq
+  have hu_last : u (𝔰.besselFrame 𝔰.top) = 0 := hu_dual.apply_top
   have pair_left (y : 𝔰.BesselIndex → A) :
       star u ⬝ᵥ T.splitGram *ᵥ y = y (𝔰.besselFrame 𝔰.top) := by
-    simp [dotProduct_mulVec, hu_dual]
+    simp [dotProduct_mulVec, hu_dual.star_vecMul]
   have pair_right (y : 𝔰.BesselIndex → A) :
       star y ⬝ᵥ T.splitGram *ᵥ u = star (y (𝔰.besselFrame 𝔰.top)) := by
     rw [← hJ.star_dotProduct_mulVec_comm, pair_left]
@@ -373,7 +384,7 @@ lemma gram_topEichlerMatrix {u : 𝔰.BesselIndex → A}
       star (topEichlerMatrix T u e *ᵥ x) ⬝ᵥ T.splitGram *ᵥ (topEichlerMatrix T u e *ᵥ y) =
         star x ⬝ᵥ T.splitGram *ᵥ y := by
     -- The rules that would evaluate `T.splitGram *ᵥ z` and `star z` are switched off.
-    simp [topEichlerMatrix_mulVec hu_dual, pair_left, pair_right,
+    simp [topEichlerMatrix_mulVec hu_dual.star_vecMul, pair_left, pair_right,
       -mulVec_single, -Pi.star_single, mulVec_add, mulVec_sub, mulVec_smul]
     grind [IsHermitian.star_dotProduct_mulVec_comm, IsHermitian, IsHermitianUnit.conjTranspose_eq,
       inverse_non_unit, besselFrame_top]
@@ -384,31 +395,31 @@ lemma gram_topEichlerMatrix {u : 𝔰.BesselIndex → A}
 
 section Eichler
 
-variable {u : 𝔰.BesselIndex → A}
-  (hu_dual : star u ᵥ* T.splitGram = Pi.single (𝔰.besselFrame 𝔰.top) 1)
-  (hu_last : u (𝔰.besselFrame 𝔰.top) = 0)
+variable {u : 𝔰.BesselIndex → A} (hu_dual : T.IsDualToTop u)
 
-include hu_dual hu_last
+include hu_dual
 
-/-- The scaled Eichler map along `u` attached to `e`, as an element of the unitary group. -/
+/-- The scaled Eichler map attached to `e` along a vector `u` dual to the last frame vector, as an
+element of the unitary group. -/
 noncomputable def topEichler (e : 𝔰.BesselIndex → A) : T.G :=
-  U.of IsHermitianUnit.isUnit (topEichlerMatrix T u e) (gram_topEichlerMatrix hu_dual hu_last e)
+  U.of IsHermitianUnit.isUnit (topEichlerMatrix T u e) (gram_topEichlerMatrix hu_dual e)
 
 /-- The matrix of `topEichler` is `topEichlerMatrix`. -/
-lemma coe_topEichler : (topEichler hu_dual hu_last e).val.val = topEichlerMatrix T u e := rfl
+lemma coe_topEichler : (topEichler hu_dual e).val.val = topEichlerMatrix T u e := rfl
 
 /-- If the entries of `e` of floor below `𝔰.ϱ` vanish, the scaled Eichler map along `u` attached to
 `e` fixes every basis vector of floor below `𝔰.ϱ`. -/
 lemma topEichler_mem_floorGroup (he : ∀ i : 𝔰.BesselIndex, floorOf i < 𝔰.ϱ → e i = 0) :
-    topEichler hu_dual hu_last e ∈ T.floorGroup 𝔰.ϱ := by
+    topEichler hu_dual e ∈ T.floorGroup 𝔰.ϱ := by
   -- The basis vectors of floor below `𝔰.ϱ` are orthogonal to `e - z` and to `u`, so they are fixed.
-  simp +contextual [mem_floorGroup, coe_topEichler, topEichlerMatrix, hu_dual, vecMulVec_apply, he]
+  simp +contextual [mem_floorGroup, coe_topEichler, topEichlerMatrix, hu_dual.star_vecMul,
+    vecMulVec_apply, he]
 
 /-- The scaled Eichler map takes `e` to `z` if `e` has the norm of `z` and its coordinate at `z` is
 a unit. -/
 lemma orbitPoint_topEichler (h_norm : star e ⬝ᵥ T.splitGram *ᵥ e = T.splitGram 𝔰.z 𝔰.z)
     (h_unit : IsUnit (e (𝔰.besselFrame 𝔰.top))) :
-    orbitPoint 𝔰.top (topEichler hu_dual hu_last e) = e := by
+    orbitPoint 𝔰.top (topEichler hu_dual e) = e := by
   -- Put `v = e - z`. As `h(e, e) = h(z, z)`, the coefficient of `u` in the image of `e` cancels,
   -- and `e` goes to `e - v = z`.
   refine orbitPoint_eq_iff.2 ?_
@@ -417,17 +428,18 @@ lemma orbitPoint_topEichler (h_norm : star e ⬝ᵥ T.splitGram *ᵥ e = T.split
   -- The rules that would evaluate `h(·, z)` (`mulVec_single`, `Pi.star_single`) are switched off.
   have h_image : topEichlerMatrix T u e *ᵥ e =
       e + inverse (e 𝔰.z) • e 𝔰.z • (Pi.single 𝔰.z 1 - e) := by
-    simp [topEichlerMatrix_mulVec hu_dual, -mulVec_single, -Pi.star_single, h_norm, norm_z]
+    simp [topEichlerMatrix_mulVec hu_dual.star_vecMul, -mulVec_single, -Pi.star_single, h_norm,
+      norm_z]
     module
   simp [coe_topEichler, h_image, smul_smul, inverse_mul_cancel _ (by simpa using h_unit)]
 
 /-- The scaled Eichler map attached to the last frame vector `z` itself is the identity. -/
-lemma topEichler_single : topEichler hu_dual hu_last (Pi.single (𝔰.besselFrame 𝔰.top) 1) = 1 := by
+lemma topEichler_single : topEichler hu_dual (Pi.single (𝔰.besselFrame 𝔰.top) 1) = 1 := by
   ext
   simp [coe_topEichler, topEichlerMatrix]
 
 /-- The scaled Eichler map depends measurably on `e`. -/
-lemma measurable_topEichler : Measurable (topEichler hu_dual hu_last) := by
+lemma measurable_topEichler : Measurable (topEichler hu_dual) := by
   refine measurable_unitary_of_coe ?_
   simp only [coe_topEichler, topEichlerMatrix]
   fun_prop
@@ -435,7 +447,7 @@ lemma measurable_topEichler : Measurable (topEichler hu_dual hu_last) := by
 /-- The scaled Eichler map along `u` depends continuously on `e` at every point `e` such that
 inversion is continuous at its entry at the last frame vector `z`. -/
 lemma continuousAt_topEichler (h_inv : ContinuousAt inverse (e (𝔰.besselFrame 𝔰.top))) :
-    ContinuousAt (topEichler hu_dual hu_last) e := by
+    ContinuousAt (topEichler hu_dual) e := by
   rw [(Matrix.unitaryGroupOf.isClosedEmbedding_val H.isUnit).continuousAt_iff]
   simp only [comp_def, coe_topEichler, topEichlerMatrix]
   exact continuousAt_const.add

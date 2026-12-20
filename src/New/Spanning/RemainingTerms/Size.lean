@@ -624,14 +624,13 @@ private lemma tsum_amplitudeMajorant_fibre_le (hT : S.IsStable T) {j : Fin (𝔰
   obtain ⟨hδT, hδ_over⟩ := (doubleCosetRep hT γ).property
   have hj : j ≠ 0 := fun hj ↦ h_not_rank_zero γ γ.2 (by simpa [hj] using h_cell γ γ.2.1)
   have fibre_sub : Subtype.val '' (doubleCosetRep hT ⁻¹' {doubleCosetRep hT γ}) ⊆
-      doubleCoset (doubleCosetRep hT γ : S.G E) (S.classUnipotent₀ c) (S.classUnipotent₀ c') := by
+      S.termOrbit c c' (doubleCosetRep hT γ) := by
     rintro _ ⟨x, hx, rfl⟩
     rw [← congrArg Subtype.val (show doubleCosetRep hT x = doubleCosetRep hT γ from hx)]
     exact (DoubleCoset.mem_quotToDoubleCoset_iff _ _).2 rfl
   rw [ite_eq_left h_nearRep]
   calc
-    _ ≤ ∑' x : doubleCoset (doubleCosetRep hT γ : S.G E)
-          (S.classUnipotent₀ c) (S.classUnipotent₀ c'),
+    _ ≤ ∑' x : S.termOrbit c c' (doubleCosetRep hT γ),
         S.amplitudeMajorant .cut c c' x :=
       (tsum_image _ Subtype.val_injective.injOn).symm.trans_le (tsum_mono_subtype _ fibre_sub)
     _ ≤ _ := tsum_amplitudeMajorant_orbit_le hδ_over (h_cell _ hδT) hj (h_disc_le _ hδT)

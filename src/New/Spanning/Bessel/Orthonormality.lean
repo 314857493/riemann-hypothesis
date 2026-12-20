@@ -43,7 +43,7 @@ See `New.Spanning.Bessel.CutTailBound` for related work.
 
 @[expose] public section
 
-open Matrix MeasureTheory Complex Subgroup ComplexConjugate
+open Matrix MeasureTheory Complex ComplexConjugate
 
 /-- Pairing two linear combinations of the coordinates of `W` uses the matrix
 of integrals of `Wᵢ conj Wⱼ`. -/

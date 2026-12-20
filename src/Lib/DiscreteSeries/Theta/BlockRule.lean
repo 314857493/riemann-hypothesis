@@ -7,8 +7,8 @@ public import Lib.DiscreteSeries.Theta.FockDualPair
 # The block rule for corresponding parameters
 
 The block rule compares two discrete series parameters at one place through their shifted entries.
-This file proves that it is equivalent to matching for the oscillator pair, that it is kept by a
-swap, a negation and a shift, and gives its form for a pair with one character. In the code all
+This file proves that it is equivalent to matching for the oscillator pair and that it is kept by
+a swap, a negation and a shift. In the code all
 entries are doubled, so that they are integers.
 
 Notions from other files:

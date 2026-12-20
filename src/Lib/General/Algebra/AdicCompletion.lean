@@ -1,5 +1,7 @@
 module
 
+import TauCeti.RingTheory.AdicCompletion.Map
+import TauCeti.RingTheory.AdicCompletion.TopologicalBasis
 import TauCeti.RingTheory.AdicCompletion.Pi
 public import Mathlib.RingTheory.SimpleRing.Principal
 public import Mathlib.Analysis.SpecialFunctions.Log.Base
@@ -471,22 +473,9 @@ g(f) ∈ I^n C whenever β(f) ∈ I^{2n} M. Then g = G ∘ β for some S-linear 
 lemma exists_adic_extension (I : Ideal S) [IsAdicComplete I C] (β : F →ₗ[S] M)
     (g : F →ₗ[S] C) (h_dense : Surjective (mkQ (I • ⊤) ∘ₗ β))
     (h_cont : ∀ n : ℕ, Submodule.comap β (I ^ (n + n) • ⊤) ≤ Submodule.comap g (I ^ n • ⊤)) :
-    ∃ G : M →ₗ[S] C, ∀ f : F, G (β f) = g f := by
-  -- Pass to completions: `β` becomes onto, its kernel is killed by the completed `g`, and the
-  -- completion of `C` is `C`.
-  have hsurj : Surjective (AdicCompletion.map I β) := map_surjective_of_mkQ_comp_surjective h_dense
-  have hker : LinearMap.ker (AdicCompletion.map I β) ≤ LinearMap.ker (AdicCompletion.map I g) := by
-    refine (mk_surjective I F).forall.2 fun a ha ↦ ext fun n ↦ ?_
-    have hβ : β (a (n + n)) ∈ I ^ (n + n) • (⊤ : Submodule S M) :=
-      (Submodule.Quotient.mk_eq_zero _).1 (congrArg (·.val (n + n)) ha)
-    exact calc
-      g (a n) ≡ g (a (n + n)) [SMOD I ^ n • ⊤] := (a.map I g).property le_add_self
-      _ ≡ 0 [SMOD I ^ n • ⊤] := zero.2 (Submodule.mem_comap.1 (h_cont n hβ))
-  -- Descend the completed map of `g` along the surjection on completions.
-  let G : AdicCompletion I M →ₗ[AdicCompletion I S] AdicCompletion I C :=
-    (AdicCompletion.map I β).liftOfSurjective hsurj ⟨AdicCompletion.map I g, hker⟩
-  exact ⟨(ofLinearEquiv I C).symm.toLinearMap ∘ₗ G.restrictScalars S ∘ₗ of I M, fun _ ↦ by
-    simp [G, ← map_of, LinearEquiv.symm_apply_eq]⟩
+    ∃ G : M →ₗ[S] C, ∀ f : F, G (β f) = g f :=
+  (Ideal.exists_linearMap_comp_eq_of_comap_le I β g h_dense
+    fun n ↦ ⟨n + n, h_cont n⟩).imp fun _ h ↦ DFunLike.congr_fun h
 
 /-- A topological basis of `M` over `S` for the `I`-adic topology: vectors `b i` whose finite
 combinations are dense, with linear forms `coord i` on `M` that read off the coefficients of a
@@ -595,54 +584,35 @@ end New.Period
 
 namespace New.Lift.AdicBasis
 
-open Finsupp Submodule AdicCompletion
-
 variable {S A : Type*} [CommRing S] [AddCommGroup A] [Module S A] {I : Ideal S} (c : AdicBasis I A)
 
 /-- For a topological basis `c` of `A` (vectors `c.b i` with coordinate forms `c.coord i`): if
 `y - ∑ f_j • c.b j` lies in `I ^ n A` for a finitely supported `f`, then `c.coord i y - f i` lies
 in `I ^ n` for every `i`. -/
 lemma coord_sub_mem_pow {n : ℕ} {y : A} {f : c.Index →₀ S}
-    (h : y - linearCombination S c.b f ∈ I ^ n • (⊤ : Submodule S A)) (i : c.Index) :
-    c.coord i y - f i ∈ I ^ n := by
-  simpa [dual] using smul_top_le_comap_smul_top _ (c.coord i) h
+    (h : y - Finsupp.linearCombination S c.b f ∈ I ^ n • (⊤ : Submodule S A)) (i : c.Index) :
+    c.coord i y - f i ∈ I ^ n :=
+  TauCeti.AdicBasis.coord_sub_mem_pow ⟨c.b, c.coord, c.dense, c.dual⟩ h i
 
 /-- For a topological basis `c` of `A`, every `y` in `A`, every `n`, and every large enough finite
 set `F` of indices, `y - ∑_{i ∈ F} c.coord i y • c.b i` lies in `I ^ n A`. -/
 lemma eventually_sub_sum_mem (y : A) (n : ℕ) :
     ∀ᶠ F : Finset c.Index in Filter.atTop,
-      y - ∑ i ∈ F, c.coord i y • c.b i ∈ I ^ n • (⊤ : Submodule S A) := by
-  -- Finite combinations of the `c.b i` span `A / I A`, so they are dense in the `I`-adic topology.
-  obtain ⟨a, ha⟩ : ∃ a : AdicCauchySequence I (c.Index →₀ S),
-      AdicCompletion.map I (linearCombination S c.b) (AdicCompletion.mk I _ a) = of I A y :=
-    (map_surjective_of_mkQ_comp_surjective c.dense).comp (mk_surjective I _) (of I A y)
-  -- the `n`-th term `a n` of such a sequence approximates `y`
-  have hf : y - linearCombination S c.b (a n) ∈ I ^ n • (⊤ : Submodule S A) :=
-    (Submodule.Quotient.eq _).1 (congrArg (fun z : AdicCompletion I A ↦ z.val n) ha).symm
-  set f : c.Index →₀ S := a n
-  -- every `F` that contains the support of the approximation `f` will do
-  refine Filter.mem_atTop_sets.2 ⟨f.support, fun F hF ↦ (sub_mem_iff_right _ hf).1 ?_⟩
-  -- the two approximations differ by `∑ (c.coord i y - f i) • c.b i`, with coefficients in `I ^ n`
-  have h_diff : (y - linearCombination S c.b f) - (y - ∑ i ∈ F, c.coord i y • c.b i) =
-      ∑ i ∈ F, (c.coord i y - f i) • c.b i := by
-    simp [linearCombination_apply_of_mem_supported _ hF, sub_smul]
-  rw [h_diff]
-  exact sum_mem fun i _ ↦ smul_mem_smul (c.coord_sub_mem_pow hf i) mem_top
+      y - ∑ i ∈ F, c.coord i y • c.b i ∈ I ^ n • (⊤ : Submodule S A) :=
+  TauCeti.AdicBasis.eventually_sub_sum_mem ⟨c.b, c.coord, c.dense, c.dual⟩ y n
 
 /-- For a topological basis `c` of `A`, a submodule `P ⊇ I ^ n A` contains `y` if it contains every
 `c.coord i y • c.b i`. -/
 lemma mem_of_coord {P : Submodule S A} {n : ℕ} {y : A} (hP : I ^ n • ⊤ ≤ P)
     (h : ∀ i : c.Index, c.coord i y • c.b i ∈ P) :
-    y ∈ P := by
-  -- `y` differs from a finite sum of the `c.coord i y • c.b i` by an element of `I ^ n • ⊤ ≤ P`
-  obtain ⟨F, hF⟩ := (c.eventually_sub_sum_mem y n).exists
-  exact (sub_mem_iff_left P (sum_mem fun i _ ↦ h i)).1 (hP hF)
+    y ∈ P :=
+  TauCeti.AdicBasis.mem_of_coord ⟨c.b, c.coord, c.dense, c.dual⟩ hP h
 
 /-- If `A` is `I`-adically separated, an element whose coordinates in a topological basis `c` are
 all zero is zero. -/
 lemma eq_zero_of_coord [H : IsHausdorff I A] {y : A} (h : ∀ i : c.Index, c.coord i y = 0) :
     y = 0 :=
-  H.haus y fun n ↦ SModEq.zero.2 (c.mem_of_coord le_rfl fun i ↦ by simp [h])
+  TauCeti.AdicBasis.eq_zero_of_forall_coord_eq_zero ⟨c.b, c.coord, c.dense, c.dual⟩ h
 
 end New.Lift.AdicBasis
 

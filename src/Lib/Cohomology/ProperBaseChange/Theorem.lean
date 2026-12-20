@@ -115,7 +115,8 @@ members `B` of the family. -/
 lemma New.Variety.absIntegrallyClosedSubrings.exists_cocone_iSup {Λ : Ab} {F : Type} [Field F]
     {D : CommRingCat} [PreValuationRing D] (J : Ideal D) {γ : D →+* F}
     (c : Set (absIntegrallyClosedSubrings γ)) [hc : IsDirectedOrder c] [hne : Nonempty c] :
-    ∃ m : Limits.Cocone (Subtype.mono_coe fun B : absIntegrallyClosedSubrings γ ↦ B ∈ c).functor,
+    ∃ m : Limits.Cocone
+        (Subtype.val_monotone (p := fun B : absIntegrallyClosedSubrings γ ↦ B ∈ c)).functor,
       -- (a) the vertex is the union of the family
       m.pt.val = ⨆ B : c, B.val.val ∧
       -- (b) locally constant functions on the spectrum modulo `J` turn it into a colimit
@@ -518,7 +519,8 @@ lemma New.Variety.ResiduePlace.exists_isAcyclicOver_placesFiniteOn {ℓ : ℕ} [
   -- whose images over all strictly larger rings vanish (injectivity) or lift (surjectivity).
   have h_colim (n : ℕ) {c : Set (absIntegrallyClosedSubrings γ)} [IsDirectedOrder c]
     [hne : Nonempty c] :
-      ∃ m : Limits.Cocone (Subtype.mono_coe fun B : absIntegrallyClosedSubrings γ ↦ B ∈ c).functor,
+      ∃ m : Limits.Cocone
+          (Subtype.val_monotone (p := fun B : absIntegrallyClosedSubrings γ ↦ B ∈ c)).functor,
         IsFilteredColimit (LC.mapCocone m) ∧ IsFilteredColimit ((Coh n).mapCocone m) := by
     -- The cocone point is the union of `c` (`hm_pt`).
     obtain ⟨m, hm_pt, hm_colim⟩ := exists_cocone_iSup (Λ := ⟨ZMod ℓ⟩) J c

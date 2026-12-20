@@ -236,7 +236,8 @@ This is a special case of [Neukirch, Schmidt and Wingberg, *Cohomology of Number
 (Chapter I, §5, Corollary (1.5.7))][neukirch-schmidt-wingberg2008]. -/
 lemma mapH2_sum_eq_index_smul (β : New.H2 (M.funModule U).ρ) (α : M.H2) :
     M.resH2 U α = M.shapiroH2 U β → (M.sum U).mapH2 β = U.index • α := by
-  refine α.ind' fun x h_res ↦ ?_
+  induction α using Quotient.ind with | _ x =>
+  intro h_res
   -- The restriction of the class of `x` is the Shapiro image of `x` with values in the constant
   -- functions, so by Shapiro's lemma `β` is that class.
   have h_shapiro : M.shapiroH2 U ((M.const U).mapH2 ⟦x⟧) = M.shapiroH2 U β := h_res
