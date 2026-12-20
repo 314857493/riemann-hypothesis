@@ -7,6 +7,7 @@ import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.RingTheory.TotallySplit
 import TauCeti.Analysis.Analytic.ExtractZeros
 import TauCeti.Analysis.SpecialFunctions.Elliptic.AdditionTheorem
+import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.TranslatedCoordinates
 public import Lib.CM.Sigma.Basic
 public import Lib.Shimura.ComplexTheta.DimensionFormula
 import Lib.General.Groups.CongruenceSubgroups
@@ -254,13 +255,10 @@ include hz
 y(z) = ½(℘′(z + t) − a₁x(z)) is `translatedY`. -/
 lemma deriv_translatedY_eq :
     deriv C.translatedY z = 1 + 3 * C.translatedX z ^ 2 - C.a₁ * C.translatedY z := by
-  -- Differentiate y(z) = ½(℘′(z + t) − a₁x(z)) by ℘″ = 6℘² − g₂/2.
-  have h_deriv : deriv C.translatedY z = (6 * ℘[C.periodPair] (z + C.t) ^ 2 - C.g₂ / 2 -
-      C.a₁ * ℘'[C.periodPair] (z + C.t)) / 2 := by
-    simp (disch := fun_prop) [translatedY.eq_unfold, translatedX.eq_unfold,
-      deriv_derivWeierstrassP _ hz, deriv_comp_add_const]
-  -- The normalisations `g₂ = 12 ℘(t)² - 4` and `a₁² = 12 ℘(t)` identify the two sides.
-  grind [translatedY, translatedX.eq_1, a₁_sq, g₂_eq]
+  have h_Y : C.periodPair.translatedY C.t C.a₁ = C.translatedY :=
+    funext fun z ↦ by simp [translatedY, translatedX]
+  simpa only [h_Y, PeriodPair.translatedX_apply, translatedX] using
+    (C.periodPair.hasDerivAt_translatedY C.g₂_eq C.a₁_sq hz).deriv
 
 /-- Let ℘ be the Weierstrass function of the lattice `Λ` of `C`, let `t` be its point of order two
 (normalised so that ℘''(t) = 2), and let `a₁` be the chosen square root of 12℘(t). Then the function
