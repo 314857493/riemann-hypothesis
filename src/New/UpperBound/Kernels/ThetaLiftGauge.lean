@@ -550,7 +550,7 @@ the integral vacuum `intVacuum` by finite adelic vectors (`IsIntVacuumCombinatio
 coefficients `r` have `∑ ‖σ r‖ ≤ 1` for every automorphism `σ` of `ℂ`. -/
 lemma isAdmissibleCombination_vacuumDatum_indicator (y₀ : Matrix n' n 𝔪.ResidueRing) :
     P.IsIntVacuumCombination ((stdSpace (E P s) n).hom (stdSpace (E P s) n')) 1
-      (P.intVacuumDatum 𝔪 (Pi.single y₀ 1)) := by
-  exact isAdmissibleCombination_vacuumDatum_of_sum_le fun σ ↦ (sum_norm_single_vecToMatrix y₀ σ).le
+      (P.intVacuumDatum 𝔪 (Pi.single y₀ 1)) :=
+  isAdmissibleCombination_vacuumDatum_of_sum_le fun σ ↦ (sum_norm_single_vecToMatrix y₀ σ).le
 
 end New.Parameters
