@@ -897,7 +897,6 @@ lemma map_nablaBasis_eq_map_weylKernel_mul_weylEval
     φ (nablaBasis R n κ i) =
       φ (weylKernel n κ (permArray fun (τ : Φ) (a : n τ) ↦ (e τ a : ℕ))) *
         weylEval n κ (permArray fun (τ : Φ) (a : n τ) ↦ (e τ a : ℕ)) i := by
-  classical
   by_cases! h_lt : ∀ (τ : Φ) (k : Fin (rankAt n τ)) (j : Fin (κ τ k)) (s : Fin k),
       e τ ((i τ).val k j s) < k
   · -- Every column of height `k` has its entries among the first `k` rows.
