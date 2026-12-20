@@ -438,7 +438,7 @@ lemma lastRowDatum_conj_diagNInv (T : Matrix (n' ⊕ Unit) (n ⊕ Unit) (LocProd
       ⟨⟨fun i ↦ ⟨(h_left i).1, fun w ↦ ((h_left i).2 w).trans hN⟩, h_row, h_corner⟩,
         fun i ↦ (h_left i).2, h_one⟩,
     fun ⟨⟨h_left, h_row, h_corner⟩, h_col, h_one⟩ ↦
-      ⟨⟨fun i ↦ ⟨(h_left i).1, h_col i⟩, fun j w ↦ mul_le_one' (h_row j w) hN, h_corner⟩,
+      ⟨⟨fun i ↦ ⟨(h_left i).1, h_col i⟩, fun j w ↦ mul_le_one (h_row j w) hN, h_corner⟩,
         h_row, h_one⟩⟩ rfl rfl
 
 /-! ## The stabilisers fix the direct and the mirror datum -/
