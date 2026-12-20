@@ -1,5 +1,6 @@
 module
 
+import TauCeti.Algebra.Star.Pi
 public import Mathlib.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita
 public import Mathlib.Analysis.Complex.UpperHalfPlane.FunctionsBoundedAtInfty
 public import Mathlib.Analysis.Complex.UpperHalfPlane.Manifold
@@ -77,9 +78,7 @@ namespace New.Rows
 private lemma unitaryTransvection_neg_eq_sub_rankOne {n : Type} [Fintype n] [DecidableEq n]
     (Q : Matrix n n ℂ) (v : n → ℂ) (t : ℂ) :
     Q.unitaryTransvection (starRingEnd ℂ) v (-t) = 1 - t • vecMulVec v (star v) * Q := by
-  have h_star : starRingEnd ℂ ∘ v = star v :=
-    funext fun i ↦ (congrFun Complex.star_def (v i)).symm
-  simp [unitaryTransvection_def, h_star, vecMulVec_mul, sub_eq_add_neg]
+  simp [unitaryTransvection_def, TauCeti.starRingEnd_comp_eq_star, vecMulVec_mul, sub_eq_add_neg]
 
 /-- Let `o` be injective and put the signs `1` of `J = diag s` first, let the weight `u` have gap
 `1` (`u i + 1 ≤ u j` whenever `s i = 1` and `s j = -1`) and size at most `B ≥ 2`, and let `v` be

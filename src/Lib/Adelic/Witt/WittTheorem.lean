@@ -1,5 +1,6 @@
 module
 
+import TauCeti.Algebra.Star.Pi
 import TauCeti.LinearAlgebra.Matrix.Range
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.SiegelTransvection
 import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Witt.Basic
@@ -643,9 +644,8 @@ lemma exists_unitary_eq_eichlerMap {J : Matrix n n A} {x u : n → A} {ς : A} (
       star_zero, neg_zero]
   · simp only [star_neg, mulVec_neg, dotProduct_neg, neg_dotProduct, neg_neg]
     linear_combination -hς
-  · have hstar (w : n → A) : starRingEnd A ∘ w = star w := by ext; simp [starRingEnd_apply]
-    simp only [siegelTransvection_mulVec, eichlerMap_mulVec, hstar, star_neg, neg_dotProduct,
-      one_mul]
+  · simp only [siegelTransvection_mulVec, eichlerMap_mulVec, TauCeti.starRingEnd_comp_eq_star,
+      star_neg, neg_dotProduct, one_mul]
     module
 
 variable {𝔰 : Shape} {T : 𝔰.Form A} {γ : T.G}
