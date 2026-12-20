@@ -156,9 +156,8 @@ variable {R X : Type} [CommRing R]
 /-- Scaling every variable by `a` in the power series `g.subst (linearSeries c)`, i.e. `g` evaluated
 at the linear form `∑ c_i z_i`, gives `g.subst (linearSeries (a • c))`. -/
 lemma rescale_subst_linearSeries_eq_subst_smul [Fintype X] (a : R) (c : X → R) (g : PowerSeries R) :
-    rescale (fun _ : X ↦ a) (g.subst (linearSeries c)) = g.subst (linearSeries (a • c)) := by
-  rw [rescale_subst_linearSeries_eq_mul]
-  rfl
+    rescale (fun _ : X ↦ a) (g.subst (linearSeries c)) = g.subst (linearSeries (a • c)) :=
+  rescale_subst_linearSeries_eq_mul (fun _ ↦ a) c g
 
 /-- Applying a ring homomorphism `φ` to the coefficients turns a scaling of the variables by `a`
 into a scaling by `φ a`. -/
@@ -215,8 +214,8 @@ lemma rescale_mem_multiSeriesRing {μ : I → X → ℂ_[p]} {H : MvPowerSeries 
   refine C.mem_multiSeriesRing_iff.2 ⟨G, ?_⟩
   have h_rescale (i : I) : rescale (fun _ : X ↦ a)
       ((taylorVia ιₚ C.translatedY).subst (linearSeries (μ i))) =
-        (taylorVia ιₚ C.translatedY).subst (linearSeries ((a • μ) i)) := by
-    rw [rescale_subst_linearSeries_eq_subst_smul, Pi.smul_apply]
+        (taylorVia ιₚ C.translatedY).subst (linearSeries ((a • μ) i)) :=
+    rescale_subst_linearSeries_eq_subst_smul a (μ i) _
   rw [rescale_eq_subst, subst_comp_subst_apply (C.hasSubst_translatedY_subst μ) (.smul_X _)]
   simp only [← rescale_eq_subst, h_rescale]
 
