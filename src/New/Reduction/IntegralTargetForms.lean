@@ -12,7 +12,13 @@ The target forms `D.targetForms` have no evident integral structure, so a target
 integral if its lifts are. The maps `Θ_ϑ`, with the inner products, conjugates and integrality of
 algebraic forms, make the target a twisted lattice (`New.Data.targetLattice`). Its twists are the
 `m`-fold twists `ϑ`, and `ϑ` is allowed at `l` if the norm of its modulus is prime to `l`. The file
-identifies the integral vectors, the conjugate norms and the volumes of this lattice.
+identifies the integral vectors and the conjugate norms of this lattice.
+
+The integrality condition is tested on every allowed lift, not on coordinates of the target.
+Trivial stabilizers on `Y_m` serve two purposes: they remove the denominators in the inner
+product of integral forms and identify the coordinate Gram norm with the norm of the lift.
+Injectivity of the chain is the remaining input for the nonzero Gram determinant in
+`TwistedLattice.covolume_add_index_nonneg`.
 
 Notions from other files:
 * `New.TwistedLattice`: maps `Θ_ϑ` from a space to inner product spaces with integral structures.

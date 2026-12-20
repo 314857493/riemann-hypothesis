@@ -16,6 +16,12 @@ total remainder through the remainders `R_q` of prime sums (`totalRemainder_eq`)
 `s_∞`, the direction amount and the main amount (`primeSum_mem_Icc_logX₁`,
 `directionAmount_mem_Icc`, `le_mainAmount`). The modulus `q₀` is `P.q₀`.
 
+The residue-class restriction arises from the weights of the places. Start with the cutoff
+`x₁` at every place; replace it by `x` at the places sent into `Φ_b`. This replacement occurs
+exactly `#Φ_b` times for `n ≡ 1 mod q₀` and never otherwise (`card_filter_mem_bPlaces`).
+After summing over `n`, the logarithmic terms coincide with `#Φ_a * mainPrimeSum`, leaving
+`totalRemainder_eq`, the identity used in `OneSidedBound`.
+
 Notions from other files:
 * `lambdaKResidueClass d q n` is `Λ_K(n) = Λ(n) (1 - chiK d n)` if `n ≡ 1` modulo `q`, and `0`
   otherwise; `Λ` is the von Mangoldt function and `chiK d` is the Legendre symbol `(·/d)`.
