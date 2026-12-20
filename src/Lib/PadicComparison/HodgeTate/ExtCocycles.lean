@@ -1,6 +1,5 @@
 module
 
-public import Mathlib.LinearAlgebra.CliffordAlgebra.Contraction
 public import Mathlib.CategoryTheory.Abelian.Exact
 import Mathlib.Algebra.Category.Grp.Zero
 import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.EnoughInjectives
@@ -8,7 +7,7 @@ import Mathlib.RingTheory.Flat.Equalizer
 import Mathlib.RingTheory.PiTensorProduct
 public import TauCeti.Algebra.Homology.Ext.FunctorCocycle
 import TauCeti.Algebra.Homology.Ext.SignComm
-import TauCeti.LinearAlgebra.ExteriorAlgebra.Semilinear.Contraction
+public import TauCeti.LinearAlgebra.ExteriorAlgebra.Semilinear.Contraction
 public import Lib.Cohomology.Hodge.Site
 
 /-!
@@ -256,25 +255,13 @@ lemma algebraMapInv_exteriorMap (m : M →ₛₗ[a] M') (x : ExteriorAlgebra T M
 /-- Contraction with `φ₀` for a semilinear map `φ = (φ₀, φ₁) : M → T' × M'`. It is the map
 `⋀ M → ⋀ (T' × M')` induced by `φ`, followed by contraction with the first projection and then the
 map to `⋀ M'`. -/
-noncomputable def contraction : ExteriorAlgebra T M →ₛₗ[a] ExteriorAlgebra T' M' where
-  toFun :=
-    ExteriorAlgebra.map (LinearMap.snd T' T' M') ∘
-      CliffordAlgebra.contractLeft (LinearMap.fst T' T' M') ∘ exteriorMap φ
-  map_add' x y := by
-    dsimp only [Function.comp_apply]
-    rw [(exteriorMap φ).map_add, map_add, map_add]
-  map_smul' r x := by
-    dsimp only [Function.comp_apply]
-    rw [exteriorMap_smul, map_smul, map_smul]
+noncomputable def contraction : ExteriorAlgebra T M →ₛₗ[a] ExteriorAlgebra T' M' :=
+  ExteriorAlgebra.semilinearContraction φ
 
-/-- `contraction φ` agrees with Tau Ceti's `ExteriorAlgebra.semilinearContraction φ`. -/
-private lemma contraction_eq_semilinearContraction (x : ExteriorAlgebra T M) :
-    contraction φ x = ExteriorAlgebra.semilinearContraction φ x :=
-  (ExteriorAlgebra.semilinearContraction_apply φ x).symm
-
+/-- Contracting `1` gives `0`. -/
 @[simp]
 lemma contraction_one : contraction φ 1 = 0 :=
-  (contraction_eq_semilinearContraction φ 1).trans (ExteriorAlgebra.semilinearContraction_one φ)
+  ExteriorAlgebra.semilinearContraction_one φ
 
 /-- For semilinear φ: M→T'×M', the map of exterior algebras ΛM→ΛM' induced by the second
 component M→M' of φ. -/
@@ -286,9 +273,8 @@ contraction of `x`. -/
 @[simp]
 lemma contraction_ι_mul (m : M) (x : ExteriorAlgebra T M) :
     contraction φ (ExteriorAlgebra.ι T m * x) =
-      (φ m).1 • exteriorMapSnd φ x - ExteriorAlgebra.ι T' (φ m).2 * contraction φ x := by
-  simpa only [contraction_eq_semilinearContraction, exteriorMapSnd, exteriorMap] using
-    ExteriorAlgebra.semilinearContraction_ι_mul φ m x
+      (φ m).1 • exteriorMapSnd φ x - ExteriorAlgebra.ι T' (φ m).2 * contraction φ x :=
+  ExteriorAlgebra.semilinearContraction_ι_mul φ m x
 
 /-- The graded Leibniz rule for `contraction φ` along the ring map `exteriorMapSnd φ`. The sign
 when the contraction passes `x` comes from the grade involution `exteriorMap s`, induced by the
@@ -305,8 +291,7 @@ lemma contraction_mul {s : M' →ₗ[T'] M'} (hs : ∀ m : M', s m = -m) (x y : 
   have h_eq : involute (exteriorMapSnd φ x) = exteriorMap s (exteriorMapSnd φ x) :=
     DFunLike.congr_fun h_sign (exteriorMapSnd φ x)
   rw [← h_eq]
-  simpa only [contraction_eq_semilinearContraction, exteriorMapSnd, exteriorMap] using
-    ExteriorAlgebra.semilinearContraction_mul φ x y
+  exact ExteriorAlgebra.semilinearContraction_mul φ x y
 
 end New.Variety
 
