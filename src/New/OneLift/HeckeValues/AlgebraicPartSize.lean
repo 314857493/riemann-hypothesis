@@ -51,7 +51,7 @@ noncomputable section
 
 section AlgebraicPartSize
 
-open New Fintype Real LValueData Ideal LevelPlaces «GL» DescentPair
+open New Fintype Real Ideal LevelPlaces «GL» DescentPair
 
 variable {P : Parameters} {D : Data P} {p : D.CriticalPair} {n : Type} [Fintype n]
 
