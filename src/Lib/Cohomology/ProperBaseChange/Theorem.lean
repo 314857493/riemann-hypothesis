@@ -939,10 +939,6 @@ lemma IsProperOver.isTestCohomEquiv_field_extension (hs : IsProperOver s) (hℓ 
     {a : R ⟶ S} {b : R ⟶ T} {φ : S ⟶ T} (h_comp : a ≫ φ = b) (hS : IsField S) (hT : IsField T)
     (hS_aic : IsAbsIntegrallyClosed S) (hT_aic : IsAbsIntegrallyClosed T) :
     IsTestCohomEquiv ⟨ZMod ℓ⟩ (baseChangeTransition s φ h_comp) := by
-  -- Injectivity needs only continuity and the Nullstellensatz over `S`
-  -- (`IsCohomContinuous.injective_map_baseChangeTransition`); surjectivity lifts a class on
-  -- `W_T` from a finitely generated `S`-subalgebra `A t ⊆ T` via an `S`-point `β t`
-  -- (`IsProperOver.map_baseChangeTransition_comp_section`).
   subst h_comp
   intro n
   algebraize [φ.hom]
@@ -952,21 +948,18 @@ lemma IsProperOver.isTestCohomEquiv_field_extension (hs : IsProperOver s) (hℓ 
   have hT_closed : IsAlgClosed T := hT_aic.isAlgClosed
   have h_cont : IsCohomContinuous ⟨ZMod ℓ⟩ W := hs.isCohomContinuous
   refine ⟨h_cont.injective_map_baseChangeTransition (s := s) rfl hS hS_aic, fun y ↦ ?_⟩
-  let A (t : Finset T) : Subalgebra S T := adjoin S t
-  let α (t : Finset T) : S ⟶ of (A t) := ofHom (algebraMap S (A t))
-  have (t : Finset T) : Algebra.FiniteType S (A t) := .adjoin_of_finite t.finite_toSet
-  let β (t : Finset T) : A t →ₐ[S] S := (nullstellensatz_exists_le_ker bot_ne_top).choose
-  let fib {B : CommRingCat} (b : R ⟶ B) : CommRingCat ⥤ Type 1 := Variety.baseChangeOf s b
-  let inc (t : Finset T) : fib (a ≫ φ) ⟶ fib (a ≫ α t) :=
-    baseChangeTransition s (ofHom (A t).val.toRingHom) rfl
-  let sec (t : Finset T) : fib a ⟶ fib (a ≫ α t) :=
-    baseChangeTransition s (ofHom (β t).toRingHom) (congr(a ≫ ofHom $((β t).comp_algebraMap)))
-  -- A class on `W_T` comes from some `x` on `W_(A t)`, and pulling back along the section `β t`
-  -- gives its preimage on `W_S` (`IsProperOver.map_baseChangeTransition_comp_section`).
-  obtain ⟨t, x, rfl⟩ : ∃ t x, map ⟨ZMod ℓ⟩ (inc t) n x = y :=
+  -- A class on `W_T` comes from some `x` on `W_(adjoin S t)`, and pulling back along an `S`-point
+  -- `β` gives its preimage on `W_S` (`IsProperOver.map_baseChangeTransition_comp_section`).
+  obtain ⟨t, x, rfl⟩ : ∃ (t : Finset T) (x : _),
+      map ⟨ZMod ℓ⟩ (baseChangeTransition s (ofHom (adjoin S (t : Set T)).val.toRingHom)
+        (a := a ≫ ofHom (algebraMap S (adjoin S (t : Set T)))) (b := a ≫ φ) rfl) n x = y :=
     (h_cont.isFilteredColimit_adjoin s T a n).2 y
-  exact ⟨map _ (sec t) n x,
-    hs.map_baseChangeTransition_comp_section hℓ (A t) (β t) x⟩
+  have : Algebra.FiniteType S (adjoin S (t : Set T)) := .adjoin_of_finite t.finite_toSet
+  obtain ⟨β, -⟩ := nullstellensatz_exists_le_ker (k := S) (A := adjoin S (t : Set T)) bot_ne_top
+  exact ⟨TestCohomology.map ⟨ZMod ℓ⟩ (baseChangeTransition s (ofHom β.toRingHom)
+      (a := a ≫ ofHom (algebraMap S (adjoin S (t : Set T)))) (b := a)
+      (congr(a ≫ ofHom $(β.comp_algebraMap)))) n x,
+    hs.map_baseChangeTransition_comp_section hℓ (adjoin S (t : Set T)) β x⟩
 
 /-- If every element of `I` divides `b`, then the points at which `b` becomes a unit lie among
 the points at which every element of `I` becomes a unit. -/
