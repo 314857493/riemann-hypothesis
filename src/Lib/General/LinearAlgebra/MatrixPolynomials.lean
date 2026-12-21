@@ -9,7 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.RingTheory.MvPolynomial.Basic
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import TauCeti.LinearAlgebra.Charpoly.CoprimeFactor
-import TauCeti.LinearAlgebra.Matrix.Polynomial
+import TauCeti.LinearAlgebra.Matrix.Polynomial.Basic
 import Lib.General.Groups.CongruenceSubgroups
 import TauCeti.Algebra.Group.Units.Basic
 

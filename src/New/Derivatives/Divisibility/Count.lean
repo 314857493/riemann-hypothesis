@@ -4,7 +4,7 @@ public import New.Derivatives.Divisibility.NullFrames
 public import New.Derivatives.FormalGroup.ThetaProducts
 import Lib.GLn.SchurModule.SchurMatrix
 import Lib.General.Algebra.SeriesCongruences
-import TauCeti.LinearAlgebra.Matrix.MvPolynomial.Homogeneous.Basic
+import TauCeti.LinearAlgebra.Matrix.MvPolynomial.Basic
 import TauCeti.NumberTheory.Padics.Factorial
 import TauCeti.RingTheory.MvPolynomial.Evaluation.Valuation
 

@@ -17,16 +17,16 @@ maxHeartbeats = 200000
 [[require]]
 name = "mathlib"
 git = "https://github.com/leanprover-community/mathlib4"
-rev = "b19a33db3379b26e9dd8e640ee93c4f0548fca0a"
+rev = "3b556f815b813d7d43e156c4ffc2c07abb413ce0"
 
 # Added for Tau Ceti (see CACHE.md): https://github.com/TauCetiProject/TauCeti at its toolchain tag
-# v4.37.0 (8da081f3), whose cache Tau Ceti has published. Its cached oleans are only usable
+# v4.38.0-rc2 (234714a1), whose cache Tau Ceti has published. Its cached oleans are only usable
 # if it was built against the Mathlib commit above, so the two pins move together;
 # `lake exe cache get` checks this (scripts/tauceti-cache-get.py).
 [[require]]
 name = "TauCeti"
 git = "https://github.com/TauCetiProject/TauCeti"
-rev = "v4.37.0"
+rev = "v4.38.0-rc2"
 
 # Added for the export of citations (docs/references.bib): `lake exe export_citations`.
 [[require]]

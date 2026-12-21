@@ -134,7 +134,7 @@ lemma exists_avatar :
     refine .mul
       (MonoidHom.continuous_of_isOpen_ker _ (isOpen_mono (fun x hx ↦ ?_) θ.property.1)) ?_
     · simp [MonoidHom.mem_ker.1 hx]
-    · simp only [MonoidHom.coe_finsetProd, Finset.prod_fn]
+    · simp only [FunLike.coe_prod, Finset.prod_fn]
       exact continuous_finsetProd _ fun σ _ ↦ (continuous_adeleExtension _).units_map.zpow _
   have hψ_rat (θ : AlgHeckeChar K) (x : Kˣ) : ψ θ (principalIdele x) = 1 := by
     -- `θ x = ∏ σ, σ x ^ (-n σ)` cancels the product.
@@ -152,7 +152,7 @@ lemma exists_avatar :
     have hψ_mul : ψ (θ * θ') x = ψ θ x * ψ θ' x := by
       simpa [ψ, AlgHeckeChar.character, AlgHeckeChar.infinityType, zpow_add, prod_mul_distrib]
         using mul_mul_mul_comm ..
-    rw [MonoidHom.mul_apply, hμ _ x g hx, hμ θ x g hx, hμ θ' x g hx, hψ_mul]
+    rw [mul_apply, hμ _ x g hx, hμ θ x g hx, hμ θ' x g hx, hψ_mul]
   exact ⟨.mk' μ hμ_mul, fun θ ↦ ⟨hμ_cont θ, fun x g hg ↦ by simp [ψ, hμ θ x g hg]⟩⟩
 
 namespace AlgHeckeChar

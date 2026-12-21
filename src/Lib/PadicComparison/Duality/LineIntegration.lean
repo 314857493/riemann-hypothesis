@@ -1063,7 +1063,7 @@ private lemma sum_mapThenComp_extendToZerosOp {J : Type*} {d : J → ℕ}
         (lerayHirsch θ (relFreeAb I.topPoints) β) :) (I.extendToZeros t.theory t.points w) := by
   let X := ringOf (𝟭 (TestOver A)) ⋙ projLinePow (Fin m)
   simp_rw [show lerayHirsch θ _ β = _ from (β.support.sum_coe_sort _).symm, map_sum,
-    AddMonoidHom.finsetSum_apply]
+    sum_apply]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   exact (mapThenComp_comp
     (map_restrictAlong_restrictAlong (elementsProj X) (sectionLift _ t.points) (β i))).symm

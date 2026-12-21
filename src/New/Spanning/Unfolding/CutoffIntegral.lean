@@ -318,9 +318,10 @@ open scoped Classical in
 columns (`IsFreeEntry`) of the row e_a has the determinant of `b`. -/
 lemma det_toSquareBlockProp_isFreeEntry (hb : b = fromBlocks 1 0 0 (fromBlocks M 0 0 1))
     (a : Fin 𝔰.ϱ) :
-    (b.toSquareBlockProp fun j : 𝔰.BesselIndex ↦ IsFreeEntry (a, j)).det = b.det := by
-  have h_rest : (b.toSquareBlockProp fun j ↦ ¬IsFreeEntry (a, j)) = 1 := by
-    simp [Matrix.one_apply, toSquareBlockProp, ← ext_iff, hb]
+    (b.toBlock (fun j : 𝔰.BesselIndex ↦ IsFreeEntry (a, j)) fun j ↦ IsFreeEntry (a, j)).det =
+      b.det := by
+  have h_rest : (b.toBlock (fun j ↦ ¬IsFreeEntry (a, j)) fun j ↦ ¬IsFreeEntry (a, j)) = 1 := by
+    simp [Matrix.one_apply, toBlock, ← ext_iff, hb]
   simp [b.twoBlockTriangular_det (fun j ↦ IsFreeEntry (a, j)) (freeEntry_cross_eq_zero hb a),
     h_rest]
 
@@ -329,7 +330,8 @@ open scoped Classical in
 free columns (`IsFreeEntry`) of the row e_a depend only on the entries of `l` in these columns. -/
 lemma transpose_toSquareBlockProp_mulVec (hb : b = fromBlocks 1 0 0 (fromBlocks M 0 0 1))
     (a : Fin 𝔰.ϱ) (l : 𝔰.BesselIndex → R) (j : {j : 𝔰.BesselIndex // IsFreeEntry (a, j)}) :
-    ((b.toSquareBlockProp fun j : 𝔰.BesselIndex ↦ IsFreeEntry (a, j))ᵀ *ᵥ l ∘ Subtype.val) j =
+    ((b.toBlock (fun j : 𝔰.BesselIndex ↦ IsFreeEntry (a, j)) fun j ↦ IsFreeEntry (a, j))ᵀ *ᵥ
+        l ∘ Subtype.val) j =
       (l ᵥ* b) j := by
   refine sum_of_injective _ Subtype.val_injective _ _ (fun k hk ↦ ?_) fun k ↦ mul_comm _ (l k)
   have hk_free : ¬IsFreeEntry (a, k) := fun h ↦ hk ⟨⟨k, h⟩, rfl⟩
@@ -568,7 +570,7 @@ variable [HasEnoughRootsOfUnity E 5040]
 (`IsFreeEntry`) of the row e_a, as an invertible matrix. -/
 noncomputable def freeBlock (c : S.Classes) (a : Fin 𝔰.ϱ) :
     GL {j : 𝔰.BesselIndex // IsFreeEntry (a, j)} (𝔸f E) :=
-  .mk'' ((classBasis c).val.toSquareBlockProp fun j ↦ IsFreeEntry (a, j))ᵀ <| by
+  .mk'' ((classBasis c).val.toBlock (fun j ↦ IsFreeEntry (a, j)) fun j ↦ IsFreeEntry (a, j))ᵀ <| by
     obtain ⟨M, h_basis, -⟩ := exists_classBasis_eq_fromBlocks c
     rw [det_transpose, det_toSquareBlockProp_isFreeEntry h_basis]
     simp

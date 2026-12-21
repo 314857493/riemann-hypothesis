@@ -2,7 +2,7 @@ module
 
 import Mathlib.Algebra.AffineMonoid.UniqueSums
 import Mathlib.RingTheory.PiTensorProduct
-import TauCeti.LinearAlgebra.Matrix.Polynomial
+import TauCeti.LinearAlgebra.Matrix.Polynomial.Basic
 public import Lib.Adelic.Reduction.FirstMinimumShortBases
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Inverse
 import TauCeti.LinearAlgebra.Matrix.Charpoly.InvariantSubmodule

@@ -202,7 +202,8 @@ lemma eulerProd_erase (ha : ∀ v : FinPlace K, ‖a v‖ ≤ 1) (Q : Finset (Fi
   intro P
   have h_factor_ne {t : ℝ} (ht : 1 ≤ t) (w : FinPlace K) : 1 - a w * w.q ^ (-t : ℂ) ≠ 0 := by
     simpa [FinPlace.q, div_eq_mul_inv, cpow_neg] using slitPlane_ne_zero
-      (TauCeti.one_sub_div_absNorm_cpow_mem_slitPlane (ha w) (by simpa using ht))
+      (TauCeti.one_sub_div_absNorm_cpow_mem_slitPlane ((ha w).trans_eq (Real.rpow_zero _).symm)
+        (by simpa using ht))
   have hP_analytic : AnalyticAt ℂ P 1 := by
     fun_prop (disch := simp [IsDedekindDomain.HeightOneSpectrum.ne_bot])
   have hP_one : P 1 ≠ 0 := prod_ne_zero_iff.mpr fun w _ ↦ by simpa using h_factor_ne le_rfl w
@@ -269,8 +270,8 @@ lemma eulerProd_ne_zero_and_abs_log_norm_le (ha : ∀ v : FinPlace K, ‖a v‖ 
         2 * 2 ^ (2 - σ) * (Ideal.absNorm v.asIdeal : ℝ) ^ (-(2 : ℝ)) := by
     have hq : (2 : ℝ) ≤ Ideal.absNorm v.asIdeal := mod_cast v.one_lt_q
     calc _ ≤ 3 / 2 * (Ideal.absNorm v.asIdeal : ℝ) ^ (-σ) :=
-          TauCeti.norm_neg_log_one_sub_div_absNorm_cpow_le (ha v) (by simpa using hs_one.le)
-            (by simpa using hs)
+          TauCeti.norm_neg_log_one_sub_div_absNorm_cpow_le ((ha v).trans_eq (Real.rpow_zero _).symm)
+            (by simpa using hs_one.le) (by simpa using hs)
       _ ≤ 2 * (Ideal.absNorm v.asIdeal : ℝ) ^ (-σ) := by gcongr; norm_num
       _ = 2 * (Ideal.absNorm v.asIdeal : ℝ) ^ (2 - σ) *
             (Ideal.absNorm v.asIdeal : ℝ) ^ (-(2 : ℝ)) := by

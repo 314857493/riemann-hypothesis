@@ -649,7 +649,7 @@ lemma schurMap_mem_largeWeightSubmodule (ρ : Fin k → ℤ) (t : ℤ)
     change U ≤ U.comap (schurMap O τ d c').toLin'
     rw [hc']
     refine largeWeightSubmodule_le_of_forall_leviMonomialValues τ ι hW fun a' j hj ↦ ?_
-    rw [mem_comap, toLin'_apply, mulVec_mulVec, ← schurMap_leviMonomialValues_mul]
+    rw [mem_comap, toLin'_apply', mulVecLin_apply, mulVec_mulVec, ← schurMap_leviMonomialValues_mul]
     exact schurMap_mulVec_single_mem_largeWeightSubmodule τ hj (leviMonomialValues τ ι d (a * a'))
   exact h_top.ge (mem_top (x := c))
 
@@ -747,7 +747,7 @@ lemma averagePart_conjSubst (h_adj : IsAdjointWeight η) (a : levi W τ)
 lemma range_dualOperator_monomial_le {α : Fin k × Fin k →₀ ℕ}
     (hα : t < weight (fun v : Fin k × Fin k ↦ ρ v.1) α) :
     (dualOperator τ η d (monomial α 1)).toLin'.range ≤ largeWeightSubmodule O τ ρ t d := by
-  rw [range_toLin', span_le]
+  rw [toLin'_apply', range_mulVecLin, span_le]
   rintro _ ⟨j, rfl⟩
   rw [← mulVec_single_one]
   by_cases hj : t < ∑ l : Fin d, ρ (j l)
@@ -806,7 +806,7 @@ lemma dualOperator_mulVec_mem_smul (h_adj : IsAdjointWeight η) {J : Ideal O}
   have h_stable : (J • U).map P.toLin' ≤ J • U := by
     rw [map_smul'']
     exact smul_mono_right J (map_le_iff_le_comap.2 (schurMap_mem_largeWeightSubmodule τ ι hW ρ t _))
-  rw [mem_comap, toLin'_apply, mulVec_mulVec, h_move, ← mulVec_mulVec]
+  rw [mem_comap, toLin'_apply', mulVecLin_apply, mulVec_mulVec, h_move, ← mulVec_mulVec]
   exact h_stable (mem_map_of_mem
     (dualOperator_mulVec_single_mem_smul τ ρ t η (hψ (a⁻¹).val (a⁻¹).prop) hj))
 
@@ -842,7 +842,7 @@ lemma averagePart_monomial_eq_zero_of_lt [IsDomain O] [ValuationRing O]
         rw [largeWeightTrace_apply, h_restrict]
     _ = trace O ((Fin d → Fin k) → O) (U.subtype ∘ₗ f) := trace_comp_comm' U.subtype f
     _ = (dualOperator τ η d (monomial α 1)).trace := by
-        rw [subtype_comp_codRestrict, trace_toLin'_eq]
+        rw [subtype_comp_codRestrict, toLin'_apply', trace_mulVecLin_eq]
 
 /-- Let `ψ♯` be the matrix on `U = (O ^ k)^{⊗ d}` whose entry at `(i, j)` is `η α` times the
 coefficient in `ψ` of `α = ∏ l, X (j l, i l)` if `τ (i l) = τ (j l)` for all `l`, and `0` otherwise.

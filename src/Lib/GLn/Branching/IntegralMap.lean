@@ -408,7 +408,7 @@ private lemma coeff_branchKernel_mem_range_detPowToPoly {c : ℤ} {η : WeylInde
     -- `μ` is the exponent of the monomial that `branchKernel_borelMul` gives for `β`; it is found
     -- by unification in the `simpa`, so it is left as a hole.
     exact ⟨θ, _, by simpa only [ite_mul, one_mul, neg_mul, zero_mul, branchKernel_borelMul,
-      Finsupp.prod, ↓reduceIte, tsub_self, Finsupp.coe_add, Pi.add_apply, X_pow_eq_monomial,
+      Finsupp.prod, ↓reduceIte, tsub_self, FunLike.coe_add, Pi.add_apply, X_pow_eq_monomial,
       Finsupp.single_add, ← monomial_sum_one, sum_add_distrib, Int.cast_comm, mul_assoc,
       β] using hθ⟩
   -- Compare the coefficients of `y ^ (μ + δ)` in `hθ`: the coefficient of `y ^ δ` in
@@ -423,10 +423,10 @@ private lemma coeff_branchKernel_mem_range_detPowToPoly {c : ℤ} {η : WeylInde
     rfl
   simpa only [detPowToPoly, LinearMap.coe_comp, Function.comp_apply, LinearMap.mulRight_apply,
     map_mul, eval_toPoly, dotProduct, weylEval, mulVec, map_apply, Int.cast_eq,
-    mul_comm (eval x _), AddMonoidAlgebra.coeff_smul, Finsupp.coe_smul, Pi.smul_apply, smul_eval,
+    mul_comm (eval x _), AddMonoidAlgebra.coeff_smul, FunLike.coe_smul, Pi.smul_apply, smul_eval,
     ← coeff_map, map_branchKernel, map_C, eval_X, eq_intCast, map_X, ← map_detPow C,
     ← map_nablaBasis C, eval_map, ← eval₂_comp, ← zsmul_eq_mul, ← Int.cast_comm,
-    AddMonoidAlgebra.coeff_sum, Finsupp.coe_finsetSum, Finset.sum_apply, Int.zsmul_eq_mul]
+    AddMonoidAlgebra.coeff_sum, FunLike.coe_sum, Finset.sum_apply, Int.zsmul_eq_mul]
     using h_shift
 
 /-- Let `c • (weylKernel n γ₁ P₁ * weylKernel n κ' P) = toPoly n κ₀ η` for an integer `c` and an
@@ -516,7 +516,8 @@ lemma exists_int_branching_of_weylKernel {c : ℤ} {η : WeylIndexFamily n κ₀
   refine MvPolynomial.funext fun x ↦ ?_
   -- By `hB_kernel` the left side is `c` times the kernel at `x` and `diag(g, s) y`, and the right
   -- side is a power of `s` times `c` times the kernel at `gᵀ x` and `y`.
-  simp only [toLin'_mul, LinearMap.coe_comp, Function.comp_apply, toLin'_apply, FitsRanks.refl,
+  simp only [toLin'_apply', mulVecLin_mul, LinearMap.coe_comp, Function.comp_apply, mulVecLin_apply,
+    FitsRanks.refl,
     schurDetExp_self, schur_mulVec_weylEval_of_schurDetExp_eq_zero, hB_kernel,
     branchKernel_blockScalar ι g s x y, transpose_apply, prod_mul_distrib, mul_smul, map_smul,
     LinearMap.smul_apply, detPowToPoly_smul_schur_mulVec g, smul_eval, eval_rowSubst,
@@ -619,7 +620,8 @@ private lemma eq_zero_of_branchingDefect_eq_zero {v : WeylIndexFamily N (γ + κ
     refine toLin'.injective (ext_schur_weylEval (rowEquivFin n) fun g ↦ ?_)
     have hd : IsUnit (d fun τ ↦ (g τ).valᵀ) :=
       IsUnit.prod_univ_iff.mpr fun τ ↦ (isUnit_det_transpose (g τ).val (g τ).det.isUnit).pow _
-    simpa only [G₀, toLin'_mul, LinearMap.coe_comp, Function.comp_apply, toLin'_apply,
+    simpa only [G₀, toLin'_apply', mulVecLin_mul, LinearMap.coe_comp, Function.comp_apply,
+      mulVecLin_apply,
       mulVec_mulVec _ weylGramOver, weylGramOver_mul_schur, ← mulVec_mulVec, mulVec_transpose,
       vecMul_vecMul, map_zero, LinearMap.zero_apply, x_mul_T, zero_vecMul,
       hd.smul_eq_zero] using (h_row fun τ ↦ (g τ).valᵀ).symm

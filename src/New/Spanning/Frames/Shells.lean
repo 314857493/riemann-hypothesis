@@ -100,7 +100,7 @@ private lemma Gauge.IsShell.le_inv_height_of_exists_gain {r : ℕ} {V e a : ℝ�
     a ≤ height⁻¹ * (V * e ^ r * Γ.loss ^ (3 * 10 ^ 8 * 𝔰.n ^ 4) * F.shellNormalization W) := by
   obtain ⟨g, hg, h_pay, h_bound⟩ := h_split
   have h_exp : g ^ F.volumeExponent ≤ g ^ (9 * 10 ^ 7 * 𝔰.n ^ 4) * e ^ r := by
-    grw [pow_le_pow_right_of_le_one' (hg.trans he) hr, pow_add, ← hg]
+    grw [pow_le_pow_right_of_le_one (hg.trans he) hr, pow_add, ← hg]
   have h_scale : Γ.loss ^ (29 * 10 ^ 7 * 𝔰.n ^ 4) * Γ.loss ^ (2 * 10 ^ 6 * 𝔰.n ^ 3) ≤
       Γ.loss ^ (3 * 10 ^ 8 * 𝔰.n ^ 4) := by
     rw [← pow_add]
@@ -214,7 +214,7 @@ theorem Gauge.IsShell.setLIntegral_formMajorant_le {S : Set T.G} {height τ : �
     F.headDensity j p q * ∫⁻ x in S, F.formMajorant j p q W x ∂F.groupMeasure ≤
       V * τ ^ F.volumeExponent * Γ.loss ^ (2 * 10 ^ 6 * 𝔰.n ^ 3) * height ^ (10 ^ 5 * 𝔰.n ^ 2) *
         F.shellNormalization W := by
-  have τ_lt : τ < 1 := lt_of_pow_lt_pow_left' (800 * 𝔰.n ^ 2) <| by
+  have τ_lt : τ < 1 := lt_of_pow_lt_pow_left (800 * 𝔰.n ^ 2) <| by
     rw [hτ, one_pow, ENNReal.inv_lt_one]
     exact (one_le_pow₀ Γ.one_le_loss).trans_lt h_remote
   -- This inequality gives every active point a vector of depth at least `τ⁻²` after the head.

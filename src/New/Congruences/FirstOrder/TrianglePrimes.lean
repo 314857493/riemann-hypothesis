@@ -106,7 +106,7 @@ independent. -/
 lemma New.Selmer.linearIndependent_of_notMem_span_Iio {F V J : Type} [DivisionRing F]
     [AddCommGroup V] [Module F V] [LinearOrder J] {v : J → V}
     (hv : ∀ j : J, v j ∉ Submodule.span F (v '' Set.Iio j)) : LinearIndependent F v := by
-  refine linearIndependent_iff_finset_linearIndependent.2 fun s ↦ (?_ : LinearIndepOn F v s)
+  refine linearIndependent_iff_linearIndepOn_finset.2 fun s ↦ ?_
   induction s using Finset.induction_on_max with
   | empty => simp
   | insert j s h_lt ih =>

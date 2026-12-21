@@ -330,7 +330,9 @@ lemma atPlace_iterate_galoisGf_mem_localIntGL (i : ℕ) {k : Gf E' n}
     ((galoisGf σ)^[i] k).atPlace u ∈ localIntGL n u := by
   induction i generalizing k with
   | zero => exact hk
-  | succ i ih => exact ih ((map_locMap_mem_intGL_iff _).2 hk)
+  | succ i ih =>
+    rw [Function.iterate_succ_apply]
+    exact ih ((map_locMap_mem_intGL_iff _).2 hk)
 
 /-- If every `g ≠ 1` in the Galois group moves `u`, then `E_w → E'_u` is onto, where `w` is the
 place below `u`. -/

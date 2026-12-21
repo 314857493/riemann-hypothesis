@@ -281,7 +281,8 @@ lemma IsLocalGalois.stabilizer_le_ker_of_pow_eq_one (hπ : IsUniformizer A π.va
   obtain ⟨M, card_dvd⟩ : ∃ M : ℕ, f.ker.index ∣ n ^ M := by
     have h_finite := quotient_finite_of_isOpen _ hf
     -- Every element of the finite quotient by `f.ker` has order dividing `n`.
-    exact IsPGroup.exists_card_dvd_pow fun g ↦ ⟨1, g.ind' (by simp [← mk_pow, hP])⟩
+    exact IsPGroup.exists_card_dvd_pow fun g ↦
+      ⟨1, QuotientGroup.induction_on g (by simp [← mk_pow, hP])⟩
   obtain ⟨y₁, rfl⟩ := exists_pow_nat_eq y (n ^ M)
   rw [← pow_mul] at hy
   have hN : A.valuation ↑(n ^ M * n) = 1 := by aesop

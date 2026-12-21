@@ -212,7 +212,8 @@ private lemma pull_mk₀_comp_contractionPow_one_eq_pull_extClass_oneSubMu
     let z := ((unimodular (d := 1)).toFunctor.map q) y
     obtain ⟨w, hw_smul, hω_app⟩ := hω (HodgeTatePair.toHodgeTest.obj X) z
     simp [D, α, ← Functor.map_comp]
-    erw [AddMonoidHom.add_apply]
+    -- the instance `IsAddApply` is not found by unification here, so it is given
+    erw [add_apply (self := AddMonoidHom.instIsAddApply)]
     iterate 4 erw [AddMonoidHom.comp_apply]
     have h_map : (N.map q).hom (.of y) =
         FreeAddCommGroup.of (((unimodular (d := 1)).toFunctor.map q) y) := by
@@ -489,7 +490,7 @@ lemma teichmullerCoordinate_comp_proj_charTwist (c : PadicTest) (i : Bool)
       (((algebraMap OFlat (AddMonoidAlgebra OFlat ℚ≥0)).toMonoidHom.comp
         (epsPow.comp g.toMultiplicative)) *
         AddMonoidAlgebra.of OFlat ℚ≥0) (AddMonoidAlgebra.of OFlat ℚ≥0 (.ofAdd 1))) = _
-    simp only [AddMonoidAlgebra.lift_of, MonoidHom.mul_apply, _root_.map_mul]
+    simp only [AddMonoidAlgebra.lift_of, mul_apply, _root_.map_mul]
     exact congrArg (fun z ↦ z * t.down.hom (.single 1 1)) (t.down.hom.commutes (epsPow sign))
   apply ULift.down_injective
   funext j
@@ -659,7 +660,7 @@ private lemma projSpace.discsToLineSubInfty_apply
   let m := ((freeAb.map (discsToLine a)).app c).hom
   let o := ((origin ⟨false⟩ twoDiscs).app c).hom
   change (m - m.comp o) (.of u) = _
-  exact (AddMonoidHom.sub_apply m (m.comp o) _).trans
+  exact (sub_apply m (m.comp o) _).trans
     (congrArg₂ (· - ·) (freeAb.map_of ..) ((congrArg m ho).trans (freeAb.map_of ..)))
 
 /-- `New.Variety.projSpace.discsToLineSubInfty a` kills the image of the gluing map: the point goes
@@ -905,7 +906,7 @@ private lemma teichmullerCoordinate_cancel_twist (c : PadicTest)
     change AddMonoidAlgebra.lift OFlat (AddMonoidAlgebra OFlat ℚ) ℚ
       (((algebraMap OFlat (AddMonoidAlgebra OFlat ℚ)).toMonoidHom.comp epsPow) *
         AddMonoidAlgebra.of OFlat ℚ) (AddMonoidAlgebra.of OFlat ℚ (.ofAdd 1)) = _
-    rw [AddMonoidAlgebra.lift_of, MonoidHom.mul_apply, MonoidHom.comp_apply, epsPow_one]
+    rw [AddMonoidAlgebra.lift_of, mul_apply, MonoidHom.comp_apply, epsPow_one]
     rfl
   change (1 - mulMu c _) * teichmullerLift c
       (t.hom ((charTwist epsPow (AddMonoidHom.id ℚ)).hom ((discToTorus NNRat.coeHom).hom s))) =
@@ -1022,7 +1023,7 @@ private lemma projSpace.neg_torusMap_comp_eq_gluing_comp :
   change I.hom (D.hom (((-torusMap A hA_inv).app c).hom (.of u))) =
     ((projFirst ≫ freeAb.map (A ≫ whiskerRight proj (affineSpace k 1))).app c).hom
       ((gluing.app c).hom (.of u))
-  erw [NatTrans.app_neg, AddCommGrpCat.hom_neg, AddMonoidHom.neg_apply]
+  erw [NatTrans.app_neg, AddCommGrpCat.hom_neg, neg_apply]
   obtain ⟨⟨_ | _⟩, t⟩ := u
   · erw [torusMap_app_false, gluing_apply_point c t, projFirst_comp_map_app_false, neg_zero,
       map_zero]
@@ -1057,7 +1058,7 @@ private lemma projSpace.oneSub_comp_neg_torusMap_ofCoord
   have ht : T.hom (.of u) = .of u - .of u' := freeAb.desc_of ..
   change G.hom (((-torusMap A hA_inv).app c).hom (T.hom (.of u))) =
     (oneSubMu.app c).hom ((κ.app c).hom ((gluing.app c).hom (.of u)))
-  erw [NatTrans.app_neg, AddCommGrpCat.hom_neg, AddMonoidHom.neg_apply, ht, _root_.map_sub,
+  erw [NatTrans.app_neg, AddCommGrpCat.hom_neg, neg_apply, ht, _root_.map_sub,
     _root_.map_neg, _root_.map_sub, neg_sub]
   obtain ⟨⟨_ | _⟩, t⟩ := u
   · erw [torusMap_app_false, gluing_apply_point c t, hκ]

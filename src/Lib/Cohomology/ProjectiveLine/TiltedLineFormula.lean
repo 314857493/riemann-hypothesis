@@ -1193,7 +1193,7 @@ lemma exists_isTodaCancellation_etaClass [Algebra A ℂ_[ℓ]] :
           c.genericStructureMap (algebraMap A ℂ_[ℓ]
               ((compatibleRootsOfUnity (ℓ := ℓ) (A := A)).val (.ofAdd s) : A)) *
             ρ c (y'.down.hom (of OFlat ℚ (.ofAdd s))) := by
-        rw [lift_of, MonoidHom.mul_apply, map_mul, map_mul, ← hχ, ← ρ_const]
+        rw [lift_of, _root_.mul_apply, map_mul, map_mul, ← hχ, ← ρ_const]
         exact congrArg (fun z ↦ ρ c z * _) (y'.down.hom.commutes _)
       -- `tateGen` is the family of these roots of unity by definition.
       have h_tateGen : ((τ (FreeAddCommGroup.of PUnit.unit)).val s).down.toMul.val =

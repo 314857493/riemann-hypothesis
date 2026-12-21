@@ -2,7 +2,7 @@ module
 
 import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.MeasureTheory.Group.Measure
-import TauCeti.RepresentationTheory.HeckeOperator
+import TauCeti.RepresentationTheory.HeckeOperator.Basic
 public import TauCeti.RepresentationTheory.Induction.Mackey.Subgroup
 import TauCeti.Topology.Algebra.Group.DoubleCoset
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic

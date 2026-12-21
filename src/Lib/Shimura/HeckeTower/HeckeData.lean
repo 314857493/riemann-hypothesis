@@ -735,7 +735,7 @@ lemma IsSignedFrameFor.similitude_and_root_norm (h : IsSignedFrameFor x ℓ β)
     (y.map (Φ w)).mul_inv_eq_iff_eq_mul.1 hJ_fixed
   obtain ⟨u, hu_ne, hu⟩ : ∃ u : n → ℂ, u ≠ 0 ∧ r • u = y.val.map (Φ w) *ᵥ u := by
     have hroot : (y.val.charpoly.map (Φ w)).IsRoot r := Polynomial.isRoot_of_mem_roots hr
-    rw [← charpoly_map, ← charpoly_toLin', ← End.hasEigenvalue_iff_isRoot_charpoly] at hroot
+    rw [← charpoly_map, ← charpoly_mulVecLin, ← End.hasEigenvalue_iff_isRoot_charpoly] at hroot
     exact hroot.exists_hasEigenvector.imp fun u hu ↦ ⟨hu.2, hu.apply_eq_smul.symm⟩
   -- Pair `h_form` with `u` and `J u`: the left side is `r * star r` times the positive number
   -- `q = uᴴ (Φ w β * J) u` by `h_comm` and `hu`, and the right side is `c * q`.
@@ -934,7 +934,7 @@ lemma eq_one_of_reduceAt_eq_one {E : Type} [Field.{0} E] [CMType E] {w : ι → 
       mem_iInf.2 fun a ↦ intGL.map_eq_one.1 (h_red a) i j
     exact Submodule.mem_map_of_mem h_entry_mem
   have h_under : under (𝓞 E) J ≤ ∏ i : ι, (w i).asIdeal := by
-    simp [J, IsConcreteLE.le_iff, mem_prod_finPlace_iff hw]
+    simp [J, IsMemLE.le_iff_mem_imp_mem, mem_prod_finPlace_iff hw]
   obtain ⟨t, ht_eq, ht_mem⟩ := exists_eq_trace_sub_one_mem_of_mem_congruenceGL h_cong h_under
   exact Subtype.ext (Units.ext (NumberField.IsCMField.eq_one_of_trace_sub_one_mem h_isom
     (by rwa [map_prod]) ht_mem ht_eq))

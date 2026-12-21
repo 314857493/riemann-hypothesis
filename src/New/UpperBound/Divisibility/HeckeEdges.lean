@@ -520,7 +520,7 @@ lemma heckeSplit_apply_rep [Fintype (ParahoricCosets (valuationRingAt l) k r)]
   simp only [h_sum, AddSubmonoidClass.coe_finsetSum, Finset.sum_apply]
   refine sum_congr rfl fun b _ ↦ ?_
   change φ.val (C.rep x * ofSplitPlace hl (δ b.out)) = _
-  rw [C.rep_mul_edgeStep_eq, levelSpace_smoothFormRep_apply hφ, MonoidHom.one_apply, one_smul]
+  rw [C.rep_mul_edgeStep_eq, levelSpace_smoothFormRep_apply hφ, one_apply, one_smul]
 
 end HeckeEdges
 

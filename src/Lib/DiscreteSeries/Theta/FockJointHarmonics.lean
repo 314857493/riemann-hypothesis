@@ -384,7 +384,7 @@ theorem DiscreteSeries.polarization_self_eq_smul_of_isCompactPrimitive {s : ℤ�
     rw [← inner_smul_right, ← inner_add_right, ← pol_diag]
     exact inner_polarization_eq_zero hl h_prim h_harm s rfl
   have pol_zero : T.polarization P a a (-s) = 0 := inner_self_eq_zero.1
-    ((add_eq_zero_iff_of_nonneg inner_self_nonneg_complex inner_nonneg).1 orth).1
+    ((add_eq_zero_iff_of_nonneg_left inner_self_nonneg_complex inner_nonneg).1 orth).1
   refine ⟨by rw [pol_diag, pol_zero, zero_add], fun c hc ↦ ?_⟩
   rw [pol_zero, inner_zero_left] at inner_eq
   exact inner_self_eq_zero.1

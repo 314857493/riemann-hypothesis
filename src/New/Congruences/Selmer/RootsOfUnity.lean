@@ -63,7 +63,7 @@ private abbrev ennrealToWithTop : ℝ≥0∞ →+ WithTop ℝ :=
 if and only if `a ≤ b`. -/
 private lemma ennrealToWithTop_le_iff {a b : ℝ≥0∞} :
     ennrealToWithTop a ≤ ennrealToWithTop b ↔ a ≤ b :=
-  WithTop.map_le_iff _ NNReal.coe_le_coe
+  WithTop.map_le_map_iff _ NNReal.coe_le_coe
 
 /-- On elements of `PadicAlgCl ℓ` with `‖z‖ ≤ 1`, `normAddVal ℓ z` agrees with
 `ennrealToWithTop (ellVal z)`. -/

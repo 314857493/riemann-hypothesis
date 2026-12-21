@@ -507,7 +507,7 @@ theorem IsKummerMap.hasKummerType {ν e : ℕ} {I : Type} [Finite I] {x : I → 
     rw [map_add, h_val, h_val, h_val, map_mul,
       hy.map_mul _ (toGalPlus_mem_cyclotomicKerPlus_iff.2 ha) _
         (toGalPlus_mem_cyclotomicKerPlus_iff.2 hb)]
-    exact AddMonoidHom.add_apply _ _ _
+    rfl
   · -- At `c` the factor is `-1`.
     have h_cyc : cyclotomicPlusMod ℓ E ν (conjPlus E) = 1 :=
       cyclotomicPlusMod_eq_one ν (cyclotomicPlus_eq_one_of_isComplexConj isComplexConj_conjPlus)

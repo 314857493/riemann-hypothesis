@@ -128,6 +128,10 @@ variable [NumberField E]
 instance search is too slow to find it. -/
 instance isIntegral_rat : Algebra.IsIntegral ℚ E := .of_finite ℚ E
 
+/-- `E` is the fraction field of its ring of integers. Mathlib derives this from
+`Algebra.IsAlgebraic ℚ E`, a slow search that is repeated for every completion `LocField w`. -/
+instance isFractionRing_ringOfIntegers : IsFractionRing (𝓞 E) E := inferInstance
+
 /-- The set of finite places of E, that is, nonzero prime ideals of its ring of integers. -/
 abbrev FinPlace : Type _ := HeightOneSpectrum (𝓞 E)
 
@@ -168,7 +172,7 @@ def ResField : Type _ := IsLocalRing.ResidueField (LocInt w)
 /-- The absolute norm of the prime ideal w, that is, the order of its residue field. -/
 abbrev FinPlace.q : ℕ := w.asIdeal.absNorm
 
-@[simp] lemma FinPlace.one_lt_q : 1 < w.q := NumberField.HeightOneSpectrum.one_lt_absNorm w
+@[simp] lemma FinPlace.one_lt_q : 1 < w.q := Ideal.one_lt_absNorm w.ne_bot w.isPrime.ne_top
 
 /-- For any finite place `w`, `w.q - 1` is strictly positive. -/
 lemma FinPlace.q_sub_one_pos : 0 < w.q - 1 := Nat.sub_pos_of_lt w.one_lt_q

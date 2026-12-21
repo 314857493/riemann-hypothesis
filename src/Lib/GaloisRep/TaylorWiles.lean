@@ -472,7 +472,7 @@ lemma formsOfLevel_le_of_eigensystem {N : Submodule ℂ (V.forms κ)}
             heckeSplit (V.formTranslation κ) hw j (D.repOff k f) :=
           (heckeSplit_comm_of_atPlace_mem hw j hf_sph h_comp_int).symm
         _ = (1 : ↥(levelOf L ⊥) →* ℂ) k • heckeSplit (V.formTranslation κ) hw j f := by
-          rw [h_fix, MonoidHom.one_apply, one_smul]
+          rw [h_fix, one_apply, one_smul]
   · refine span_le.mpr ?_
     rintro f ⟨hf, P, hP⟩
     obtain ⟨x, hfx, hf_ne⟩ : ∃ x : Isotypic V κ, f ∈ x.val ∧ f ≠ 0 :=

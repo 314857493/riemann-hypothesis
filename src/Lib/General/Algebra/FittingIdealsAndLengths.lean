@@ -382,7 +382,7 @@ lemma exists_matrix_addVal_det_le_length (L : Submodule O (n → O)) (ha : a ≠
       ext_iff_mulVec.2 fun v ↦ ?_⟩
     -- `g` is multiplication by `a`, with values in `L`.
     have hgb : g (b v : n → O) = a • b v := rfl
-    simpa [← toLin'_apply, symm_apply_eq] using hgb
+    simpa [← mulVecLin_apply, symm_apply_eq] using hgb
   have hN : N.det ≠ 0 := fun h_zero ↦ by simpa [h_zero, ha, eq_comm] using congrArg det hNM
   let Nt : End O (n → QuotSpan a) := Nᵀ • 1
   have h_pair (v : n → O) (x : n → QuotSpan a) :

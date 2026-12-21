@@ -757,7 +757,7 @@ def gauge (α : Aˣ := 1) (hα : α.val ∈ integers := by simp)
   loss := 2 / P.modulus α
   isCompact_ofSize j := isCompact_O.preimage_smul (α ^ j)
   two_le_loss := two_le_two_div_modulus hα
-  loss_ne_top := by simp [div_eq_top]
+  loss_ne_top := by simp [div_eq_top_iff]
   pairs_le := h.zeta_le_and_le_card.2.1
   one_le_kernelBound := by simp [data_normalised]
   levelUnit_mem_ofSize := by simp [hα, h.integral_data, mul_mem]

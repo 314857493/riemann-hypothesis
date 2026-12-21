@@ -165,7 +165,9 @@ private lemma exists_twisted_conj_diag_and_twistedNorm_conj [CompactSpace 𝒪[F
   have h_iterate (i : ℕ) (k : GL (Fin N) F) : (map (n := Fin N) σ)^[i] k = k.map (σ ^ i) := by
     induction i generalizing k with
     | zero => rfl
-    | succ i ih => exact ih (k.map σ)
+    | succ i ih =>
+      rw [Function.iterate_succ_apply', ih, pow_succ', RingHom.mul_def, GeneralLinearGroup.map_comp,
+        MonoidHom.comp_apply]
   have h_period (k : GL (Fin N) F) : (map (n := Fin N) σ)^[p] k = k := by
     simp [h_iterate, hσ, RingHom.one_def]
   obtain ⟨k, hk, d, hd, h_conj⟩ := exists_inv_mul_mul_map_eq_diagGL_mul ht_mono σ hv

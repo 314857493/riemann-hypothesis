@@ -703,7 +703,7 @@ lemma exists_rowColExchangeIdentity_removing_planes (U : Space E b u) (V' : Spac
     {y : PairFock E s' u} (h_rel : RowColExchangeIdentity W' V' U μ σ' x y ℓ) :
     ∃ x₀ : PairFock E s t, RowColExchangeIdentity W V U μ σ x₀ (realSlice A U 0 y) ℓ := by
   -- Strong induction on the number of planes.
-  induction' hd : card p using Nat.strongRec with d ih generalizing p n n' r r'
+  induction hd : card p using Nat.strongRec generalizing p n n' r r' with | ind d ih => ?_
   obtain _ | _ | d := d
   · cases card_ne_zero hd
   · -- One plane: index it by `Unit`.

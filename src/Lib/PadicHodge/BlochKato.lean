@@ -803,7 +803,7 @@ lemma rank_comap_frob_sub_prod_eq {ι : Type} {k : ι → ℤ}
   rw [Φ.rank_comap, hΦ_range, top_inf_eq, hΦ_ker,
     rank_range_of_injective _ (fun f₁ f₂ h ↦
       funext fun i ↦ (algebraMap ℚ_[p] Bmax).injective (congrFun h i)),
-    h_prod, rank_eq_of_surjective fst_surjective, ker_fst,
+    h_prod, rank_eq_of_surjective fst_surjective, ker_fst, ← range_inr,
     rank_range_of_injective _ inr_injective]
 
 omit [Free ℤ_[p] T] [Module.Finite ℤ_[p] T] in

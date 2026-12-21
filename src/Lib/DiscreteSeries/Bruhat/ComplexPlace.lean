@@ -368,7 +368,7 @@ lemma star_dotProduct_hyperboloidPoint {Γ : ℝ} {c : ℂ} (hΓ : 0 ≤ Γ + �
   have h_point : TauCeti.hyperboloidPoint 𝔰.ϱ 𝔰.k₀ Γ (c, h) = hyperboloidPoint Γ (c, u) := by
     funext x; rcases x with a | ((i | j) | a) <;> (try cases j) <;>
       simp [hyperboloidPoint, inclMatrix, Matrix.one_apply, mulVec, dotProduct, h]
-  simpa [h_point, TauCeti.splitGram_eq_fromBlocks, splitGram, hyperbolicGram, show
+  simpa [h_point, TauCeti.hyperbolicGram_eq_fromBlocks, splitGram, hyperbolicGram, show
     TauCeti.middleGram 1 = 𝔰.middleGram (1 : ℂ) by ext (i | i) (j | j) <;> simp [middleGram]]
     using TauCeti.star_hyperboloidPoint_dotProduct_splitGram_mulVec_hyperboloidPoint (ϱ := 𝔰.ϱ)
       𝔰.k₀ hΓ h

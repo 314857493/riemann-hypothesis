@@ -439,7 +439,7 @@ lemma exists_measurePreserving_linearEquiv_freeEntries :
       (fun x ↦ ‖rows q x.1 x.2‖ ^ 2) (fun a b ↦ q.2 b a ^ 2) h_pair
   have h_inj : Injective E₀ := (injective_iff_map_eq_zero E₀).2 fun q hq ↦ by
     have h_zero : ∑ a, ∑ i, ‖q.1 a i‖ ^ 2 + ∑ a, ∑ b, q.2 a b ^ 2 = 0 := by simp [← h_isometry, hq]
-    rw [add_eq_zero_iff_of_nonneg (by positivity) (by positivity)] at h_zero
+    rw [add_eq_zero_iff_of_nonneg_left (by positivity) (by positivity)] at h_zero
     simpa [Finset.sum_eq_zero_iff_of_nonneg, Finset.sum_nonneg, sq_nonneg, ← Matrix.ext_iff,
       Prod.ext_iff] using h_zero
   -- Each complex coordinate counts twice in the dimension.

@@ -445,14 +445,15 @@ lemma New.exists_trace_mul_weightRep_eq_of_twistedNorm_eq [DecidableEq n] (hσ :
   · -- Both traces equal `trace (G 0 (j γ))` via the cyclic-shift Kronecker trace identity.
     have h_char : ((stdSpace E n).weightRep κ.fst κ.snd γ).trace ℂ (WeylIndex n κ.fst → ℂ) =
         trace (G 0 (j γ)) := by
-      rw [LinearMap.ext (g := toLin' _) (stdSpace_weightRep_apply γ), trace_toLin'_eq]
+      rw [LinearMap.ext (g := mulVecLin _) (stdSpace_weightRep_apply γ), trace_mulVecLin_eq]
       refine congrArg (fun g ↦ trace (weylRep κ.fst κ.snd g)) (funext fun v ↦ Units.ext ?_)
       ext a b
       change ((Φ v).comp conj) ((γ : Matrix n n E) a b) =
         (φ v) ((σ ^ 0 : Gal(E'/E)) (algebraMap E E' ((γ : Matrix n n E) a b)))
       rw [pow_zero, AlgEquiv.one_apply, lift_algebraMap_apply]
     have h_iter (l : ℕ) (x : U 1) : ((G 0).comp (U 1).subtype) (ω^[l] x) = G l x :=
-      Nat.rec (fun _ ↦ rfl) (fun l ih x ↦ (ih _).trans (h_G_succ l x)) l x
+      Nat.rec (fun _ ↦ rfl) (fun l ih x ↦ by
+        rw [Function.iterate_succ_apply]; exact (ih _).trans (h_G_succ l x)) l x
     simp_rw [h_tensor, End.mul_eq_comp, ← mulVecLin_mul, submatrix_mul_equiv, trace_mulVecLin_eq]
     refine (A.sum_comp (diag (P * _))).trans ?_
     rw [← trace, show (fun l : Fin (k + 1) ↦ G l δ) = _ from funext fun l ↦ (h_iter l δ).symm,
@@ -490,7 +491,10 @@ lemma New.twistedNorm_inv_mul_mul_galoisGf {E E' n : Type*} [Field E] [CMType E]
       ((galoisGf σ)^[k] y).val = y.val.map (adeleMap ↑σ ^ k) := by
     induction k generalizing y with
     | zero => rfl
-    | succ k ih => exact ih (galoisGf σ y)
+    | succ k ih =>
+      rw [Function.iterate_succ_apply', pow_succ', RingHom.mul_def, GeneralLinearGroup.map_comp,
+        MonoidHom.comp_apply, ← ih]
+      rfl
   refine twistedNorm_conj _ _ (Subtype.ext ?_) _
   rw [h_iter, adeleMap_pow_finrank_eq_one]
   rfl

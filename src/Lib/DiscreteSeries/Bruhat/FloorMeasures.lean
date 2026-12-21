@@ -198,11 +198,13 @@ vector on the floors at least a + 1 and β is skew-adjoint. Then s ν(v, β) = �
 the block of s on the floors at least a + 1 applied to v. -/
 lemma mul_heisenbergElem (h : s ∈ floorGroup (a + 1)) :
     s * heisenbergElem a p =
-      heisenbergElem a (s.val.val.toSquareBlockProp (a + 1 ≤ floorOf ·) *ᵥ p.1, p.2) * s := by
+      heisenbergElem a (s.val.val.toBlock (a + 1 ≤ floorOf ·) (a + 1 ≤ floorOf ·) *ᵥ p.1, p.2) *
+        s := by
   -- `s` fixes `e_a`, keeps the form and acts on `V_(a+1)` by its block
   set v : 𝔰.BesselIndex → A := inclMatrix A (↑) *ᵥ p.1 with hv
   have h_block :
-      inclMatrix A (↑) *ᵥ s.val.val.toSquareBlockProp (a + 1 ≤ floorOf ·) *ᵥ p.1 = s.val.val *ᵥ v :=
+      inclMatrix A (↑) *ᵥ s.val.val.toBlock (a + 1 ≤ floorOf ·) (a + 1 ≤ floorOf ·) *ᵥ p.1 =
+        s.val.val *ᵥ v :=
     inclMatrix_mulVec_floor_block a.isLt h p.1
   have h_fix : s.val.val *ᵥ Pi.single (inl a) (1 : A) = Pi.single (inl a) 1 := by
     ext i
@@ -741,7 +743,7 @@ their volume. -/
 lemma measurePreserving_floor_block_mulVec [H : IsHermitianUnit T.splitGram]
     (h : s ∈ floorGroup l) :
     MeasurePreserving fun v : { a // l ≤ floorOf a } → A ↦
-      (s : GL 𝔰.BesselIndex A).val.toSquareBlockProp (l ≤ floorOf ·) *ᵥ v := by
+      (s : GL 𝔰.BesselIndex A).val.toBlock (l ≤ floorOf ·) (l ≤ floorOf ·) *ᵥ v := by
   -- `s` is block triangular with the identity on the indices of floor below `l`, so the block has
   -- the determinant of `s`, which has norm one
   have outside : s.val.val.toBlock (¬l ≤ floorOf ·) (¬l ≤ floorOf ·) = 1 := by
@@ -749,7 +751,7 @@ lemma measurePreserving_floor_block_mulVec [H : IsHermitianUnit T.splitGram]
     have h_entry : s.val.val i j = (1 : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A) i j :=
       h i j (by grind)
     simpa [toBlock_apply, Matrix.one_apply, Subtype.ext_iff] using h_entry
-  have h_det : s.val.val.det = (s.val.val.toSquareBlockProp (l ≤ floorOf ·)).det := by
+  have h_det : s.val.val.det = (s.val.val.toBlock (l ≤ floorOf ·) (l ≤ floorOf ·)).det := by
     rw [twoBlockTriangular_det' s.val.val (l ≤ floorOf ·) (by grind [one_apply_ne]), outside,
       det_one, mul_one]
   have h_unitary : s.val.val.det ∈ unitary A := (U.det (H.isUnit.map detMonoidHom) s).property

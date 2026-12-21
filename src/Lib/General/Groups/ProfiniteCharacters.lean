@@ -88,11 +88,11 @@ lemma expUnit_eq_one_iff {a : Multiplicative QZ} : expUnit a = 1 ↔ a = 1 :=
 /-- Let `A`, `B` and `W` be abelian groups with `W` divisible and `f : A →+ B` a homomorphism, not
 necessarily injective. Every homomorphism `u : A →+ W` that kills the kernel of `f` is equal to
 `v ∘ f` for some homomorphism `v : B →+ W`. -/
-lemma exists_extend [DivisibleBy W ℤ] (f : A →+ B) (u : A →+ W) (h_ker : f.ker ≤ u.ker) :
+lemma exists_extend [IsDivisibleBy W ℕ] (f : A →+ B) (u : A →+ W) (h_ker : f.ker ≤ u.ker) :
     ∃ v : B →+ W, ∀ a : A, v (f a) = u a := by
   -- A divisible group is injective, so the map induced by `u` on `A ⧸ ker f` extends to `B`.
   obtain ⟨v, hv⟩ : ∃ v : B →+ W, v.comp (kerLift f) = QuotientAddGroup.lift f.ker u h_ker :=
-    (Module.Baer.of_divisible W).extension_property_addMonoidHom _ (kerLift_injective f) _
+    (Module.Baer.of_isDivisibleBy W).extension_property_addMonoidHom _ (kerLift_injective f) _
   exact ⟨v, fun a ↦ DFunLike.congr_fun hv (a : A ⧸ f.ker)⟩
 
 /-- An element of an abelian group that is killed by every homomorphism to `ℚ/ℤ` is zero. -/
@@ -348,7 +348,7 @@ lemma exists_hom_abelianLift_eq {X : Type*} [Group X] (s : Additive X →+ QZCha
   -- The class of `g x` is multiplicative in `x`, because characters separate the points.
   have h_mul (x y : X) : (g (x * y) : TopologicalAbelianization G) = g x * g y :=
     abelianization_ext fun χ ↦ by rw [map_mul, h_ab, h_ab, h_ab, ofMul_mul, map_add,
-      AddMonoidHom.add_apply, ofAdd_add]
+      add_apply, ofAdd_add]
   exact ⟨.mk' (fun x ↦ g x) h_mul, h_ab⟩
 
 /-- Let `G` be a profinite group and `C` a commutative group with continuous multiplication. A
@@ -381,7 +381,7 @@ open QuotientGroup
 homomorphism and `H` a subgroup of `G`. A homomorphism `θ : A → C` that is trivial at every `a` with
 `f a ∈ H` factors as `χ ∘ f` for some homomorphism `χ : G → C` trivial on `H`. -/
 lemma New.exists_monoidHom_extend {A G C : Type*} [CommGroup A] [CommGroup G] [CommGroup C]
-    [d : DivisibleBy (Additive C) ℤ] (f : A →* G) (θ : A →* C) (H : Subgroup G)
+    [d : IsDivisibleBy (Additive C) ℕ] (f : A →* G) (θ : A →* C) (H : Subgroup G)
     (h_triv : ∀ a : A, f a ∈ H → θ a = 1) :
     ∃ χ : G →* C, H ≤ χ.ker ∧ ∀ a : A, χ (f a) = θ a := by
   -- Extend `θ` from `A` to the quotient `G ⧸ H`, then pull it back to `G`.

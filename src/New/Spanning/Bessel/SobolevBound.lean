@@ -860,7 +860,7 @@ theorem New.RealPlace.lintegral_gramSection_integral_le {I : Type} [Fintype I]
     exact mul_le_mul'
       (mul_le_mul' (ENNReal.ofReal_le_ofReal (pow_le_pow_right₀ one_le (Nat.mul_le_mul_left 2 hi)))
         le_rfl)
-      (lintegral_mono fun y ↦ pow_le_pow_left' (eNorm_le_iff_norm_le.2 (norm_ψ_le i y)) 2)
+      (lintegral_mono fun y ↦ pow_le_pow_left (eNorm_le_iff_norm_le.2 (norm_ψ_le i y)) 2)
   have W_meas (i : List 𝔰.ConvolutionDerivIndex) : Measurable (W i) :=
     ((((ψ_meas i).comp measurable_snd).smul
       ((V (i.map Prod.fst)).continuous.measurable.comp

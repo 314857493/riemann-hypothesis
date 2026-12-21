@@ -439,7 +439,7 @@ private lemma exists_eq_add_mul_and_sub_derivative_mem {P : StandardEtalePair R}
   have eval_ψ (q : R[X]) : (q.map coeff).eval (ψ X) = ψ q := eval_at ψ.toRingHom rfl q
   have eval_w : (p.map coeff).eval (w (root P.f)) = w (AdjoinRoot.mk P.f p) :=
     eval_at (w.toRingHom.comp (AdjoinRoot.mk P.f)) (RingHom.ext hC) p
-  obtain ⟨k, hk⟩ := (p.map coeff).binomExpansion (ψ X) (-t)
+  obtain ⟨k, hk⟩ := (p.map coeff).binom_expansion (ψ X) (-t)
   simp only [show ψ X + -t = w (root P.f) by simp [hX], eval_w, derivative_map, eval_ψ] at hk
   refine ⟨ψ (derivative p) - k * t, ?_, ?_⟩
   · linear_combination -hk

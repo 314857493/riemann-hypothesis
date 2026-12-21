@@ -86,7 +86,7 @@ lemma nonempty_unitarySignFrameY : Nonempty (UnitarySignFrame D.shape (D.signsY 
              convert! hp_form
              simp [← ext_iff, gradedGram, Shape.besselIndexEquiv, splitGram, middleGram,
                Fin.rev, Matrix.one_apply]
-             lia
+             grind
            mem_unitary := ⟨hp_unitary rfl, Units.inv_mul _⟩ }⟩
 
 /-- An orthonormal frame with the signs of `Y₀`. -/

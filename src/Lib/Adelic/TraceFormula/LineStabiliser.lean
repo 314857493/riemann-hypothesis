@@ -683,7 +683,7 @@ lemma sum_lineTranslate [Fintype (ResField w)] [DecidableEq (ResField w)]
   have h_fixed :
       ∑ z : n → ResField w with z ≠ 0, lineTranslate i ρ y z ∈ levelSpace ρ (localIntGL n w) := by
     refine mem_levelSpace.2 fun k ↦ ?_
-    rw [MonoidHom.one_apply, one_smul]
+    rw [one_apply, one_smul]
     refine apply_sum_lineTranslate hy k (by simp) fun z ↦ ?_
     simp only [mem_filter_univ]
     exact (smul_ne_zero_iff_ne (reduceGL k)).symm

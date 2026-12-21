@@ -103,7 +103,7 @@ lemma exists_residue_torsion_emb (w : HeightOneSpectrum (𝓞 E)) :
         Nat.card (n → ResField w) := by
       rw [card_torsionBySet_adelicTorsion w.ne_bot, card_fun, card_ResField, card_eq_fintype_card]
     have h_le : ρ.range ≤ torsionBySet (𝓞 E) (AdelicTorsion E n) w.asIdeal := by
-      simp +contextual [IsConcreteLE.le_iff, ← map_smul, funext_iff, Algebra.smul_def, h_inj,
+      simp +contextual [IsMemLE.le_iff_mem_imp_mem, ← map_smul, funext_iff, Algebra.smul_def, h_inj,
         algebraMap_ResField_eq_zero]
     exact SetLike.ext' (Finite.eq_of_subset_of_card_le
       (finite_of_card_ne_zero (h_card.trans_gt card_pos).ne') h_le
@@ -256,7 +256,7 @@ lemma mem_torsionBySet_of_pow_smul_eq_zero_of_torsionClass_inv_mulVec_eq_zero
     exact mul_le_mul' ((intValuation_le_pow_iff_mem w.val a 1).mpr (by simpa using ha))
       (v_matrix_mul_le h_inv_entries (fun j _ ↦ h_zero j w.val) i i)
   -- At the other places `v` itself is integral.
-  refine mul_le_one' (u.intValuation_le_one a) ?_
+  refine mul_le_one (u.intValuation_le_one a) ?_
   by_cases hu_mem : D.β - b ∈ u.asIdeal
   · -- The matrix acts trivially at `u`: if `u` lay above the conjugate place, `w` would contain
     -- both `β - b` and its conjugate, which are coprime.

@@ -301,7 +301,7 @@ lemma isTraceNondeg_iff_ofGL (r : G →* GL n k) :
     rw [← Set.range_comp]; congr 1; exact funext fun g ↦ (hrg g).symm
   -- Pull the endomorphism criterion back along the matrix algebra equivalence.
   have htrace (x : Matrix n n k) : LinearMap.trace k (n → k) (e x) = x.trace :=
-    Matrix.trace_toLin'_eq x
+    Matrix.trace_mulVecLin_eq x
   rw [hrange, ← Submodule.map_span, e.surjective.forall]
   simp only [IsTraceNondeg, Submodule.mem_map, AlgEquiv.toLinearMap_apply, e.injective.eq_iff,
     exists_eq_right, ← hrg, ← map_mul, htrace, map_eq_zero_iff e e.injective]

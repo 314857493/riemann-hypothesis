@@ -458,6 +458,8 @@ instance : FiniteDimensional ℚ_[p] (adjoin ℚ_[p] (Set.range σ)) := by
   let σE : IntermediateField ℚ F := σ.toRatAlgHom.fieldRange
   have h_finite : FiniteDimensional ℚ σE :=
     σ.toRatAlgHom.equivFieldRange.toLinearEquiv.finiteDimensional
+  -- Given directly: instance search for `Module.Free` here times out.
+  have : Module.Free ℚ_[p] (adjoin ℚ_[p] (Set.range σ)) := Module.Free.of_divisionRing _ _
   exact rank_lt_aleph0_iff.mp
     ((σE.adjoin_rank_le_of_isAlgebraic_right ℚ_[p]).trans_lt (rank_lt_aleph0 ℚ σE))
 

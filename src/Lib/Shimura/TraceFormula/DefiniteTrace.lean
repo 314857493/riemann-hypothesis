@@ -95,7 +95,7 @@ private lemma New.pi_sum_apply_mem_coindV_inf_levelSpace {A G Γ W : Type*} [Fie
       equivariant γ g]
   · change (LinearMap.pi fun g ↦ ∑ γ ∈ S g, ρ γ) v g = 0
     rw [LinearMap.pi_apply, h_empty g hg, Finset.sum_empty, LinearMap.zero_apply]
-  · rw [rightRegular_apply_apply, MonoidHom.one_apply, one_smul, LinearMap.pi_apply,
+  · rw [rightRegular_apply_apply, one_apply, one_smul, LinearMap.pi_apply,
       LinearMap.pi_apply, invariant]
 
 /-- The trace of one term of the trace formula `New.trace_eq_weighted_sum`. Let `J : W → M` be
@@ -182,7 +182,7 @@ private lemma New.exists_sum_smul_comp_eq_self {A G Γ W M I : Type*} [Field A] 
     rw [← equivariant]
     -- right invariance under `k = g⁻¹ * (e γ * r i)`, evaluated at `g`
     have h_inv := congrFun (invariant ⟨g⁻¹ * (e γ * r i), (h_mem_S i g γ).mp hγ⟩) g
-    rwa [rightRegular_apply_apply, Pi.smul_apply, MonoidHom.one_apply, one_smul,
+    rwa [rightRegular_apply_apply, Pi.smul_apply, one_apply, one_smul,
       mul_inv_cancel_left] at h_inv
   calc
     ι (∑ i, w i • J i (ι ψ (r i))) g = (∑ i, w i * #(S i g)) • ι ψ g := by

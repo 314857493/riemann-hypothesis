@@ -687,7 +687,7 @@ lemma isRelAffine_ι_of_forall_map_mem_iff {U : Subfunctor Y}
   -- matching on the equation replaces `f` by the composite of `R → L` and `l`
   obtain ⟨⟨l⟩, ⟨⟩⟩ := unitPoints_le_range_reprMap L (Submonoid.closure N) B h_units
   have h_ker : span (algebraMap R L '' A) ≤ RingHom.ker l.hom :=
-    span_le.mpr (Set.forall_mem_image.mpr fun a ha ↦ by simpa using hfA a ha)
+    span_le.mpr (Set.forall_mem_image.mpr fun a ha ↦ hfA a ha)
   refine ⟨⟨ofHom (lift _ l.hom h_ker)⟩, ⟨rfl, SetCoe.ext (Y.map_comp_apply ..).symm⟩, ?_⟩
   -- uniqueness: `R → L` and `L → Q` are both epimorphisms of rings
   rintro ⟨g⟩ ⟨hg, -⟩

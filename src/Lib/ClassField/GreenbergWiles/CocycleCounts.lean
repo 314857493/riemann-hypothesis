@@ -85,7 +85,7 @@ lemma New.IsLargeLevel.exists_linearMap_factor_of_ker_le {l : ℕ} [Fact l.Prime
     ∃ v : B →ₗ[ZMod l] V, ∀ y : A, v (β y) = f y := by
   -- `f` descends to the range of `β`, a subspace of `B`, and extends linearly from there.
   have h_vanish : β.rangeRestrict.ker ≤ f.ker := by
-    simpa [ker_rangeRestrict, IsConcreteLE.le_iff] using h_ker_le
+    simpa [ker_rangeRestrict, IsMemLE.le_iff_mem_imp_mem] using h_ker_le
   let v₀ : β.range →+ V := liftOfSurjective _ β.rangeRestrict_surjective ⟨f, h_vanish⟩
   obtain ⟨v, hv⟩ := LinearMap.exists_extend (p := β.range.toZModSubmodule l) (v₀.toZModLinearMap l)
   refine ⟨v, fun y ↦ ?_⟩
@@ -207,7 +207,7 @@ private noncomputable def symbolIntertwiningMap {ι : Type} [Fintype ι]
           ext y
           · simpa [shiftedSymbols, ZMod.map_smul] using
               sum_equiv (.prodCongr 1 (.mulRight δ)) _ _ (by simp)
-          · simpa using δ.ind' hc_fixed⟩)
+          · simpa using (show (c : V) = W δ c from QuotientGroup.induction_on δ hc_fixed)⟩)
     fun _ _ ↦ by apply Representation.IntertwiningMap.ext; ext <;> simp [sum_add_distrib]
 
 /-- Let `W` be the action of `G ⧸ U` on `V` (that is, `V.ρ g = W g`), let `l` kill `V`, and let
@@ -374,7 +374,7 @@ private lemma exists_coboundary_map_ker_surjective {G K R J : Type} [Group G] [T
       simpa [← hg, h_triv, h_zero] using! (P.val.property.2.1 g x).symm
   have hf (P : r.ker) (g : G) (x : MulAction.orbitRel.Quotient U.1.1 (PlaceAboveLevel N)) :
       W g (f P x) = f P ((g : G ⧸ U.toOpenSubgroup.toSubgroup) • x) + P.val.val.2 g :=
-    x.ind' (P.val.property.2.1 g)
+    x.inductionOn (P.val.property.2.1 g)
   -- There the cocycle is a coboundary: average `f P` with `τ` along the orbit of `x₀`.
   have h_cob (P : r.ker) : P.val.val.2 ∈ (coboundaryMap V.ρ).toAddMonoidHom.range := by
     let x₀ : PlaceAboveLevel N := Classical.arbitrary _
@@ -394,7 +394,8 @@ private lemma exists_coboundary_map_ker_surjective {G K R J : Type} [Group G] [T
       { toFun F := ⟨⟨⟨⟨(F.val ⟦·⟧), 0⟩, by fun_prop,
           fun g x ↦ by simpa [hW] using! (F.property g ⟦x⟧).symm, by simp⟩,
           h_zero_ker _ rfl⟩, rfl⟩
-        invFun P := ⟨f P, fun δ ↦ δ.ind' (by simp [hf, Subtype.mk.inj P.property])⟩
+        invFun P := ⟨f P, fun δ ↦
+          QuotientGroup.induction_on δ (by simp [hf, Subtype.mk.inj P.property])⟩
         left_inv F := Subtype.ext (funext fun x ↦ x.inductionOn fun _ ↦ rfl)
         right_inv P := Subtype.ext <| Subtype.ext <| Subtype.ext <|
           Prod.ext rfl (congrArg Subtype.val P.property).symm }

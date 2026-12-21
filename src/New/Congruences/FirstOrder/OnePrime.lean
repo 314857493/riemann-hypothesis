@@ -267,7 +267,7 @@ lemma coeff_mul_C_sub_X_mul_C_of_notMem {J T : Type*} [CommRing T] (G : MvPolyno
       t * G.coeff (∑ i ∈ S, .single i 1) := by
   classical
   simp [mul_sub, ← mul_assoc, mul_comm _ (MvPolynomial.C _), MvPolynomial.coeff_mul_X',
-    Finsupp.finsetSum_apply, Finsupp.single_apply, hj]
+    sum_apply, Finsupp.single_apply, hj]
 
 /-- For `j ∉ S`, the coefficient of `X j ∏_{i ∈ S} X i` in `G (t - X j r)` is `t` times that in `G`
 minus `r` times the coefficient of `∏_{i ∈ S} X i` in `G`. -/
