@@ -4,7 +4,7 @@ import Mathlib.RingTheory.Finiteness.Nilpotent
 import TauCeti.Analysis.Matrix.Trace.BoundedDenominator
 import TauCeti.Analysis.Normed.Ring.Ultra
 import TauCeti.LinearAlgebra.Matrix.Diagonal.Factorization
-import TauCeti.RepresentationTheory.TraceLimit
+import TauCeti.RepresentationTheory.Trace.Limit
 public import Lib.GaloisRep.Main.LocalConditions
 public import Lib.PadicHodge.Limit.CrystallineLimit
 public import Lib.General.NumberTheory.PadicLimitsValuation
@@ -327,6 +327,12 @@ namespace New.GaloisRep
 variable {ℓ : ℕ} [ThePrime ℓ] {G m I : Type} [Group G] [Fintype m] [DecidableEq m]
   {r : G →* GL m (PadicAlgCl ℓ)} {ι : I → Type} [∀ η : I, Fintype (ι η)]
 
+/-- Elements of `ℤ_[ℓ]` have norm at most `1` in `PadicAlgCl ℓ`. -/
+private lemma norm_algebraMap_padicInt_le_one (c : ℤ_[ℓ]) :
+    ‖algebraMap ℤ_[ℓ] (PadicAlgCl ℓ) c‖ ≤ 1 := by
+  rw [IsScalarTower.algebraMap_apply ℤ_[ℓ] ℚ_[ℓ], PadicAlgCl.norm_extends]
+  exact c.prop
+
 /-- If the combinations of the traces of the `ρ η x` with coefficients `a η x` tend uniformly on `G`
 to `b` times the trace of `r`, they do so uniformly on the group ring `ℤ_ℓ[G]`: for each `ε > 0`,
 eventually along `F` the error is at most `ε` at every `y`. Representations act on the group ring
@@ -340,12 +346,10 @@ lemma eventually_trace_sub_sum_mem_closedBall {F : Filter I}
     {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ η : I in F, ∀ y : ℤ_[ℓ][G],
       b * (groupRingHom ⟨r⟩ y).trace - ∑ x : ι η, a η x * (groupRingHom (ρ η x) y).trace ∈
-        closedBall 0 ε := by
-  exact TauCeti.RepresentationTheory.eventually_trace_sub_sum_mem_closedBall
+        closedBall 0 ε :=
+  TauCeti.RepresentationTheory.eventually_trace_sub_sum_mem_closedBall
     (r := (Units.coeHom _).comp r) (ρ := fun η x ↦ (Units.coeHom _).comp (ρ η x).rep)
-    (fun c : ℤ_[ℓ] ↦ by
-      rw [IsScalarTower.algebraMap_apply ℤ_[ℓ] ℚ_[ℓ], PadicAlgCl.norm_extends]; exact c.prop)
-    h_conv hε
+    norm_algebraMap_padicInt_le_one h_conv hε
 
 /-- Linear relations pass to the limit. Let `r` have non-degenerate trace form, `F` be a proper
 filter, `S` a finite set of indices `l`, and let the traces of the `ρ η x` weighted by `a * c l`
@@ -363,12 +367,10 @@ lemma matrix_eq_zero_of_relation_of_limit (F : Filter I) [NeBot F]
     (hy_rel : ∀ (θ : I) (x : ι θ), ∑ l ∈ S, c l θ x • groupRingHom (ρ θ x) (y θ l) = 0)
     {M : Matrix m m (PadicAlgCl ℓ)}
     (hM_eq : ∀ θ : I, (∑ l ∈ S, b l • groupRingHom ⟨r⟩ (y θ l) : Matrix m m (PadicAlgCl ℓ)) = M) :
-    M = 0 := by
-  exact TauCeti.RepresentationTheory.matrix_eq_zero_of_trace_limit_relation
+    M = 0 :=
+  TauCeti.RepresentationTheory.matrix_eq_zero_of_trace_limit_relation
     (r := (Units.coeHom _).comp r) (ρ := fun η x ↦ (Units.coeHom _).comp (ρ η x).rep)
-    (fun c : ℤ_[ℓ] ↦ by
-      rw [IsScalarTower.algebraMap_apply ℤ_[ℓ] ℚ_[ℓ], PadicAlgCl.norm_extends]; exact c.prop)
-    hr_nondeg S (fun l _ ↦ h_conv l) y hy_rel hM_eq
+    norm_algebraMap_padicInt_le_one hr_nondeg S (fun l _ ↦ h_conv l) y hy_rel hM_eq
 
 end New.GaloisRep
 

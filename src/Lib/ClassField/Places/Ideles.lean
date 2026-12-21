@@ -378,7 +378,7 @@ instance : NonarchimedeanGroup (𝔸f K)ˣ :=
   have h_inj : Function.Injective fun (a : (𝔸f K)ˣ) (w : FinPlace K) ↦ a.val w := by aesop_cat
   have h_disconnected : TotallyDisconnectedSpace (𝔸f K)ˣ :=
     ⟨fun s _ h ↦
-      s.subsingleton_of_image h_inj (h.image (fun a w ↦ a.val w) (by fun_prop)).subsingleton⟩
+      s.subsingleton_of_image h_inj.injOn (h.image (fun a w ↦ a.val w) (by fun_prop)).subsingleton⟩
   have h_compact : CompactSpace (idelesUnitOff (∅ : Set (FinPlace K))) :=
     isCompact_iff_compactSpace.mp isCompact_idelesUnitOff_empty
   .nonarchimedean_of_emb (idelesUnitOff ∅).subtype

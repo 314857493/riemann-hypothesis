@@ -97,7 +97,7 @@ abbrev lValueData : LValueData D.E n where
   u1Char := p.character * ϑ.toAutChar
   tamePart := p.tamePart * ϑ.tamePart
   hasWeight := by simpa [H, le_negWeight] using p.hasWeight.mul ϑ.hasWeight
-  one_lt_card := by lia
+  one_lt_card := by grind
   unramified := by simp_all [levelPlaces, ϑ.tamePart_eq_one, tamePart_eq_one, range_chosenPlace]
 
 /-- The lift `φ` of `ν ϑ`, an algebraic form on the definite `U(n)` with the weight, level and level
@@ -509,11 +509,11 @@ theorem inner_thetaLift_constForm_self [WeilData E] (h_rank : 2 < Fintype.card n
 end LValueData
 
 /-- The Euler product `eulerProd placeSign` over the finite places of `E`, with the signs
-`placeSign`, does not vanish at `k` for natural `k > 1`. If `E` is unramified over its maximal real
-subfield `F` at the finite places, this product at `k` is `ζ_F(2 k)`. -/
-lemma eulerProd_placeSign_ne_zero {k : ℕ} (hk : 1 < k) :
-    eulerProd (K := E) placeSign k ≠ 0 := by
-  simp [eulerProd_eq_exp_neg_tsum_log_of_norm_le_one norm_placeSign_le (Nat.one_lt_cast.2 hk)]
+`placeSign`, does not vanish at any real `s > 1`. If `E` is unramified over its maximal real
+subfield `F` at the finite places, this product at `s` is `ζ_F(2 s)`. -/
+lemma eulerProd_placeSign_ne_zero {s : ℝ} (hs : 1 < s) :
+    eulerProd (K := E) placeSign s ≠ 0 := by
+  simp [eulerProd_eq_exp_neg_tsum_log_of_norm_le_one norm_placeSign_le hs]
 
 omit [DecidableEq n] in
 /-- For lift data `X` let the rank be `card n = 2 * k` with `1 < k`. The function `placeSign` gives
@@ -585,7 +585,8 @@ lemma LValueData.inner_trivialLift_self_eq_L [WeilData E]
     rw [show X.descentPair.charV = X.u1Char * WeilData.upsilonU1 ^ (card n / 2) from rfl,
       vacuumSum_eq_L_div_eulerProd X.hasWeight X.unramified h_rank.symm hk,
       X.eulerProd_indicator_placeSign h_rank hk, prod_inv_distrib, ← div_div, div_eq_mul_inv]
-  refine ⟨by simp [measureReal_univ_ne_zero, eulerProd_placeSign_ne_zero hk], ?_⟩
+  refine ⟨by simp [measureReal_univ_ne_zero, eulerProd_placeSign_ne_zero (Nat.one_lt_cast.2 hk)],
+    ?_⟩
   -- The mean square, the index and the omitted factors are collected into `N(Q) ^ (2 k - 1)`.
   rw [X.trivialLift_eq_smul_thetaLift, inner_smul_left, inner_smul_right, map_natCast,
     X.inner_thetaLift_constForm_self (by lia), h_euler, h_index,

@@ -18,7 +18,7 @@ with its current inputs) and keeps the rest. Exit 4 means a baseline was restore
 
 The record's immutable map and module manifest are checked against its SHA-256 values and
 against each other. Then, at the same time, the map is registered with `lake cache add`
-and the missing artifacts are downloaded by one 500-way curl process, each
+and the missing artifacts are downloaded by one 64-way curl process, each
 checked against the manifest's SHA-256 before it enters the cache (fetch-artifacts.py). Then one
 stock leantar process unpacks every module (after path checks), and `lake build --no-build`
 confirms that nothing would have to be compiled.
@@ -428,7 +428,7 @@ def download_failure(code, report):
         parts.append(f"{mismatches} of the downloads did not match the manifest's SHA-256")
     reason = ", and ".join(parts) or f"the downloader exited {code}"
     if any(line.endswith(": is unknown") for _, line in errors):
-        advice = "this curl is too old: lake exe cache get needs curl 7.71 or newer"
+        advice = "this curl is too old: lake exe cache get needs curl 7.73 or newer"
     elif curl == 23:
         advice = "writing the files failed: check free disk space and that .lake/cache is writable"
     elif mismatches:

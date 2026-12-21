@@ -1,5 +1,7 @@
 module
 
+import TauCeti.RingTheory.AdicCompletion.Map
+import TauCeti.RingTheory.AdicCompletion.TopologicalBasis
 import TauCeti.RingTheory.AdicCompletion.Pi
 public import Mathlib.RingTheory.SimpleRing.Principal
 public import Mathlib.Analysis.SpecialFunctions.Log.Base
@@ -18,6 +20,8 @@ import Mathlib.Topology.Sheaves.Presheaf
 import TauCeti.NumberTheory.Padics.Complex.Basic
 import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module
 import TauCeti.RingTheory.AdicCompletion.Finite
+import TauCeti.RingTheory.AdicCompletion.TopologicalBasis
+import TauCeti.RingTheory.Regular.Pair
 public import Lib.Speed
 
 /-!
@@ -452,9 +456,8 @@ end RingActions
 /-!
 ## Extension by adic continuity and topological bases over a (p, z)-adic ring
 
-The basis of `New.Lift.exists_adicBasis` lifts a basis of `M / I M`. By
-`New.comap_span_pow_smul_le`, used twice, a combination that lies in `(p ^ n, z ^ n) M` has its
-coefficients in `(p ^ n, z ^ n)`. This gives continuity.
+Tau Ceti lifts a basis of `M / I M` to an adic basis of `M`. The hypotheses below express
+regularity of `p` on `M` (when `p ≠ 0`) and of `z` on `M / p M` in terms of divisibility.
 -/
 
 section AdicExtension
@@ -470,93 +473,9 @@ g(f) ∈ I^n C whenever β(f) ∈ I^{2n} M. Then g = G ∘ β for some S-linear 
 lemma exists_adic_extension (I : Ideal S) [IsAdicComplete I C] (β : F →ₗ[S] M)
     (g : F →ₗ[S] C) (h_dense : Surjective (mkQ (I • ⊤) ∘ₗ β))
     (h_cont : ∀ n : ℕ, Submodule.comap β (I ^ (n + n) • ⊤) ≤ Submodule.comap g (I ^ n • ⊤)) :
-    ∃ G : M →ₗ[S] C, ∀ f : F, G (β f) = g f := by
-  -- Pass to completions: `β` becomes onto, its kernel is killed by the completed `g`, and the
-  -- completion of `C` is `C`.
-  have hsurj : Surjective (AdicCompletion.map I β) := map_surjective_of_mkQ_comp_surjective h_dense
-  have hker : LinearMap.ker (AdicCompletion.map I β) ≤ LinearMap.ker (AdicCompletion.map I g) := by
-    refine (mk_surjective I F).forall.2 fun a ha ↦ ext fun n ↦ ?_
-    have hβ : β (a (n + n)) ∈ I ^ (n + n) • (⊤ : Submodule S M) :=
-      (Submodule.Quotient.mk_eq_zero _).1 (congrArg (·.val (n + n)) ha)
-    exact calc
-      g (a n) ≡ g (a (n + n)) [SMOD I ^ n • ⊤] := (a.map I g).property le_add_self
-      _ ≡ 0 [SMOD I ^ n • ⊤] := zero.2 (Submodule.mem_comap.1 (h_cont n hβ))
-  -- Descend the completed map of `g` along the surjection on completions.
-  let G : AdicCompletion I M →ₗ[AdicCompletion I S] AdicCompletion I C :=
-    (AdicCompletion.map I β).liftOfSurjective hsurj ⟨AdicCompletion.map I g, hker⟩
-  exact ⟨(ofLinearEquiv I C).symm.toLinearMap ∘ₗ G.restrictScalars S ∘ₗ of I M, fun _ ↦ by
-    simp [G, ← map_of, LinearEquiv.symm_apply_eq]⟩
-
-/-- An element lies in `(a, b) M` if and only if it has the form `a • u + b • v`. -/
-lemma mem_span_pair_smul_top {a b : S} {x : M} :
-    x ∈ (Ideal.span {a, b} : Ideal S) • (⊤ : Submodule S M) ↔ ∃ u v : M, a • u + b • v = x := by
-  simp [mem_singleton_set_smul, Ideal.span_insert, sup_smul, span_smul_eq, mem_sup]
-
-/-- Let `β : F → M` be linear. Suppose that `β x ∈ (a, t) M` implies `x ∈ (a, t) F`, and that
-`t • y ∈ a M` implies `y ∈ a M` or `t = 0`. Then `β x ∈ (t ^ n, a) M` implies
-`x ∈ (t ^ n, a) F`. -/
-lemma comap_span_pow_smul_le (β : F →ₗ[S] M) {a : S} (t : S)
-    (h_one : Submodule.comap β (Ideal.span {a, t} • ⊤) ≤ Ideal.span {a, t} • ⊤)
-    (h_div : ∀ y w : M, a • w = t • y → t = 0 ∨ ∃ c : M, a • c = y) (n : ℕ) :
-    Submodule.comap β (Ideal.span {t ^ n, a} • ⊤) ≤ Ideal.span {t ^ n, a} • ⊤ := by
-  simp only [IsConcreteLE.le_iff, Submodule.mem_comap, mem_span_pair_smul_top] at h_one ⊢
-  induction n with
-  | zero => exact fun x _ ↦ ⟨x, 0, by simp⟩
-  | succ n ih =>
-    rintro x ⟨v, u, hx⟩
-    -- From `β x = t ^ (n + 1) • v + a • u` the case of the first power gives `x = a • u' + t • c`.
-    obtain ⟨u', c, rfl⟩ :=
-      h_one (x := x) ⟨u, t ^ n • v, by simp [← hx, add_comm, pow_succ', mul_smul]⟩
-    have hrel : a • (u - β u') = t • (β c - t ^ n • v) := by
-      grind [smul_sub, map_smul, pow_succ', mul_smul]
-    -- By `h_div`, either `t = 0`, and `x = a • u'`, or `β c - t ^ n • v` is a multiple of `a`.
-    obtain rfl | ⟨w, hw⟩ := h_div _ _ hrel
-    · exact ⟨0, u', by simp⟩
-    -- Now `β c = t ^ n • v + a • w`, so `c = t ^ n • m + a • m'` by induction.
-    obtain ⟨m, m', rfl⟩ := ih (x := c) ⟨v, w, by simp [hw]⟩
-    exact ⟨m, u' + t • m', by module⟩
-
-/-- Suppose that `z • a ∈ p M` implies `a ∈ p M`, and that `p` is zero or acts injectively on `M`.
-If `p • y ∈ z ^ n M`, then `p = 0` or `y ∈ z ^ n M`. -/
-lemma eq_zero_or_exists_pow_smul_eq {p z : S}
-    (hz : ∀ a b : M, z • a = p • b → ∃ c : M, a = p • c)
-    (hp : ∀ a : M, p • a = 0 → p = 0 ∨ a = 0) (n : ℕ) (y w : M) (h_eq : z ^ n • w = p • y) :
-    p = 0 ∨ ∃ c : M, z ^ n • c = y := by
-  induction n generalizing y w with
-  | zero => simp
-  | succ n ih =>
-    -- `z • z ^ n • w = p • y` gives `z ^ n • w = p • c`, then `p • (y - z • c) = 0`;
-    -- now use `hp`, and `ih` for `c`.
-    rw [pow_succ', mul_smul] at h_eq
-    obtain ⟨c, hc⟩ : ∃ c : M, z ^ n • w = p • c := hz _ _ h_eq
-    have h_zero : p • (y - z • c) = 0 := by rw [smul_sub, ← h_eq, hc, smul_comm, sub_self]
-    obtain h | h := hp _ h_zero
-    · exact .inl h
-    exact (ih c w hc).imp_right fun ⟨c', _⟩ ↦ ⟨c', by grind [sub_eq_zero, pow_succ', mul_smul]⟩
-
-/-- Let `I = (p, z)` be an ideal of `S`, with `z` regular on `M / p M` and `p` zero or regular on
-`M`. If a linear map `β : N →ₗ[S] M` satisfies `comap β (I • ⊤) ≤ I • ⊤`, then
-`comap β (I ^ (n + n) • ⊤) ≤ I ^ n • ⊤` for every `n : ℕ`. -/
-private lemma comap_pow_add_smul_le {N : Type*} [AddCommGroup N] [Module S N] {I : Ideal S}
-    {p z : S} (hI : I = Ideal.span {p, z}) (β : N →ₗ[S] M)
-    (hz : ∀ a b : M, z • a = p • b → ∃ c : M, a = p • c)
-    (hp : ∀ a : M, p • a = 0 → p = 0 ∨ a = 0) (h₁ : comap β (I • ⊤) ≤ I • ⊤) (n : ℕ) :
-    comap β (I ^ (n + n) • ⊤) ≤ I ^ n • ⊤ := by
-  -- Pass from `(p, z) M` to `(z ^ n, p) M`, then to `(p ^ n, z ^ n) M`, and compare with `I ^ n`.
-  have coef₁ : comap β (span {p, z} • ⊤) ≤ span {p, z} • ⊤ := hI ▸ h₁
-  have coef₂ : comap β (span {z ^ n, p} • ⊤) ≤ span {z ^ n, p} • ⊤ :=
-    comap_span_pow_smul_le β z coef₁ (by grind) n
-  -- The hypothesis of `comap_span_pow_smul_le` for the pair `z ^ n`, `p`, from `hp` and `hz`.
-  have regular : ∀ y w : M, z ^ n • w = p • y → p = 0 ∨ ∃ c : M, z ^ n • c = y :=
-    eq_zero_or_exists_pow_smul_eq hz hp n
-  have coef₃ : comap β (span {p ^ n, z ^ n} • ⊤) ≤ span {p ^ n, z ^ n} • ⊤ :=
-    comap_span_pow_smul_le β p coef₂ regular n
-  have le₁ : I ^ (n + n) ≤ span {p ^ n, z ^ n} := by
-    simp [hI, ← span_singleton_pow, sup_pow_add_le_pow_sup_pow, Ideal.span_insert]
-  have le₂ : span {p ^ n, z ^ n} ≤ I ^ n := by
-    simp [hI, ← span_singleton_pow, pow_right_mono, Ideal.span_insert]
-  intro f hf
-  exact smul_mono_left le₂ (coef₃ (smul_mono_left le₁ hf))
+    ∃ G : M →ₗ[S] C, ∀ f : F, G (β f) = g f :=
+  (Ideal.exists_linearMap_comp_eq_of_comap_le I β g h_dense
+    fun n ↦ ⟨n + n, h_cont n⟩).imp fun _ h ↦ DFunLike.congr_fun h
 
 /-- A topological basis of `M` over `S` for the `I`-adic topology: vectors `b i` whose finite
 combinations are dense, with linear forms `coord i` on `M` that read off the coefficients of a
@@ -584,31 +503,15 @@ lemma Lift.exists_adicBasis {I : Ideal S} {p z : S} (hI : I = Ideal.span {p, z})
     (ht : LinearIndepOn (S ⧸ I) (I • ⊤ : Submodule S M).mkQ t)
     (hp : ∀ a : M, p • a = 0 → p = 0 ∨ a = 0) :
     ∃ c : AdicBasis I M, t ⊆ Set.range c.b := by
-  -- Extend `t` to a set `s` that lifts a basis of `M / I M`. Finite combinations of `s` map onto
-  -- `M / I M`, and a combination in `I ^ (n + n) M` has coefficients in `I ^ n`, so the coordinates
-  -- extend.
-  let : Field (S ⧸ I) := Quotient.field I
-  obtain ⟨s, -, _, h_span, h_indep⟩ := exists_linearIndepOn_extension ht le_top
-  let β : (s →₀ S) →ₗ[S] M := linearCombination S (↑)
-  have dense : Surjective (mkQ (I • ⊤) ∘ₗ β) := ind fun y ↦ by
-    -- A span over `S ⧸ I` is the span over `S`, as `S → S ⧸ I` is onto.
-    have h_mem : mkQ (I • ⊤) y ∈ span S ((I • ⊤ : Submodule S M).mkQ '' s) :=
-      (restrictScalars_span S _ mk_surjective _).le
-        (h_span (Set.mem_image_of_mem _ (Set.mem_univ y)))
-    simpa [mem_span_iff_linearCombination] using! h_mem
-  -- Linear independence of `s` modulo `I M` forces coefficients of a combination in `I M` into `I`.
-  have coef₁ : comap β (I • ⊤) ≤ I • ⊤ := by
-    intro x hx
-    have h_sum : ∑ i ∈ x.support, mkQ (I • ⊤ : Submodule S M) (x i • (i : M)) = 0 :=
-      (map_sum (mkQ _) _ _).symm.trans (zero.2 hx)
-    have h_coef : ∀ i : s, Ideal.Quotient.mk I (x i) = 0 :=
-      linearIndependent_iff''.1 h_indep _ (x ·) (by simp_all) h_sum
-    simpa [← submodule_top, ← submodule_smul, Quotient.eq_zero_iff_mem] using h_coef
-  have cont (i : s) (n : ℕ) :
-      comap β (I ^ (n + n) • ⊤) ≤ Submodule.comap (lapply i) (I ^ n • (⊤ : Submodule S S)) :=
-    fun _ hf ↦ smul_top_le_comap_smul_top _ _ (comap_pow_add_smul_le hI β hz hp coef₁ n hf)
-  choose coord h_coord using fun i : s ↦ exists_adic_extension I β (lapply i) dense (cont i)
-  exact ⟨⟨s, (↑), coord, dense, h_coord⟩, by simpa⟩
+  have hp_reg : p = 0 ∨ IsSMulRegular M p := by
+    refine or_iff_not_imp_left.mpr fun h ↦ IsSMulRegular.of_right_eq_zero_of_smul ?_
+    exact fun a ha ↦ (hp a ha).resolve_left h
+  have hz_reg : IsSMulRegular (QuotSMulTop p M) z := by
+    refine TauCeti.isSMulRegular_quotSMulTop_iff.mpr fun a b hab ↦ ?_
+    obtain ⟨c, rfl⟩ := hz a b hab.symm
+    exact ⟨c, Submodule.mem_top, rfl⟩
+  obtain ⟨ι, c, hc⟩ := TauCeti.exists_adicBasis hI hp_reg hz_reg t ht
+  exact ⟨⟨ι, c.b, c.coord, c.dense, c.dual⟩, hc⟩
 
 end AdicExtension
 
@@ -681,54 +584,35 @@ end New.Period
 
 namespace New.Lift.AdicBasis
 
-open Finsupp Submodule AdicCompletion
-
 variable {S A : Type*} [CommRing S] [AddCommGroup A] [Module S A] {I : Ideal S} (c : AdicBasis I A)
 
 /-- For a topological basis `c` of `A` (vectors `c.b i` with coordinate forms `c.coord i`): if
 `y - ∑ f_j • c.b j` lies in `I ^ n A` for a finitely supported `f`, then `c.coord i y - f i` lies
 in `I ^ n` for every `i`. -/
 lemma coord_sub_mem_pow {n : ℕ} {y : A} {f : c.Index →₀ S}
-    (h : y - linearCombination S c.b f ∈ I ^ n • (⊤ : Submodule S A)) (i : c.Index) :
-    c.coord i y - f i ∈ I ^ n := by
-  simpa [dual] using smul_top_le_comap_smul_top _ (c.coord i) h
+    (h : y - Finsupp.linearCombination S c.b f ∈ I ^ n • (⊤ : Submodule S A)) (i : c.Index) :
+    c.coord i y - f i ∈ I ^ n :=
+  TauCeti.AdicBasis.coord_sub_mem_pow ⟨c.b, c.coord, c.dense, c.dual⟩ h i
 
 /-- For a topological basis `c` of `A`, every `y` in `A`, every `n`, and every large enough finite
 set `F` of indices, `y - ∑_{i ∈ F} c.coord i y • c.b i` lies in `I ^ n A`. -/
 lemma eventually_sub_sum_mem (y : A) (n : ℕ) :
     ∀ᶠ F : Finset c.Index in Filter.atTop,
-      y - ∑ i ∈ F, c.coord i y • c.b i ∈ I ^ n • (⊤ : Submodule S A) := by
-  -- Finite combinations of the `c.b i` span `A / I A`, so they are dense in the `I`-adic topology.
-  obtain ⟨a, ha⟩ : ∃ a : AdicCauchySequence I (c.Index →₀ S),
-      AdicCompletion.map I (linearCombination S c.b) (AdicCompletion.mk I _ a) = of I A y :=
-    (map_surjective_of_mkQ_comp_surjective c.dense).comp (mk_surjective I _) (of I A y)
-  -- the `n`-th term `a n` of such a sequence approximates `y`
-  have hf : y - linearCombination S c.b (a n) ∈ I ^ n • (⊤ : Submodule S A) :=
-    (Submodule.Quotient.eq _).1 (congrArg (fun z : AdicCompletion I A ↦ z.val n) ha).symm
-  set f : c.Index →₀ S := a n
-  -- every `F` that contains the support of the approximation `f` will do
-  refine Filter.mem_atTop_sets.2 ⟨f.support, fun F hF ↦ (sub_mem_iff_right _ hf).1 ?_⟩
-  -- the two approximations differ by `∑ (c.coord i y - f i) • c.b i`, with coefficients in `I ^ n`
-  have h_diff : (y - linearCombination S c.b f) - (y - ∑ i ∈ F, c.coord i y • c.b i) =
-      ∑ i ∈ F, (c.coord i y - f i) • c.b i := by
-    simp [linearCombination_apply_of_mem_supported _ hF, sub_smul]
-  rw [h_diff]
-  exact sum_mem fun i _ ↦ smul_mem_smul (c.coord_sub_mem_pow hf i) mem_top
+      y - ∑ i ∈ F, c.coord i y • c.b i ∈ I ^ n • (⊤ : Submodule S A) :=
+  TauCeti.AdicBasis.eventually_sub_sum_mem ⟨c.b, c.coord, c.dense, c.dual⟩ y n
 
 /-- For a topological basis `c` of `A`, a submodule `P ⊇ I ^ n A` contains `y` if it contains every
 `c.coord i y • c.b i`. -/
 lemma mem_of_coord {P : Submodule S A} {n : ℕ} {y : A} (hP : I ^ n • ⊤ ≤ P)
     (h : ∀ i : c.Index, c.coord i y • c.b i ∈ P) :
-    y ∈ P := by
-  -- `y` differs from a finite sum of the `c.coord i y • c.b i` by an element of `I ^ n • ⊤ ≤ P`
-  obtain ⟨F, hF⟩ := (c.eventually_sub_sum_mem y n).exists
-  exact (sub_mem_iff_left P (sum_mem fun i _ ↦ h i)).1 (hP hF)
+    y ∈ P :=
+  TauCeti.AdicBasis.mem_of_coord ⟨c.b, c.coord, c.dense, c.dual⟩ hP h
 
 /-- If `A` is `I`-adically separated, an element whose coordinates in a topological basis `c` are
 all zero is zero. -/
 lemma eq_zero_of_coord [H : IsHausdorff I A] {y : A} (h : ∀ i : c.Index, c.coord i y = 0) :
     y = 0 :=
-  H.haus y fun n ↦ SModEq.zero.2 (c.mem_of_coord le_rfl fun i ↦ by simp [h])
+  TauCeti.AdicBasis.eq_zero_of_forall_coord_eq_zero ⟨c.b, c.coord, c.dense, c.dual⟩ h
 
 end New.Lift.AdicBasis
 

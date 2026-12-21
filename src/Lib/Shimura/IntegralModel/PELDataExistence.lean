@@ -1,7 +1,5 @@
 module
 
-import Mathlib.Algebra.Order.Star.Int
-import Mathlib.Algebra.Order.Star.Real
 public import Lib.Shimura.HeckeTower.HeckeData
 public import Lib.Shimura.ThetaModuli.PELThetaTori
 import Lib.Adelic.Adeles.StrongApproximation
@@ -55,7 +53,7 @@ lemma exists_lagrangian {V G : Type*} [AddCommGroup V] [CommGroup G] (e : V → 
   have hb (x y : V) : b x y = 0 ↔ e y x = 1 := ofMul_eq_zero
   have diag (x : V) : b x x = 0 := (hb x x).2 (h_alt x)
   have swap (x y : V) (h : b x y = 0) : b y x = 0 := by
-    simpa only [map_add, AddMonoidHom.add_apply, diag, h, add_zero, zero_add] using diag (x + y)
+    simpa only [map_add, add_apply, diag, h, add_zero, zero_add] using diag (x + y)
   obtain ⟨Λ, hSΛ, hΛ⟩ := b.exists_subset_addSubgroup_mem_iff_forall_apply_eq_zero
     diag (s := S) fun x hx y hy ↦ by
       obtain rfl | hxy := eq_or_ne x y

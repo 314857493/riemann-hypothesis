@@ -331,7 +331,7 @@ lemma diagonal_pow_depth (T : FrobeniusCycle N W R) {n r : ℕ} (t : R) :
     ext α β
     by_cases h_eq : α = β
     · simp [symPowMatrix, h_scale, h_eq]
-    · simp [symPowMatrix, h_scale, coeff_monomial, h_eq, Ne.symm h_eq]
+    · simp [symPowMatrix, h_scale, coeff_monomial, h_eq]
   have h_depth (β : Exponents N k n) :
       T.depth k n r β = ∑ s : ZMod N, ∑ b : Fin k, (β s).val b * δ (b, s) := by
     simp [depth, exponentOf, Finsupp.weight_eq_sum, sum_prod_type_right, hδ]

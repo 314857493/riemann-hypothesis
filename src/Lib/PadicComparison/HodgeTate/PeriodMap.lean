@@ -214,7 +214,8 @@ private lemma periodMapOf_tmul
         Comparison ellAdicCoeff (moduleCoeff Ψ)).pull (testToGeomPoints he Y) n x := by
   -- `baseChangeMap` sends `a ⊗ x` to the push-forward of `x` along `w ↦ a ⊗ w`; pulling back
   -- along `γ` after that push-forward is pulling back along the composite comparison.
-  simp only [periodMapOf, LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply]
+  simp only [periodMapOf, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    LinearEquiv.apply_symm_apply]
   exact (pull_push ⟨_, _⟩ (h := rfl) ..).trans (Abelian.Ext.comp_mk₀_id _)
 
 omit [Algebra R OC] in
@@ -486,7 +487,7 @@ lemma New.Variety.exists_hasHodgeTateWeight {p h : ℕ} {R : CommRingCat} {E k :
         simp [algebra_compatible_smul (PadicAlgCl p), map_smul_eq_section_smul hε_section, hv]
   · -- Naturality of `hodgeTateMap`, `restrictToPairs`, `J` and `B` in `u`.
     simp only [HodgeH.baseChange_map, hodgeTateMap_map, hξ, ← restrictToPairs_map, hJ.natural, hv,
-      LinearMap.comp_apply, LinearEquiv.coe_coe, LinearMap.coe_mk, LinearMap.coe_toAddHom]
+      LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.coe_mk, LinearMap.coe_toAddHom]
     -- It remains that `B` commutes with the pull-back along `u`.
     exact congrArg restrictToPairs ((B W).symm_apply_eq.mpr
       (toGenericPointsEquiv_natural h_compat u ξ)).symm

@@ -176,7 +176,7 @@ lemma Gf.atPlace_star_eq_one_iff : g.atPlace (star w) = 1 ↔ g.atPlace w = 1 :=
 /-- If `S ⊆ T`, then every element supported on `S ∪ S̄` is supported on `T ∪ T̄`. -/
 lemma Gf.supportedOn_mono {T : Set (FinPlace E)} (hST : S ⊆ T) :
     supportedOn n S ≤ supportedOn n T := by
-  grind [mem_supportedOn, IsConcreteLE.le_iff]
+  grind [mem_supportedOn, IsMemLE.le_iff_mem_imp_mem]
 
 /-- If `g` is supported on `S ∪ S̄` and `k` is trivial on `S`, one of them is `1` at each place. -/
 lemma Gf.atPlace_eq_one_or (hg : g ∈ supportedOn n S) (hk : k ∈ trivialOn n S) :
@@ -333,7 +333,7 @@ lemma ofSplitPlace_mem_supportedOn :
 element with component `g` at `w` and `1` off `w, w̄`, is the subgroup `supportedOn n {w}` of
 elements with component `1` at every place other than `w` and `w̄`. -/
 lemma range_ofSplitPlace : (ofSplitPlace hw).range = supportedOn n ({w} : Set (FinPlace E)) := by
-  refine le_antisymm (by aesop (add simp IsConcreteLE.le_iff)) fun k hk ↦ ⟨k.atPlace w, ?_⟩
+  refine le_antisymm (by aesop (add simp IsMemLE.le_iff_mem_imp_mem)) fun k hk ↦ ⟨k.atPlace w, ?_⟩
   -- an element supported on `w` and its conjugate is determined by its component at `w`
   exact eq_of_supportedOn (ofSplitPlace_mem_supportedOn hw (k.atPlace w)) hk (by simp)
 

@@ -1,5 +1,6 @@
 module
 
+import TauCeti.Algebra.Star.Pi
 import TauCeti.LinearAlgebra.Matrix.UnitaryTransvection
 public import New.UpperBound.Objects.LiftLawsModuloN
 public import New.UpperBound.Seesaw.AdmissibleCombinations
@@ -78,7 +79,7 @@ lemma conjTranspose_mulVec_mem_weightedTranslations {M : Matrix n n₀ (𝔸f E)
   · calc v (d' j w) * v ((star (M i j) * y i) w)
         = v (M i j (star w)) * (v (d i w) * v (y i w)) := by simp [h_val, mul_left_comm]
       _ ≤ 1 :=
-        mul_le_one' (mem_Ô.1 (hM_int i j) (star w)) (mem_weightedTranslations.1 hy i w hw)
+        mul_le_one (mem_Ô.1 (hM_int i j) (star w)) (mem_weightedTranslations.1 hy i w hw)
   · simp [hM_zero i j w h_val]
 
 /-- If `x` lies in `weightedTranslations q d`, then `i ↦ c * star (x (f i))` lies in
@@ -90,7 +91,7 @@ lemma star_mem_weightedTranslations {ι X : Type*} {c : 𝔸f E} (hc : c ∈ Ô 
   refine mem_weightedTranslations.2 fun i w hw ↦ ?_
   calc v (star (d (f i)) w) * v ((c * star (x (f i))) w)
       = v (c w) * v ((d (f i) * x (f i)) (star w)) := by simp [mul_left_comm]
-    _ ≤ 1 := mul_le_one' (mem_Ô.1 hc w) (hx (f i) (star w) (by simpa using hw))
+    _ ≤ 1 := mul_le_one (mem_Ô.1 hc w) (hx (f i) (star w) (by simpa using hw))
 
 end Denominators
 
@@ -196,8 +197,8 @@ lemma conjTranspose_mul_one_add_smul_vecMulVec {R n : Type*} [CommRing R] [StarR
     [DecidableEq n] {ρ : n → R} {A : R} (hρ : star ρ ⬝ᵥ ρ = 1) (hA : star (1 + A) * (1 + A) = 1) :
     (1 + A • vecMulVec ρ (star ρ))ᴴ * (1 + A • vecMulVec ρ (star ρ)) = 1 := by
   have h : A + star A + A * star A = 0 := by grind [star_one]
-  have hs : starRingEnd R ∘ ρ = star ρ := rfl
-  simpa [Matrix.unitaryTransvection_def, hs, Matrix.star_eq_conjTranspose] using
+  simpa [Matrix.unitaryTransvection_def, TauCeti.starRingEnd_comp_eq_star,
+    Matrix.star_eq_conjTranspose] using
     Matrix.star_unitaryTransvection_mul_mul_self_of_eq_zero (v := ρ) (a := A)
       (Matrix.isHermitian_one : (1 : Matrix n n R).IsHermitian) (by simpa [hρ] using h)
 

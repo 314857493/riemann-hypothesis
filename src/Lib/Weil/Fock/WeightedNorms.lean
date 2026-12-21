@@ -6,6 +6,7 @@ import Mathlib.Topology.Separation.CompletelyRegular
 public import Lib.Weil.Fock.Basic
 import Lib.General.Analysis.HolomorphicIntegrals
 import TauCeti.Analysis.HeisenbergModel.Fock.Moment
+import TauCeti.Analysis.Matrix.LinftyOpMulVec
 
 /-!
 # Moments on Fock space, approximation by polynomial vectors, bounds for functionals
@@ -217,13 +218,8 @@ norm, the Gaussian absorbs the factor: s^N · ‖realVac u‖ ≤ exp(N²) · t^
 ‖realVac u‖ = exp(−Σ |u_i|² / 2). -/
 lemma pow_mul_realVac_le {s t : ℝ} {u : ι → ℂ} (h_le_mul : s ≤ (‖u‖ + 1) * t) (hs_nonneg : 0 ≤ s) :
     s ^ N * ‖realVac u‖ ≤ Real.exp (N ^ 2) * t ^ N := by
-  have ht_nonneg : 0 ≤ t :=
-    nonneg_of_mul_nonneg_right (hs_nonneg.trans h_le_mul) (by positivity)
-  -- Use `‖u‖ + 1 ≤ exp ‖u‖`; the exponents compare because `‖u‖ ^ 2 ≤ (star u ⬝ᵥ u).re`.
-  have h_exp : -(Star.star u ⬝ᵥ u).re / 2 + N * ‖u‖ ≤ N ^ 2 := by
-    nlinarith only [norm_sq_le_re_star_dotProduct_self u]
-  grw [h_le_mul, add_one_le_exp, mul_comm, mul_pow, ← h_exp]
-  simp [realVac, norm_exp, ← Real.exp_nsmul, ← mul_assoc, ← Real.exp_add]
+  rw [← gaussian_eq_realVac]
+  exact TauCeti.Fock.pow_mul_norm_gaussian_le N h_le_mul hs_nonneg
 
 /-- Gaussian domination of the Fock kernel: for `y, w` in ℂ^ι with sup norms,
 `(1 + ‖w‖)^N · |e(w)| · |e(y)| · exp |Σᵢ conj(ζ(y)ᵢ) ζ(w)ᵢ| ≤ exp(N²) · (1 + ‖y‖)^N`. Here
@@ -372,14 +368,6 @@ lemma exists_tendsto_fockMoment (hv : Exchange.IsSchwartzVector v) :
 
 /-! ### The Weil representation -/
 
-omit [DecidableEq ι] in
-/-- For the sup norms on vectors and the induced operator norm on matrices,
-`1 + ‖A y‖ ≤ (1 + ‖A‖) (1 + ‖y‖)`. -/
-lemma one_add_enorm_mulVec_le {p : Type*} [Fintype p] (A : Matrix ι p ℂ) (y : p → ℂ) :
-    1 + ‖A *ᵥ y‖ₑ ≤ (1 + ‖A‖ₑ) * (1 + ‖y‖ₑ) := by
-  grw [eNorm_eq_nnNorm, linfty_opNNNorm_mulVec, mul_one_add, ENNReal.coe_mul]
-  bound
-
 /-- The Weil representation of `u` multiplies the `N`-th moment `fockMoment N v` = ∫ (1 + ‖y‖)ᴺ
 |v(y)| dy in [0, ∞] (sup norm ‖y‖, Lebesgue measure divided by π^|ι|) by at most
 `‖realMultiplier u‖` (the scalar factor of the Weil operator) times `(1 + ‖u‖)ᴺ` times the moment of
@@ -399,7 +387,7 @@ lemma fockMoment_realWeil_le (u : USign ε) :
     calc
       _ ≤ (1 + ‖(u : Matrix ι ι ℂ) *ᵥ y‖ₑ) ^ N * fockMoment N (vacVector : fockSpace ε) :=
         fockMoment_realHeisenbergOp_le N vacVector _
-      _ ≤ _ := by grw [one_add_enorm_mulVec_le, mul_pow, mul_right_comm]
+      _ ≤ _ := by grw [linfty_op_one_add_enorm_mulVec_le, mul_pow, mul_right_comm]
   calc
     fockMoment N (realWeil u v) = ‖realMultiplier u‖ₑ * fockMoment N
         (∫ y, v y • realHeisenbergOp ((u : Matrix ι ι ℂ) *ᵥ y) (vacVector : fockSpace ε)

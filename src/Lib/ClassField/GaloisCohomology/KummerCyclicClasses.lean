@@ -8,7 +8,7 @@ public import Lib.ClassField.GaloisCohomology.ShapiroCorestriction
 public import Lib.ClassField.Places.DecompositionCyclotomic
 public import Lib.General.Groups.ProfiniteCharacters
 import TauCeti.FieldTheory.Normal.Embeddings
-import TauCeti.RepresentationTheory.RelativeNorm
+import TauCeti.RepresentationTheory.GaloisDescent.FiniteIndex
 import TauCeti.FieldTheory.GaloisCohomology.Hilbert90
 
 /-!
@@ -289,7 +289,7 @@ lemma cupProduct_flip {R R' S Γ : Type} [CommRing R] [CommRing R'] [CommRing S]
   -- expand `b (x (g * h)) (y (g * h))` by the cocycle identities and `h_equivariant`
   have h_expand : b (x (g * h)) (y (g * h)) = b (x g) (y g) + b (x g) (N.ρ g (y h))
       + b (M.ρ g (x h)) (y g) + W.ρ g (b (x h) (y h)) := by
-    simp only [hx_mul, hy_mul, map_add, AddMonoidHom.add_apply, h_equivariant]
+    simp only [hx_mul, hy_mul, map_add, add_apply, h_equivariant]
     abel
   -- the coboundary condition at `(g, h)`, with both cup products written out
   change b.flip (y g) (M.ρ g (x h)) - -b (x g) (N.ρ g (y h))
@@ -303,28 +303,7 @@ end New
 
 section GaloisDescentSpan
 
-open Submodule Subgroup FixedPoints QuotientGroup Quotient MulDistribMulAction MulAction Pi
-
-/-- For a group `G` acting on a field `A`, a homomorphism `j : Γ →* G`, and a subgroup `U ≤ G`
-such that `U.comap j` has finite index in `Γ` and `U` is the fixer of its own fixed scalars
-`fixedPoints U A`, the vectors `q ↦ j q.out • b` indexed by cosets `q : Γ ⧸ U.comap j` (as `b`
-ranges over the `U`-fixed scalars `submonoid U A`) span `Γ ⧸ U.comap j → A`. -/
-private lemma span_coset_smul_eq_top {G Γ A : Type*} [Group G] [Group Γ] [Field A]
-    [MulSemiringAction G A] (j : Γ →* G) {U : Subgroup G} [Fintype (Γ ⧸ U.comap j)]
-    (h_fixer : fixingSubgroup G (fixedPoints U A) ≤ U) :
-    span A (.range fun (b : submonoid U A) (q : Γ ⧸ U.comap j) ↦ j q.out • (b : A)) = ⊤ := by
-  let χ (q : Γ ⧸ U.comap j) : submonoid U A →* A := (toMonoidHom A (j q.out)).domRestrict _
-  -- Representatives with the same character differ by an element whose image under `j` fixes
-  -- all `U`-fixed scalars, so by an element of `U.comap j`.
-  have χ_inj : χ.Injective := by
-    intro q r h_eq
-    have h_fix : j (q.out⁻¹ * r.out) ∈ fixingSubgroup G (fixedPoints U A) := by
-      refine (mem_fixingSubgroup_iff G).mpr fun b hb ↦ ?_
-      rw [map_mul, map_inv, mul_smul, inv_smul_eq_iff]
-      simpa [χ] using (DFunLike.congr_fun h_eq ⟨b, hb⟩).symm
-    exact out_equiv_out.mp (leftRel_apply.mpr (mem_comap.mpr (h_fixer h_fix)))
-  -- Dedekind's lemma: distinct characters are linearly independent.
-  exact span_flip_eq_top_iff_linearIndependent.mpr ((linearIndependent_monoidHom _ A).comp χ χ_inj)
+open Submodule Subgroup MulAction
 
 /-- Galois descent. Let `G` act on the field `A`, let `τ` be semilinear along `j : Γ →* G`, and let
 `U` have finite index in `G` and be the fixer of its own fixed scalars. A vector `y` fixed by every
@@ -335,36 +314,15 @@ lemma New.Period.mem_span_fixed {G Γ A V R : Type*} [Group G] [Group Γ] [Field
     (h_semilin : ∀ (g : Γ) (a : A) (x : V), τ g (a • x) = (j g • a) • τ g x) {y : V}
     (hy : ∀ g : Γ, j g ∈ U → τ g y = y) (h_fixer : fixingSubgroup G (fixedPoints U A) ≤ U) :
     y ∈ span A {x : V | ∀ g : Γ, τ g x = x} := by
-  classical
-  -- Let `q` run over the cosets of `U' = j⁻¹ U`, and let `Λ` send coefficients `c` to
-  -- `∑ q, c q • τ q y`. The vectors `(j q • b)_q`, for `U`-fixed scalars `b`, span all coefficients
-  -- and go to invariant vectors; the unit vector at the trivial coset goes to `y`.
-  set U' : Subgroup Γ := U.comap j
-  let h_fintype : Fintype (Γ ⧸ U') := fintypeOfIndexNeZero ((U.index_comap j).trans_ne
-    (mt index_eq_zero_of_relIndex_eq_zero index_ne_zero_of_finite))
-  let Λ : (Γ ⧸ U' → A) →ₗ[A] V := (basisFun A _).constr A fun q ↦ τ q.out y
-  have h_span : span A (.range fun (b : submonoid U A) (q : Γ ⧸ U') ↦ j q.out • (b : A)) = ⊤ :=
-    span_coset_smul_eq_top j h_fixer
-  -- The image of `(j q • b)_q` is the trace `∑ q, τ q (b • y)`, unchanged by left translation.
-  have h_trace (b : submonoid U A) (g : Γ) :
-      τ g (Λ fun q ↦ j q.out • (b : A)) = Λ fun q ↦ j q.out • (b : A) := by
-    have h_Λ : (Λ fun q ↦ j q.out • (b : A)) = ∑ q : Γ ⧸ U', τ q.out ((b : A) • y) := by
-      simp [Λ, h_semilin]
-    have h_fixed (u : U') : τ u ((b : A) • y) = (b : A) • y := by
-      have hb : j u • (b : A) = b := b.property ⟨j u, u.property⟩
-      rw [h_semilin, hb, hy u u.property]
-    simpa only [h_Λ, Representation.relNorm_apply] using
-      Representation.relNorm_apply_eq_self τ h_fixed g
-  have h_one : Λ (single ⟦1⟧ 1) = y := by
-    obtain ⟨⟨u, hu⟩, h_out⟩ := mk_out_eq_mul U' 1
-    simpa [Λ, h_out] using hy u hu
-  -- The vectors `(j q • b)_q` span everything and go to invariants, so `y = Λ (single ⟦1⟧ 1)` is
-  -- in the span of the invariants.
-  have h_image_le :
-      (span A (.range fun (b : submonoid U A) (q : Γ ⧸ U') ↦ j q.out • (b : A))).map Λ ≤
-        span A {x : V | ∀ g : Γ, τ g x = x} :=
-    (map_span_le Λ _ _).mpr (Set.forall_mem_range.mpr fun b ↦ subset_span (h_trace b))
-  exact h_image_le ⟨single ⟦1⟧ 1, h_span.ge Submodule.mem_top, h_one⟩
+  have : U.FiniteIndex := U.finiteIndex_of_finite_quotient
+  let τ' : Representation ℤ Γ V :=
+    { toFun g := (τ g).toAddMonoidHom.toIntLinearMap
+      map_one' := by ext x; simp
+      map_mul' g h := by ext x; simp [map_mul] }
+  have hinv : (τ'.invariants : Set V) = {x : V | ∀ g : Γ, τ g x = x} :=
+    Set.ext fun _ ↦ Representation.mem_invariants _ _
+  exact hinv ▸
+    TauCeti.GaloisDescent.mem_span_invariants_of_finiteIndex j U h_fixer (τ := τ') h_semilin hy
 
 end GaloisDescentSpan
 
@@ -755,7 +713,7 @@ lemma QZChar.cyclicClass_spec (χ : ↥(QZChar Γ)) :
     have h_zero : QZChar.comap (subgroupIncl U) χ = 0 :=
       Subtype.ext (funext fun u : U.toSubgroup ↦ u.property)
     rw [cyclicClass_corestrictH0 U χ y hy 0, smul_zero]
-    rw [h_zero, map_zero, map_zero, AddMonoidHom.zero_apply]
+    rw [h_zero, map_zero, map_zero, zero_apply]
 
 variable [IsAlgClosed Ω] [Module.Finite K L] [Algebra.IsSeparable K L]
 

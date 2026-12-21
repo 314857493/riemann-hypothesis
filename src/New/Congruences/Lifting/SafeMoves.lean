@@ -59,7 +59,7 @@ noncomputable section
 
 namespace New.Lift.KummerChart
 
-open Period Submodule FrobGroup Module Finset JumpLattice Pairing Equiv Fintype LinearMap Algebra
+open Period Submodule FrobGroup Finset JumpLattice Pairing Equiv LinearMap Algebra
 
 variable {p : ℕ} [ThePrime p] [Γ : GroupOverGp p] {k : KummerChart Γ} {O : k.Coeffs}
 
@@ -243,7 +243,8 @@ letter otherwise. -/
 lemma eq_ite_add_one_of_isLeast_cut {cut : k.Letter → Prop} {l : k.Letter → ℕ}
     (h_least : ∀ i : k.Letter, IsLeast {a : ℕ | 0 < a ∧ cut (i.stepBack a)} (l i))
     (i : k.Letter) : l i = (if cut (i.stepBack 1) then 0 else l (i.stepBack 1)) + 1 := by
-  have stepBack_succ (a : ℕ) : (i.stepBack 1).stepBack a = i.stepBack (a + 1) := rfl
+  have stepBack_succ (a : ℕ) : (i.stepBack 1).stepBack a = i.stepBack (a + 1) := by
+    simp [pow_succ']
   obtain ⟨⟨l_pos, l_cut⟩, l_min⟩ := h_least i
   obtain ⟨⟨-, prev_cut⟩, prev_min⟩ := h_least (i.stepBack 1)
   split_ifs with h_cut
@@ -606,7 +607,8 @@ private lemma phi_smul_sum_cutDist {cut : k.Letter → Prop} {l : k.Letter → �
   rw [smul_sum, ← sum_comp k.letterFrob⁻¹]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   have h_frob : k.letterFrob⁻¹ j = j.stepBack 1 := by simp
-  have h_stepBack (a : ℕ) : (j.stepBack 1).stepBack a = j.stepBack (a + 1) := rfl
+  have h_stepBack (a : ℕ) : (j.stepBack 1).stepBack a = j.stepBack (a + 1) := by
+    simp [pow_succ']
   have hl_succ : l j = cutDist cut l (j.stepBack 1) + 1 := eq_ite_add_one_of_isLeast_cut hl_least j
   rw [h_frob, h_stepBack, hl_succ, pow_succ' φ, mul_smul]
 

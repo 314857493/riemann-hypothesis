@@ -55,7 +55,6 @@ open Period Lift Polynomial GaloisRep Multiset Pi Filter Function
 variable {P : Parameters} {D : Data P} {ℓ : ℕ} [ThePrime ℓ] {O : CoeffRing ℓ}
   {n : Type} [Fintype n] [DecidableEq n]
 
-open TauCeti.Padics.CupOrthogonality in
 /-- Let M be a multiset of at most N elements of ℚ̄_ℓ, each a root of X^(ℓ^a − 1) − 1 for some
 1 ≤ a ≤ r, and K a property of polynomials over O that holds for all those vanishing on M. Then
 `IsTameType ℓ r (N * r) K` holds, that is, K holds for X^e − 1, with e the least common multiple of
@@ -67,7 +66,6 @@ lemma isTameType_of_roots {N r : ℕ} {K : O[X] → Prop} {M : Multiset (PadicAl
     Lift.IsTameType ℓ r (N * r) K := by
   classical
   -- Vanishing only depends on the distinct roots, and discarding repetitions preserves the bound.
-  rw [Lift.IsTameType, ← lcmPowSubOne_def, ← isTameType_iff]
   exact TauCeti.Padics.CupOrthogonality.isTameType_of_roots M.toFinset
     (M.toFinset_card_le.trans h_card) (by simpa using h_root) (by simpa using hK)
 

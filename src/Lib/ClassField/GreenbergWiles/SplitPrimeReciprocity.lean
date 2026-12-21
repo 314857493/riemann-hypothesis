@@ -1,5 +1,7 @@
 module
 
+import TauCeti.RepresentationTheory.Homological.ContCohomology.Trivialized
+import TauCeti.RepresentationTheory.Homological.ContCohomology.Trivialized.Corestriction
 import Mathlib.Algebra.Order.Star.Int
 import Mathlib.CategoryTheory.Shift.Basic
 import TauCeti.GroupTheory.Coset.Basic
@@ -60,7 +62,7 @@ Known; see `Lib.ClassField.GreenbergWiles.CocycleCounts` for sources.
 
 section TrivialisedCocycles
 
-open Function QuotientGroup MulAction Quotient Set Nat AddSubgroup
+open Function QuotientGroup MulAction Quotient Set Nat AddSubgroup TauCeti
 
 namespace New.DiscreteModule
 
@@ -104,28 +106,10 @@ def map (u : A.Hom B) : A.trivializedCocycles X I →+ B.trivializedCocycles X I
       · simpa using congrArg u (h_zero g hg)⟩)
     (by simp)
 
-/-- For equivariant maps `ι : A → B` and `π : B → C` of discrete `G`-modules with `ι` injective and
-`ι`, `π` exact, the maps `map X I ι` and `map X I π` that they induce on trivialised cocycles are
-again exact. -/
-lemma exact_map (hι_inj : Injective ι) (hι_exact : Exact ι π) : Exact (map X I ι) (map X I π) := by
-  rintro ⟨⟨f, z⟩, h_cont, h_triv, h_zero⟩
-  constructor
-  · -- Choose preimages pointwise; the injective map `ι` reflects the three conditions.
-    intro h_ker
-    obtain ⟨hf_zero, hz_zero⟩ : π ∘ f = 0 ∧ π ∘ z = 0 :=
-      Prod.ext_iff.mp (Subtype.ext_iff.mp h_ker)
-    choose f' hf' using fun y : X ↦ (hι_exact (f y)).mp (congrFun hf_zero y)
-    choose z' hz' using fun g : G ↦ (hι_exact (z g)).mp (congrFun hz_zero g)
-    obtain rfl : ι ∘ f' = f := funext hf'
-    obtain rfl : ι ∘ z' = z := funext hz'
-    refine ⟨⟨(f', z'), ?_, fun g y ↦ hι_inj ?_, fun g hg ↦ hι_inj ?_⟩, rfl⟩
-    · simpa [comp_def, leftInverse_invFun hι_inj _] using
-        (continuous_of_discreteTopology (f := invFun ι)).comp h_cont
-    · simpa [ι.isIntertwining] using h_triv g y
-    · simpa using h_zero g hg
-  · rintro ⟨p, hp⟩
-    rw [← hp]
-    ext y <;> exact hι_exact.apply_apply_eq_zero _
+private lemma trivializedCocycles_eq [DistribMulAction G V]
+    (h : ∀ g (v : V), g • v = V.ρ g v := by intros; rfl) :
+    V.trivializedCocycles X I = ContCohomology.trivializedCocycles X I V :=
+  AddSubgroup.ext fun _ ↦ (and_congr_right fun _ ↦ and_comm).trans (by simp [h])
 
 /-- For a discrete `G`-module `V` over `R`, a `G`-set `X` and `I ⊆ G`, the trivialised cocycles
 `V.trivializedCocycles X I` are pairs of a map `f : X → V` and a continuous `z : G → V` vanishing on
@@ -136,12 +120,19 @@ into those of `C`. -/
 lemma card_eq_of_isShortExact (h_ses : A.IsShortExact ι π) :
     Nat.card (B.trivializedCocycles X I) =
       Nat.card (A.trivializedCocycles X I) * Nat.card (map X I π).range := by
-  obtain ⟨hι_inj, hι_exact, -⟩ := h_ses
-  -- The maps induced on trivialised cocycles are again injective and exact in the middle.
-  have h_inj : Injective (map X I ι) := by simp [Injective, map, hι_inj.comp_left.eq_iff]
-  have h_exact : Exact (map X I ι) (map X I π) := exact_map X I hι_inj hι_exact
-  rw [← card_top, card_eq_mul_of_exact _ _ h_inj h_exact]
-  simp
+  let (W : DiscreteModule R G) : DistribMulAction G W := DistribMulAction.compHom W.V W.ρ
+  let v : B →+[G] C := ⟨⟨π, π.isIntertwining⟩, map_zero π, map_add π⟩
+  conv_lhs => rw [trivializedCocycles_eq X I B,
+    ContCohomology.TrivializedCocycles.natCard_eq_natCard_mul_natCard_range (X := X) (I := I)
+      (u := (⟨⟨ι, ι.isIntertwining⟩, map_zero ι, map_add ι⟩ : A →+[G] B)) (v := v)
+      (Topology.IsOpenEmbedding.of_continuous_injective_isOpenMap continuous_of_discreteTopology
+        h_ses.1 fun _ _ ↦ isOpen_discrete _).isEmbedding continuous_of_discreteTopology h_ses.2.1]
+  rw [trivializedCocycles_eq X I A,
+    ← card_map_of_injective (inclusion_injective (trivializedCocycles_eq X I C).le)]
+  congr 3; ext p
+  simp [-ContCohomology.mem_trivializedCocycles_iff, ContCohomology.TrivializedCocycles.val_map,
+    map, Subtype.ext_iff, trivializedCocycles_eq X I B, trivializedCocycles_eq X I C, p.2,
+    show ⇑v = π from rfl]
 
 variable {X I V} {k : ℕ}
 
@@ -155,17 +146,10 @@ lemma snd_eq_coboundary_of_smul_eq {p : (X → V) × (G → V)} (hp : p ∈ V.tr
 1-cocycle. -/
 lemma snd_mem_Z1 [Nonempty X] {p : (X → V) × (G → V)} (hp : p ∈ V.trivializedCocycles X I) :
     p.2 ∈ Z1 V.ρ := by
-  obtain ⟨f, z⟩ := p
-  obtain ⟨h_cont, h_triv, -⟩ :
-      Continuous z ∧ (∀ (g : G) (x : X), V.ρ g (f x) = f (g • x) + z g) ∧ ∀ g ∈ I, z g = 0 :=
-    mem_trivializedCocycles.mp hp
-  change Continuous z ∧ ∀ g k : G, z (g * k) = z g + V.ρ g (z k)
-  refine ⟨h_cont, fun g k ↦ ?_⟩
-  -- Compute the action of `g * k` on the trivialisation at any point `y` in two ways.
-  obtain ⟨y⟩ : Nonempty X := inferInstance
-  have h_two_ways : f ((g * k) • y) + z (g * k) = f ((g * k) • y) + (z g + V.ρ g (z k)) := by
-    rw [← h_triv, map_mul, mul_apply_eq_comp, h_triv, map_add, h_triv, mul_smul, add_assoc]
-  exact add_left_cancel h_two_ways
+  let : DistribMulAction G V := DistribMulAction.compHom V.V V.ρ
+  obtain ⟨hc, hz⟩ := ContCohomology.mem_Z1_iff.mp <|
+    ContCohomology.TrivializedCocycles.snd_mem_Z1 ⟨p, trivializedCocycles_eq X I V ▸ hp⟩
+  exact ⟨hc, fun g k ↦ (hz g k).trans (add_comm _ _)⟩
 
 /-- Let the points `x i` represent the orbits of `G` on `X`, and let `z` be a cocycle that vanishes
 on `I`. If `m i` trivialises `z` on the stabiliser of `x i` for each `i`, then `z` has a
@@ -211,46 +195,6 @@ lemma out_inv_mul_mul_out_mem (H : Subgroup G) (g : G) (x : G ⧸ H) :
     x.out⁻¹ * g * (g⁻¹ • x).out ∈ H := by
   simpa [mul_assoc] using (QuotientGroup.outCocycle g⁻¹ x)⁻¹.property
 
-/-- Lifting a trivialised cocycle `(f, c)` for an open finite-index subgroup `P ⊇ I` (with `I`
-stable under conjugation) to the induced module `V.funModule P.toSubgroup` of functions on `G / P`.
-With `s x = x.out`, the lifted pair sends `y` to `x ↦ s x • f ((s x)⁻¹ • y)` and `g` to
-`x ↦ s x • c ((s x)⁻¹ * g * s (g⁻¹ • x))`. -/
-private lemma funModule_trivializedCocycles_mem [IsTopologicalGroup G] (P : OpenSubgroup G)
-    [Finite (G ⧸ P.toSubgroup)] (hI : ∀ g ∈ I, g ∈ P ∧ ∀ s : G, s⁻¹ * g * s ∈ I)
-    {f : X → V} {c : P.toSubgroup → V}
-    (h_mem : (f, c) ∈ (V.restrictTo P).trivializedCocycles X (Subtype.val ⁻¹' I)) :
-    (fun (y : X) (x : G ⧸ P.toSubgroup) ↦ V.ρ x.out (f (x.out⁻¹ • y)),
-      fun (g : G) (x : G ⧸ P.toSubgroup) ↦ V.ρ x.out
-        (c ⟨x.out⁻¹ * g * (g⁻¹ • x).out, out_inv_mul_mul_out_mem P.toSubgroup g x⟩)) ∈
-      (V.funModule P.toSubgroup).trivializedCocycles X I := by
-  obtain ⟨h_cont, h_triv, h_zero⟩ :
-      Continuous c ∧
-        (∀ (u : P.toSubgroup) (y : X), (V.restrictTo P).ρ u (f y) = f (u • y) + c u) ∧
-        ∀ u ∈ Subtype.val ⁻¹' I, c u = 0 :=
-    mem_trivializedCocycles.mp h_mem
-  let word (x : G ⧸ P.toSubgroup) (g : G) : P.toSubgroup :=
-    ⟨x.out⁻¹ * g * (g⁻¹ • x).out, out_inv_mul_mul_out_mem _ _ _⟩
-  refine mem_trivializedCocycles.mpr
-    ⟨?_, fun g y ↦ funext fun x ↦ ?_, fun g hg ↦ funext fun x ↦ ?_⟩
-  · dsimp [word]
-    fun_prop
-  · -- Match the term of the coset `g⁻¹ • x` on the left with the term of `x` on the right.
-    change V.ρ g (V.ρ (g⁻¹ • x).out (f ((g⁻¹ • x).out⁻¹ • y))) =
-        V.ρ x.out (f (x.out⁻¹ • g • y)) + V.ρ x.out (c (word x g))
-    -- The trivialisation of `c` for `u = (s x)⁻¹ * g * s (g⁻¹ • x)` in `P`, moved by `s x`.
-    have hw : V.ρ (word x g : G) (f ((g⁻¹ • x).out⁻¹ • y)) =
-        f ((word x g : G) • ((g⁻¹ • x).out⁻¹ • y)) + c (word x g) :=
-      h_triv (word x g) ((g⁻¹ • x).out⁻¹ • y)
-    simpa [word, ← mul_apply_eq_comp, ← map_mul, mul_assoc, mul_smul] using
-      congrArg (V.ρ x.out) hw
-  · -- All conjugates of `g` lie in `I`, hence in `P`: `g` fixes every coset and each term is `0`.
-    have h_fix : g⁻¹ • x = x := by
-      induction x using QuotientGroup.induction_on with
-      | H s => simpa [QuotientGroup.eq] using (hI _ ((hI g hg).2 s)).1
-    have hw : (word x g : G) ∈ I := by simpa [word, h_fix] using (hI g hg).2 x.out
-    change V.ρ x.out (c (word x g)) = 0
-    rw [h_zero _ hw, map_zero]
-
 /-- Corestriction. Let `P` be an open subgroup of finite index that contains `I`, let `I` be
 stable under conjugation, and let `(f, c)` be a trivialised cocycle for `P` and `I`.
 With `s x = x.out` the chosen representative of the coset `x ∈ G / P`, the pair of
@@ -264,13 +208,16 @@ lemma corestrict_mem [IsTopologicalGroup G] (P : OpenSubgroup G) [Fintype (G ⧸
       fun g : G ↦ ∑ x : G ⧸ P.toSubgroup, V.ρ x.out
         (c ⟨x.out⁻¹ * g * (g⁻¹ • x).out, out_inv_mul_mul_out_mem P.toSubgroup g x⟩)) ∈
       V.trivializedCocycles X I := by
-  -- Lift the pair to functions on the cosets, then apply the equivariant sum.
-  have h_lift := funModule_trivializedCocycles_mem P hI h_mem
-  -- Use the coset enumeration chosen by the equivariant sum in the conclusion as well.
   rename_i cosetFintype
-  rw [show cosetFintype = Fintype.ofFinite (G ⧸ P.toSubgroup) from Subsingleton.elim _ _]
-  simpa [map, DiscreteModule.sum, Function.comp_def, Finset.sum_apply] using
-    (map X I (V.sum P.toSubgroup) ⟨_, h_lift⟩).property
+  let : DistribMulAction G V := DistribMulAction.compHom V.V V.ρ
+  have : ContinuousConstSMul G V := ⟨fun _ ↦ continuous_of_discreteTopology⟩
+  have : P.toSubgroup.FiniteIndex := Subgroup.finiteIndex_of_finite_quotient
+  rw [Subsingleton.elim cosetFintype _, trivializedCocycles_eq X I V]
+  convert (ContCohomology.TrivializedCocycles.cor P.toSubgroup P.isOpen Quotient.out
+    Quotient.out_eq (fun g hg ↦ (hI g hg).1) (fun g hg ↦ (hI g hg).2)
+    ⟨(f, c), trivializedCocycles_eq X _ (V.restrictTo P) ▸ h_mem⟩).property using 1
+  symm; refine (ContCohomology.TrivializedCocycles.val_cor ..).trans (Prod.ext rfl ?_)
+  ext g; simp only [ContCohomology.cochainsCor1_apply, lWord_def]; rfl
 
 /-- Let `0 → A → B → C → 0` be a short exact sequence such that `A` and `C` have few trivialised
 cocycles. Then so has `B`. If the count for `B` reaches its bound `#B ^ k`, then every trivialised

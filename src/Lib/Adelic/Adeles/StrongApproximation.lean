@@ -185,15 +185,6 @@ lemma isOfFinOrder_ψf (x : 𝔸f E) : IsOfFinOrder (ψf E x : ℂ) := by
   refine isOfFinOrder_iff_pow_eq_one.2 ⟨N, hN.bot_lt, ?_⟩
   rw [← Circle.coe_pow, ← map_nsmul_eq_pow, nsmul_eq_mul, ψf_eq_one_of_mem h_mem, Circle.coe_one]
 
-/-- Continuity holds because `ψf E` is a group character trivial on the open subring
-`Ô E`. -/
-@[fun_prop]
-lemma continuous_ψf : Continuous (ψf E) := by
-  -- a character that is trivial on the open subring `Ô E` is continuous at zero
-  have h_cont : ContinuousOn (ψf E) (Ô E) := continuousOn_const.congr fun _ ↦ ψf_eq_one_of_mem
-  have h_zero : ContinuousAt (ψf E) 0 := isOpen_Ô.continuousOn_iff.1 h_cont (zero_mem _)
-  exact continuous_of_continuousAt_one (toMonoidHom (ψf E)) h_zero
-
 /-- The standard character at an adele `x` is `exp (-2πi ∑ w, 2 Re x_w)`, the sum being over the
 infinite places, times `ψf E` of the finite part. -/
 lemma stdAddChar_eq_mul_ψf (x : 𝔸 E) :
@@ -203,11 +194,6 @@ lemma stdAddChar_eq_mul_ψf (x : 𝔸 E) :
 lemma continuous_stdAddChar : Continuous (stdAddChar E) := by
   simp only [funext stdAddChar_eq_mul_ψf]
   fun_prop
-
-/-- Every value of `ψf E` is `exp (2πi q)` for a rational number `q`. -/
-lemma exists_ψf_eq_fourierChar (x : 𝔸f E) : ∃ q : ℚ, ψf E x = Real.fourierChar q := by
-  obtain ⟨a, ha⟩ : ∃ a : E, x - a ∈ Ô E := exists_sub_mem_Ô x
-  exact ⟨trace ℚ E a, by rw [← ψf_coe, ← div_eq_one, ← map_sub_eq_div, ψf_eq_one_of_mem ha]⟩
 
 /-- For a finite adele `x` of `E`, the character `ψf E` (the finite part of the standard additive
 character) is trivial on `u * x` for all integral finite adeles `u ∈ Ô E` if and only if `d * x`
@@ -244,21 +230,6 @@ lemma forall_ψf_mul_eq_one_iff {x : 𝔸f E} :
 lemma eq_zero_of_forall_mul_integral {a : 𝔸f E} (h_int : ∀ x : 𝔸f E, x * a ∈ Ô E) : a = 0 := by
   exact IsDedekindDomain.FiniteAdeleRing.eq_zero_of_forall_algebraMap_mul_mem_integralAdeles
     (fun x ↦ h_int (algebraMap E (𝔸f E) x))
-
-/-- The pairing given by `ψf E`, the finite part of the standard additive character, separates
-finite adeles: if `ψf E (t * a) = ψf E (t * b)` for all finite adeles `t`, then `a = b`. -/
-lemma eq_of_forall_ψf_mul_eq {a b : 𝔸f E} (hab : ∀ t : 𝔸f E, ψf E (t * a) = ψf E (t * b)) :
-    a = b := by
-  -- Show that every multiple of `a - b` is integral; write the multiplier as `discr E • c`.
-  refine eq_of_sub_eq_zero (eq_zero_of_forall_mul_integral fun x ↦ ?_)
-  obtain ⟨c, rfl⟩ : ∃ c : 𝔸f E, (NumberField.discr E : E) • c = x :=
-    MulAction.surjective₀ (cast_ne_zero.2 (discr_ne_zero E)) x
-  have h_triv : ∀ u ∈ Ô E, ψf E (u * (c * (a - b))) = 1 := fun u _ ↦ by
-    rw [← mul_assoc, mul_sub, map_sub_eq_div, hab (u * c), div_self']
-  -- so `c * (a - b)` times the discriminant, an element of the different, is integral
-  have h_mem : algebraMap E (𝔸f E) (NumberField.discr E : 𝓞 E) * (c * (a - b)) ∈ Ô E :=
-    forall_ψf_mul_eq_one_iff.1 h_triv _ (discr_mem_differentIdeal E _)
-  simpa [Algebra.smul_def, mul_assoc] using h_mem
 
 /-- For a CM field `E`, the character `ψf E` is invariant under complex conjugation `star` of finite
 adeles. -/
@@ -351,7 +322,8 @@ lemma mem_ratAdeles_of_stdAddChar_eq_one {x : 𝔸 E}
     have h_trace : T b = trace ℚ E (b * a) := by simp only [T, h_inf, trace_eq_sum_Φ, map_mul]
     calc ψf E (b * a) = Real.fourierChar (T b) := by rw [← map_mul, ψf_coe, h_trace]
       _ = ψf E (b * x.2) := by rw [← inv_mul_eq_one, ← map_neg_eq_inv, h_prod]
-  exact ⟨a, Prod.ext h_inf.symm (eq_of_forall_ψf_mul_eq (denseRange_algebraMap_finAdele.eq h_fin))⟩
+  exact ⟨a, Prod.ext h_inf.symm (eq_of_forall_ψf_mul_eq (denseRange_algebraMap_finAdele.eq h_fin
+    (continuous_ψf.comp (continuous_mul_const _)) (continuous_ψf.comp (continuous_mul_const _))))⟩
 
 omit [PlaceEmbedding E] in
 /-- For `E` totally complex, the pairing `ψ (u x)` on the adeles given by the standard character

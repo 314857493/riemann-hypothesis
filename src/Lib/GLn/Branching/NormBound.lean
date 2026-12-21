@@ -9,6 +9,7 @@ import Mathlib.RingTheory.TotallySplit
 import Mathlib.Tactic.Monotonicity.Lemmas
 import Mathlib.Topology.Sheaves.Presheaf
 import TauCeti.Data.Fin.Basic
+import TauCeti.Logic.Equiv.Fin.Rotate
 public import Lib.GLn.SchurModule.GramMatrix
 public import Lib.GLn.SchurModule.WeylKernel
 import Lib.Base
@@ -301,7 +302,7 @@ private lemma diagramWeight_add_eq_of_add_eq
     diagramWeight (rankAt n) (β + α) =
       diagramWeight (rankAt n) γ + diagramWeight (rankAt n) κ' := by
   ext ⟨τ, i⟩
-  rw [Finsupp.add_apply, diagramWeight_apply, diagramWeight_apply, diagramWeight_apply,
+  rw [add_apply, diagramWeight_apply, diagramWeight_apply, diagramWeight_apply,
     ← sum_add_distrib]
   refine sum_congr rfl fun h h_mem ↦ (h_sum τ h (mem_Ioo.mpr ⟨?_, (mem_Ioo.mp h_mem).2⟩)).trans
     (add_comm _ _)
@@ -346,7 +347,7 @@ lemma diagramWeight_add_le_of_ne_zero {q : ℕ} (e : ∀ τ : Φ, n τ ≃ Fin (
   have hi : (e τ a : ℕ) < q := (Nat.le_succ _).trans_lt h_lt
   have h_eq := DFunLike.congr_fun (diagramWeight_add_eq_of_add_eq h_sum) (τ, (e τ a : ℕ))
   rw [hκ' ((he τ a).trans_lt h_lt)]
-  simpa only [diagramWeight_add, Finsupp.add_apply, diagramWeight_eq_first_of_lt hi (hα τ),
+  simpa only [diagramWeight_add, add_apply, diagramWeight_eq_first_of_lt hi (hα τ),
     hκ' hi] using h_eq.le
 
 omit [Fintype Φ] [∀ τ, DecidableEq (n τ)] in

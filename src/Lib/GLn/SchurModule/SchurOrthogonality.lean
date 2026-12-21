@@ -365,7 +365,7 @@ lemma schur_orthogonality (e : Φ → ℤ) (f : (WeylIndex n κ → ℂ) →ₗ[
     mem_range_scalar_of_commute_conjWeylMatrix e h_comm
   -- The trace of the integrand is `gramForm a c` at every point, and the group has volume one.
   have hz : gramForm a c = z * card (WeylIndex n κ) := by
-    simpa [trace_mul_cycle (weylRep κ e _), ← map_mul, ← trace_toLin'_eq, ← smul_one_eq_diagonal]
+    simpa [trace_mul_cycle (weylRep κ e _), ← map_mul, ← trace_mulVecLin_eq, ← smul_one_eq_diagonal]
       using h_mean (traceLinearMap _ ℂ ℂ)
   calc
     _ = z * f b := by

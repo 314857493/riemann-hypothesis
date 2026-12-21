@@ -269,7 +269,7 @@ lemma idealZeta_locProd_le (μ : ℕ) : idealZeta (O : Subring (LocProd S)) μ �
   let pull : {I : Ideal R // I.cardQuot ≠ 0} → {I : Ideal (Ô E) // I.cardQuot ≠ 0} :=
     Subtype.map (.comap f) fun I hI ↦ (index_comap I).trans_ne hI
   have hinj : Injective pull := Subtype.map_injective _ (Ideal.comap_injective_of_surjective f hf)
-  simpa only [idealZeta, pull, Subtype.map, index_comap] using
+  simpa only [idealZeta, Module.submoduleZeta_def, pull, Subtype.map, index_comap] using
     tsum_comp_le_tsum_of_injective hinj fun I ↦ (I.val.cardQuot : ℝ≥0∞)⁻¹ ^ μ
 
 /-- The projection carries Haar measure on the adeles that are integral off `S` to `New.volÔ E`, the

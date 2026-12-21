@@ -1,10 +1,9 @@
 module
 
 public import Lib.Weil.DualPair.Defs
-import Lib.Adelic.Adeles.LocalFactors
-import Lib.Adelic.Unitary.WeakApproximation
 import Lib.Weil.Construction.CanonicalTheta
 import Lib.Weil.DualPair.WeilAction
+import TauCeti.LinearAlgebra.Matrix.TensorProduct
 
 /-!
 # Weil representation of unitary pairs: finite action, sums, negation and change of point
@@ -173,18 +172,13 @@ lemma finMultiplier_onHom_left {g : G E s} :
   -- `g⁻¹`, then `1 ⊗ₖ u` saturates `1 ⊗ₖ g⁻¹`, the transpose of `onHom (g, 1)`, and
   -- `det (1 ⊗ₖ u) = det u ^ card n'`.
   let u : GL n (𝔸f E) := (saturatingElem g.2⁻¹.val).val
-  let φ : Matrix n n (𝔸f E) →+* Matrix (n' × n) (n' × n) (𝔸f E) :=
-    { toFun u := (1 : Matrix n' n' (𝔸f E)) ⊗ₖ u
-      map_one' := one_kronecker_one
-      map_mul' u v := by simp [← mul_kronecker_mul]
-      map_zero' := kronecker_zero _
-      map_add' := kronecker_add _ }
+  let φ := (Matrix.oneKroneckerStarAlgHom (𝔸f E) (α := 𝔸f E) (m := n') n).toAlgHom.toRingHom
   let Φ : GL n (𝔸f E) →* GL (n' × n) (𝔸f E) := Units.map φ.toMonoidHom
   have h_sat : IsSaturating (Ô E).matrix (Φ g.2⁻¹.val) (Φ u) :=
     (saturatingElem g.2⁻¹.val).prop.map_of_le_comap φ fun x hx i ↦ by
-      aesop (add simp Matrix.one_apply)
+      aesop (add simp [φ, Matrix.one_apply])
   have h_transpose : (G.onHom (s' := s') (g, 1)).2.val.val = (φ g.2⁻¹.val.val)ᵀ := by
-    aesop (add simp [onHom_snd, Matrix.one_apply])
+    aesop (add simp [φ, onHom_snd, Matrix.one_apply])
   have h_det : (Φ u).det = u.det ^ card n' := by simp [Φ, φ, Units.ext_iff, det_kronecker]
   rw [finMultiplier, h_sat.glMultiplier_transpose h_transpose, h_det, map_pow]
   rfl

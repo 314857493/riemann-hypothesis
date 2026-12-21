@@ -4,6 +4,7 @@ import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Topology.Algebra.Group.Units
 import TauCeti.FieldTheory.Galois.Basic
 import TauCeti.NumberTheory.NumberField.Units.Signature.Integer
+import TauCeti.Algebra.Group.Units.Basic
 public import Lib.GaloisRep.Main.SelmerModules
 public import Lib.Weil.Construction.WeilData
 import Lib.Adelic.Adeles.LocalFactors
@@ -127,7 +128,7 @@ lemma exists_map_finAdeleIncl_eq_of_star_eq {t : (𝔸f L)ˣ} (ht : star t.val =
     · exact adeleMap_id _
     · exact (star_eq_adeleMap _).symm.trans (congrArg Units.val hu)
   have ht' : star t = t := Units.ext ht
-  exact exists_units_map_eq (finAdeleIncl (maximalRealSubfield L) L).toMonoidHom
+  exact TauCeti.exists_units_map_eq_of_mem_range (f := finAdeleIncl (maximalRealSubfield L) L)
     (adeleMap_injective _) (lift t ht') (lift t⁻¹ (by simp [ht']))
 
 /-- For an embedding of `L` in `Ω`, some character `χ` of `Gal(Ω/L⁺)` cuts out `L`: its kernel is
@@ -720,12 +721,8 @@ lemma New.nonempty_splittingChar {E : Type} [Field E] [CMType E] [HasEnoughRoots
     obtain ⟨⟨y, b⟩, hx_eq : Units.map toAdele.toMonoidHom y * (b * star b) = x⟩ := hR
     have h_phase : phase x = 1 := New.prod_div_norm_eq_one_of_mem_idelesUnitOff hE hx_eq hU
     exact Circle.ext (h_phase.trans Circle.coe_one.symm)
-  have h_isDivisible : IsDivisibleBy (Additive Circle) ℤ :=
-    Surjective.isDivisibleBy (fun t : ℝ ↦ .ofMul (exp t)) exp_surjective exp_zsmul
-  -- `exists_monoidHom_extend` still asks for the constructive `DivisibleBy`.
-  let h_divisible : DivisibleBy (Additive Circle) ℤ :=
-    AddCommGroup.divisibleByIntOfSMulTopEqTop _ fun hn ↦
-      AddSubgroup.map_top_of_surjective _ (IsDivisibleBy.surjective_smul _ ℤ hn)
+  have : IsDivisibleBy (Additive Circle) ℕ := AddGroup.isDivisibleBy_int_iff_isDivisibleBy_nat.mp
+    (Surjective.isDivisibleBy (fun t : ℝ ↦ .ofMul (exp t)) exp_surjective exp_zsmul)
   obtain ⟨υ, hυR, hυ⟩ : ∃ υ : (𝔸 E)ˣ →* Circle, R ≤ υ.ker ∧ ∀ x : U, υ x = S x :=
     exists_monoidHom_extend U.subtype (S.domRestrict U) R fun x hR ↦ h_glue x x.property hR
   -- `υ` is continuous because it agrees with `S` on the open subgroup `U`.

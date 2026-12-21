@@ -247,10 +247,8 @@ lemma lintegral_le_idealZeta_mul (hμ : idealZeta R μ ≠ ∞) {α : Type*} [Me
     (h_cover : ∀ᵐ x : α ∂ρ, x ∈ s → ∃ I : Ideal R,
       I.cardQuot ≠ 0 ∧ x ∈ S I ∧ I.cardQuot ^ μ * (f x * ρ (S I)) ≤ V) :
     ∫⁻ x : α in s, f x ∂ρ ≤ idealZeta R μ * V := by
-  have hζ : Module.submoduleZeta R R μ = idealZeta R μ := Module.submoduleZeta_def R R μ
   have : Countable {I : Submodule R R // I.cardQuot ≠ 0} :=
-    Module.countable_of_submoduleZeta_ne_top (hζ ▸ hμ)
-  rw [← hζ]
+    Module.countable_of_submoduleZeta_ne_top hμ
   exact Module.setLIntegral_le_submoduleZeta_mul (S := S)
     (h_cover.mono fun x hx hxs ↦ by simpa only [mul_assoc] using hx hxs)
 
@@ -430,10 +428,7 @@ lemma idealZeta_intAdeles_pow_le (u : ℕ) {v n : ℕ} (h_le : n * Module.finran
   have h_eq : (1 : ℝ≥0∞) + 2⁻¹ ^ u = ENNReal.ofReal (1 + 2⁻¹ ^ u) := by
     rw [ENNReal.ofReal_add zero_le_one (by positivity), ENNReal.ofReal_one,
       ENNReal.ofReal_pow (by positivity), ENNReal.ofReal_inv_of_pos two_pos, ENNReal.ofReal_ofNat]
-  rw [← h_eq, show idealZeta (Ô E) (u + v + 4) =
-      Module.submoduleZeta (IsDedekindDomain.FiniteAdeleRing.integralAdeles (𝓞 E) E)
-        (IsDedekindDomain.FiniteAdeleRing.integralAdeles (𝓞 E) E) (u + v + 4) from
-      (Module.submoduleZeta_def ..).symm]
+  rw [← h_eq]
   exact TauCeti.submoduleZeta_integralAdeles_pow_le h_le
 
 end New

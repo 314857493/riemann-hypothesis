@@ -1,9 +1,10 @@
 module
 
+import TauCeti.LinearAlgebra.Matrix.SmithNormalForm.Relative
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 public import Lib.General.LinearAlgebra.IntegralLattices
 import TauCeti.LinearAlgebra.Matrix.HermiteNormalForm.Valuation.Pair
-import TauCeti.Order.Preorder.Finite
+import TauCeti.LinearAlgebra.Matrix.HermiteNormalForm.Valuation.Primitive
 
 /-!
 # Hermite forms over valuation pairs and integral matrices over valued fields
@@ -109,28 +110,16 @@ in R. -/
 lemma exists_isPrimitiveMatrix_mul [DecidableEq k]
     {X : Matrix n k A} (hX : HasLeftInv X) (wt : k → α := by exact fun _ ↦ (0 : ℕ)) :
     ∃ b : GL k A, b.val.BlockTriangular wt ∧ IsPrimitiveMatrix R (X * b.val) := by
-  classical
-  -- Take the Hermite form of `X` with a zero block below it: `X = U₁₂ * D` for an integral `U`.
-  -- `D` is invertible because `X` has a left inverse, so `X * D⁻¹ = U₁₂`; the zero block makes
-  -- the lower left block of `U⁻¹` a left inverse of `U₁₂`.
-  obtain ⟨L, _⟩ := hX
-  -- Invert the change of basis in a total order refining the strict weight comparisons.
-  obtain ⟨rank, -, hrank⟩ := TauCeti.exists_injective_nat_lt_of_apply_lt wt
-  obtain ⟨U, hU, D, hD, (h_form : X.fromRows 0 = U.val.submatrix id Sum.inr * D),
-    (h_inv : U⁻¹.val.submatrix Sum.inr id * X.fromRows 0 = D)⟩ :=
-    hR.hermite .inr (X.fromRows 0) rank
-  obtain rfl : X = U.val.toBlocks₁₂ * D := congrArg Matrix.toRows₁ h_form
-  obtain ⟨b, rfl⟩ : IsUnit D := .of_mul_eq_one_right (L * U.val.toBlocks₁₂) (by rwa [L.mul_assoc])
-  obtain ⟨hU_int, hU_inv_int⟩ := mem_intGL.1 hU
-  have h_inv_tri : b⁻¹.val.BlockTriangular rank := by
-    simpa using blockTriangular_inv_of_blockTriangular hD
-  refine ⟨b⁻¹, fun i j hij ↦ h_inv_tri (hrank j i hij),
-    by simp [IsIntMatrix, toBlocks₁₂, hU_int], U⁻¹.val.toBlocks₂₁, fun i j ↦ hU_inv_int _ _, ?_⟩
-  -- of the product in `h_inv` only the lower left block of `U⁻¹` meets a non-zero row
-  have h_left : U⁻¹.val.toBlocks₂₁ * (U.val.toBlocks₁₂ * b.val) = b.val := by
-    rwa [← fromCols_toCols (U⁻¹.val.submatrix Sum.inr id), fromCols_mul_fromRows,
-      mul_zero, add_zero] at h_inv
-  rw [← Matrix.mul_assoc, h_left, Units.mul_inv]
+  obtain ⟨L, hL⟩ := hX
+  obtain ⟨b, hb, Y, M, hMY, hXb⟩ :=
+    (isValuationPair_iff.mp hR).exists_blockTriangular_mul_eq_map wt hL
+  refine ⟨b, hb, ?_, M.map R.subtype, fun i j ↦ (M i j).property, ?_⟩
+  · intro i j
+    rw [hXb]
+    exact (Y i j).property
+  · rw [hXb]
+    exact (Matrix.map_mul (f := R.subtype)).symm.trans <| by
+      rw [hMY, Matrix.map_one _ (map_zero _) (map_one _)]
 
 omit [DecidableEq n] in
 /-- Over a valuation pair, a matrix is primitive exactly when it has a left inverse over
@@ -193,33 +182,8 @@ lemma New.exists_elementary_divisors_mod_summand {O E : Type*} [CommRing O] [IsD
     ∃ (U : GL K O) (t : K → O),
       (∀ j : K, t j ≠ 0 → R *ᵥ U.val.col j = 0) ∧
       Q.mulVecLin.range ⊔ A.mulVecLin.range =
-        Q.mulVecLin.range ⊔ span O (Set.range fun j : K ↦ t j • U.val.col j) := by
-  -- `A - Q * R * A` is the part of `A` in the complement `ker R`. It has the same image as the
-  -- square matrix `(A - Q * R * A) * R`, of which we take a Smith form.
-  obtain ⟨U, -, P, -, t, h_smith : (A - Q * R * A) * R = U.val * diagonal t * P.val⟩ :=
-    isValuationPair_top.smith_normal_form ((A - Q * R * A) * R)
-  have h_left : U.val * diagonal t = (A - Q * R * A) * R * P⁻¹.val :=
-    (P.mul_inv_eq_iff_eq_mul.2 h_smith).symm
-  have h_right : A = Q * (R * A) + U.val * diagonal t * (P.val * Q) := by
-    rw [← Matrix.mul_assoc _ P.val, ← h_smith, Matrix.mul_assoc _ R Q, hR, Matrix.mul_one,
-      ← Matrix.mul_assoc, add_sub_cancel]
-  have h_col : (fun j ↦ t j • U.val.col j) = (U.val * diagonal t).col := by
-    simp [funext_iff, mul_comm]
-  refine ⟨U, t, fun j hj ↦ ?_, ?_⟩
-  · have h_zero : R * (U.val * diagonal t) = 0 := by
-      simp [h_left, ← Matrix.mul_assoc, Matrix.mul_sub, hR]
-    rw [← smul_eq_zero_iff_right hj, ← mulVec_smul, congrFun h_col j]
-    exact congrFun (congrArg col h_zero) j
-  -- Compare the two images directly using the factorizations above.
-  rw [h_col, ← range_mulVecLin]
-  refine le_antisymm (sup_le le_sup_left ?_) (sup_le le_sup_left ?_)
-  · rintro _ ⟨η, rfl⟩
-    rw [mulVecLin_apply, h_right, add_mulVec,
-      ← mulVec_mulVec η (U.val * diagonal t), ← mulVec_mulVec]
-    exact add_mem_sup ⟨_, rfl⟩ ⟨_, rfl⟩
-  · rintro _ ⟨η, rfl⟩
-    simp only [mulVecLin_apply, h_left, ← mulVec_mulVec, sub_mulVec]
-    exact sub_mem (mem_sup_right ⟨_, rfl⟩) (mem_sup_left ⟨_, rfl⟩)
+        Q.mulVecLin.range ⊔ span O (Set.range fun j : K ↦ t j • U.val.col j) :=
+  Matrix.exists_range_sup_range_eq_range_sup_span_smul_col Q (B := A) hR
 
 end ElementaryDivisors
 

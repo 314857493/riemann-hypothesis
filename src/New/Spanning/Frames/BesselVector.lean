@@ -23,6 +23,9 @@ computes its correlations and norms.
 * `New.Floors.PlaceData.IntermediateGroup.besselVector`,
   `New.Floors.IntegralPlace.IsLargeLatticeData.isCut_besselVector`: the vector of its translates by
   the cosets of `K(g)` in `Z`; it is a cut Bessel function.
+* `New.Floors.PlaceData.massIntegral`, `New.Floors.PlaceData.HasMassGain`: the mean square of the
+  extended character averaged over a group, and the factor by which it drops, relative to the
+  volume, from one group to another.
 * `New.Floors.IntegralPlace.IsLargeLatticeData.unipotentMass_mul_inner_besselVector`: its
   correlations as integrals over `𝖴` of the extended character, cut off by `Z`.
 * `New.Floors.IntegralPlace.IsLargeLatticeData.lintegral_enorm_sq_besselVector`,
@@ -210,6 +213,14 @@ def PlaceData.massIntegral (F : PlaceData ι T (m + 1)) (Z : Subgroup T.G) : ℝ
   ∫⁻ x : T.G, ‖∫ y : T.G in Z, extendedBesselChar F.levelUnit (y * x * y⁻¹) ∂F.groupMeasure‖ₑ ^ 2
     ∂F.groupMeasure
 
+/-- Passing from the group `K` to the group `Z` gains the factor `c` in the mass integral per
+volume: with ϰ = `F.massIntegral` and vol = `F.groupMeasure`, the quotient ϰ(Z) / vol(Z) is at most
+c⁻¹ ϰ(K) / vol(K). The inequality is written without division, so it can be multiplied over the
+factors of a product group. For `K` the integral unitary group and `Z` the stabiliser of vectors at
+chosen places, this gain is what the sieve saves at these places. -/
+def PlaceData.HasMassGain (F : PlaceData ι T (m + 1)) (Z K : Subgroup T.G) (c : ℝ≥0∞) : Prop :=
+  F.massIntegral Z * F.groupMeasure K * c ≤ F.massIntegral K * F.groupMeasure Z
+
 variable {F : PlaceData ι T (m + 1)} {x y : T.G} (Z : F.IntermediateGroup)
 
 /-- Every intermediate group `Z` of the place datum `F` lies in
@@ -388,7 +399,7 @@ theorem massRatio_ne_zero_and_ne_top : Z.massRatio ≠ 0 ∧ Z.massRatio ≠ ∞
   have hZ_fin : F.groupMeasure Z ≠ ∞ := groupMeasure_ne_top Z.le_unitaryLevel_one
   have hK_fin : F.groupMeasure F.congruenceSubgroup ≠ ∞ :=
     groupMeasure_ne_top unitaryLevel_le_unitaryLevel_one
-  simp [IntermediateGroup.massRatio, hZ_pos, hK_pos, hZ_fin, hK_fin, div_eq_top, mul_eq_top]
+  simp [IntermediateGroup.massRatio, hZ_pos, hK_pos, hZ_fin, hK_fin, mul_eq_top]
 
 /-- For a large lattice datum `F` (hypothesis `IsLargeLatticeData F`) and a group `Z` with
 K(g) ≤ Z ≤ K, the contribution of K(g) = `F.congruenceSubgroup` to the integral `F.massIntegral Z`

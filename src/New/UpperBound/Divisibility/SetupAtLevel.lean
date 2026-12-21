@@ -170,7 +170,7 @@ private lemma conj_diag_integrality_iff {α K : Type*} [DecidableEq α] [Field K
   · rintro ⟨h_block, h_row, -, h_corner, h_col, h_cong⟩
     exact ⟨h_block, fun a ↦ (h_row a).trans h_exp, h_col, h_corner, h_row, h_cong⟩
   · rintro ⟨h_block, -, h_col, h_corner, h_row, h_cong⟩
-    exact ⟨h_block, h_row, fun a ↦ mul_le_one' h_exp (h_col a), h_corner, h_col, h_cong⟩
+    exact ⟨h_block, h_row, fun a ↦ mul_le_one h_exp (h_col a), h_corner, h_col, h_cong⟩
 
 /-- Let `Σ_N = D.nonInducedPlaces` be the conjugates of the places above `N` induced by the
 embedding of `[PadicPlace D.N]`, let `D.piNPlaces` be the primes dividing `π = D.piN` (where
@@ -343,7 +343,7 @@ lemma upOperator_mem_sourceForm {φ : D.FormX 0} (hφ : φ ∈ D.SourceForm) :
       upOperator (D.formRepAtN 0) φ := by
     rw [← mul_apply_eq_comp, h_commute.eq, mul_apply_eq_comp, h_fix hb_level]
   -- The character of the level in the definition of `D.SourceForm` is trivial.
-  rw [hk_eq, map_mul, mul_apply_eq_comp, hb_fix, MonoidHom.one_apply, one_smul]
+  rw [hk_eq, map_mul, mul_apply_eq_comp, hb_fix, one_apply, one_smul]
   exact mirabolic_fix_upOperator (π := D.formRepAtN 0)
     (fun _ hg ↦ h_fix (D.conjEmbedGL_mem_levelX hg)) ha
 

@@ -1,6 +1,7 @@
 module
 
 import TauCeti.Algebra.Polynomial.AlgebraMap
+import TauCeti.Data.Set.Function
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Lift
 public import Lib.GaloisRep.BaseChange.CommutingHeckeFamilies
 import Lib.GaloisRep.Hilbert90.UnitaryGroups
@@ -126,7 +127,6 @@ private lemma det_aeval_mem_kerCompNorm {μ : (𝔸f E)ˣ →* ℂˣ} (hμ : IsS
     (h_coprime : IsCoprime P z) {m : Type _} [Fintype m] [DecidableEq m]
     {M : Matrix m m (𝔸f E')} (hM : aeval M P = 0) :
     (aeval M z).det ∈ Submonoid.map (Units.coeHom (𝔸f E')) (kerCompNorm E' μ).toSubmonoid := by
-  classical
   -- `det z(M)` is an idele `d`; above `T` use `hμ_loc`, elsewhere its component is `1`
   obtain ⟨d, hd⟩ := (isUnit_iff_isUnit_det _).1 (Polynomial.isUnit_aeval_of_isCoprime hM h_coprime)
   refine ⟨d, mem_of_locIdele_mem hμ.isClopen_kerCompNorm.isClosed fun u ↦ ?_, hd⟩
@@ -293,11 +293,6 @@ structure IsHeckeStableMatching (σ : Gal(E'/E)) (μ : (𝔸f E)ˣ →* ℂˣ) (
   `(T_{w,j}, T_{u,j})`. -/
   exists_isHeckeStableAt : ∀ w ∈ S, ∃ u : FinPlace E', u.below E = w ∧ IsHeckeStableAt St w u
 
-variable (E) in
-/-- The unordered pair made of the place of `E` below `u` and its conjugate. -/
-private noncomputable def belowPair (u : FinPlace E') : Sym2 (FinPlace E) :=
-  s(u.below E, star (u.below E))
-
 omit [CMType E'] in
 /-- Let `S` be a set of split places of `E`. There is a set `V` of places of `E'` with exactly one
 place above each pair `{w, star w}` with `w ∈ S`. In detail:
@@ -311,35 +306,9 @@ lemma exists_places_above_one_side {S : Set (FinPlace E)} (h_split : ∀ w ∈ S
       InjOn (FinPlace.below E) V ∧
       (∀ w ∈ FinPlace.below E '' V, star w ∉ FinPlace.below E '' V) ∧
       S.conjClosure = (FinPlace.below E '' V).conjClosure := by
-  -- Choose `V` among the places above `S` such that `belowPair` is a bijection from `V` onto the
-  -- pairs `{w, star w}` with `w ∈ S`.
-  obtain ⟨V, hV, h_bij⟩ := exists_subset_bijOn (FinPlace.below (L := E') E ⁻¹' S) (belowPair E)
-  have hV_inj_pair : InjOn (belowPair E) V := h_bij.injOn
-  have hV_surj_pair :
-      SurjOn (belowPair E) V (belowPair E '' (FinPlace.below (L := E') E ⁻¹' S)) :=
-    h_bij.surjOn
-  have h_cover (w : FinPlace E) (hw : w ∈ S) :
-      ∃ v ∈ V, v.below E = w ∨ v.below E = star w := by
-    obtain ⟨u, rfl⟩ := FinPlace.comap_surjective (algebraMap E E') w
-    obtain ⟨v, hv, h_pair⟩ : ∃ v ∈ V, belowPair E v = belowPair E u :=
-      hV_surj_pair (mem_image_of_mem _ hw)
-    rcases Sym2.eq_iff.1 h_pair with ⟨h_eq, -⟩ | ⟨h_eq, -⟩
-    · exact ⟨v, hv, .inl h_eq⟩
-    · exact ⟨v, hv, .inr h_eq⟩
-  have hV_inj : InjOn (FinPlace.below E) V :=
-    InjOn.of_comp (g := fun w : FinPlace E ↦ s(w, star w)) hV_inj_pair
-  refine ⟨V, hV, hV_inj, ?_, subset_antisymm ?_ ?_⟩
-  · rintro _ ⟨u, hu, rfl⟩ ⟨v, hv, hvu⟩
-    have h_pair_eq : belowPair E u = belowPair E v := by simp [belowPair, hvu, Sym2.eq_swap]
-    obtain rfl : u = v := hV_inj_pair hu hv h_pair_eq
-    exact h_split _ (hV hu) hvu.symm
-  · rintro w (hw | hw)
-    · obtain ⟨v, hv, hvw | hvw⟩ := h_cover w hw
-      exacts [.inl ⟨v, hv, hvw⟩, .inr ⟨v, hv, hvw⟩]
-    · obtain ⟨v, hv, hvw | hvw⟩ := h_cover (star w) hw
-      exacts [.inr ⟨v, hv, hvw⟩, .inl ⟨v, hv, hvw.trans (star_star w)⟩]
-  · have h_sub : FinPlace.below E '' V ⊆ S := image_subset_iff.2 hV
-    exact union_subset_union h_sub (preimage_mono h_sub)
+  simpa only [Set.image_star, Set.conjClosure, Set.star_preimage] using
+    Set.exists_subset_one_side_of_involutive (f := FinPlace.below (L := E') E)
+      (fun w _ ↦ FinPlace.comap_surjective (algebraMap E E') w) star_involutive h_split
 
 /-- Let `u` and `v` be places of `E'` above the same place of `E`. If the base change of `g` is
 integral at `v` (its component lies in `localIntGL`, the integral matrices with integral inverse),
@@ -361,7 +330,9 @@ lemma atPlace_iterate_galoisGf_mem_localIntGL (i : ℕ) {k : Gf E' n}
     ((galoisGf σ)^[i] k).atPlace u ∈ localIntGL n u := by
   induction i generalizing k with
   | zero => exact hk
-  | succ i ih => exact ih ((map_locMap_mem_intGL_iff _).2 hk)
+  | succ i ih =>
+    rw [Function.iterate_succ_apply]
+    exact ih ((map_locMap_mem_intGL_iff _).2 hk)
 
 /-- If every `g ≠ 1` in the Galois group moves `u`, then `E_w → E'_u` is onto, where `w` is the
 place below `u`. -/
@@ -479,7 +450,6 @@ lemma isMatchingPairAbove_of_mem_biInvariantPairs {μ : (𝔸f E)ˣ →* ℂˣ} 
     {x : (Gf E n → ℂ) × (Gf E' n → ℂ)} (hx : x ∈ biInvariantPairs E n V) :
     IsMatchingPairAbove σ μ (FinPlace.below E '' V)
       (localLevel n (placesAbove E' (FinPlace.below E '' V))) x.1 x.2 := by
-  classical
   -- The root is `X` at `V` and `1` elsewhere. Write `A` for the other conjugates.
   obtain ⟨F, hF, rfl⟩ := hx
   set A := otherConjugates E V with hA

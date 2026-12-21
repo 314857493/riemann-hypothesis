@@ -1,12 +1,6 @@
 module
 
-import Mathlib.Algebra.Module.StablyFree.Basic
 import Mathlib.Data.ENat.BigOperators
-import Mathlib.Data.Finset.Functor
-import Mathlib.RingTheory.Etale.Weakly
-import Mathlib.RingTheory.PicardGroup
-import Mathlib.RingTheory.TotallySplit
-import Mathlib.Topology.Sheaves.Presheaf
 import TauCeti.RingTheory.DiscreteValuationRing.Tilting
 public import New.Congruences.Selmer.Mirror
 import Lib.ClassField.GreenbergWiles.SelmerRelations
@@ -411,7 +405,7 @@ lemma exists_length_tiedSelmer_insert_le [DecidableEq ι] {P : FinPlace E}
   calc
     _ ≤ length O ↥(C ⊓ ker ((u : O) • evalConjPair l.tameGenerator - evalConjPair l.frob)) := by
       refine length_mono ((T.tiedSelmer_update_le hl.notMem _).trans (inf_le_inf_left C ?_))
-      simp +contextual [smul_smul, IsConcreteLE.le_iff, sub_eq_zero]
+      simp +contextual [smul_smul, le_iff_mem_imp_mem, sub_eq_zero]
     _ ≤ length O ↥(C ⊓ ker (evalConjPair l.tameGenerator) ⊓ T.frobInTameImage J x i a P l) :=
       h_bad u (mt List.mem_toFinset.2 hu)
     _ ≤ length O ↥(T.tiedSelmer J J x i a ⊓ T.frobInTameImage J x i a P l) :=

@@ -8,10 +8,10 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.RingTheory.MvPolynomial.Basic
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
-import TauCeti.Algebra.Polynomial.Star
 public import TauCeti.LinearAlgebra.Charpoly.CoprimeFactor
-import TauCeti.LinearAlgebra.Matrix.Polynomial
+import TauCeti.LinearAlgebra.Matrix.Polynomial.Basic
 import Lib.General.Groups.CongruenceSubgroups
+import TauCeti.Algebra.Group.Units.Basic
 
 /-!
 # Minors and polynomials of matrices
@@ -95,8 +95,8 @@ end TraceFormDefs
 /-!
 ## Polynomials evaluated at matrices and fixed matrices
 
-`New.star_aeval`, `New.map_aeval_matrix` and `New.aeval_semiconj` say that `z(Y)` is compatible
-with star, with ring maps and with intertwining matrices.
+`New.map_aeval_matrix` and `New.aeval_semiconj` say that `z(Y)` is compatible with ring maps and
+with intertwining matrices.
 -/
 
 namespace New
@@ -105,12 +105,6 @@ open Matrix Polynomial GeneralLinearGroup Finset Algebra
 
 variable {R S n m : Type*} [CommRing R] [CommRing S] [Fintype n] [DecidableEq n] {σ : S →+* S}
   [Fintype m] {ψ : R →+* S} {c : Matrix m n R} {x Y : Matrix n n R}
-
-/-- For an `R`-algebra `A` with compatible star structures, the star of `q(x)` is the value at
-`star x` of the polynomial obtained from `q` by applying the star of `R` to its coefficients. -/
-lemma star_aeval {A : Type*} [StarRing R] [Semiring A] [StarRing A] [Algebra R A] [StarModule R A]
-    (x : A) (q : R[X]) : star (aeval x q) = aeval (star x) (q.map (starRingEnd R)) := by
-  exact Polynomial.star_aeval q x
 
 /-- Applying the ring map `ψ` to the entries of `z(Y)` gives the value at the matrix `Y.map ψ` of
 the polynomial `z.map ψ`. -/
@@ -147,7 +141,8 @@ lemma exists_gl_map_eq_of_fixed (hψ_inj : Function.Injective ψ)
   have h_lift {u : GL n S} (hu : u.map σ = u) : ∃ N : Matrix n n R, N.map ψ = u := by
     choose N hN using fun i j : n ↦ h_fixed (u i j) ((GeneralLinearGroup.ext_iff _ _).1 hu i j)
     exact ⟨of N, Matrix.ext hN⟩
-  apply exists_units_map_eq (ψ.mapMatrix (m := n)).toMonoidHom (Matrix.map_injective hψ_inj)
+  apply TauCeti.exists_units_map_eq_of_mem_range (f := ψ.mapMatrix (m := n))
+    (Matrix.map_injective hψ_inj)
   · exact h_lift hg
   · exact h_lift (u := g⁻¹) (by rw [map_inv, hg])
 

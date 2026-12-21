@@ -2,6 +2,7 @@ module
 
 public import Mathlib.Analysis.Complex.Circle
 public import Mathlib.NumberTheory.NumberField.Discriminant.Defs
+import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.FundamentalDomain
 import TauCeti.NumberTheory.NumberField.Global.Adeles.AddChar
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.BorelSpace
 import Mathlib.Analysis.SpecialFunctions.Complex.Circle
@@ -12,6 +13,7 @@ import Mathlib.Order.CompletePartialOrder
 import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.Tactic.Linter.Style
 import Mathlib.Topology.Separation.CompletelyRegular
+import TauCeti.NumberTheory.NumberField.Global.Adeles.Annihilator
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
@@ -68,7 +70,7 @@ fundamental parallelotope of a fractional ideal, and gives the volume of `F`.
 
 section FundamentalDomain
 
-open MeasureTheory NumberField mixedEmbedding ZSpan nonZeroDivisors
+open MeasureTheory NumberField mixedEmbedding nonZeroDivisors
 
 open scoped Classical in
 /-- Let `j : I →+ V × W` be additive on the number field `I`. Assume that the second component of
@@ -76,7 +78,8 @@ open scoped Classical in
 second components and `O`. Assume also that the first component is the Minkowski embedding followed
 by a measure-preserving linear isomorphism `e`. Then there is a bounded measurable set `F` in `V`
 such that (a) `F` has volume `N(J) 2^(-r₂) √|disc I|`, with `r₂` the number of complex places, and
-(b) for each `x` exactly one `a : I` has `j a + x ∈ F ×ˢ O`. -/
+(b) for each `x` exactly one `a : I` has `j a + x ∈ F ×ˢ O`. The construction transports the
+fundamental parallelotope of the lattice `J` along `e`. -/
 lemma New.exists_fundDomain_prod {I V W : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
     [MeasureSpace V] [BorelSpace V] [AddCommGroup W] [Field I] [NumberField I] (j : I →+ V × W)
     (O : AddSubgroup W) (J : (FractionalIdeal (𝓞 I)⁰ I)ˣ) (hO : ∀ a : I, (j a).2 ∈ O ↔ a ∈ J.val)
@@ -90,32 +93,8 @@ lemma New.exists_fundDomain_prod {I V W : Type*} [NormedAddCommGroup V] [NormedS
       volume F =
         ENNReal.ofReal J.val.absNorm * (2⁻¹ ^ InfinitePlace.nrComplexPlaces I * ‖discr I‖₊.sqrt) ∧
       -- (b)
-      ∀ x : V × W, ∃! a : I, j a + x ∈ F ×ˢ O := by
-  -- `F` is the fundamental domain of the lattice `J`, moved to `V` by `e`.
-  let b : Module.Basis (Module.Free.ChooseBasisIndex ℤ J) ℝ V :=
-    (fractionalIdealLatticeBasis I J).map e
-  refine ⟨fundamentalDomain b, by measurability, fundamentalDomain_isBounded b, ?_, fun x ↦ ?_⟩
-  · -- `e` preserves the measure; Mathlib has the covolumes of `J` and of the ring of integers
-    have h_preimage : e ⁻¹' fundamentalDomain b =
-        fundamentalDomain (fractionalIdealLatticeBasis I J) := by
-      simp [b, ← map_fundamentalDomain, e.injective.preimage_image]
-    rw [← he.measure_preimage (by measurability), h_preimage,
-      volume_fundamentalDomain_fractionalIdealLatticeBasis, volume_fundamentalDomain_latticeBasis]
-  · -- First move the second component into `O` by subtracting some `j a`. The elements that keep
-    -- it in `O` are those of `J`, and exactly one of them moves the first component into `F`.
-    obtain ⟨a, ha⟩ := h_approx x.2
-    have h_span (v : V) : v ∈ Submodule.span ℤ (Set.range b) ↔ ∃ c ∈ J.val, (j c).1 = v := by
-      simp [b, ← map, ← h_emb, mem_span_fractionalIdealLatticeBasis]
-    have h_inj : Function.Injective fun c : I ↦ (j c).1 := by
-      simpa [← h_emb, Function.comp_def] using e.injective.comp (mixedEmbedding_injective I)
-    have h_unique : ∃! c : I, (j c).1 + (x - j a).1 ∈ fundamentalDomain b ∧ c ∈ J.val := by
-      obtain ⟨⟨v, hv⟩, h_mem, h_uniq⟩ := exist_unique_vadd_mem_fundamentalDomain b (x - j a).1
-      obtain ⟨c, hc, rfl⟩ := (h_span v).1 hv
-      exact ⟨c, ⟨h_mem, hc⟩, fun d ⟨hd_mem, hd⟩ ↦ h_inj <|
-        congrArg Subtype.val (h_uniq ⟨(j d).1, (h_span _).2 ⟨d, hd, rfl⟩⟩ hd_mem)⟩
-    -- the translate sought is `c - a`
-    refine (Equiv.subRight a).existsUnique_congr_right.1 ?_
-    simpa [add_comm_sub, add_mem_cancel_right ha, hO] using h_unique
+      ∀ x : V × W, ∃! a : I, j a + x ∈ F ×ˢ O :=
+  NumberField.mixedEmbedding.exists_existsUnique_add_mem_prod j O J hO h_approx e he h_emb
 
 end FundamentalDomain
 
@@ -145,6 +124,29 @@ def volÔ : NNReal := 2 ^ InfinitePlace.nrComplexPlaces E / ‖NumberField.discr
 a in E with x − a integral. -/
 @[no_expose] def ψf : AddChar (𝔸f E) Circle :=
   TauCeti.GlobalNumberFields.finiteAdeleAddChar E
+
+variable {E} in
+/-- Continuity holds because `ψf E` is a group character trivial on the open subring
+`Ô E`. -/
+@[fun_prop]
+lemma continuous_ψf : Continuous (ψf E) :=
+  TauCeti.GlobalNumberFields.continuous_finiteAdeleAddChar
+
+variable {E} in
+/-- Every value of `ψf E` is `exp (2πi q)` for a rational number `q`. -/
+lemma exists_ψf_eq_fourierChar (x : 𝔸f E) : ∃ q : ℚ, ψf E x = Real.fourierChar q :=
+  TauCeti.GlobalNumberFields.exists_finiteAdeleAddChar_eq_fourierChar x
+
+variable {E} in
+/-- The pairing given by `ψf E`, the finite part of the standard additive character, separates
+finite adeles: if `ψf E (t * a) = ψf E (t * b)` for all finite adeles `t`, then `a = b`. -/
+lemma eq_of_forall_ψf_mul_eq {a b : 𝔸f E} (hab : ∀ t : 𝔸f E, ψf E (t * a) = ψf E (t * b)) :
+    a = b := by
+  refine eq_of_sub_eq_zero
+    (TauCeti.GlobalNumberFields.eq_zero_of_forall_finiteAdeleAddChar_algebraMap_mul_eq_one ?_)
+  intro t
+  change ψf E ((t : 𝔸f E) * (a - b)) = 1
+  rw [mul_sub, map_sub_eq_div, hab (t : 𝔸f E), div_self']
 
 /-- The standard additive character of `New.𝔸 E` (the adele ring when E is totally complex): the
 product of exp(−2πi ∑_w 2 Re x_w) over the infinite places and ψ_f of the finite part. -/

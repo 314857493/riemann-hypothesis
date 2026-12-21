@@ -167,6 +167,9 @@ private theorem selected_sign (B : Finset ι) (y : ℤ) :
   rw [CenterSystem.sign_def, sign, ← eq_sets, Finset.card_map]
 
 omit [DecidableEq ι] in
+/-- Restricting a separated `CentreSystem` `X` on `ℕ ⊕ ℕ` to its `Finset` `X.finiteSystem`
+preserves separation: the parity condition follows from `X.length_mod_two` at each centre, and
+distinctness of block indices lifts cleanly to `ℕ ⊕ ℕ`. -/
 private theorem finite_separated (hX : X.IsSeparated h) : X.finiteSystem.IsSeparated h where
   even_length_add_card c := by
     have hpar := hX.length_mod_two c c.property

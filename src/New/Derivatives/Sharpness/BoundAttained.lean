@@ -73,7 +73,7 @@ noncomputable def copyExponent {X : Type} {k : ℕ} (α : Fin k → X × Unit �
 /-- The part of `copyExponent α` in the `b`-th copy is `α b`. -/
 lemma copyExponent_apply {X : Type} {k : ℕ} (α : Fin k → X × Unit →₀ ℕ) (x : X) (b : Fin k) :
     copyExponent α (x, b, ()) = α b (x, ()) := by
-  rw [copyExponent, finsetSum_apply, sum_eq_single_of_mem b (mem_univ b)]
+  rw [copyExponent, sum_apply, sum_eq_single_of_mem b (mem_univ b)]
   · exact embDomain_apply_self (copyEmbedding b) (α b) (x, ())
   · exact fun b' _ hb' ↦ embDomain_of_notMem_range _ _ _ fun ⟨⟨x', ⟨⟩⟩, hx'⟩ ↦
       hb' (Prod.mk.inj (Prod.mk.inj hx').2).1
@@ -396,7 +396,7 @@ lemma exists_le_norm_coeff_indicatorDatum {P : Parameters} {p : ℕ} [Fact p.Pri
     D.exists_integral_isThetaFunction_twelveTaylor_eq (p := p) hw he
   obtain ⟨y₀, h_indicator_bound⟩ := D.exists_norm_le_norm_indicatorDatum hF_int h_periods h𝔪
     (P.vacuumScale D.towerExp ^ 12 • coeff (copyExponent α) ∘ₗ D.twelveTaylor) y
-  refine ⟨copyExponent α, y₀, fun σ ↦ by simp only [copyExponent_apply, finsetSum_apply], ?_⟩
+  refine ⟨copyExponent α, y₀, fun σ ↦ by simp only [copyExponent_apply, sum_apply], ?_⟩
   set a : ℂ := coeff (copyExponent α) (D.twelveTaylor F) with ha
   have h_coeff : p ^ (-r) ≤ ‖(ιₚ a : ℂ_[p])‖ := by
     rwa [ha, ← coeff_map, h_series, coeff_prod_rename_copyEmbedding, norm_prod]

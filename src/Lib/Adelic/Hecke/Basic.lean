@@ -2,7 +2,7 @@ module
 
 import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.MeasureTheory.Group.Measure
-import TauCeti.RepresentationTheory.HeckeOperator
+import TauCeti.RepresentationTheory.HeckeOperator.Basic
 public import TauCeti.RepresentationTheory.Induction.Mackey.Subgroup
 import TauCeti.Topology.Algebra.Group.DoubleCoset
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
@@ -364,11 +364,10 @@ lemma HasFiniteCosets.comp_inv_mul (hf_fin : HasFiniteCosets K f)
     HasFiniteCosets K (fun g : G ↦ f (x⁻¹ * g)) :=
   QuotientGroup.finite_support_comp_inv_mul (fun g k hk ↦ hf g ⟨k, hk⟩) hf_fin x
 
-/-- Let `f (g * k) = f g` for `k ∈ K`, let `f` live on finitely many cosets, and let `v` be fixed by
-`K`. The operator of the left translate `g ↦ f (x⁻¹ * g)` sends `v` to `π x` of the image of `v`
-under the operator of `f`. -/
-lemma heckeFun_comp_inv_mul (_hf_fin : HasFiniteCosets K f)
-    (hf : ∀ (g : G) (k : K), f (g * k) = f g) (hv : v ∈ levelSpace (A := A) π K) (x : G) :
+/-- Let `f (g * k) = f g` for `k ∈ K`, and let `v` be fixed by `K`. The operator of the left
+translate `g ↦ f (x⁻¹ * g)` sends `v` to `π x` of the image of `v` under the operator of `f`. -/
+lemma heckeFun_comp_inv_mul (hf : ∀ (g : G) (k : K), f (g * k) = f g)
+    (hv : v ∈ levelSpace (A := A) π K) (x : G) :
     heckeFun π K (fun g : G ↦ f (x⁻¹ * g)) v = π x (heckeFun π K f v) := by
   simp only [heckeFun_eq_heckeOperator]
   exact π.heckeOperator_apply_comp_inv_mul (fun g k hk ↦ hf g ⟨k, hk⟩)

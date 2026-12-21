@@ -8,6 +8,8 @@ import Lib.GaloisRep.BaseChange.StepMatchingPairs
 import Lib.General.LinearAlgebra.Eigenvalues
 import Lib.General.LinearAlgebra.MatrixPolynomials
 import Lib.General.NumberTheory.FrobeniusOrbits
+import TauCeti.Algebra.Group.Hom.TwistedNorm.Splitting
+import TauCeti.RepresentationTheory.Subrepresentation.NonzeroTrace
 
 /-!
 # Base change in prime degree for definite U(n): a weak base change eigenform
@@ -130,42 +132,6 @@ lemma isLocalMatching_empty [hμ : IsStep (E := E) E' μ] :
     exact fun s _ _ ↦ ⟨1, Subgroup.mem_top 1, by simp [placesAbove, h_idem]⟩
   · -- With the idempotent `0`, the matching conditions for the constant functions `1` hold.
     simp [placesAbove, IsMatchingPair, IsNormRoot, IsRootQuotient, twistedNorm_map_eq_prod, h_idem]
-
-/-- Let `S` be a `σ`-stable set of places of `E'`. Suppose that `K` contains the elements trivial on
-`S` and that its `σ`-cocycles split on `S` (`New.CocyclesSplit`: each `s ∈ K` of twisted norm
-`s · σ s ⋯ σ^{q-1} s = 1` has some `t ∈ K` that is `1` off `S` with `t⁻¹ * s * σ t = 1` on `S`), and
-that `N` does the same with `S` and `Sᶜ` exchanged. Then every `s ∈ K ⊓ N` of twisted norm `1` is a
-coboundary: `σ t = s⁻¹ * t` for some `t ∈ K ⊓ N`. -/
-lemma exists_mem_inf_galoisGf_eq_inv_mul_of_cocyclesSplit {σ : Gal(E'/E)} {S : Set (FinPlace E')}
-    {K N : Subgroup (Gf E' n)}
-    {q : ℕ} (S_σ : ∀ w : FinPlace E', w.comap σ ∈ S ↔ w ∈ S) (hK : trivialOn n S ≤ K)
-    (hN : trivialOn n Sᶜ ≤ N) (K_coh : CocyclesSplit q (idem S) K (galoisGf σ))
-    (N_coh : CocyclesSplit q (idem Sᶜ) N (galoisGf σ)) (s : Gf E' n) (hs : s ∈ K ⊓ N)
-    (hs_norm : twistedNorm (galoisGf σ) q s = 1) : ∃ t ∈ K ⊓ N, galoisGf σ t = s⁻¹ * t := by
-  obtain ⟨hs_K, hs_N⟩ := Subgroup.mem_inf.mp hs
-  obtain ⟨t, t_mem, t_off, ht⟩ := K_coh s hs_K hs_norm
-  obtain ⟨t', t'_mem, t'_off, ht'⟩ := N_coh s hs_N hs_norm
-  -- Place by place: `t` is `1` off `S` and satisfies `σ t = s⁻¹ * t` on `S`; `t'` is `1` on `S`
-  -- and satisfies `σ t' = s⁻¹ * t'` off `S`. So `t * t'` solves the equation everywhere.
-  have t_triv : t ∈ trivialOn n Sᶜ := by rwa [← idem_compl, idem_smul_eq_iff_mem_trivialOn] at t_off
-  have t'_triv : t' ∈ trivialOn n S := by
-    rwa [idem_compl, sub_sub_cancel, idem_smul_eq_iff_mem_trivialOn] at t'_off
-  have ht_triv : t⁻¹ * s * galoisGf σ t ∈ trivialOn n S := idem_smul_eq_iff_mem_trivialOn.mp ht
-  have ht'_triv : t'⁻¹ * s * galoisGf σ t' ∈ trivialOn n Sᶜ := idem_smul_eq_iff_mem_trivialOn.mp ht'
-  refine ⟨t * t', mul_mem ⟨t_mem, hN t_triv⟩ ⟨hK t'_triv, t'_mem⟩, ?_⟩
-  -- Test the coboundary equation in the same form as `ht_triv` and `ht'_triv`.
-  rw [eq_inv_mul_iff_mul_eq, eq_comm, ← inv_mul_eq_one, ← mul_assoc]
-  refine Gf.ext fun w ↦ ?_
-  rw [map_mul, map_mul, map_inv, atPlace_galoisGf σ (t * t') rfl, map_mul, map_mul, map_one]
-  by_cases hw : w ∈ S
-  · -- `t'` is `1` at `w` and at `w.comap σ`.
-    rw [mem_trivialOn.mp t'_triv w hw, mem_trivialOn.mp t'_triv _ ((S_σ w).mpr hw),
-      mul_one, mul_one, ← atPlace_galoisGf σ t rfl]
-    simpa only [map_mul, map_inv] using mem_trivialOn.mp ht_triv w hw
-  · -- `t` is `1` at both places.
-    rw [mem_trivialOn.mp t_triv w hw, mem_trivialOn.mp t_triv _ (mt (S_σ w).mp hw),
-      one_mul, one_mul, ← atPlace_galoisGf σ t' rfl]
-    simpa only [map_mul, map_inv] using mem_trivialOn.mp ht'_triv w hw
 
 /-- Let `t` be a linear map with `t (π g x) = π (σ g) (t x)`, and let `u` and `u.comap σ` be split.
 On a vector `x` such that `t x` is spherical at `u`, `t` carries the Hecke operator `T_j` at
@@ -343,47 +309,6 @@ lemma FinPlace.induction_on_comap [IsGalois E E'] [Fact (finrank E E').Prime] {�
   rw [← hτ, ← hi]
   exact h_pow i.val
 
-/-- Let the operators of the `F j` and the spherical operators at the places `u x` commute on the
-finite-dimensional `L`-fixed vectors (`New.IsCommutingHeckeFamily`); let `f` be fixed by
-`trivialOn n S ⊓ L`, with eigenvalue `ev y` for the spherical operator `op y`; and inside every
-subrepresentation through `f` let the operator of `F j₀` have non-zero trace on the generalised
-`θ`-eigenspace of the `F (o i)` (`New.HasNonzeroTraceAround`). Then it has non-zero trace on the
-`L`-fixed joint generalised eigenspace for `θ` on the `F (o i)` and `ev` on the `op y`. -/
-lemma trace_restrict_heckeFamily_ne_zero_of_hasNonzeroTraceAround {W A : Type*}
-    [AddCommGroup W] [Module ℂ W] {π : Representation ℂ (Gf E n) W} [Group A] {a : A →* Gf E n}
-    {S : Set (FinPlace E)} {L : Subgroup (Gf E n)} {L₀ : Subgroup A} {J X ι Y : Type*}
-    {F : J → A → ℂ} {u : X → FinPlace E} {hu : ∀ x : X, (u x).IsSplit}
-    (h_family : IsCommutingHeckeFamily π S a L L₀ F hu) [Module.Finite ℂ (levelSpace π L)]
-    {f : W} (hf_fixed : f ∈ levelSpace π (trivialOn n S ⊓ L)) {op : Y → X × ℕ} {ev : Y → ℂ}
-    (hf_eigen : ∀ y : Y, f ∈ eigenspace (heckeSplit π (hu (op y).1) (op y).2) (ev y))
-    {o : ι → J} {θ : ι → ℂ} {j₀ : J}
-    (h_trace : HasNonzeroTraceAround (π.comp a) (heckeFun (π.comp a) L₀ (F j₀))
-      (heckeGenEigenspace (π.comp a) L₀ (F ∘ o) θ) f)
-    (h_maps : ∀ x ∈ levelSpace π L ⊓ ⨅ i : ι ⊕ Y,
-        (heckeFamily π a L₀ F hu (Sum.map o op i)).maxGenEigenspace (Sum.elim θ ev i),
-      heckeFamily π a L₀ F hu (.inl j₀) x ∈ levelSpace π L ⊓ ⨅ i : ι ⊕ Y,
-        (heckeFamily π a L₀ F hu (Sum.map o op i)).maxGenEigenspace (Sum.elim θ ev i)) :
-    LinearMap.trace ℂ _ ((heckeFamily π a L₀ F hu (.inl j₀)).restrict h_maps) ≠ 0 := by
-  -- The vectors fixed by the part of `L` trivial on `S` that are generalised eigenvectors of the
-  -- spherical operators form a subrepresentation `V` through `f`; the space of the conclusion
-  -- is the generalised `θ`-eigenspace inside `V`.
-  let V : Submodule ℂ W := levelSpace π (trivialOn n S ⊓ L) ⊓
-    ⨅ y : Y, (heckeSplit π (hu (op y).1) (op y).2).maxGenEigenspace (ev y)
-  have hf_mem : f ∈ V :=
-    ⟨hf_fixed, (mem_iInf _).mpr fun y ↦ eigenspace_le_maxGenEigenspace (hf_eigen y)⟩
-  have V_stable (k : A) (x : W) (hx : x ∈ V) : π.comp a k x ∈ V :=
-    ⟨h_family.apply_mem k x hx.1, apply_mem_iInf_maxGenEigenspace_of_commute
-      (fun y ↦ (h_family.commute_heckeSplit k _ _).symm) ev x hx.2⟩
-  have h_space : levelSpace π L ⊓ ⨅ i : ι ⊕ Y,
-      (heckeFamily π a L₀ F hu (Sum.map o op i)).maxGenEigenspace (Sum.elim θ ev i) =
-        heckeGenEigenspace (π.comp a) L₀ (F ∘ o) θ ⊓ V := by
-    rw [h_family.levelSpace_eq, iInf_sum, inf_inf_inf_comm]
-    rfl
-  have h_finite := finiteDimensional_of_le (h_space.ge.trans inf_le_left)
-  revert h_maps
-  rw [h_space]
-  exact h_trace ⟨V, V_stable⟩ hf_mem h_finite
-
 /-- A form is fixed by `K` under the translation of forms iff its underlying function is fixed by
 `K` under right translation of functions. -/
 private lemma mem_levelSpace_formTranslation_iff {κ : Weight E} {K : Subgroup (Gf E n)}
@@ -514,16 +439,28 @@ private lemma exists_isTransferLevel [hμ : IsStep (E := E) E' μ]
     simpa [N, ← XY_eq] using hm.isMatchingLevel (X ∪ Y)
   have N_coh : CocyclesSplit (finrank E E') (idem (placesAbove E' Z)ᶜ) N (galoisGf σ) := by
     simpa [← XY_eq] using N_level.cocyclesSplit
-  have Z_σ (u : FinPlace E') : u.comap σ ∈ placesAbove E' Z ↔ u ∈ placesAbove E' Z := by
-    simp [placesAbove]
+  have toSplits {S M} (h : CocyclesSplit (finrank E E') (idem S) M (galoisGf σ)) :=
+    MonoidHom.twistedCocycleSplitsOn_iff (p := atPlace (n := n)) (τ := galoisGf σ)
+      (q := finrank E E') (S := S) (K := M) |>.mpr fun s hs hs_norm ↦ by
+      simp_rw [MonoidHom.kerOn_eq_iInf]
+      obtain ⟨t, ht, h_off, h_on⟩ :=
+        h s hs (by rwa [MonoidHom.twistedNorm_eq_list_prod_iterate] at hs_norm)
+      exact ⟨t, ht, idem_smul_eq_iff_mem_trivialOn.mp (by rwa [idem_compl]),
+        idem_smul_eq_iff_mem_trivialOn.mp h_on⟩
   refine ⟨K ⊓ N, localLevel n (placesAbove E' Y) m, L₁ ⊓ N,
     { le_stdLevel := ?_
       le := inf_le_inf_right N hL₁_le
       isOpen := hL₁_open.inter N_level.isOpen
       comap_galoisGf := ?_
       -- `K` has no `σ`-cohomology above `Z ∪ Z̄` and `N` none elsewhere.
-      exists_coboundary := exists_mem_inf_galoisGf_eq_inv_mul_of_cocyclesSplit Z_σ
-        (h_off.trans hL₁_le) trivialOn_le_localLevel hK_coh N_coh
+      exists_coboundary := fun s hs hs_norm ↦
+        (toSplits hK_coh).exists_mem_inf_eq_inv_mul (π := (·.comap σ))
+          (fun w x hx ↦ by simp [atPlace_galoisGf σ x rfl, MonoidHom.mem_ker.mp hx])
+          (fun x hx ↦ Gf.ext fun w ↦ (hx w).trans (map_one _).symm)
+          (Set.ext fun u ↦ by simp [placesAbove])
+          ((MonoidHom.kerOn_eq_iInf ..).le.trans (h_off.trans hL₁_le))
+          ((MonoidHom.kerOn_eq_iInf ..).le.trans trivialOn_le_localLevel) (toSplits N_coh) hs
+          (by rwa [MonoidHom.twistedNorm_eq_list_prod_iterate])
       eq_inf := by rw [← N_eq]
       supportedOn_le := ?_
       supportedOn_placesAbove_le := on_X_le
@@ -765,9 +702,19 @@ private lemma exists_eigenvector_of_isTransferLevel [hμ : IsStep (E := E) E' μ
     apply_mem_inf_iInf_maxGenEigenspace_of_commute_restrict
       (fun i ↦ h_fam.heckeFamily_mem (gen i)) (h_fam.heckeFamily_mem (.inl j₀))
       (fun i ↦ h_fam.commute_restrict (.inl j₀) (gen i)) (Sum.elim θ ev)
-  have h_trace_ne : LinearMap.trace ℂ Y ((B (.inl j₀)).restrict Y_stable) ≠ 0 :=
-    trace_restrict_heckeFamily_ne_zero_of_hasNonzeroTraceAround h_fam h_level.mem_levelSpace
-      (fun y : Eig ↦ y.property) h_trace Y_stable
+  have h_trace_ne : LinearMap.trace ℂ Y ((B (.inl j₀)).restrict Y_stable) ≠ 0 := by
+    let V₀ : Subrepresentation (π.comp a) := ⟨_, h_fam.apply_mem⟩
+    have hY : Y = heckeGenEigenspace (π.comp a) L (F ∘ o) θ ⊓ V₀.toSubmodule ⊓
+        ⨅ y : Eig, (B (.inr (op y))).genEigenspace (ev y) ⊤ := by
+      dsimp only [Y]; rw [h_fam.levelSpace_eq, iInf_sum, inf_inf_inf_comm, ← inf_assoc]; rfl
+    have : Module.Finite ℂ ↥(heckeGenEigenspace (π.comp a) L (F ∘ o) θ ⊓ V₀.toSubmodule) :=
+      finiteDimensional_of_le (inf_le_inf_right _ inf_le_left |>.trans h_fam.levelSpace_eq.ge)
+    revert Y_stable
+    rw [hY]
+    exact (Representation.hasNonzeroTraceAround_iff.mpr h_trace)
+      |>.trace_restrict_inf_iInf_genEigenspace_ne_zero h_level.mem_levelSpace
+        (fun y g ↦ h_fam.commute_heckeSplit g _ _)
+        (fun y ↦ eigenspace_le_maxGenEigenspace y.property)
   have base_mem : (T (.inl j₀), T' (.inl j₀)) ∈ Q :=
     ⟨j₀, hj₀, _, hD.indicator_mem, hR.base _, hR'.base _⟩
   -- The eigenvector lemma gives eigenvalues `Θ` that agree on operators that `t₀` intertwines

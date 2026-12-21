@@ -1,5 +1,6 @@
 module
 
+public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.TopFloor.Cartan
 import TauCeti.MeasureTheory.Integral.Dilation
 import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
 import Mathlib.Algebra.Order.Archimedean.Real.Hom
@@ -13,6 +14,7 @@ import Mathlib.Topology.Separation.CompletelyRegular
 import Mathlib.Topology.Sheaves.Presheaf
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
+import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.TopFloor.Hyperboloid
 public import Lib.DiscreteSeries.Bessel.Basic
 public import Lib.DiscreteSeries.Bruhat.FloorMeasures
 import Lib.Adelic.Adeles.AdditiveCharacter
@@ -203,9 +205,9 @@ def cellBoost (a : ℂ) (ha : 1 ≤ ‖a‖) : 𝔰.G₁ :=
     fromBlocks (diagonal (update 1 𝔰.k₀ (conj a))) (replicateCol Unit s) (-replicateRow Unit s)
       (of fun _ _ ↦ -a)
   U.of IsHermitianUnit.isUnit (fromBlocks 1 0 0 (fromBlocks boost 0 0 1)) <| by
-    simp [boost, s, splitGram, middleGram, ← ext_iff, diagonal_apply, update_apply, apply_ite conj,
-      ← ofReal_mul, RCLike.star_def, ha, fromBlocks_conjTranspose, fromBlocks_multiply,
-      Matrix.one_apply, Matrix.mul_apply, Pi.single_apply, conj_mul']
+    simp [boost, s, splitGram, middleGram, ← ext_iff, diagonal_apply, update_apply, ← ofReal_mul,
+      RCLike.star_def, ha, fromBlocks_conjTranspose, fromBlocks_multiply, Matrix.one_apply,
+      Matrix.mul_apply, Pi.single_apply, conj_mul']
     grind [conj_mul']
 
 /-- The boost depends continuously on its parameter. -/
@@ -217,16 +219,12 @@ lemma continuous_cellBoost {X : Type*} [TopologicalSpace X] {a : X → ℂ}
   simp only [cellBoost, U.of, IsUnit.unit_spec]
   fun_prop
 
-/-- For a ≠ 0 the point a / min(1, |a|) lies outside the open unit disc. -/
-lemma one_le_norm_div_min {a : ℂ} (ha : a ≠ 0) : 1 ≤ ‖a / (min 1 ‖a‖ : ℝ)‖ := by
-  have h_pos : 0 < min 1 ‖a‖ := lt_min one_pos (norm_pos_iff.2 ha)
-  simp [abs_of_pos h_pos, one_le_div h_pos]
-
 /-- The chart of the big cell of floor l. On the top floor and for c ≠ 0 it is the boost at
 c / min(1, |c|), which is c if 1 ≤ |c| and c / |c| otherwise. In all other cases it is
 `floorWeyl l c`. -/
 def cellChart (l : ℕ) (c : ℂ) : 𝔰.G₁ :=
-  if h : l = 𝔰.ϱ ∧ c ≠ 0 then cellBoost 𝔰 (c / (min 1 ‖c‖ : ℝ)) (one_le_norm_div_min h.2)
+  if h : l = 𝔰.ϱ ∧ c ≠ 0 then
+    cellBoost 𝔰 (c / (min 1 ‖c‖ : ℝ)) (TauCeti.one_le_norm_div_min h.2)
   else floorWeyl l c
 
 /-- The density of floor l at c: |c|^{2(k−1)+4(ϱ−l)} for l < ϱ; otherwise
@@ -267,7 +265,7 @@ lemma cellChart_mem_floorGroup {l : ℕ} {c : ℂ} : cellChart 𝔰 l c ∈ floo
   unfold cellChart
   split_ifs with h
   · obtain ⟨rfl, hc⟩ := h
-    exact cellBoost_mem_floorGroup (one_le_norm_div_min hc)
+    exact cellBoost_mem_floorGroup (TauCeti.one_le_norm_div_min hc)
   · exact floorWeyl_mem_floorGroup
 
 /-- The embedding of U(X₀) in G₁ takes its values in the group of the top floor, which fixes the
@@ -362,20 +360,18 @@ lemma lintegral_hyperboloidMeasure (Γ : ℝ) {g : (𝔰.BesselIndex → ℂ) �
     lintegral_const_mul, lintegral_withDensity_eq_lintegral_mul, Pi.mul_apply]
 
 /-- For Γ + |c|² ≥ 0 the point `hyperboloidPoint Γ (c, u)` has h(v, v) = Γ. -/
-lemma star_dotProduct_hyperboloidPoint {Γ : ℝ} {c : ℂ} (hΓ : 0 ≤ Γ + ‖c‖ ^ 2)
-    (u : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ)) :
+lemma star_dotProduct_hyperboloidPoint {Γ : ℝ} {c : ℂ} (hΓ : 0 ≤ Γ + ‖c‖ ^ 2) (u : U 1) :
     star (hyperboloidPoint Γ (c, u)) ⬝ᵥ
       (𝔰.middleGram (1 : ℂ)).splitGram *ᵥ hyperboloidPoint Γ (c, u) = Γ := by
-  -- the column of `u` at `k₀` has norm one
-  have h_col : ∑ i, (‖u.val.val i 𝔰.k₀‖ : ℂ) ^ 2 = 1 := by
-    simpa [Matrix.mul_apply,
-      conj_mul'] using congr_fun₂ (mem_unitaryGroupOf_iff.1 u.property) 𝔰.k₀ 𝔰.k₀
-  -- the part in X₀ has squared norm `Γ + ‖c‖²` and the entry at z contributes `-‖c‖²`
-  suffices ((√(Γ + ‖c‖ ^ 2) ^ 2 : ℝ) : ℂ) + -(‖c‖ : ℂ) ^ 2 = Γ by
-    simpa [apply_ite conj, -map_mul, ← Finset.sum_mul, ← Finset.mul_sum, h_col,
-      abs_of_nonneg (sqrt_nonneg _), dotProduct, mulVec, splitGram, middleGram,
-      Matrix.one_apply, Pi.single_apply, conj_mul', mul_pow, inclMatrix] using this
-  simp [sq_sqrt hΓ]
+  let h : unitaryGroup 𝔰.κ ℂ := ⟨u.val.val, by
+    simpa [mem_unitaryGroup_iff'] using mem_unitaryGroupOf_iff.1 u.property⟩
+  have h_point : TauCeti.hyperboloidPoint 𝔰.ϱ 𝔰.k₀ Γ (c, h) = hyperboloidPoint Γ (c, u) := by
+    funext x; rcases x with a | ((i | j) | a) <;> (try cases j) <;>
+      simp [hyperboloidPoint, inclMatrix, Matrix.one_apply, mulVec, dotProduct, h]
+  simpa [h_point, TauCeti.hyperbolicGram_eq_fromBlocks, splitGram, hyperbolicGram, show
+    TauCeti.middleGram 1 = 𝔰.middleGram (1 : ℂ) by ext (i | i) (j | j) <;> simp [middleGram]]
+    using TauCeti.star_hyperboloidPoint_dotProduct_splitGram_mulVec_hyperboloidPoint (ϱ := 𝔰.ϱ)
+      𝔰.k₀ hΓ h
 
 section HyperboloidPolar
 

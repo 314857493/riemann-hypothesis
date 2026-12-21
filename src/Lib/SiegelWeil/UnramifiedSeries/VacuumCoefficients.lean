@@ -48,7 +48,7 @@ namespace New.SiegelWeil
 
 open Matrix MeasureTheory Fintype Space Gf G WeilData NumberField Rows
 
-variable {E n m : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n] [Fintype m]
+variable {E n : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n]
   {s : n → ℤˣ} {b : AutChar E} {A : Set (FinPlace E)} {y : G E s → ℂ}
 
 section

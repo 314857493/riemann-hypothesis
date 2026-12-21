@@ -569,7 +569,7 @@ private theorem _root_.Valuation.map_eq_one_of_one_lt_of_mul_map_sub_one_le {R �
 private theorem _root_.Valuation.mul_map_sub_one_le_one_of_map_le_one {R Γ₀ : Type*} [Ring R]
     [LinearOrderedCommGroupWithZero Γ₀] (v : Valuation R Γ₀) {a x : R} (ha : v a ≤ 1)
     (hx : v x ≤ 1) : v a * v (x - 1) ≤ 1 :=
-  mul_le_one' ha (v.map_sub_le hx (map_one v).le)
+  mul_le_one ha (v.map_sub_le hx (map_one v).le)
 
 open Valuation ZetaIntegral in
 /-- The zeta integral at the finite places. Let `ψ` be the finite part of a Hecke character of type

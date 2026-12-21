@@ -1,11 +1,6 @@
 module
 
-import Mathlib.Algebra.Order.Star.Real
-import Mathlib.FieldTheory.Galois.Profinite
 import Mathlib.Topology.Algebra.Module.Compact
-import Mathlib.Topology.Connected.Separation
-import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
-import TauCeti.NumberTheory.Padics.Complex.Basic
 public import New.Congruences.Selmer.SelmerData
 public import New.Congruences.GaloisRepresentations.SelmerHypotheses
 import New.Congruences.GaloisRepresentations.AttachedRepresentations

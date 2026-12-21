@@ -97,6 +97,8 @@ on the positive and negative coordinates and ū the entrywise conjugate of u (wr
 noncomputable def complexLinearPart : Matrix ι ι ℂ :=
   posProj ε * u * posProj ε + posProj (-ε) * (u : Matrix ι ι ℂ)ᴴᵀ * posProj (-ε)
 
+/-- Because `posProj (-ε)` is the diagonal projection onto indices where `ε i = -1`,
+`complexLinearPart u` coincides with `TauCeti.Fock.complexLinearPart ε u`. -/
 private lemma complexLinearPart_eq_library :
     complexLinearPart u = TauCeti.Fock.complexLinearPart ε (u : Matrix ι ι ℂ) := by
   have neg : posProj (-ε) = diagonal (fun i ↦ if ε i = -1 then (1 : ℂ) else 0) := by

@@ -329,11 +329,11 @@ pulling `Ψ x` back along `η N`. -/
 lemma naturality (η : Φ ⟶ Ψ) (x : TotalH N F) :
     comp (map Φ x) (homClass (η F)) = pullbackAlong (η N) (map Ψ x) := by
   induction x using DirectSum.induction_on with
-  | zero => simp only [_root_.map_zero, AddMonoidHom.zero_apply]
+  | zero => simp only [_root_.map_zero, _root_.zero_apply]
   | of n x =>
     rw [map_of, map_of]
     exact toTotalH_comp_homClass_eq (mapExactFunctor_naturality η x)
-  | add x y hx hy => simp only [_root_.map_add, AddMonoidHom.add_apply, hx, hy]
+  | add x y hx hy => simp only [_root_.map_add, _root_.add_apply, hx, hy]
 
 /-- The action of a scalar `r` of `R` on the coefficients `F` (`CoeffAction R F` gives each `r` an
 endomorphism `CoeffAction.act r` of `F`) is the product with the class of its action map. -/

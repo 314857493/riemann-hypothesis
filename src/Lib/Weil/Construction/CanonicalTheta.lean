@@ -198,6 +198,15 @@ section BlockSum
 
 variable [DecidableEq n₂] {e : n₁ ⊕ n₂ ≃ n} (hs : s ∘ e = s₁ ⊕ᵥ s₂)
 
+/-- Restricting a rational vector of `signedSpace E s` along a map `f : m → n` that matches the
+sign assignment `s'` produces a rational vector of `signedSpace E s'`. -/
+private lemma comp_mem_signedSpace_ratVectors {m : Type*} [Fintype m] [DecidableEq m]
+    {s' : m → ℤˣ} (f : m → n) (hf : ∀ i, s (f i) = s' i) {γ : n → 𝔸 E}
+    (hγ : γ ∈ (signedSpace E s).ratVectors) : γ ∘ f ∈ (signedSpace E s').ratVectors := by
+  refine (signedSpace E s').mem_ratVectors_iff.mpr (mem_ratVectors.mpr fun i ↦ ?_)
+  simpa [signedSpace, hf, mulVec_diagonal] using
+    mem_ratVectors.mp ((signedSpace E s).mem_ratVectors_iff.mp hγ) (f i)
+
 /-- Let the point of `V` be the block sum of the points of `V₁` and `V₂` along `e`, and let `g₁`,
 `g₂` carry the rational vectors of the standard spaces of signs `s₁`, `s₂` into those of `V₁`,
 `V₂`. Then the block element `blockEmb hs (g₁, g₂)` carries the rational vectors of the standard
@@ -210,15 +219,10 @@ private lemma blockEmb_smul_mem_ratVectors {V₂ : Space E n₂ s₂}
   -- Each half of `γ` is rational for its sum of lines, so `gᵢ` moves it to a rational vector
   -- of `Vᵢ`; the point of `V` acts block by block.
   intro γ hγ
-  have h_sign : ∀ i : n₁ ⊕ n₂, s (e i) = (s₁ ⊕ᵥ s₂) i := congrFun hs
-  have h_coord (i : n₁ ⊕ n₂) : ((signedSpace E s).x.val *ᵥ γ) (e i) ∈ ratAdeles E :=
-    mem_ratVectors.mp ((signedSpace E s).mem_ratVectors_iff.mp hγ) (e i)
   have h_left : g₁ • (γ ∘ e ∘ .inl) ∈ V₁.ratVectors :=
-    hg₁ _ ((signedSpace E s₁).mem_ratVectors_iff.mpr (mem_ratVectors.mpr fun i ↦ by
-      simpa [signedSpace, h_sign, mulVec_diagonal] using h_coord (.inl i)))
+    hg₁ _ (comp_mem_signedSpace_ratVectors (e ∘ .inl) (fun i ↦ congrFun hs (.inl i)) hγ)
   have h_right : g₂ • (γ ∘ e ∘ .inr) ∈ V₂.ratVectors :=
-    hg₂ _ ((signedSpace E s₂).mem_ratVectors_iff.mpr (mem_ratVectors.mpr fun i ↦ by
-      simpa [signedSpace, h_sign, mulVec_diagonal] using h_coord (.inr i)))
+    hg₂ _ (comp_mem_signedSpace_ratVectors (e ∘ .inr) (fun i ↦ congrFun hs (.inr i)) hγ)
   have h_apply : ∀ i j, V.x.val (e i) (e j) = fromBlocks V₁.x.val 0 0 V₂.x.val i j :=
     congr_fun₂ h_blocks
   simpa [mem_ratVectors_iff, reindex_equiv e, h_apply, Matrix.mul_apply, mulVec, dotProduct,

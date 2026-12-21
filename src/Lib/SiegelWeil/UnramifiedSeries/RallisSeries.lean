@@ -1,9 +1,6 @@
 module
 
-import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.Normed.Group.Tannery
-import Mathlib.Data.Finset.Functor
-import Mathlib.Topology.Algebra.Group.Units
 public import Lib.SiegelWeil.UnramifiedSeries.VacuumCoefficients
 public import Lib.Adelic.AutomorphicForms.Basic
 import Lib.Adelic.Adeles.StrongApproximation

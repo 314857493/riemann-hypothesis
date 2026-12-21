@@ -38,7 +38,6 @@ for any weights on the columns in a preorder. -/
 theorem exists_blockTriangular_normalizedFrame {α : Type*} [Preorder α]
     {X : Matrix n k (𝔸 E)} (hX : HasLeftInv X) (wt : k → α) :
     ∃ b : GL k (𝔸 E), b.val.BlockTriangular wt ∧ IsNormalizedAdelicFrame (X * b.val) := by
-  classical
   let fin := RingHom.snd (InfinitePlace E → ℂ) (𝔸f E)
   choose a ha horth using fun w : InfinitePlace E ↦ exists_orthonormal_mul wt (hX.map (evalInf w))
   obtain ⟨c, hc, hprim⟩ := isValuationPair_Ô.exists_isPrimitiveMatrix_mul (hX.map fin) wt

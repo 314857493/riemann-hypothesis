@@ -9,7 +9,7 @@ public import Lib.PadicHodge.ArtinSchreierSequence
 public import Lib.PadicHodge.Kisin.KummerChartDeRham
 import Lib.PadicComparison.Descent.TestCategory
 import Lib.PadicHodge.Crystalline.HodgeTateForms
-import TauCeti.Algebra.Module.Submodule.Saturation
+public import TauCeti.Algebra.Module.Submodule.Saturation
 import TauCeti.RingTheory.WittVector.FiniteField
 
 /-!
@@ -97,16 +97,14 @@ variable {p : ℕ} [ThePrime p] [Γ : GroupOverGp p] [k : KummerChart Γ]
 
 /-! ### Saturation of a submodule -/
 
-/-- The saturation of a submodule P of X by a submonoid M: the x in X with mx in P for some m in
-M. -/
+/-- The saturation of `P` by `M` consists of the `x` with `r • x ∈ P` for some `r ∈ M`. -/
 def saturateBy (M : Submonoid R) (P : Submodule R X) : Submodule R X :=
-  -- the preimage of the `M`-torsion of `X ⧸ P`, with its carrier written out
-  ((torsion' R (X ⧸ P) M).comap P.mkQ).copy {x : X | ∃ r ∈ M, r • x ∈ P}
-    (by simp [← Quotient.mk_smul])
+  (P.saturation M).copy {x : X | ∃ r ∈ M, r • x ∈ P}
+    (Set.ext fun _ ↦ Submodule.mem_saturation_iff.symm)
 
 private lemma saturateBy_eq_saturation (M : Submonoid R) (P : Submodule R X) :
     saturateBy M P = P.saturation M :=
-  Submodule.ext fun _ ↦ Submodule.mem_saturation_iff.symm
+  Submodule.copy_eq ..
 
 /-- Any element of `Q` belongs to its saturation `saturateBy M Q`. -/
 lemma mem_saturateBy_of_mem {M : Submonoid R} {x : X} (hx : x ∈ Q) : x ∈ saturateBy M Q :=

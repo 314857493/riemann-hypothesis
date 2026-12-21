@@ -494,7 +494,7 @@ lemma finrank_prod_int_le_of_surjective {A B : Type} [AddCommGroup A] [AddCommGr
   refine finrank_le_of_rank_le ?_
   calc Module.rank ℤ (B × ℤ)
     _ ≤ Module.rank ℤ A + Module.rank ℤ ℤ := by
-      grw [rank_eq_of_surjective fst_surjective, ker_fst, rank_range_le,
+      grw [rank_eq_of_surjective fst_surjective, ker_fst, ← LinearMap.range_inr, rank_range_le,
         rank_le_of_surjective _ hf]
     _ = (finrank ℤ A + 1 : ℕ) := by simp
 

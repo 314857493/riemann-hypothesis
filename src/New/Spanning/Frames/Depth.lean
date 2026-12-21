@@ -22,7 +22,7 @@ of `New.Spanning.Frames.Levels`.
 
 * `New.Floors.PlaceData.IsCommonBound.depth_le`, `New.Floors.Gauge.floorMassLe_depth_pow`,
   `New.Floors.Gauge.lintegral_depth_pow_section_le`: deep vectors are rare, also on a section.
-* `New.Floors.Gauge.exists_lift_of_mem_closeBelow`,
+* `New.Floors.Gauge.hasDualColumnSize_of_mem_closeBelow`,
   `New.Floors.Gauge.lintegral_heisenbergMeasure_inv_depth_le`: long coordinates force depth.
 * `New.Floors.Gauge.lintegral_invDepthWeight_le`, `New.Floors.Gauge.lintegral_depthWeight_le`: the
   two halves of the weight over all floors of a head.
@@ -295,7 +295,7 @@ lemma floorMassLe_depth_pow (hx : x ∈ F.positions) :
   · exact (setLIntegral_orthonormalPart_le (j := 7) (hρ := .inr rfl)
       (hφ.lintegral_le 11)).trans <|
       (pow_add ..).symm.trans_le (pow_le_pow_right₀ Γ.one_le_loss (by lia))
-  · exact pow_le_pow_left' (hφ.depth_le fun w _ ↦
+  · exact pow_le_pow_left (hφ.depth_le fun w _ ↦
       (isOrthogonalBelow_orthonormalPart_mulVec w).mulVec
         (mem_partialUnitriangularGroup_of_mem_floorGroup hσ) le_rfl) _
 
@@ -410,7 +410,7 @@ lemma lintegral_depth_pow_section_le :
     have h_size : sectionPoint a c.val n ∈ Γ.vecsOfSize (20 * 𝔰.n) :=
       sectionPoint_mem_vecsOfSize_of_isNear hp hy hn hν h_near
     simp only [Ψ, indicator_of_mem h_size]
-    exact pow_le_pow_left' (h_depth n hn) _
+    exact pow_le_pow_left (h_depth n hn) _
   have h_modulus : F.floorModulus a c⁻¹ = F.floorModulus a (p a)⁻¹ := by simp [floorModulus, c]
   rw [← h_modulus]
   exact (lintegral_le_of_ae_imp ae_mem_floorUnipotent h_point).trans
@@ -582,14 +582,12 @@ lemma hasMatrixSize_mul_inv_sub_one {g x y : T.G} (hg : g ∈ F.boxSet) (hx : x 
 /-- The range of the coordinates on a Heisenberg group. Let g lie in the box `F.boxSet` and let g⁻¹
 y lie in the position ball (`Γ.positionsOfSize`). Let n lie in the Heisenberg group
 `floorUnipotent a` of floor a, with g⁻¹ ν n y in the position ball for some ν in `unipotentBelow a`
-(`Γ.closeBelow`). Then some vector v differs from (n⁻¹ - 1) e*_a by a combination of the e_b, b < a
-(`CongrBelow`), and all entries of `F.levelUnit⁻¹ • v`, that is v divided by the level
-`F.levelUnit`, have size 17 for the gauge Γ (`Γ.vecsOfSize 17`). -/
-lemma exists_lift_of_mem_closeBelow {g y n : T.G} (hg : g ∈ F.boxSet)
+(`Γ.closeBelow`). Then the dual column (n⁻¹ - 1) e*_a, divided by the level `F.levelUnit`, has
+size 17 for the gauge Γ (`Size.HasDualColumnSize`). -/
+lemma hasDualColumnSize_of_mem_closeBelow {g y n : T.G} (hg : g ∈ F.boxSet)
     (hy : g⁻¹ * y ∈ Γ.positionsOfSize) (hn : n ∈ floorUnipotent a)
     (h_close : n * y ∈ Γ.closeBelow a g) :
-    ∃ v : 𝔰.BesselIndex → A, CongrBelow a ((n⁻¹.val.val - 1) *ᵥ Pi.single (eStar a) 1) v ∧
-      F.levelUnit⁻¹.val • v ∈ Γ.vecsOfSize 17 := by
+    Γ.HasDualColumnSize a F.levelUnit 17 n⁻¹ := by
   -- Up to a factor in U_(<a), `n⁻¹` is the quotient `y (ν n y)⁻¹` of two points close to `g`.
   obtain ⟨ν, hν, h_pos⟩ : ∃ ν ∈ unipotentBelow a, g⁻¹ * (ν * (n * y)) ∈ Γ.positionsOfSize :=
     h_close
@@ -682,7 +680,8 @@ lemma lintegral_heisenbergMeasure_inv_depth_le {g y : T.G} (hg : g ∈ F.boxSet)
     fun t h_ne ↦ ?_
   have h_close : P.heisenbergElem a t * y ∈ Γ.closeBelow a g := mem_of_indicator_ne_zero h_ne
   constructor
-  · exact Γ.exists_lift_of_mem_closeBelow a hg hy (heisenbergElem_mem_floorUnipotent a t) h_close
+  · exact Γ.hasDualColumnSize_of_mem_closeBelow a hg hy
+      (heisenbergElem_mem_floorUnipotent a t) h_close
   · grw [one_mul, indicator_of_mem h_close, h_depth t]
 
 /-- One floor of the weight `F.depthWeight`. The weight of length j is the product over the first j

@@ -176,7 +176,7 @@ block triangular maps with the two given diagonal blocks similar.
 
 section CuspidalSupport
 
-open Polynomial Hall LinearMap Module Multiset Submodule StableSubspace
+open Hall Module
 
 variable {k K V : Type*} [Field k] [Field K] [Algebra k K]
   (η η' : K → ℂ) [AddCommGroup V] [Module k V] [Module.Finite k V] {g : End k V}
@@ -212,7 +212,7 @@ z.
 
 section CuspidalAtScalars
 
-open Module Matrix Finset Hall Polynomial Fintype Algebra minpoly Lagrange Submodule StableSubspace
+open Module Matrix Finset Hall Polynomial Algebra Lagrange
   GeneralLinearGroup
 
 attribute [local instance low] Fintype.ofFinite
@@ -292,7 +292,7 @@ Let η be a function K → ℂ.
 
 section CuspidalInnerProduct
 
-open Polynomial Finset Hall Module LinearMap minpoly IntermediateField
+open Hall Module LinearMap
   GeneralLinearGroup IsGalois LinearEquiv FiniteField ComplexConjugate Fintype IsTorsionBySet
 
 attribute [local instance low] Fintype.ofFinite

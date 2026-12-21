@@ -370,7 +370,6 @@ lemma eventually_trace_frob_eq_of_hasLiftHeckePolynomial (ι : PadicIso ℓ) [De
         ((ϑ.hasWeight.inv.toAlgebraic 0 0).avatar x.frob).val *
             (((O.hasWeight.inv.toAlgebraic 0 a).avatar x.frob).val * ι.ιℓ (b x.place 1)) +
           ∑ e ∈ Finset.range V.rankDiff, cyclotomicInv ℓ D.E (PadicAlgCl ℓ) x.frob ^ e := by
-  classical
   have n_even : 2 ∣ card n := by
     obtain ⟨⟨k, _⟩, ⟨l, hl⟩⟩ := hO.odd
     have := O.rank_lt

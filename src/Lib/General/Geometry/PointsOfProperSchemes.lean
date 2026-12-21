@@ -6,6 +6,7 @@ import TauCeti.AlgebraicGeometry.Morphisms.Smooth.StandardSmooth
 public import Mathlib.AlgebraicGeometry.Sites.Fpqc
 import Mathlib.AlgebraicGeometry.QuasiAffine
 import Mathlib.AlgebraicGeometry.ValuativeCriterion
+import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 import Mathlib.CategoryTheory.Sites.SubcanonicalOver
 import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
 import Mathlib.RingTheory.Henselian
@@ -121,9 +122,9 @@ lemma le_ker_iff_factors {S B : Type} [CommRing S] [CommRing B] {I : Ideal S} {�
     map_inj.1 (by simpa using hl)
   simpa [eq_zero_iff_mem.2 hx] using (ConcreteCategory.congr_hom h_factor x).symm
 
-/-- For a closed immersion i: Z → X and a: Spec S → X, there is an ideal I of S, finitely
-generated if i is of finite presentation, such that a∘Spec γ factors through Z exactly when
-γ: S → B kills I. -/
+/-- For a closed immersion `i : Z ⟶ X` and `a : Spec S ⟶ X`, let `I` be the defining ideal of the
+pullback of `i` along `a`. Then `Spec γ ≫ a` factors through `i` exactly when `γ` kills `I`.
+If `i` is locally of finite presentation, `I` is finitely generated. -/
 lemma exists_ideal_le_ker_iff_factors {S : Type} [CommRing S] {X Z : Scheme} (i : Z ⟶ X)
     [IsClosedImmersion i] (a : Spec (of S) ⟶ X) :
     ∃ I : Ideal S,
@@ -131,24 +132,8 @@ lemma exists_ideal_le_ker_iff_factors {S : Type} [CommRing S] {X Z : Scheme} (i 
       (LocallyOfFinitePresentation i → I.FG) ∧
       -- (b) the ring maps along which `a` lands in `Z` are those that kill `I`
       ∀ ⦃B : Type⦄ [CommRing B] (γ : S →+* B),
-        I ≤ ker γ ↔ ∃ l : Spec (of B) ⟶ Z, l ≫ i = Spec.map (ofHom γ) ≫ a := by
-  -- The pull-back of `i` along `a` is a closed subscheme of `Spec S`, so it is `Spec (S ⧸ I)`.
-  obtain ⟨I, e, he⟩ : ∃ (I : Ideal S) (e : Limits.pullback i a ≅ Spec (of (S ⧸ I))),
-      snd i a = e.hom ≫ Spec.map (ofHom (mk I)) :=
-    (IsClosedImmersion.Spec_iff (f := snd i a)).1 inferInstance
-  refine ⟨I, fun _ ↦ ?_, fun B _ γ ↦ le_ker_iff_factors.trans ⟨?_, ?_⟩⟩
-  · -- `S ⧸ I` is of finite presentation over `S`, so the kernel `I` is finitely generated.
-    have h_scheme : LocallyOfFinitePresentation (map (ofHom (mk I))) := by
-      rw [← e.inv_comp_eq.2 he]
-      infer_instance
-    have : Algebra.FinitePresentation S (S ⧸ I) := HasRingHomProperty.Spec_iff.1 h_scheme
-    simpa using Algebra.FinitePresentation.ker_fG_of_surjective (mkₐ S I) mk_surjective
-  · -- A map to `Spec (S ⧸ I)` composes with the first projection of the pull-back.
-    rintro ⟨l, hl⟩
-    exact ⟨l ≫ e.inv ≫ fst i a, by grind [condition]⟩
-  · -- A map to `Z` that lifts `Spec γ ≫ a` gives a map to the pull-back, which is `Spec (S ⧸ I)`.
-    rintro ⟨l, hl⟩
-    exact ⟨lift l _ hl ≫ e.hom, by grind [lift_snd]⟩
+        I ≤ ker γ ↔ ∃ l : Spec (of B) ⟶ Z, l ≫ i = Spec.map (ofHom γ) ≫ a :=
+  AlgebraicGeometry.Scheme.Hom.exists_ideal_le_ker_iff_factors i a
 
 end New.Variety
 

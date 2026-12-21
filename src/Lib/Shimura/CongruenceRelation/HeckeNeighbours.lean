@@ -103,7 +103,7 @@ lemma exists_residue_torsion_emb (w : HeightOneSpectrum (𝓞 E)) :
         Nat.card (n → ResField w) := by
       rw [card_torsionBySet_adelicTorsion w.ne_bot, card_fun, card_ResField, card_eq_fintype_card]
     have h_le : ρ.range ≤ torsionBySet (𝓞 E) (AdelicTorsion E n) w.asIdeal := by
-      simp +contextual [IsConcreteLE.le_iff, ← map_smul, funext_iff, Algebra.smul_def, h_inj,
+      simp +contextual [IsMemLE.le_iff_mem_imp_mem, ← map_smul, funext_iff, Algebra.smul_def, h_inj,
         algebraMap_ResField_eq_zero]
     exact SetLike.ext' (Finite.eq_of_subset_of_card_le
       (finite_of_card_ne_zero (h_card.trans_gt card_pos).ne') h_le
@@ -256,7 +256,7 @@ lemma mem_torsionBySet_of_pow_smul_eq_zero_of_torsionClass_inv_mulVec_eq_zero
     exact mul_le_mul' ((intValuation_le_pow_iff_mem w.val a 1).mpr (by simpa using ha))
       (v_matrix_mul_le h_inv_entries (fun j _ ↦ h_zero j w.val) i i)
   -- At the other places `v` itself is integral.
-  refine mul_le_one' (u.intValuation_le_one a) ?_
+  refine mul_le_one (u.intValuation_le_one a) ?_
   by_cases hu_mem : D.β - b ∈ u.asIdeal
   · -- The matrix acts trivially at `u`: if `u` lay above the conjugate place, `w` would contain
     -- both `β - b` and its conjugate, which are coprime.
@@ -1035,9 +1035,11 @@ lemma New.Variety.UniversalFamily.exists_ne_bot_factorsThrough_sup {E k : Type} 
   choose y' V_tori inst_tori Y_periods e' hα_eq using fun A ↦
     (ThetaFamily.isPointOf_iff ..).mp (h_nbr A)
   -- `ψ A` has multiplier `q ^ dim A` and acts on torsion by `(invHeckeIsogeny w A)⁻¹`.
-  choose hψ_ρ ψ hψ_isog hψ_lin hψ_cls hψ_ev hψ_π using fun A ↦
-    e.exists_isogeny 1 (by simp [ratConj, ModuliPoint.act]) (e' A) (by simp [ModuliPoint.act])
-      (invHeckeIsogeny_mem_GUPlus w A).2 isScalarFrame_invHeckeIsogeny
+  choose ψ hψ using fun A ↦
+    e.exists_isIsogenyOfMatrix 1 (by simp [ratConj, ModuliPoint.act]) (e' A)
+      (by simp [ModuliPoint.act]) (invHeckeIsogeny_mem_GUPlus w A).2 isScalarFrame_invHeckeIsogeny
+  have hψ_isog A : IsIsogeny (ψ A) := (hψ A).isIsogeny
+  have hψ_lin A : IsLinear (ψ A) := (hψ A).isLinear
   -- Goodness gives an integer `b` with `D.β - b ∈ w` coprime to its conjugate.
   obtain ⟨b, hb, h_cop⟩ := h_good.exists_coprime
   -- `σ` identifies `k_wⁿ` with the `w`-torsion of `(𝔸_f / Ô)ⁿ`; an integral matrix kills `σ v`
@@ -1046,7 +1048,7 @@ lemma New.Variety.UniversalFamily.exists_ne_bot_factorsThrough_sup {E k : Type} 
   -- `ψ C` respects level points, `q ^ dim C` kills the torsion of its kernel, and the part of that
   -- torsion killed by a power of `D.β - b` is `w`-torsion.
   choose h_level h_q_kills h_place using fun C ↦
-    torsionPoint_comp_of_heckeIsogeny (hψ_ev C) hβ h_safe h_cop hb
+    torsionPoint_comp_of_heckeIsogeny (hψ C).torsionPoint_comp hβ h_safe h_cop hb
   rw [← hσ_range] at h_place
   simp_rw [h_ker, pointOf_hom] at h_good hb hσ_range hx₀
   -- A nonzero `w`-torsion section `σ t` reduces to zero.
@@ -1061,11 +1063,11 @@ lemma New.Variety.UniversalFamily.exists_ne_bot_factorsThrough_sup {E k : Type} 
       l ^ m B * w.val.q ^ finrank (ResField w.val) B = l ^ m ⊥ := by
     simpa [h_exp] using pow_sub_mul_pow _ B.finrank_le
   choose x hx g hg hg_cls hg_isog using fun B ↦
-    exists_isTwistedReduction_isIsogeny hπ hx₀ (ψ B) (hψ_cls B) (h_split B)
+    exists_isTwistedReduction_isIsogeny hπ hx₀ (ψ B) (hψ B).pull_picClass (h_split B)
   -- The torsion sections in the kernel of `ψ C`: the `w`-part is `C`, and `l ^ m ⊥` kills them all.
   have h_ker_res (C : Submodule (ResField w.val) (D.Index → ResField w.val))
       (v : D.Index → ResField w.val) : e.fullStructure.torsionPoint (σ v) ≫ ψ C = 0 ↔ v ∈ C :=
-    torsionPoint_comp_eq_zero_iff_mem (hψ_ev C) h_safe hσ_rep hσ_ker v
+    torsionPoint_comp_eq_zero_iff_mem (hψ C).torsionPoint_comp h_safe hσ_rep hσ_ker v
   have h_tor_killed (C : Submodule (ResField w.val) (D.Index → ResField w.val))
       (s : AdelicTorsion E D.Index)
       (hs : e.fullStructure.torsionPoint s ≫ ψ C = 0) : l ^ m ⊥ • s = 0 := by
@@ -1079,8 +1081,8 @@ lemma New.Variety.UniversalFamily.exists_ne_bot_factorsThrough_sup {E k : Type} 
   -- The twist by `l ^ m B`, a power of `q`, does not change the map `𝓞 E → k`.
   have h_baseHom (B : Submodule (ResField w.val) (D.Index → ResField w.val)) :
       (x B).baseHom = x₀.baseHom := by
-    rw [(hx B).baseHom_eq_comp, hψ_ρ, RingHom.comp_assoc, ← hx₀.baseHom_eq_comp,
-      iterateFrobenius_comp_eq_of_ker_eq h_ker (h_exp B)]
+    rw [(hx B).baseHom_eq_comp, e.baseHom_eq_baseHom (e' B), RingHom.comp_assoc,
+      ← hx₀.baseHom_eq_comp, iterateFrobenius_comp_eq_of_ker_eq h_ker (h_exp B)]
   -- By rigidity the objects `x A'` and `x A` are equal, and some `j` with `g A' ≫ j = g A`
   -- respects the maps to the family.
   obtain ⟨j, hj, h_base, h_proj⟩ :=
@@ -1090,7 +1092,7 @@ lemma New.Variety.UniversalFamily.exists_ne_bot_factorsThrough_sup {E k : Type} 
       hg hg_cls (fun B ↦ (e' B).hasSpanningCoords_of_specMap_comp_eq _ (hx B)) h_baseHom h_count
   -- The two points agree on the base by `h_base`, and on each section by `h_proj` and `hj`.
   have hψ_π_one : ∀ (B : Submodule (ResField w.val) (D.Index → ResField w.val))
-      (r : RealVectors E D.Index), e.π r ≫ ψ B = (e' B).π r := by simpa using hψ_π
+      (r : RealVectors E D.Index), e.π r ≫ ψ B = (e' B).π r := by simpa using fun B ↦ (hψ B).π_comp
   -- `↓`: `hψ_π_one` must rewrite the sections before `simp` splits the composites
   simp [fibrePower_ext_iff, hα_eq, ModuliPoint.act, ↓← hψ_π_one, -comp_left,
     ← comp_left_assoc, ← (hx _).isGroupBaseChange.pullSection_comp_assoc,

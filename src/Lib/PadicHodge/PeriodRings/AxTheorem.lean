@@ -9,13 +9,6 @@ public import TauCeti.NumberTheory.Padics.AlgebraicClosure.Basic
 public import TauCeti.RingTheory.Perfectoid.PreTilt.ValuationRing
 public import TauCeti.Topology.Algebra.UniformMulAction
 public import TauCeti.Topology.MetricSpace.IsometricSMul
-import Mathlib.Algebra.GroupWithZero.Submonoid.CancelMulZero
-import Mathlib.Algebra.Order.Star.Real
-import Mathlib.RingTheory.Henselian
-import Mathlib.RingTheory.RegularLocalRing.Defs
-import Mathlib.Topology.Algebra.Nonarchimedean.Completion
-import Mathlib.Topology.Connected.Separation
-import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
 import TauCeti.NumberTheory.Padics.Complex.Basic
 import TauCeti.NumberTheory.Padics.Complex.FixedPoints
 import TauCeti.RingTheory.Perfectoid.Untilt

@@ -4,7 +4,9 @@ import TauCeti.Algebra.Group.AddChar.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.NonzeroVectors
 import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.MeasureTheory.Integral.Pi
+import TauCeti.NumberTheory.LocalField.Haar.Pi
 import TauCeti.NumberTheory.NumberField.Countable
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
 public import New.Spanning.MainTerm.FillingLevel
@@ -31,9 +33,10 @@ a Haar measure on the unitary group, and `F.massIntegral Z` is the mass integral
   (`New.Filling.chosenPlacesAndConj`), few integers are not units.
 * `New.Filling.IsFillingData.exists_intermediateGroup_one_place`: for one place `w`, some group `Z`
   contains the elements that fix the given vectors, and `F.massIntegral Z / F.groupMeasure Z` is
-  smaller than `F.massIntegral K / F.groupMeasure K` by at least the factor `b ^ (6 * 𝔰.k)` (for no
-  place, the factor is `1`). Here `𝔰.k` is the rank of the block `X₀` of the shape `𝔰`. The proof
-  takes the stabiliser of the vector at `w`, which has large index in `K`.
+  smaller than `F.massIntegral K / F.groupMeasure K` by at least the factor `b ^ (6 * 𝔰.k)`
+  (`New.Floors.PlaceData.HasMassGain`; for no place, the factor is `1`). Here `𝔰.k` is the rank of
+  the block `X₀` of the shape `𝔰`. The proof takes the stabiliser of the vector at `w`, which has
+  large index in `K`.
 * `New.Filling.IsFillingData.exists_intermediateGroup_places`: for several places, take the product;
   the factors multiply. The places of `T` are cut into the fibres `New.Filling.placeFiber` of a map
   `blk`; `New.Filling.evalFiber` and `New.Filling.toFibers` restrict elements of `LocProd T` and
@@ -113,48 +116,6 @@ theorem card_le_b_of_subset_chosenPlacesAndConj (hT : T ⊆ S.chosenPlacesAndCon
 
 variable [fT : T.StarStable] [P : IntegralPlace (LocProd T)]
 
-open scoped Classical in
-/-- Let `P.integers` be the ring of integers of the product `LocProd T` of the completions at `T`,
-with units `P.intUnits`. Almost every integer that is not a unit is divisible by the uniformiser at
-some place `w` of `T`. -/
-private lemma integers_diff_intUnits_ae_le_iUnion :
-    (P.integers \ P.intUnits : Set (LocProd T)) ≤ᵐ[volume]
-      ⋃ w : T, {x : LocProd T | (MulEquiv.piUnits.symm
-        (mulSingle w (uniformizer (w : FinPlace E))) : (LocProd T)ˣ)⁻¹.val * x ∈ integers} := by
-  filter_upwards [P.ae_isUnit]
-  rintro _ ⟨y, rfl⟩ ⟨hy_int, hy_nonunit⟩
-  -- Some component of `y` lies in the maximal ideal, or `y⁻¹` would be integral.
-  obtain ⟨j, hj⟩ : ∃ j : T, v (y.val j) < 1 := by
-    by_contra! h_one_le
-    refine hy_nonunit ⟨hy_int, y, mem_O_locProd.2 fun j ↦ ?_, rfl⟩
-    have h_inv : y⁻¹.val j = (y.val j)⁻¹ := by simp
-    rw [h_inv, map_inv₀]
-    exact inv_le_one_of_one_le₀ (h_one_le j)
-  refine Set.mem_iUnion.2 ⟨j, mem_O_locProd.2 fun i ↦ ?_⟩
-  obtain rfl | hij : i = j ∨ i ≠ j := eq_or_ne i j
-  · have h_comp : ((MulEquiv.piUnits.symm (mulSingle i (uniformizer (i : FinPlace E))) :
-        (LocProd T)ˣ)⁻¹.val * y.val) i = (uniformizer (i : FinPlace E)).val⁻¹ * y.val i := by
-      simp
-    rw [h_comp]
-    exact v_uniformizer_inv_mul_le_one_iff.2 hj
-  · have h_comp : ((MulEquiv.piUnits.symm (mulSingle j (uniformizer (j : FinPlace E))) :
-        (LocProd T)ˣ)⁻¹.val * y.val) i = y.val i := by simp [hij]
-    rw [h_comp]
-    exact mem_O_locProd.1 hy_int i
-
-open scoped Classical in
-/-- The elements of `LocProd T` that the uniformiser at the place `w` of `T` divides in the
-integers have volume `1 / q`, with `q` the norm of `w`. -/
-private lemma volume_setOf_uniformizer_inv_mul_mem_integers (w : T) :
-    volume {x : LocProd T | (MulEquiv.piUnits.symm
-        (mulSingle w (uniformizer (w : FinPlace E))) : (LocProd T)ˣ)⁻¹.val * x ∈ integers} =
-      ENNReal.ofReal ((w : FinPlace E).q : ℝ)⁻¹ := by
-  rw [volume_setOf_mul_mem, modulus_eq_inv_genIndex, genIndex_eq_inv_prod_norm,
-    Fintype.prod_eq_single w]
-  · simp [norm_locField_eq_q_zpow]
-  · intro i hi
-    simp [hi]
-
 /-- Let `S` be an admissible filling with base `b = S.b`, let every place of `T` be a chosen place
 of `S` or the conjugate of one, and let `P.integers` be the ring of integers of the product
 `LocProd T` of the completions at `T`, with units `P.intUnits`. Then (a) `2 ≤ b ^ 9`, and (b) the
@@ -162,33 +123,39 @@ integers that are not units have volume at most `(b ^ 9)⁻¹`. -/
 theorem volume_integers_diff_intUnits_le (hT : T ⊆ S.chosenPlacesAndConj) :
     2 ≤ ENNReal.ofReal (S.b ^ 9) ∧
     volume (P.integers \ P.intUnits : Set (LocProd T)) ≤ (ENNReal.ofReal (S.b ^ 9))⁻¹ := by
-  -- Almost every element of `LocProd T` is a unit (`P.ae_isUnit`), and an integer that is a unit of
-  -- `LocProd T` but not of `P.integers` is divisible by the uniformiser `c w` at some `w`. Each
-  -- such set of multiples has volume `1 / q ≤ b⁻¹⁰`, and `T` has at most `4 * numInfPlaces E ≤ b`
-  -- places.
-  classical
-  let c (w : T) : (LocProd T)ˣ :=
-    MulEquiv.piUnits.symm (mulSingle w (uniformizer (w : FinPlace E)))
   have hb : 1000 ≤ S.b := S.thousand_le_b
-  constructor
-  · grw [← hb]
-    bound
-  have h_sub : (P.integers \ P.intUnits : Set (LocProd T)) ≤ᵐ[volume]
-      ⋃ w : T, {x : LocProd T | (c w)⁻¹.val * x ∈ integers} :=
-    integers_diff_intUnits_ae_le_iUnion
-  have h_vol (w : T) :
-      volume {x : LocProd T | (c w)⁻¹.val * x ∈ integers} ≤ ENNReal.ofReal (S.b ^ 10)⁻¹ := by
-    have h_q : S.b ^ 10 ≤ (w : FinPlace E).q := b_pow_ten_le_q hT w.prop
-    have h_eq : volume {x : LocProd T | (c w)⁻¹.val * x ∈ integers} =
-        ENNReal.ofReal ((w : FinPlace E).q : ℝ)⁻¹ :=
-      volume_setOf_uniformizer_inv_mul_mem_integers w
-    rw [h_eq]
-    gcongr
+  refine ⟨by grw [← hb]; bound, ?_⟩
+  let O (w : T) := (ValuativeRel.valuation (LocField w.val)).integer
+  have hvol : (volume : Measure (LocProd T)) =
+      Measure.pi fun w : T ↦ TauCeti.localAddHaar (LocField w.val) :=
+    (Measure.eq_pi_localAddHaar_iff _).2 <| by
+      simp [volume_pi_pi,
+        ← IsDedekindDomain.HeightOneSpectrum.coe_adicCompletionIntegers_eq_integer]
+  have hmem (w : T) (a : LocField w.val) : a ∈ O w ↔ v a ≤ 1 := by
+    dsimp only [O]
+    rw [w.val.integer_eq_adicCompletionIntegers, ValuationSubring.mem_toSubring,
+      IsDedekindDomain.HeightOneSpectrum.mem_adicCompletionIntegers]
+  have h_sub : (P.integers \ P.intUnits : Set (LocProd T)) ⊆
+      (fun x : ∀ w : T, O w ↦ fun w ↦ (x w : LocField w.val)) '' {x | ¬ IsUnit x} := by
+    rintro x ⟨hx_int, hx_nonunit⟩
+    refine ⟨fun w ↦ ⟨x w, (hmem w _).2 (mem_O_locProd.1 hx_int w)⟩, ?_, rfl⟩
+    rintro ⟨u, hu⟩
+    let f : (∀ w : T, O w) →* LocProd T :=
+      { toFun y w := y w, map_one' := rfl, map_mul' _ _ := rfl }
+    exact hx_nonunit ⟨hx_int, Units.map f u, mem_O_locProd.2 fun w ↦ (hmem w _).1 (u⁻¹.val w).2,
+      congrArg f hu⟩
   have h_card : (#T : ℝ) ≤ S.b := card_le_b_of_subset_chosenPlacesAndConj hT
   calc volume (P.integers \ P.intUnits : Set (LocProd T))
-    _ ≤ ∑ w : T, volume {x : LocProd T | (c w)⁻¹.val * x ∈ integers} :=
-      (measure_mono_ae h_sub).trans (measure_iUnion_fintype_le _ _)
-    _ ≤ ∑ _ : T, ENNReal.ofReal (S.b ^ 10)⁻¹ := sum_le_sum fun w _ ↦ h_vol w
+    _ ≤ ∑ w : T, (Nat.card (IsLocalRing.ResidueField (O w)) : ℝ≥0∞)⁻¹ :=
+      hvol ▸ (measure_mono h_sub).trans
+        (TauCeti.pi_localAddHaar_nonunits_le (fun w : T ↦ LocField w.val))
+    _ ≤ ∑ _ : T, ENNReal.ofReal (S.b ^ 10)⁻¹ := by
+      refine sum_le_sum fun w _ ↦ ?_
+      dsimp only [O]
+      rw [w.val.natCard_residueField_adicCompletion_eq_absNorm, ← ofReal_natCast,
+        ← ofReal_inv_of_pos (by exact_mod_cast w.val.q_pos)]
+      have h_q : S.b ^ 10 ≤ (w : FinPlace E).q := b_pow_ten_le_q hT w.prop
+      gcongr
     _ = ENNReal.ofReal (#T * (S.b ^ 10)⁻¹) := by
       rw [sum_const, card_univ, card_coe, ← ofReal_nsmul, nsmul_eq_mul]
     _ ≤ ENNReal.ofReal (S.b * (S.b ^ 10)⁻¹) := by gcongr
@@ -387,19 +354,15 @@ private lemma IsFillingData.massIntegral_le_mul_add_groupMeasure (h : S.IsFillin
 every place of `T` is a chosen place or the conjugate of one. Let `K = unitaryLevel P.integers 1 _`
 be the integral unitary group over the completions at `T` and `K(g) = F.congruenceSubgroup` its
 subgroup of elements congruent to `1` modulo `g`. Let `Z` with `K(g) ≤ Z ≤ K` have index
-`p₀ ^ r - 1` in `K`, for the first level prime `p₀` and the size `r = 𝔰.r` of the matrices. Then
-`ϰ(Z) vol(K) b ^ (6 k) ≤ ϰ(K) vol(Z)`. Here `vol = F.groupMeasure` is a Haar measure,
-`ϰ(Z) = F.massIntegral Z` is ∫ |∫_Z χ_g(y x y⁻¹) dy|² dx for the function
-χ_g = `extendedBesselChar g`, and `k = 𝔰.k` is the rank of the block `X₀` of the shape `𝔰`. -/
-theorem IsFillingData.massIntegral_mul_le_of_relIndex_eq (h : S.IsFillingData T F)
+`p₀ ^ r - 1` in `K`, for the first level prime `p₀` and the size `r = 𝔰.r` of the matrices. Then the
+mass integral per volume of `Z` is smaller than that of `K` by at least the factor `b ^ (6 k)`
+(`PlaceData.HasMassGain`), where `k = 𝔰.k` is the rank of the block `X₀` of the shape `𝔰`. -/
+theorem IsFillingData.hasMassGain_of_relIndex_eq (h : S.IsFillingData T F)
     (hT : T ⊆ S.chosenPlacesAndConj) (Z : F.IntermediateGroup)
     (h_index : Z.val.relIndex (unitaryLevel P.integers 1 (S.latticeMiddle (LocProd T)).splitGram) =
       S.levelPrime 0 ^ 𝔰.r - 1) :
-    F.massIntegral Z *
-          F.groupMeasure (unitaryLevel P.integers 1 (S.latticeMiddle (LocProd T)).splitGram) *
-        ENNReal.ofReal (S.b ^ (6 * 𝔰.k)) ≤
-      F.massIntegral (unitaryLevel P.integers 1 (S.latticeMiddle (LocProd T)).splitGram) *
-        F.groupMeasure Z := by
+    F.HasMassGain Z (unitaryLevel P.integers 1 (S.latticeMiddle (LocProd T)).splitGram)
+      (ENNReal.ofReal (S.b ^ (6 * 𝔰.k))) := by
   -- The large index makes the volume of `Z` small; then
   -- `IntegralPlace.IsLargeLatticeData.massIntegral_le_main_add_error` bounds the mass integral of
   -- `Z` from above, `IntegralPlace.IsLargeLatticeData.setLIntegral_congruenceSubgroup_integral_sq`
@@ -438,19 +401,15 @@ theorem IsFillingData.massIntegral_mul_le_of_relIndex_eq (h : S.IsFillingData T 
 /-- For a filling datum `h : S.IsFillingData T F` with `T ⊆ S.chosenPlacesAndConj`, a place
 `w ∈ T` and a frame vector `v` at `w`, the image `Z` of `(S.vectorFixer w v).comap S.reduction`
 under `S.toPlaces T` is an intermediate group containing `S.toPlaces T k` whenever
-`S.reduction k ∈ S.vectorFixer w v`, and satisfies
-`F.massIntegral Z * F.groupMeasure K * S.b ^ (6 * 𝔰.k) ≤ F.massIntegral K * F.groupMeasure Z`,
-where `K = unitaryLevel P.integers 1 (S.latticeMiddle (LocProd T)).splitGram`. -/
+`S.reduction k ∈ S.vectorFixer w v`. Its mass integral per volume is smaller than that of the
+integral unitary group by at least the factor `S.b ^ (6 * 𝔰.k)`. -/
 private lemma IsFillingData.exists_intermediateGroup_of_mem [S.IsAdmissible]
     (h : S.IsFillingData T F) (w : S.chosenPlaces 0) (hwT : (w : FinPlace E) ∈ T)
     (hT_sub : T ⊆ S.chosenPlacesAndConj) (v : S.FrameVector w) :
     ∃ Z : F.IntermediateGroup,
       (∀ k : S.latticeStabilizer, S.reduction k ∈ S.vectorFixer w v → S.toPlaces T k ∈ Z.val) ∧
-      F.massIntegral Z *
-            F.groupMeasure (unitaryLevel P.integers 1 (S.latticeMiddle (LocProd T)).splitGram) *
-          ENNReal.ofReal (S.b ^ (6 * 𝔰.k)) ≤
-        F.massIntegral (unitaryLevel P.integers 1 (S.latticeMiddle (LocProd T)).splitGram) *
-          F.groupMeasure Z := by
+      F.HasMassGain Z (unitaryLevel P.integers 1 (S.latticeMiddle (LocProd T)).splitGram)
+        (ENNReal.ofReal (S.b ^ (6 * 𝔰.k))) := by
   -- Take for `Z` the image of the group `H` of those `k` whose reduction at `w` fixes `v`;
   -- its index in `K` is that of `H`.
   let p : S.latticeStabilizer →* U (S.latticeMiddle (LocProd T)).splitGram :=
@@ -476,7 +435,7 @@ private lemma IsFillingData.exists_intermediateGroup_of_mem [S.IsAdmissible]
     rw [← h_range, ← index_comap, comap_map_eq_self h_ker]
     exact index_comap_vectorFixer w v
   let Z : F.IntermediateGroup := ⟨H.map p, h_lower, h_upper⟩
-  exact ⟨Z, fun k hk ↦ ⟨k, hk, rfl⟩, h.massIntegral_mul_le_of_relIndex_eq hT_sub Z h_index⟩
+  exact ⟨Z, fun k hk ↦ ⟨k, hk, rfl⟩, h.hasMassGain_of_relIndex_eq hT_sub Z h_index⟩
 
 /-- Let `S` be an admissible filling and `F` a filling datum at `T`, of modulus `g`. Let `Sg` be a
 set of chosen places above the first level prime, `d w` a nonzero vector modulo `w` or its
@@ -484,9 +443,9 @@ conjugate, and let the inverse of the level `S.ideleM` be integral off `T₀`. L
 place `w` of `Sg` such that `T` consists of the places of `T₀` equal to `w` or `w̄`. Then some group
 `Z` with `K(g) ≤ Z ≤ K`, for the integral unitary group `K = unitaryLevel P.integers 1 _` and its
 congruence subgroup `K(g) = F.congruenceSubgroup`, has two properties. (a) `Z` contains the
-`T`-component of every integral element whose reduction fixes `d w` for all `w ∈ Sg`. (b) With the
-mass integral `ϰ = F.massIntegral` and `vol = F.groupMeasure`, `ϰ(Z) vol(K) B ≤ ϰ(K) vol(Z)`, where
-`B` is `S.b ^ (6 * 𝔰.k)` if `o` is a place, and `1` otherwise. -/
+`T`-component of every integral element whose reduction fixes `d w` for all `w ∈ Sg`. (b) The mass
+integral per volume of `Z` is smaller than that of `K` by at least the factor `S.b ^ (6 * 𝔰.k)` if
+`o` is a place, and `1` otherwise (`PlaceData.HasMassGain`). -/
 theorem IsFillingData.exists_intermediateGroup_one_place [S.IsAdmissible] (h : S.IsFillingData T F)
     (Sg : Finset (S.chosenPlaces 0)) (o : Option Sg)
     (d : ∀ w : S.chosenPlaces 0, S.FrameVector w)
@@ -496,16 +455,14 @@ theorem IsFillingData.exists_intermediateGroup_one_place [S.IsAdmissible] (h : S
       -- (a)
       (∀ k : S.latticeStabilizer, S.reduction k ∈ S.fixer Sg d → S.toPlaces T k ∈ Z.val) ∧
       -- (b)
-      F.massIntegral Z *
-            F.groupMeasure (unitaryLevel P.integers 1 (S.latticeMiddle (LocProd T)).splitGram) *
-          o.elim 1 (fun _ : Sg ↦ ENNReal.ofReal (S.b ^ (6 * 𝔰.k))) ≤
-        F.massIntegral (unitaryLevel P.integers 1 (S.latticeMiddle (LocProd T)).splitGram) *
-          F.groupMeasure Z := by
+      F.HasMassGain Z (unitaryLevel P.integers 1 (S.latticeMiddle (LocProd T)).splitGram)
+        (o.elim 1 (fun _ : Sg ↦ ENNReal.ofReal (S.b ^ (6 * 𝔰.k)))) := by
   -- Without a place take `Z = K`. At a place `w` apply `exists_intermediateGroup_of_mem`.
   obtain _ | ⟨w, hw⟩ := o
   · let K : F.IntermediateGroup := ⟨unitaryLevel integers 1 (S.latticeMiddle (LocProd T)).splitGram,
       unitaryLevel_le_unitaryLevel_one, le_rfl⟩
-    exact ⟨K, fun k _ ↦ range_toPlaces_latticeStabilizer.le ⟨k, rfl⟩, by simp [K]⟩
+    exact ⟨K, fun k _ ↦ range_toPlaces_latticeStabilizer.le ⟨k, rfl⟩,
+      by simp [K, PlaceData.HasMassGain]⟩
   replace h_places (j : FinPlace E) : j ∈ T ↔ j ∈ T₀ ∧ (j = w ∨ star j = w) :=
     h_places ⟨w, hw⟩ rfl j
   have hwT : (w : FinPlace E) ∈ T :=
@@ -837,18 +794,15 @@ lemma IsFillingData.exists_massIntegral_pi_eq (h : S.IsFillingData T F)
   · rw [coe_comap, coe_pi, ← h_emb.map_apply, ht, smul_apply, Measure.pi_pi, smul_eq_mul]
 
 /-- Let `F` be a filling datum at `T` and `F' i` a filling datum at each fibre of a map `blk` from
-the places to a finite type, and let `ϰ` be the mass integral and `vol` the Haar volume. If on each
-fibre `ϰ(Y i) vol(W i) c i ≤ ϰ(W i) vol(Y i)`, then the products of the groups, read in the group
-over `T` through `S.toFibers`, satisfy `ϰ(∏ Y i) vol(∏ W i) (∏ c i) ≤ ϰ(∏ W i) vol(∏ Y i)`. -/
-lemma IsFillingData.massIntegral_pi_mul_le (h : S.IsFillingData T F)
+the places to a finite type. Gains in the mass integral per volume multiply: if on each fibre
+passing from `W i` to `Y i` gains the factor `c i`, then passing from the product of the `W i` to
+that of the `Y i`, both read in the group over `T` through `S.toFibers`, gains `∏ c i`. -/
+lemma IsFillingData.hasMassGain_pi (h : S.IsFillingData T F)
     (h' : ∀ i : ι, S.IsFillingData (placeFiber T blk i) (F' i))
     {Y W : ∀ i : ι, Subgroup (S.latticeMiddle (LocProd (placeFiber T blk i))).G} {c : ι → ℝ≥0∞}
-    (h_le : ∀ i : ι, (F' i).massIntegral (Y i) * (F' i).groupMeasure (W i) * c i ≤
-      (F' i).massIntegral (W i) * (F' i).groupMeasure (Y i)) :
-    F.massIntegral ((Subgroup.pi .univ Y).comap (S.toFibers T blk)) *
-          F.groupMeasure ((Subgroup.pi .univ W).comap (S.toFibers T blk)) * ∏ i : ι, c i ≤
-      F.massIntegral ((Subgroup.pi .univ W).comap (S.toFibers T blk)) *
-        F.groupMeasure ((Subgroup.pi .univ Y).comap (S.toFibers T blk)) := by
+    (h_gain : ∀ i : ι, (F' i).HasMassGain (Y i) (W i) (c i)) :
+    F.HasMassGain ((Subgroup.pi .univ Y).comap (S.toFibers T blk))
+      ((Subgroup.pi .univ W).comap (S.toFibers T blk)) (∏ i : ι, c i) := by
   -- Mass integral and volume of a product are products, up to constants that agree on both sides.
   obtain ⟨t, h_prod⟩ := h.exists_massIntegral_pi_eq blk h'
   calc F.massIntegral ((Subgroup.pi .univ Y).comap (S.toFibers T blk)) *
@@ -859,7 +813,7 @@ lemma IsFillingData.massIntegral_pi_mul_le (h : S.IsFillingData T F)
       ring
     _ ≤ ‖t.toReal‖ₑ ^ 2 * t * t * ∏ i : ι,
         (F' i).massIntegral (W i) * (F' i).groupMeasure (Y i) := by
-      grw [prod_le_prod fun i _ ↦ h_le i]
+      grw [prod_le_prod fun i _ ↦ h_gain i]
     _ = F.massIntegral ((Subgroup.pi .univ W).comap (S.toFibers T blk)) *
         F.groupMeasure ((Subgroup.pi .univ Y).comap (S.toFibers T blk)) := by
       simp only [h_prod, prod_mul_distrib]
@@ -900,9 +854,9 @@ coordinates `v` modulo `w` if `ε` is false and modulo its conjugate if `ε` is 
 is the group that fixes these vectors for all `w` in `Sg`. Then some group `Z` between the
 congruence subgroup `F.congruenceSubgroup` and the integral unitary group
 `K = unitaryLevel P.integers 1 _` has two properties. (a) `Z` contains the `T`-component of every
-integral element `k` whose reduction modulo the chosen places lies in `S.fixer Sg d`. (b) With
-`ϰ = F.massIntegral` (the mass integral), `vol = F.groupMeasure` (a Haar measure) and `b = S.b`,
-`ϰ(Z) vol(K) (b ^ (6 * 𝔰.k)) ^ #Sg ≤ ϰ(K) vol(Z)`. -/
+integral element `k` whose reduction modulo the chosen places lies in `S.fixer Sg d`. (b) The
+mass integral per volume of `Z` is smaller than that of `K` by at least the factor
+`(S.b ^ (6 * 𝔰.k)) ^ #Sg` (`PlaceData.HasMassGain`). -/
 theorem IsFillingData.exists_intermediateGroup_places [WeilData E] [S.IsAdmissible]
     {T : Finset (FinPlace E)} [fT : T.StarStable] [P : IntegralPlace (LocProd T)]
     {F : PlaceData (Fin (𝔰.k - (6 * 𝔰.ϱ + 13))) (S.latticeMiddle (LocProd T)) (𝔰.ϱ + 1 + 2 * 𝔰.ϱ +
@@ -914,11 +868,8 @@ theorem IsFillingData.exists_intermediateGroup_places [WeilData E] [S.IsAdmissib
       -- (a)
       (∀ k : S.latticeStabilizer, S.reduction k ∈ S.fixer Sg d → S.toPlaces T k ∈ Z.val) ∧
       -- (b)
-      F.massIntegral Z *
-            F.groupMeasure (unitaryLevel P.integers 1 (S.latticeMiddle (LocProd T)).splitGram) *
-          ENNReal.ofReal (S.b ^ (6 * 𝔰.k)) ^ #Sg ≤
-        F.massIntegral (unitaryLevel P.integers 1 (S.latticeMiddle (LocProd T)).splitGram) *
-          F.groupMeasure Z := by
+      F.HasMassGain Z (unitaryLevel P.integers 1 (S.latticeMiddle (LocProd T)).splitGram)
+        (ENNReal.ofReal (S.b ^ (6 * 𝔰.k)) ^ #Sg) := by
   classical
   -- Split `T` into the blocks `T ∩ {w, star w}`, `w ∈ Sg`, and the rest;
   -- `IsFillingData.exists_intermediateGroup_one_place` gives a group on each block. The unitary
@@ -939,7 +890,7 @@ theorem IsFillingData.exists_intermediateGroup_places [WeilData E] [S.IsAdmissib
   let K' (i : Option Sg) : Subgroup (S.latticeMiddle (LocProd (placeFiber T blk i))).G :=
     unitaryLevel integers 1 (S.latticeMiddle (LocProd (placeFiber T blk i))).splitGram
   let B : ℝ≥0∞ := ENNReal.ofReal (S.b ^ (6 * 𝔰.k))
-  choose Z hZ_mem hZ_le using fun i ↦
+  choose Z hZ_mem hZ_gain using fun i ↦
     (h' i).exists_intermediateGroup_one_place Sg i d hT (h_places i)
   -- `Q Y` is the product of the groups `Y i`, read in the group over `T`.
   let Q (Y : ∀ i : Option Sg, Subgroup (S.latticeMiddle (LocProd (placeFiber T blk i))).G) :
@@ -962,6 +913,6 @@ theorem IsFillingData.exists_intermediateGroup_places [WeilData E] [S.IsAdmissib
   have h_gain : ENNReal.ofReal (S.b ^ (6 * 𝔰.k)) ^ #Sg =
       ∏ i : Option Sg, i.elim 1 fun _ ↦ B := by simp [B]
   simp only [hK, h_gain]
-  exact h.massIntegral_pi_mul_le blk h' hZ_le
+  exact h.hasMassGain_pi blk h' hZ_gain
 
 end New.Filling

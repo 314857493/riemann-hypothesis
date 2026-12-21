@@ -1,5 +1,6 @@
 module
 
+import TauCeti.Algebra.Exact.Triangle
 import Mathlib.Algebra.Category.Grp.Zero
 import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Kernels
 import Mathlib.RingTheory.Coalgebra.CoassocSimps
@@ -434,26 +435,7 @@ lemma TotalH.bijective_of_two_triangles {K P I W B : Type*} [AddGroup K] [AddGro
     Bijective (c.comp f) := by
   obtain ⟨hab, hbc, hca⟩ := h_first
   obtain ⟨hde, hef, hfd⟩ := h_second
-  obtain ⟨h_inj, h_surj⟩ := h_bij
-  -- As `d ∘ b` is onto, `d` is onto, so `e = 0` and `f` is injective; as `d ∘ b` is injective,
-  -- `a = 0` and `c` is onto.
-  have h_e_zero : ∀ p, e p = 0 :=
-    h_surj.forall.2 fun w ↦ hde.apply_apply_eq_zero (b w)
-  have h_zero_of_db (w : W) (hw : d (b w) = 0) : w = 0 := (injective_iff_map_eq_zero _).1 h_inj w hw
-  constructor
-  · -- If `c (f x) = 0` then `f x = b w` with `d (b w) = d (f x) = 0`; so `w = 0` and `f x = 0`.
-    refine (injective_iff_map_eq_zero (c.comp f)).2 fun x hx ↦ ?_
-    obtain ⟨w, hw⟩ : ∃ w : W, b w = f x := (hbc (f x)).1 hx
-    obtain rfl : w = 0 := h_zero_of_db w (by rw [hw, hfd.apply_apply_eq_zero x])
-    obtain ⟨p, rfl⟩ := (hef x).1 (by rw [← hw, map_zero])
-    exact h_e_zero p
-  · -- Write `y = c r` and correct `r` by some `b w` so that it lies in the kernel of `d`.
-    intro y
-    obtain ⟨r, rfl⟩ : ∃ r : I, c r = y :=
-      (hca y).1 (h_zero_of_db (a y) (by rw [hab.apply_apply_eq_zero y, map_zero]))
-    obtain ⟨w, hw⟩ : ∃ w : W, d (b w) = d r := h_surj (d r)
-    obtain ⟨x, hx⟩ : ∃ x : K, f x = r - b w := (hfd (r - b w)).1 (by simp [hw])
-    exact ⟨x, by simp [hx, hbc.apply_apply_eq_zero]⟩
+  exact Function.Exact.bijective_of_two_triangles hab hbc hca hde hef hfd h_bij
 
 /-- Fix `i : W' ⟶ W`, `δ : W ⟶ W`, `q : W ⟶ X`, a class `η ∈ Ext²(X, Y)` and `ε : Z₀ ⟶ Y`.
 The maps `j : B ⟶ X`, `y : Z₀ ⟶ K` and the class `ω ∈ Ext(B, K)` cancel `η` if `j` has a lifting
@@ -1211,7 +1193,7 @@ lemma exists_isTodaCancellation_etaClass [Algebra A ℂ_[ℓ]] :
           c.genericStructureMap (algebraMap A ℂ_[ℓ]
               ((compatibleRootsOfUnity (ℓ := ℓ) (A := A)).val (.ofAdd s) : A)) *
             ρ c (y'.down.hom (of OFlat ℚ (.ofAdd s))) := by
-        rw [lift_of, MonoidHom.mul_apply, map_mul, map_mul, ← hχ, ← ρ_const]
+        rw [lift_of, _root_.mul_apply, map_mul, map_mul, ← hχ, ← ρ_const]
         exact congrArg (fun z ↦ ρ c z * _) (y'.down.hom.commutes _)
       -- `tateGen` is the family of these roots of unity by definition.
       have h_tateGen : ((τ (FreeAddCommGroup.of PUnit.unit)).val s).down.toMul.val =

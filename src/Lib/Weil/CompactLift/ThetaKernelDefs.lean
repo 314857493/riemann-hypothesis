@@ -48,18 +48,19 @@ namespace New
 
 open NumberField Matrix MvPolynomial Space Fock Finset GeneralLinearGroup G Fintype Subgroup
 
-/-- A real or complex polynomial is homogeneous of degree `d` exactly when multiplying the variables
-by any `t ≠ 0` multiplies it by `t ^ d`. -/
-lemma isHomogeneous_iff_aeval_smul_X {𝕜 σ : Type*} [RCLike 𝕜] {Q : MvPolynomial σ 𝕜} {d : ℕ} :
-    Q.IsHomogeneous d ↔ ∀ t : 𝕜, t ≠ 0 → Q.aeval (fun x : σ ↦ t • X x) = t ^ d • Q := by
+/-- A polynomial over a cancellative commutative semiring of characteristic zero is homogeneous of
+degree `d` if and only if multiplying the variables by any `t ≠ 0` multiplies it by `t ^ d`. -/
+lemma isHomogeneous_iff_aeval_smul_X {R σ : Type*} [CommSemiring R] [IsCancelMulZero R]
+    [CharZero R] {Q : MvPolynomial σ R} {d : ℕ} :
+    Q.IsHomogeneous d ↔ ∀ t : R, t ≠ 0 → Q.aeval (fun x : σ ↦ t • X x) = t ^ d • Q := by
   refine ⟨fun hQ t _ ↦ ?_, fun hQ ↦ ?_⟩
-  · simpa [aeval_X_left_apply, Pi.smul_def] using hQ.aeval_smul t (X (R := 𝕜))
+  · simpa [aeval_X_left_apply, Pi.smul_def] using hQ.aeval_smul t (X (R := R))
   · -- Scaling by 2 distinguishes the degrees of all monomials.
-    have h_inj : Function.Injective fun n : ℕ ↦ (2 : 𝕜) ^ n := by
+    have h_inj : Function.Injective fun n : ℕ ↦ (2 : R) ^ n := by
       simpa [Function.comp_def] using
-        (Nat.cast_injective (R := 𝕜)).comp (Nat.pow_right_injective (by decide : 2 ≤ 2))
+        (Nat.cast_injective (R := R)).comp (Nat.pow_right_injective (by decide : 2 ≤ 2))
     apply isWeightedHomogeneous_of_aeval_C_pow_mul_X_eq h_inj
-    simpa only [Pi.one_apply, pow_one, C_mul'] using hQ 2 (by norm_num)
+    simpa only [Pi.one_apply, pow_one, C_mul'] using hQ 2 (by simp)
 
 /-- The weight `(κ, e)` of rank `n` goes up to rank `n'` along the exponent `eb`. Here `κ τ h` is
 the number of columns of height `h` at the place `τ`. There are three conditions: no column has

@@ -1,6 +1,7 @@
 module
 
 import Mathlib.Data.Rat.Cast.OfScientific
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Covolume
 public import New.Reduction.PrimeSums
 import New.Determinant.Twist.LongForms
 import New.Reduction.ShortAndEnough
@@ -159,38 +160,20 @@ theorem star_inequality {P : Parameters} (D : Data P) :
       (δ := D.targetDim * indexBudgetPerDim) (r := (1 - 4 / D.b ^ 2) * D.targetDim)
       (S := short) (fun _ h ↦ h.1) (fun _ h ↦ h.2) D.span_short_integralRamified_eq_top
       h_index_budget h_span_dimension
-  have hn_le : (n : ℝ) ≤ D.targetDim := by simpa using h_indep.fintype_card_le_finrank
-  -- C: apply the lower bound to the same family. The index is counted twice (the two Gram
-  -- variables); the nonnegative main amount cancels using `n ≤ targetDim`.
+  have hn_le : n ≤ D.targetDim := by simpa using h_indep.fintype_card_le_finrank
+  -- C: apply the lower bound to the same family and cancel the main amount.
   have h_volume_index_lower :
       D.targetDim * (D.mainAmount - 3 * sizeError) ≤
         n * logNormBound + 2 * (D.targetDim * indexBudgetPerDim) :=
     integral_forms_long h_indep h_near_full_rank h_index_upper h_covolume_upper
-  have h_size : 0 ≤ sizeError := (HasLogBound.pos D).le
-  have h_share : (7 / 8 : ℝ) * D.targetDim ≤ n := by
-    refine le_trans ?_ h_near_full_rank
-    gcongr
-    linarith [show 4 / D.b ^ 2 ≤ 1 / 8 from D.le_of_hasLogBound]
-  have h_logs : log (1 + 2 * D.b ^ 2) ≤ (9 / 4 : ℝ) * D.logB :=
-    (log_le_iff_le_exp (by positivity)).2 D.le_of_hasLogBound
-  have h_index_cost : indexBudgetPerDim ≤ 45 / 2 * sizeError := calc
-    _ ≤ 10 * ((9 / 4) * D.logB) * D.errorUnit :=
-      mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left h_logs (by norm_num)) h_errorUnit_nonneg
-    _ = _ := by dsimp [sizeError, Data.errorUnit]; ring
-  have hn_pos : 0 < (n : ℝ) :=
-    (mul_pos (by norm_num : (0 : ℝ) < 7 / 8) (Nat.cast_pos.mpr h_dim_pos)).trans_le h_share
-  -- The extra factor of log b absorbs the error per covered dimension.
-  have h_budget : 56 * sizeError ≤ D.f * D.a * D.logB ^ 5 := calc
-    _ ≤ D.logB * sizeError :=
-      mul_le_mul_of_nonneg_right (show (56 : ℝ) ≤ D.logB from D.le_of_hasLogBound) h_size
-    _ = _ := by dsimp [sizeError]; ring
-  -- Compare the two bounds after multiplying by the number of independent forms.
-  refine le_trans (le_of_mul_le_mul_left ?_ hn_pos) h_budget
-  change n * (D.m * D.totalRemainder) ≤ n * (56 * sizeError)
-  dsimp only [logNormBound] at h_volume_index_lower
-  have h_main_compare := mul_le_mul_of_nonneg_right hn_le (add_nonneg D.mainAmount_nonneg h_size)
-  linarith only [h_volume_index_lower, h_main_compare,
-    mul_le_mul_of_nonneg_left h_index_cost (Nat.cast_nonneg D.targetDim),
-    mul_le_mul_of_nonneg_right h_share (show 0 ≤ 56 * sizeError by positivity)]
+  have h_log : log D.b = D.logB := log_exp D.logB
+  simpa only [h_log] using TauCeti.OneSidedBound.weightedRemainder_le_of_covolume_bounds
+    (n := n) (d := D.targetDim) (b := D.b) (A := (D.f : ℝ) * D.a)
+    (H := D.mainAmount) (r := D.m * D.totalRemainder)
+    (c := n * logNormBound) (i := D.targetDim * indexBudgetPerDim)
+    (by rw [h_log]; exact D.le_of_hasLogBound) h_dim_pos hn_le h_near_full_rank
+    (by positivity) (by rw [h_log]; exact add_nonneg D.mainAmount_nonneg (by positivity))
+    (le_of_eq (by rw [h_log])) (le_of_eq (by rw [h_log]))
+    (by rw [h_log, mul_assoc (3 : ℝ)]; exact h_volume_index_lower)
 
 end New

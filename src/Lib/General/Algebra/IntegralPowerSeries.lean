@@ -6,6 +6,7 @@ public import Mathlib.RingTheory.MvPowerSeries.Rename
 import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
 import Mathlib.Topology.Algebra.Valued.LocallyCompact
 import TauCeti.RingTheory.MvPolynomial.JetPairing.LinearSubstitution
+import TauCeti.RingTheory.MvPolynomial.JetPairing.Rename
 import TauCeti.RingTheory.MvPolynomial.LinearSubst
 import TauCeti.RingTheory.MvPowerSeries.Rescale
 import TauCeti.RingTheory.PowerSeries.Exp.Subst
@@ -238,16 +239,13 @@ end PadicExp
 
 section JetRename
 
-open MvPolynomial Finsupp
+open MvPolynomial
 
 /-- The jet pairing `P(∂)F(0)` of a polynomial `P` with a power series `F` is unchanged when both
 are renamed along an injective map `e` of variables; `Q` is the renamed polynomial. -/
 lemma New.jet_rename {σ τ R : Type*} (e : σ ↪ τ) [CommSemiring R] {P : MvPolynomial σ R}
     {Q : MvPolynomial τ R} (h : rename e P = Q) (F : MvPowerSeries σ R) :
-    jetPairing Q (F.rename e) = jetPairing P F := by
-  subst h
-  induction P using MvPolynomial.induction_on' with
-  | monomial d r => simp [rename_monomial, ← embDomain_eq_mapDomain, prod, jetPairing_monomial]
-  | add P Q hP hQ => simp [hP, hQ]
+    jetPairing Q (F.rename e) = jetPairing P F :=
+  h ▸ P.jetPairing_rename_rename e F
 
 end JetRename

@@ -1,12 +1,15 @@
 module
 
 import TauCeti.Algebra.Group.AddChar.Basic
+import TauCeti.MeasureTheory.Measure.Haar.DistribChar
+import TauCeti.MeasureTheory.Measure.HermitianPlace.Plancherel
 import Mathlib.Algebra.GroupWithZero.Torsion
 import Mathlib.CategoryTheory.Countable
 import Mathlib.MeasureTheory.Function.FactorsThrough
 import Mathlib.MeasureTheory.Group.IntegralConvolution
 import Mathlib.Topology.Separation.CompletelyRegular
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup
+import TauCeti.MeasureTheory.Group.Convolution.LIntegral
 import TauCeti.MeasureTheory.Integral.Pi
 import TauCeti.Topology.Algebra.Group.Units
 public import Lib.DiscreteSeries.Bruhat.FloorGroups
@@ -195,11 +198,13 @@ vector on the floors at least a + 1 and β is skew-adjoint. Then s ν(v, β) = �
 the block of s on the floors at least a + 1 applied to v. -/
 lemma mul_heisenbergElem (h : s ∈ floorGroup (a + 1)) :
     s * heisenbergElem a p =
-      heisenbergElem a (s.val.val.toSquareBlockProp (a + 1 ≤ floorOf ·) *ᵥ p.1, p.2) * s := by
+      heisenbergElem a (s.val.val.toBlock (a + 1 ≤ floorOf ·) (a + 1 ≤ floorOf ·) *ᵥ p.1, p.2) *
+        s := by
   -- `s` fixes `e_a`, keeps the form and acts on `V_(a+1)` by its block
   set v : 𝔰.BesselIndex → A := inclMatrix A (↑) *ᵥ p.1 with hv
   have h_block :
-      inclMatrix A (↑) *ᵥ s.val.val.toSquareBlockProp (a + 1 ≤ floorOf ·) *ᵥ p.1 = s.val.val *ᵥ v :=
+      inclMatrix A (↑) *ᵥ s.val.val.toBlock (a + 1 ≤ floorOf ·) (a + 1 ≤ floorOf ·) *ᵥ p.1 =
+        s.val.val *ᵥ v :=
     inclMatrix_mulVec_floor_block a.isLt h p.1
   have h_fix : s.val.val *ᵥ Pi.single (inl a) (1 : A) = Pi.single (inl a) 1 := by
     ext i
@@ -738,7 +743,7 @@ their volume. -/
 lemma measurePreserving_floor_block_mulVec [H : IsHermitianUnit T.splitGram]
     (h : s ∈ floorGroup l) :
     MeasurePreserving fun v : { a // l ≤ floorOf a } → A ↦
-      (s : GL 𝔰.BesselIndex A).val.toSquareBlockProp (l ≤ floorOf ·) *ᵥ v := by
+      (s : GL 𝔰.BesselIndex A).val.toBlock (l ≤ floorOf ·) (l ≤ floorOf ·) *ᵥ v := by
   -- `s` is block triangular with the identity on the indices of floor below `l`, so the block has
   -- the determinant of `s`, which has norm one
   have outside : s.val.val.toBlock (¬l ≤ floorOf ·) (¬l ≤ floorOf ·) = 1 := by
@@ -746,7 +751,7 @@ lemma measurePreserving_floor_block_mulVec [H : IsHermitianUnit T.splitGram]
     have h_entry : s.val.val i j = (1 : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A) i j :=
       h i j (by grind)
     simpa [toBlock_apply, Matrix.one_apply, Subtype.ext_iff] using h_entry
-  have h_det : s.val.val.det = (s.val.val.toSquareBlockProp (l ≤ floorOf ·)).det := by
+  have h_det : s.val.val.det = (s.val.val.toBlock (l ≤ floorOf ·) (l ≤ floorOf ·)).det := by
     rw [twoBlockTriangular_det' s.val.val (l ≤ floorOf ·) (by grind [one_apply_ne]), outside,
       det_one, mul_one]
   have h_unitary : s.val.val.det ∈ unitary A := (U.det (H.isUnit.map detMonoidHom) s).property
@@ -883,12 +888,7 @@ lemma ae_mem_mconv (hμ : ∀ᵐ x : T.G ∂μ, x ∈ S) (hν : ∀ᵐ x : T.G �
 /-- If `dirac s` commutes with `ν` for `μ`-almost every `s`, then `μ` commutes with `ν` under
 convolution. -/
 lemma mconv_comm_of_ae (h : ∀ᵐ s : T.G ∂μ, dirac s ∗ₘ ν = ν ∗ₘ dirac s) : μ ∗ₘ ν = ν ∗ₘ μ := by
-  refine ext_of_lintegral _ fun f hf ↦ ?_
-  calc lintegral (μ ∗ₘ ν) f = ∫⁻ s, ∫⁻ y, f (s * y) ∂ν ∂μ := lintegral_mconv hf
-    _ = ∫⁻ s, ∫⁻ y, f (y * s) ∂ν ∂μ :=
-      lintegral_congr_of_ae_imp h fun s hs ↦ by
-        rw [← lintegral_dirac_mconv, hs, lintegral_mconv_dirac]
-    _ = lintegral (ν ∗ₘ μ) f := (lintegral_mconv_symm hf).symm
+  exact Measure.mconv_comm_of_ae_dirac_comm h
 
 /-- A descending convolution of `i + j` terms splits after the first `i` indices. -/
 lemma descConv_add (i j a : ℕ) :
@@ -1038,21 +1038,6 @@ lemma ae_ascConv_mem_unipotentBelow :
       (isClosed_of_entries_eq_one mem_unipotentBelow).measurableSet
 
 omit [DecidableEq ι] in
-/-- Expand `‖∫ w, ψ (ξ * v* · w) * f w‖² * ∏ i, G (v i)` as a double integral over `(w, w')`. -/
-private lemma Place.norm_integral_psi_mul_sq_mul_prod_eq {ξ : A} {G : A → ℝ} {f : (ι → A) → ℂ}
-    {g : (ι → A) → (ι → A) × (ι → A) → ℂ}
-    (hg : ∀ v x, g v x =
-      P.ψ (ξ * star v ⬝ᵥ (x.2 - x.1)) * ((∏ i, G (v i)) * (star (f x.1) * f x.2)))
-    (v : ι → A) :
-    (‖∫ w : ι → A, P.ψ (ξ * star v ⬝ᵥ w) * f w‖ ^ 2 * ∏ i : ι, G (v i) : ℂ) =
-      ∫ x : (ι → A) × (ι → A), g v x := by
-  push_cast
-  rw [← Complex.conj_mul', ← integral_conj, ← integral_prod_mul, ← integral_mul_const]
-  refine integral_congr_ae (.of_forall fun x ↦ ?_)
-  simp [hg, mul_sub, P.ψ.map_sub_eq_div, division_def, Complex.inv_eq_conj]
-  ring
-
-omit [DecidableEq ι] in
 /-- The `eNorm` of the Fourier transform of the product damping factor `∏ i, G (v i)` equals the
 product of the one-dimensional transforms of `G`. -/
 private lemma Place.enorm_integral_psi_mul_prod_eq (ξ : A) (G : A → ℝ) (z : ι → A) :
@@ -1062,14 +1047,28 @@ private lemma Place.enorm_integral_psi_mul_prod_eq (ξ : A) (G : A → ℝ) (z :
     dotProduct, Finset.mul_sum, Finset.prod_mul_distrib, mul_comm, mul_left_comm,
     AddChar.map_sum_eq_prod]
 
-omit [DecidableEq ι] in
-/-- For a fixed shift `z`, Cauchy–Schwarz bounds `∫⁻ w, ‖f w‖ₑ * ‖f (w + z)‖ₑ` by
-`∫⁻ w, ‖f w‖ₑ ^ 2`. -/
-private lemma Place.lintegral_enorm_mul_comp_add_right_le {f : (ι → A) → ℂ} (hf : Integrable f)
-    (z : ι → A) :
-    ∫⁻ w : ι → A, ‖f w‖ₑ * ‖f (w + z)‖ₑ ≤ ∫⁻ w : ι → A, ‖f w‖ₑ ^ 2 := by
-  simpa [← rpow_add_of_nonneg, ← two_mul, lintegral_add_right_eq_self (‖f ·‖ₑ ^ 2)] using
-    lintegral_mul_le_Lp_mul_Lq _ .two_two hf.1.eNorm (hf.comp_add_right z).1.eNorm
+private lemma Place.modulus_eq (u : Aˣ) : P.modulus u = (distribHaarChar A u : ℝ≥0∞) := by
+  obtain ⟨K⟩ : Nonempty (TopologicalSpace.PositiveCompacts A) := inferInstance
+  have h := congrArg (· (K : Set A)) <|
+    (P.map_mul_volume u).symm.trans (Measure.map_smul_eq_inv_distribHaarChar_smul volume u)
+  rw [smul_apply, smul_apply, smul_eq_mul, ENNReal.smul_def, smul_eq_mul,
+    ENNReal.mul_left_inj (measure_pos_of_nonempty_interior _ K.interior_nonempty).ne'
+      K.isCompact.measure_ne_top, ENNReal.coe_inv distribHaarChar_pos.ne'] at h
+  exact inv_involutive.injective h
+
+private def Place.hermitianPlace : TauCeti.HermitianPlace A :=
+  { τ := element, τ_add_star := element_add_star, δ := P.skewUnit, star_δ := P.star_skewUnit
+    ν := P.skewMeasure, map_prod_ν := P.measurePreserving_split.map_eq
+    plancherelConst := P.kernelBound, exists_damping_kernel := P.exists_plancherel_kernel
+    ae_isUnit := P.ae_isUnit, continuous_ψ := P.continuous_psi.subtype_mk _
+    ψ := ⟨fun x ↦ ⟨P.ψ x, mem_sphere_zero_iff_norm.2 (P.norm_psi x)⟩,
+      Subtype.ext P.ψ.map_zero_eq_one, fun x y ↦ Subtype.ext (P.ψ.map_add_eq_mul x y)⟩
+    map_mulVec_fin n M u hM := by
+      rw [P.map_mulVec_volume (Fin n) M (hM ▸ u.isUnit), hM, P.modulus_eq u,
+        ← ENNReal.coe_inv distribHaarChar_pos.ne']; rfl
+    exists_locallyIntegrable := P.exists_locallyIntegrable_bound.imp fun g ⟨hg, hb⟩ ↦
+      ⟨hg, fun u ↦ ENNReal.coe_le_coe.1 <| by
+        rw [ENNReal.coe_inv distribHaarChar_pos.ne', ← P.modulus_eq u]; exact hb u⟩ }
 
 omit [DecidableEq ι] in
 /-- Plancherel's inequality with a damping factor `∏ i, G (v i)`, for `G ≥ 0` continuous and
@@ -1080,71 +1079,22 @@ lemma Place.lintegral_damped_fourier_le (ξ : A) {G : A → ℝ} (hG : Continuou
     (hf_meas : Measurable f) :
     ∫⁻ v : ι → A, ‖(‖∫ w : ι → A, P.ψ (ξ * star v ⬝ᵥ w) * f w‖ ^ 2 * ∏ i : ι, G (v i) : ℂ)‖ₑ ≤
       (∫⁻ a : A, ‖∫ v : A, G v * P.ψ (star v * ξ * a)‖ₑ) ^ card ι * ∫⁻ w : ι → A, ‖f w‖ₑ ^ 2 := by
-  -- Expand the square as a double integral over `x = (w, w')` and integrate over `v` first.
-  let g (v : ι → A) (x : (ι → A) × (ι → A)) : ℂ :=
-    P.ψ (ξ * star v ⬝ᵥ (x.2 - x.1)) * ((∏ i, G (v i)) * (star (f x.1) * f x.2))
-  have hg : Integrable g.uncurry :=
-    .mono ((Integrable.fintype_prod fun _ ↦ hG_int).smul_prod (hf.mul_prod hf))
-      (Measurable.aestronglyMeasurable (by fun_prop)) (by simp [g, uncurry])
-  have h_diff (z : ι → A) : ∫⁻ w : ι → A, ‖∫ v : ι → A, g v (w, w + z)‖ₑ ≤
-      (∏ i : ι, ‖∫ v : A, G v * P.ψ (star v * ξ * z i)‖ₑ) * ∫⁻ w : ι → A, ‖f w‖ₑ ^ 2 := by
-    simpa [g, ← mul_assoc (ψ _), integral_mul_const, lintegral_const_mul'] using
-      mul_le_mul' (Place.enorm_integral_psi_mul_prod_eq ξ G z).le
-        (Place.lintegral_enorm_mul_comp_add_right_le hf z)
-  have h_nonneg (v : ι → A) :
-      (‖∫ x : (ι → A) × (ι → A), g v x‖ : ℂ) = ∫ x : (ι → A) × (ι → A), g v x := by
-    rw [← Place.norm_integral_psi_mul_sq_mul_prod_eq (fun _ _ ↦ rfl)]
-    simp [abs_of_nonneg (hG_pos _)]
-  simp only [Place.norm_integral_psi_mul_sq_mul_prod_eq (g := g) (fun _ _ ↦ rfl)]
-  calc ∫⁻ v, ‖∫ x, g v x‖ₑ
-    _ ≤ ‖∫ v, ∫ x, g v x‖ₑ := by
-      -- The inner integrals are non-negative reals.
-      grw [← ofReal_integral_norm_eq_lintegral_eNorm (by exact hg.integral_prod_left),
-        Real.ofReal_le_eNorm]
-      rw [← integral_congr_ae (.of_forall h_nonneg), integral_complex_ofReal]
-      simp [eNorm]
-    _ ≤ ∫⁻ x : (ι → A) × (ι → A), ‖∫ v, g v x‖ₑ := by
-      grw [integral_integral_swap hg, eNorm_integral_le_lintegral_eNorm]
-    _ ≤ ∫⁻ z : ι → A, ∫⁻ w, ‖∫ v, g v (w, w + z)‖ₑ := by
-      grw [volume_eq_prod, ← (measurePreserving_prod_add_swap ..).map_eq, lintegral_map_le,
-        lintegral_prod_le]
-      fun_prop
-    _ ≤ ∫⁻ z : ι → A, (∏ i, ‖∫ v, G v * P.ψ (star v * ξ * z i)‖ₑ) * ∫⁻ w, ‖f w‖ₑ ^ 2 :=
-      lintegral_mono h_diff
+  calc ∫⁻ v, ‖(‖∫ w, P.ψ (ξ * star v ⬝ᵥ w) * f w‖ ^ 2 * ∏ i, G (v i) : ℂ)‖ₑ
+    _ ≤ ∫⁻ z : ι → A, (∏ i, ‖∫ v, G v * P.ψ (star v * ξ * z i)‖ₑ) * ∫⁻ w, ‖f w‖ₑ ^ 2 := by
+      rw [lintegral_mul_const _ (by fun_prop)]
+      convert (fun _ ↦ P.hermitianPlace.lintegral_ofReal_mul_enorm_integral_sq_le ξ
+        (fun v ↦ Finset.prod_nonneg fun i _ ↦ hG_pos (v i))
+        (Integrable.fintype_prod fun _ ↦ hG_int) hf) hf_meas using 1
+      · refine lintegral_congr fun v ↦ ?_
+        simp [show ∀ x, (P.hermitianPlace.ψ x : ℂ) = P.ψ x from fun _ ↦ rfl, eNorm, mul_comm,
+          ← Real.eNorm_eq_ofReal (hG_pos _), ENNReal.ofReal_prod_of_nonneg fun _ _ ↦ hG_pos _]
+      · refine congrArg (· * _) (lintegral_congr fun z ↦ ?_)
+        rw [← Place.enorm_integral_psi_mul_prod_eq ξ G z]
+        simp only [Complex.ofReal_prod, mul_comm]; rfl
     _ = (∫⁻ a : A, ‖∫ v : A, G v * P.ψ (star v * ξ * a)‖ₑ) ^ card ι *
           ∫⁻ w : ι → A, ‖f w‖ₑ ^ 2 := by
       rw [lintegral_mul_const _ (by fun_prop), card, ← Finset.prod_const (lintegral ..),
         ← TauCeti.lintegral_fintype_prod_eq_prod _ (by fun_prop), volume_pi]
-omit [DecidableEq ι] in
-/-- The damped squared Fourier norm integrand `‖‖∫ ψ(η v*w) f(w)‖² ∏ i, G(x* vᵢ)‖ₑ`. -/
-private noncomputable abbrev Place.dampedFourierNorm (η : Aˣ) (G : A → ℝ) (f : (ι → A) → ℂ)
-    (x : A) (v : ι → A) : ℝ≥0∞ :=
-  ‖(‖∫ w, P.ψ (η * star v ⬝ᵥ w) * f w‖ ^ 2 * ∏ i, G (star x * v i) : ℂ)‖ₑ
-
-omit [DecidableEq ι] in
-/-- Plancherel's inequality for the damped integrand at the scale of a unit `u`: damping by the
-kernel `G` dilated by `u` costs nothing beyond the constant of `Place.plancherel_inequality`. It
-follows from Plancherel's inequality with damping, `Place.lintegral_damped_fourier_le`, after a
-change of variables by `u` on both sides. -/
-private lemma Place.lintegral_dampedFourierNorm_le (η : Aˣ) {G : A → ℝ} (hG : Continuous G)
-    (hG_int : Integrable G) (hG_pos : 0 ≤ G)
-    (hG_mass : ∫⁻ a : A, ‖∫ v : A, G v * P.ψ (star v * a)‖ₑ ≤ P.kernelBound)
-    {f : (ι → A) → ℂ} (hf : Integrable f) (hf_meas : Measurable f) (u : Aˣ) :
-    ∫⁻ v : ι → A, Place.dampedFourierNorm η G f u v ≤
-      (P.kernelBound / P.modulus η) ^ card ι * ∫⁻ w : ι → A, ‖f w‖ₑ ^ 2 := by
-  classical
-  -- Substitute `v ↦ (star u)⁻¹ • v` on the left and `z ↦ η * u⁻¹ * z` in the mass of the kernel;
-  -- both sides acquire the factor `(modulus u)⁻¹ ^ card ι`.
-  grw [lintegral_eq_mul_lintegral_map (map_mulVec_volume _ (star u⁻¹.1 • 1) _), lintegral_map_le,
-      ← hG_mass, P.lintegral_mul_left (η * u⁻¹)]
-  · have h_cancel (a : A) : star u.val * (star u⁻¹.val * a) = a := by simp [← mul_assoc, ← star_mul]
-    simpa [dampedFourierNorm, smul_mulVec, mul_pow, ENNReal.mul_div_right_comm, ENNReal.div_self,
-      mul_assoc, h_cancel] using
-      mul_le_mul_right (lintegral_damped_fourier_le (η.val * u⁻¹.val) hG hG_int hG_pos hf hf_meas)
-        ((P.modulus u)⁻¹ ^ card ι)
-  -- the side goals: measurability, and the determinant is a unit
-  · fun_prop
-  all_goals simp [IsUnit.pow]
 
 omit [DecidableEq ι] in
 /-- Plancherel's inequality at a place A: for a unit η and f measurable and integrable on A^ι,
@@ -1156,19 +1106,8 @@ lemma Place.plancherel_inequality (η : Aˣ) {f : (ι → A) → ℂ} (hf : Inte
     (hf_meas : Measurable f) :
     ∫⁻ v : ι → A, ‖∫ w : ι → A, P.ψ (η * star v ⬝ᵥ w) * f w‖ₑ ^ 2 ≤
       (P.kernelBound / P.modulus η) ^ card ι * ∫⁻ w : ι → A, ‖f w‖ₑ ^ 2 := by
-  -- Damp the integrand by `∏ i, G (star x * v i)`, which tends to `1` as `x → 0`. By Fatou's lemma
-  -- it suffices to bound the damped integral for units `x`, which accumulate at `0`.
-  obtain ⟨G, hG, hG_int, hG_pos, hG_zero, hG_mass⟩ := P.exists_plancherel_kernel
-  have h_limit (v : ι → A) :
-      Tendsto (Place.dampedFourierNorm η G f · v) (nhds 0)
-        (nhds (‖∫ w, P.ψ (η * star v ⬝ᵥ w) * f w‖ₑ ^ 2)) :=
-    Continuous.tendsto' (by fun_prop) 0 _ (by simp [dampedFourierNorm, eNorm, hG_zero])
-  have h_unit (u : Aˣ) : ∫⁻ v : ι → A, Place.dampedFourierNorm η G f u v ≤
-      (P.kernelBound / P.modulus η) ^ card ι * ∫⁻ w : ι → A, ‖f w‖ₑ ^ 2 :=
-    Place.lintegral_dampedFourierNorm_le η hG hG_int hG_pos hG_mass hf hf_meas u
-  grw [lintegral_mono fun v ↦ (h_limit v).liminf_eq.ge, lintegral_liminf_le (by fun_prop)]
-  exact liminf_le_of_frequently_le'
-    ((mem_closure_iff_frequently.1 (dense_of_ae ae_isUnit 0)).mono (Set.forall_mem_range.2 h_unit))
+  have h := (fun _ ↦ P.hermitianPlace.lintegral_enorm_integral_sq_le η hf) hf_meas
+  rwa [← P.modulus_eq η] at h
 
 end New.Floors
 

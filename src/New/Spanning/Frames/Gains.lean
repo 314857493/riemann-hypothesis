@@ -591,7 +591,7 @@ theorem Gauge.formIntegrandL1Norm_sq_le_of_char (hk : F.IsCut W) (hj : j ≤ �
   rw [integral_congr_ae h_inner, ← setIntegral_eq_integral_of_ae_compl_eq_zero h_off]
   calc ‖∫ σ in S, f σ * conj (G (t *ᵥ orbitPoint j σ)) ∂F.floorMeasure j‖ₑ ^ 2
       ≤ (∫⁻ σ in S, ‖f σ * conj (G (t *ᵥ orbitPoint j σ))‖ₑ ∂F.floorMeasure j) ^ 2 :=
-        pow_le_pow_left' (eNorm_integral_le_lintegral_eNorm _) 2
+        pow_le_pow_left (eNorm_integral_le_lintegral_eNorm _) 2
     _ ≤ (∫⁻ σ in S, ‖f σ‖ₑ ^ 2 ∂F.floorMeasure j) *
           ∫⁻ σ in S, ‖G (t *ᵥ orbitPoint j σ)‖ₑ ^ 2 ∂F.floorMeasure j :=
         sq_lintegral_le (hf.eNorm.pow_const 2).aemeasurable
@@ -634,15 +634,15 @@ lemma Gauge.sub_one_mulVec_eStar_mem_vecsOfSize {a : Fin 𝔰.ϱ} {s : ℕ} {t�
 /-- Let `p` be a head of length `i + 1` and let both `weylElem (i + 1) p * (n₀ * g)` and `n₀ * g`
 be near at floor `i + 1`. Then some `t₀ ∈ floorGroup (i + 1)` moves `n₀ * g` to matrix size
 `99 n²`, and for every `n` with both `weylElem (i + 1) p * (n * g)` and `n * g` near at `i + 1`,
-`p i` times the `eStar i`-column of `t₀ n₀ (t₀ n)⁻¹ - 1` has size `999 n²`. -/
-private lemma Gauge.exists_floorGroup_smul_sub_one_mulVec_eStar_mem_vecsOfSize (i : Fin 𝔰.ϱ)
+the dual column of `t₀ n₀ (t₀ n)⁻¹`, divided by `(p i)⁻¹`, has size `999 n²`
+(`Size.HasDualColumnSize`). -/
+private lemma Gauge.exists_floorGroup_hasDualColumnSize (i : Fin 𝔰.ϱ)
     (hp : Γ.IsHead (i + 1) p) (g n₀ : T.G)
     (h_weyl₀ : F.IsNear (i + 1) (weylElem (i + 1) p * (n₀ * g)))
     (h_near₀ : F.IsNear (i + 1) (n₀ * g)) :
     ∃ t₀ ∈ floorGroup (i + 1), Γ.HasMatrixSize (99 * 𝔰.n ^ 2) (t₀ * n₀ * g).val.val ∧
       ∀ n : T.G, F.IsNear (i + 1) (weylElem (i + 1) p * (n * g)) → F.IsNear (i + 1) (n * g) →
-        (p i).val • (((t₀ * n₀ * (t₀ * n)⁻¹).val.val - 1) *ᵥ Pi.single (eStar i) 1) ∈
-          Γ.vecsOfSize (999 * 𝔰.n ^ 2) := by
+        Γ.HasDualColumnSize i (p i)⁻¹ (999 * 𝔰.n ^ 2) (t₀ * n₀ * (t₀ * n)⁻¹) := by
   -- For any such `n`, some `t` in `floorGroup (i + 1)` moves `n g` to size `99 n²`, and the entry
   -- `p_i` of the head has size `10 n`.
   have h_move (n : T.G) (h_weyl : F.IsNear (i + 1) (weylElem (i + 1) p * (n * g)))
@@ -665,7 +665,9 @@ private lemma Gauge.exists_floorGroup_smul_sub_one_mulVec_eStar_mem_vecsOfSize (
   have hv : ((t₀ * n₀ * (t₀ * n)⁻¹).val.val - 1) *ᵥ Pi.single (eStar i) 1 ∈
       Γ.vecsOfSize (2 * (99 * 𝔰.n ^ 2) + 6) :=
     Γ.sub_one_mulVec_eStar_mem_vecsOfSize ht₀ ht h_size₀ h_size
-  intro c
+  -- The column is its own lift.
+  refine ⟨_, .refl _ _, fun c ↦ ?_⟩
+  rw [inv_inv]
   exact Γ.mem_ofSize_mono (Γ.mul_mem_ofSize (h_head n h_weyl h_near) (hv c))
 
 /-- Parseval's inequality along the last vector of two heads. Let `W` be a cut Bessel function, `p`
@@ -711,15 +713,11 @@ lemma Gauge.lintegral_heisenbergMeasure_le_of_heads (hk : F.IsCut W) {i : ℕ} (
     exact ⟨⟨hn, h_near, ker₂.isNear_of_partialCorrelation_ne_zero h_up⟩, by rwa [pow_one]⟩
   have h_centre (n₀ : T.G) (hn₀ : n₀ ∈ S) : ∃ t₀ ∈ partialUnitriangularGroup (i + 1) ⊓ floorGroup i,
       ∃ u ∈ unipotentBelow (i + 1), Γ.HasMatrixSize (99 * 𝔰.n ^ 2) (t₀ * u * g).val.val ∧
-        ∀ n ∈ S, ∃ v : 𝔰.BesselIndex → A,
-          CongrBelow i (((t₀ * n₀ * (t₀ * n)⁻¹).val.val - 1) *ᵥ Pi.single (eStar i) 1) v ∧
-          (p i)⁻¹⁻¹.val • v ∈ Γ.vecsOfSize (999 * 𝔰.n ^ 2) := by
+        ∀ n ∈ S, Γ.HasDualColumnSize i (p i)⁻¹ (999 * 𝔰.n ^ 2) (t₀ * n₀ * (t₀ * n)⁻¹) := by
     obtain ⟨t₀, ht₀, h_size₀, h_col⟩ :=
-      Γ.exists_floorGroup_smul_sub_one_mulVec_eStar_mem_vecsOfSize i hp g n₀ hn₀.2.1 hn₀.2.2
-    refine ⟨t₀, ⟨mem_partialUnitriangularGroup_of_mem_floorGroup ht₀,
-      floorGroup_anti i.val.le_succ ht₀⟩, n₀, hn₀.1.2, h_size₀, fun n hn ↦
-        -- The column is its own lift.
-        ⟨_, fun _ _ ↦ rfl, by simpa only [inv_inv] using h_col n hn.2.1 hn.2.2⟩⟩
+      Γ.exists_floorGroup_hasDualColumnSize i hp g n₀ hn₀.2.1 hn₀.2.2
+    exact ⟨t₀, ⟨mem_partialUnitriangularGroup_of_mem_floorGroup ht₀,
+      floorGroup_anti i.val.le_succ ht₀⟩, n₀, hn₀.1.2, h_size₀, fun n hn ↦ h_col n hn.2.1 hn.2.2⟩
   have h_modulus : P.modulus (↑(-ξ * p i) * ↑(p i)⁻¹) = P.modulus ξ := by simp
   have h_exp : 100 * 𝔰.n * (99 * 𝔰.n ^ 2 + 999 * 𝔰.n ^ 2 + 31) ≤ 10 ^ 6 * 𝔰.n ^ 3 := by
     have h_cube : 𝔰.n ≤ 𝔰.n ^ 3 := Nat.le_self_pow three_ne_zero _

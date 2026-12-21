@@ -201,33 +201,6 @@ noncomputable def tieIdeal (p : O) (τ φ : J × Bool → G) (ε : J → O[X])
     (ρ₀ : (MvPolynomial J O)[G]) : Submodule (MvPolynomial J O)[G] (MvPolynomial J O)[G] :=
   TauCeti.tieIdeal (fun x ↦ polyAction J (u x)) p Prod.fst τ φ ε ρ₀
 
-section TieIdeal
-
-variable {p : O} {τ φ : J × Bool → G} {ε : J → O[X]} {ρ₀ : (MvPolynomial J O)[G]}
-
-/-- What every `u x` kills lies in the tie ideal. -/
-lemma ker_le_tieIdeal :
-    (⨅ x : Y, RingHom.ker
-      (polyAction J (u x) : (MvPolynomial J O)[G] →+* Matrix σ σ (MvPolynomial J O))) ≤
-        tieIdeal u p τ φ ε ρ₀ :=
-  TauCeti.iInf_ker_le_tieIdeal
-
-/-- The tie `τ k - 1 - X j * (ε j)(φ k) * (φ k - 1)` of index `k = (j, b)` lies in the tie
-ideal. -/
-lemma tie_mem_tieIdeal (k : J × Bool) :
-    MonoidAlgebra.single (τ k) 1 - 1 - (MvPolynomial.X k.1 : MvPolynomial J O) •
-      (aeval (MonoidAlgebra.of (MvPolynomial J O) G (φ k)) (ε k.1) *
-        (MonoidAlgebra.single (φ k) 1 - 1)) ∈ tieIdeal u p τ φ ε ρ₀ :=
-  TauCeti.tie_mem_tieIdeal k
-
-/-- For `r` in the augmentation ideal, `r ρ₀` lies in the tie ideal. -/
-lemma mul_mem_tieIdeal {r : (MvPolynomial J O)[G]}
-    (hr : r ∈ augmentationIdeal (O := O) (G := G) J) :
-    r * ρ₀ ∈ tieIdeal u p τ φ ε ρ₀ :=
-  TauCeti.mul_mem_tieIdeal hr
-
-end TieIdeal
-
 /-- The tied rows: the rows `r` whose element `∑ r i (gen i - 1)` lies in the tie ideal. -/
 noncomputable def tiedRows {ι : Type} [Fintype ι] (gen : ι → G) (p : O) (τ φ : J × Bool → G)
     (ε : J → O[X]) (ρ₀ : (MvPolynomial J O)[G]) :
@@ -243,7 +216,7 @@ lemma mem_tiedRows {ι : Type} [Fintype ι] {gen : ι → G} {p : O} {τ φ : J 
 
 /-- The row `c₁ z γ + (1 - e) z a` with `e = c₁ (γ - 1)`. If the `z g` are coordinates of the
 `u · g - 1`, its element is `e + (1 - e) (a - 1)` up to elements that every `u x` kills
-(`polyAction_rowValue_normalizerRow`). -/
+in every representation. -/
 noncomputable def normalizerRow {ι : Type} (z : G → ι → O) (γ a : G) (c₁ : O) :
     ι → (MvPolynomial J O)[G] :=
   c₁ • coordRows J ι (z γ) +
@@ -301,25 +274,20 @@ lemma polyAction_rowValue_coordRows_of_areCoordinates (hz : AreCoordinates u gen
       polyAction J (u x) (MonoidAlgebra.single g 1) - 1 := by
   simp only [polyAction_rowValue_coordRows, hz g, polyAction_single, one_smul, map_sub, map_one]
 
-/-- A row is tied if its value acts like an element of the tie ideal in every representation. -/
-private lemma mem_tiedRows_of_polyAction_eq {r : ι → (MvPolynomial J O)[G]}
-    {a : (MvPolynomial J O)[G]} (ha : a ∈ tieIdeal u p τ φ ε ρ₀)
-    (h : ∀ x : Y, polyAction J (u x) (rowValue J gen r) = polyAction J (u x) a) :
-    r ∈ tiedRows u gen p τ φ ε ρ₀ := by
-  have h_diff : rowValue J gen r - a ∈
-      ⨅ x : Y, RingHom.ker
-        (polyAction J (u x) : (MvPolynomial J O)[G] →+* Matrix σ σ (MvPolynomial J O)) := by
-    simpa only [Submodule.mem_iInf, RingHom.mem_ker, AlgHom.coe_toRingHom, map_sub, sub_eq_zero]
-      using h
-  apply (mem_tiedRows u).2
-  simpa only [sub_add_cancel] using add_mem (ker_le_tieIdeal u h_diff) ha
+/-- Coordinate rows represent `g - 1` modulo the tie ideal. -/
+private lemma coordRows_sub_mem_tieIdeal (hz : AreCoordinates u gen z) (g : G) :
+    ∑ i, coordRows J ι (z g) i * (MonoidAlgebra.single (gen i) 1 - 1) -
+      (MonoidAlgebra.single g 1 - 1) ∈ tieIdeal u p τ φ ε ρ₀ :=
+  TauCeti.mem_tieIdeal_of_forall_eq_zero fun x ↦ by
+    simp only [map_sub, map_one, ← rowValue_apply,
+      polyAction_rowValue_coordRows_of_areCoordinates u hz, sub_self]
 
 /-- A row whose element `∑ r i (gen i - 1)` is killed by every `u x` is tied, that is, its element
 lies in the tie ideal. -/
 lemma mem_tiedRows_of_forall_eq_zero {r : ι → (MvPolynomial J O)[G]}
     (h_zero : ∀ x : Y, polyAction J (u x) (rowValue J gen r) = 0) :
     r ∈ tiedRows u gen p τ φ ε ρ₀ :=
-  mem_tiedRows_of_polyAction_eq u (zero_mem _) (by simpa only [map_zero] using h_zero)
+  (mem_tiedRows u).2 (TauCeti.mem_tieIdeal_of_forall_eq_zero h_zero)
 
 /-- The cocycle rule. Let `u x` (`x : Y`) be matrix representations of the monoid `G` over `O`, with
 `u x g - 1 = ∑ z g i (u x (gen i) - 1)` for all `g` and `x` (`AreCoordinates`). Then the row of
@@ -328,23 +296,17 @@ lemma coordRows_cocycle_mem_tiedRows (hz : AreCoordinates u gen z) (g h : G) :
     coordRows J ι (z (g * h) - z g) -
       MonoidAlgebra.single g (1 : MvPolynomial J O) • coordRows J ι (z h) ∈
       tiedRows u gen p τ φ ε ρ₀ := by
-  refine mem_tiedRows_of_forall_eq_zero u fun x ↦ ?_
-  -- The element acts as `(g h - 1) - (g - 1) - g (h - 1) = 0`.
-  have h_mul : polyAction J (u x) (MonoidAlgebra.single (g * h) 1) =
-      polyAction J (u x) (MonoidAlgebra.single g 1) *
-        polyAction J (u x) (MonoidAlgebra.single h 1) := by
-    rw [← map_mul, MonoidAlgebra.single_mul_single, one_mul]
-  simp [polyAction_rowValue_coordRows_of_areCoordinates u hz, h_mul, mul_sub]
+  rw [map_sub]
+  exact TauCeti.MonoidAlgebra.sub_sub_smul_mem_tiedRows (z := fun g ↦ coordRows J ι (z g))
+    (coordRows_sub_mem_tieIdeal u hz (g * h)) (coordRows_sub_mem_tieIdeal u hz g)
+    (coordRows_sub_mem_tieIdeal u hz h)
 
 /-- If the `z g` are coordinates of the `u · g - 1` (`hz`), then the row `coordRows J ι (z (gen i))`
 minus the unit vector `i` is tied: it lies in `tiedRows u gen p τ φ ε ρ₀`, so its element
 `∑ r i (gen i - 1)` lies in the tie ideal. -/
 lemma coordRows_gen_sub_single_mem_tiedRows [DecidableEq ι] (hz : AreCoordinates u gen z) (i : ι) :
-    coordRows J ι (z (gen i)) - Pi.single i 1 ∈ tiedRows u gen p τ φ ε ρ₀ := by
-  refine mem_tiedRows_of_forall_eq_zero u fun x ↦ ?_
-  have h_unit : rowValue (O := O) J gen (Pi.single i 1) = MonoidAlgebra.single (gen i) 1 - 1 := by
-    simp [rowValue]
-  simp [polyAction_rowValue_coordRows_of_areCoordinates u hz, h_unit]
+    coordRows J ι (z (gen i)) - Pi.single i 1 ∈ tiedRows u gen p τ φ ε ρ₀ :=
+  TauCeti.MonoidAlgebra.sub_single_mem_tiedRows_iff.2 (coordRows_sub_mem_tieIdeal u hz (gen i))
 
 /-- If the `z g` are coordinates of the `u · g - 1` in the `u · gen i - 1` (`AreCoordinates`) and
 `∑ θ g (u · g - 1) = 0`, then the row `coordRows` of `∑ θ g z g` lies in
@@ -381,19 +343,9 @@ lemma coordRows_tau_sub_mem_tiedRows {ι : Type} [Fintype ι] {gen : ι → G} {
     coordRows J ι (z (τ i)) - (MvPolynomial.X i.1 : MvPolynomial J O) •
       aeval (MonoidAlgebra.of (MvPolynomial J O) G (φ i)) (ε i.1) • coordRows J ι (z (φ i)) ∈
         tiedRows u gen p τ φ ε ρ₀ := by
-  apply mem_tiedRows_of_polyAction_eq u (tie_mem_tieIdeal u i)
-  intro x
-  simp only [map_sub, map_one, LinearMap.map_smul_of_tower, map_smul, smul_eq_mul, map_mul,
-    polyAction_rowValue_coordRows_of_areCoordinates u hz]
+  exact TauCeti.sub_X_smul_mem_tiedRows_tieIdeal (z := fun g ↦ coordRows J ι (z g))
+    (coordRows_sub_mem_tieIdeal u hz (τ i)) (coordRows_sub_mem_tieIdeal u hz (φ i))
 
-/-- If the `z g` are coordinates of the `u · g - 1`, then the element of the row `normalizerRow`
-acts under every `u x` as `ρ₀ = e + (1 - e) (a - 1)`, `e = c₁ (γ - 1)` (`tiedNormalizer`). -/
-lemma polyAction_rowValue_normalizerRow {ι : Type} [Fintype ι] {gen : ι → G} {z : G → ι → O}
-    (hz : AreCoordinates u gen z) (γ a : G) (c₁ : O) (x : Y) :
-    polyAction J (u x) (rowValue J gen (normalizerRow z γ a c₁)) =
-      polyAction J (u x) (tiedNormalizer J γ a c₁) := by
-  simp [normalizerRow, tiedNormalizer, polyAction_rowValue_coordRows_of_areCoordinates u hz,
-    AlgHom.map_smul_of_tower]
 
 /-- The multiples of `ρ₀`. Let `u x` (`x : Y`) be matrix representations of the monoid `G` over `O`,
 with `u x g - 1 = ∑ z g i (u x (gen i) - 1)` for all `g` and `x` (`AreCoordinates`). Put
@@ -404,12 +356,16 @@ lemma sub_one_smul_normalizerRow_mem_tiedRows {ι : Type} [Fintype ι] {gen : ι
     (hz : AreCoordinates u gen z) (γ a : G) (c₁ : O) (g : G) :
     (MonoidAlgebra.single g (1 : MvPolynomial J O) - 1) • normalizerRow z γ a c₁ ∈
       tiedRows u gen p τ φ ε (tiedNormalizer J γ a c₁) := by
-  have h_aug : MonoidAlgebra.single g (1 : MvPolynomial J O) - 1 ∈
-      augmentationIdeal (O := O) (G := G) J := by
-    simp [RingHom.mem_ker]
-  apply mem_tiedRows_of_polyAction_eq u (mul_mem_tieIdeal u h_aug)
-  intro x
-  simp only [map_smul, smul_eq_mul, map_mul, polyAction_rowValue_normalizerRow u hz]
+  have hrow : normalizerRow z γ a c₁ =
+      TauCeti.tiedNormalizerRow (fun g ↦ coordRows J ι (z g)) γ a c₁ := by
+    ext i; simp [normalizerRow]
+  have hnorm : tiedNormalizer J γ a c₁ = TauCeti.tiedNormalizer γ a c₁ :=
+    (TauCeti.tiedNormalizer_def γ a c₁).symm
+  rw [hrow, hnorm]
+  exact TauCeti.smul_tiedNormalizerRow_mem_tiedRows_tieIdeal (z := fun g ↦ coordRows J ι (z g))
+    (r := MonoidAlgebra.single g (1 : MvPolynomial J O) - 1)
+    (coordRows_sub_mem_tieIdeal u hz γ) (coordRows_sub_mem_tieIdeal u hz a)
+    (by simp [RingHom.mem_ker])
 
 /-- Let `u x` (`x : Y`) be matrix representations of the monoid `G` over `O`, and let the generators
 `gen` with index in `W'` be the `δ w`. Suppose that the polynomial `o w * (X - 1)` kills every

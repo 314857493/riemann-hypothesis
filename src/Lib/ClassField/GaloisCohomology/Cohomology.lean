@@ -142,7 +142,7 @@ def resH1 : A.H 1 →ₗ[R] (A.restrictAlong φ).H 1 :=
 lemma resH1_π₁ (z : Z1 A.ρ) : A.resH1 φ (A.π₁ z) = (A.restrictAlong φ).π₁ (A.resZ1 φ z) := by
   have h : A.quotEquivH1.symm (A.π₁ z) = Submodule.Quotient.mk z :=
     (LinearEquiv.symm_apply_eq _).2 rfl
-  simp only [resH1, LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply, h,
+  simp only [resH1, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply, h,
     Submodule.mapQ_apply]
   rfl
 

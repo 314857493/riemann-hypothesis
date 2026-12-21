@@ -2,6 +2,7 @@ module
 
 import Mathlib.Data.Rat.Cast.OfScientific
 import Mathlib.Tactic.Monotonicity.Lemmas
+import TauCeti.NumberTheory.ThetaLift.HeckeTransfer.Basic
 public import New.UpperBound.Divisibility.MarkedPrimes
 public import New.UpperBound.Kernels.ThetaLiftGauge
 import Lib.ClassField.Avatar.HeckeBaseChange
@@ -620,19 +621,8 @@ where the rank grows by `t + 1` at each lift. Put `z = p ^ h` and `q = z ^ 2` wi
 `i ≤ r ≤ t` the number `z ^ ((t + 1) i) * q ^ i.choose 2 = p ^ (h i (t + i))` divides
 `p ^ (f r t)`. -/
 lemma pow_mul_pow_choose_two_dvd {h i r : ℕ} (h_le_f : 2 * h ≤ D.f) (hi : i ≤ r) (hr : r ≤ D.t) :
-    (p ^ h) ^ ((D.t + 1) * i) * ((p ^ h) ^ 2) ^ i.choose 2 ∣ p ^ (D.f * r * D.t) := by
-  have h_choose : i + 2 * i.choose 2 = i * i := by
-    induction i <;> grind [Nat.choose_one_right]
-  have h_power : (p ^ h) ^ ((D.t + 1) * i) * ((p ^ h) ^ 2) ^ i.choose 2 =
-      p ^ (h * (D.t * i + i * i)) := by
-    rw [← h_choose]
-    ring
-  rw [h_power]
-  refine pow_dvd_pow p ?_
-  have h_i_le_t : i ≤ D.t := hi.trans hr
-  calc h * (D.t * i + i * i) ≤ h * (D.t * r + D.t * r) := by gcongr
-    _ = 2 * h * r * D.t := by ring
-    _ ≤ D.f * r * D.t := by gcongr
+    (p ^ h) ^ ((D.t + 1) * i) * ((p ^ h) ^ 2) ^ i.choose 2 ∣ p ^ (D.f * r * D.t) :=
+  TauCeti.heckeTransferScalar_dvd_pow p h_le_f hi hr
 
 /-- **The cost of one lift.** Let `ϑ` be a twist and `Ψ` a weak chain datum for `ϑ`: the
 coefficients, on tuples `x = (x_j)` of finite adelic matrices, of a jointly invariant sum of the

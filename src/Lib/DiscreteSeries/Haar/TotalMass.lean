@@ -3,12 +3,12 @@ module
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 import Mathlib.Order.CompletePartialOrder
+import TauCeti.Analysis.Matrix.GramFactorization.Uniqueness
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.NormBall
 import TauCeti.MeasureTheory.Measure.HermitianMatrix.GramDensity
 import TauCeti.MeasureTheory.Measure.Lebesgue.HalfSqRadius
 public import Lib.DiscreteSeries.Haar.CayleyChart
 public import Lib.DiscreteSeries.Haar.GramCoordinates
-import Lib.Adelic.Witt.WittTheorem
 import Lib.DiscreteSeries.Haar.GramPolar
 import Lib.General.Analysis.GaussianIntegral
 import Lib.General.Measure.IntegralOperators
@@ -83,10 +83,12 @@ variable {κ n : Type} [Fintype κ] [Fintype n] [DecidableEq n]
 lemma exists_unitary_mulVec_eq [DecidableEq κ]
     (ω : κ → ℂ) {v : κ → ℂ} (h_norm : star ω ⬝ᵥ ω = star v ⬝ᵥ v) :
     ∃ u : U (1 : Matrix κ κ ℂ), (u : Matrix κ κ ℂ) *ᵥ ω = v := by
-  obtain rfl | hω := eq_or_ne ω 0
-  · exact ⟨1, by simpa [eq_comm (b := v)] using h_norm.symm⟩
-  have hv : v ≠ 0 := fun hv ↦ hω (by simpa [hv] using h_norm)
-  exact witt_vec ⟨I, by simp⟩ conjTranspose_one isUnit_one hω hv (by simpa using h_norm)
+  have h_sum : ∑ i, ‖ω i‖ ^ 2 = ∑ i, ‖v i‖ ^ 2 := by
+    exact_mod_cast (by simpa only [Fock.star_dotProduct_self_eq_sum] using h_norm :
+      ((∑ i, ‖ω i‖ ^ 2 : ℝ) : ℂ) = ∑ i, ‖v i‖ ^ 2)
+  obtain ⟨u, hu, huv⟩ := TauCeti.exists_mem_unitaryGroup_mulVec_eq h_sum
+  exact ⟨U.of isUnit_one u
+    (by simpa [Matrix.mem_unitaryGroup_iff', Matrix.star_eq_conjTranspose] using hu), huv⟩
 
 /-- For nonempty `κ` with `k` elements, the map `ω ↦ |ω|²` carries Lebesgue measure on `ℂ ^ κ` to
 the measure on `r > 0` with density `sphereDensity k r / 2 = π ^ k r ^ (k - 1) / (k - 1)!`. -/
@@ -153,6 +155,9 @@ private def matrixReindexHomeomorph {m n : Type} (R : Type) [TopologicalSpace R]
   continuous_toFun := continuous_id.matrix_reindex e e
   continuous_invFun := continuous_id.matrix_reindex e.symm e.symm
 
+/-- Reindexing both rows and columns of an `m × m` matrix by `e : m ≃ n` preserves product measure:
+it factors through row and column permutations (`volume_measurePreserving_piCongrLeft`) and the
+measurable equivalence between matrices and nested pi-types. -/
 private theorem measurePreserving_matrixReindex {m n R : Type} [Fintype m] [Fintype n]
     [TopologicalSpace R] [MeasureSpace R] [SigmaFinite (volume : Measure R)] (e : m ≃ n) :
     MeasurePreserving (matrixReindexHomeomorph R e) volume volume := by

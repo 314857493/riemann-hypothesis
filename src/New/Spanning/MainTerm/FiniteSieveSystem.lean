@@ -28,6 +28,8 @@ Notions from other files:
   `g = F.levelUnit` is the component at `T` of `S.ideleM` (the product `S.M` of the two level primes
   as a finite idele), and the character is that of `S` at `T`.
 * `New.Floors.PlaceData.massIntegral`: `ϰ(Z) = ∫ |∫_Z phase(y x y⁻¹) dy| ^ 2 dx`.
+* `New.Floors.PlaceData.HasMassGain`: `ϰ(Z) / vol(Z)` is smaller than `ϰ(K) / vol(K)` by at least a
+  given factor, for `vol = F.groupMeasure`.
 * `New.Floors.PlaceData.IntermediateGroup.massRatio`: `vol(Z) vol(K(g)) / unipotentMass ^ 2`, where
   `vol` is `New.Floors.PlaceData.groupMeasure` and `Z` lies between `K(g)` and the integral points.
 * `New.SieveSystem`: the recursion, positivity, continuity and bounds that the sieve asks of a
@@ -131,9 +133,9 @@ lemma IsFillingData.norm_floorForm_div_massRatio_le (hF : S.IsFillingData T F)
     enorm_floorForm_le (ξ := hξ.unit) Z (𝔰.k - 𝔰.n ^ 7) hj (by omega) pow_four_le hω
   -- `frequencyDecay` keeps only the third power of the index of the denominator
   have h_cube : (denomIndex P.integers ξ : ℝ≥0∞)⁻¹ ^ 6 ≤ (denomIndex P.integers ξ : ℝ≥0∞)⁻¹ ^ 3 :=
-    pow_le_pow_right_of_le_one' (by simp [Nat.one_le_iff_ne_zero, denomIndex_ne_zero]) (by norm_num)
+    pow_le_pow_right_of_le_one (by simp [Nat.one_le_iff_ne_zero, denomIndex_ne_zero]) (by norm_num)
   grw [h_cube] at h_bound
-  grw [norm_div_massRatio_le Z (by simp [denomIndex_ne_zero, mul_eq_top, div_eq_top]) h_bound]
+  grw [norm_div_massRatio_le Z (by simp [denomIndex_ne_zero, mul_eq_top]) h_bound]
   -- the factors agree one by one, except the power of `2 / modulus F.levelUnit = 2 (S.M ^ f) ^ 2`
   -- (`modulus_levelUnit`), which is bounded by `two_mul_M_pow_sq_pow_le`
   simp (disch := positivity) only [modulus_levelUnit, frequencyDecay, finHeadWeight, toReal_mul,
@@ -162,16 +164,15 @@ lemma IsFillingData.enorm_floorForm_zero_mul_le (hF : S.IsFillingData T F)
 
 /-- Let `F` be a filling datum with modulus `g` on the unitary group `G` over the completions at
 `T`, `K` the integral points, `vol = F.groupMeasure` the Haar measure, and `K(g) ≤ Z ≤ K`. Write
-`ϰ(Z) = F.massIntegral Z = ∫_G |∫_Z χ(y x y⁻¹) dy| ^ 2 dx` with `χ = phase F.levelUnit` the generic
-character, `b = S.b` for the size parameter and `k = 𝔰.k` for the rank of the definite summand. If
-`ϰ(Z) vol(K) (b ^ (6 k)) ^ s ≤ ϰ(K) vol(Z)` for a natural number `s`, then the orbital integral
-`F.floorForm 0` of `Z.besselVector`, divided by `Z.massRatio = vol(Z) vol(K(g)) / F.unipotentMass ^
-2`, has norm at most `(1 + b⁻¹ ^ 6) / (b ^ (6 k)) ^ s`. -/
+`b = S.b` for the size parameter and `k = 𝔰.k` for the rank of the definite summand. If the mass
+integral per volume of `Z` is smaller than that of `K` by at least the factor `(b ^ (6 k)) ^ s`
+(`PlaceData.HasMassGain`) for a natural number `s`, then the orbital integral `F.floorForm 0` of
+`Z.besselVector`, divided by `Z.massRatio = vol(Z) vol(K(g)) / F.unipotentMass ^ 2`, has norm at
+most `(1 + b⁻¹ ^ 6) / (b ^ (6 k)) ^ s`. -/
 lemma IsFillingData.norm_floorForm_zero_div_massRatio_le (hF : S.IsFillingData T F)
     (Z : F.IntermediateGroup) (s : ℕ)
-    (h_floorZeroForm_le : let K := unitaryLevel P.integers 1 (S.latticeMiddle (LocProd T)).splitGram
-      F.massIntegral Z * F.groupMeasure K * .ofReal (S.b ^ (6 * 𝔰.k)) ^ s ≤
-        F.massIntegral K * F.groupMeasure Z)
+    (h_gain : F.HasMassGain Z (unitaryLevel P.integers 1 (S.latticeMiddle (LocProd T)).splitGram)
+      (.ofReal (S.b ^ (6 * 𝔰.k)) ^ s))
     (p q : ℕ → (LocProd T)ˣ) :
     ‖F.floorForm 0 p q Z.besselVector 1 / Z.massRatio.toReal‖ ≤
       (1 + S.b⁻¹ ^ 6) / (S.b ^ (6 * 𝔰.k)) ^ s := by
@@ -183,7 +184,7 @@ lemma IsFillingData.norm_floorForm_zero_div_massRatio_le (hF : S.IsFillingData T
       vol Z * vol F.congruenceSubgroup * .ofReal (1 + S.b⁻¹ ^ 6) * vol K := calc
     _ ≤ F.massIntegral Z * vol K * .ofReal (S.b ^ (6 * 𝔰.k)) ^ s := by
       grw [hF.enorm_floorForm_zero_mul_le, mul_right_comm]
-    _ ≤ F.massIntegral K * vol Z := h_floorZeroForm_le
+    _ ≤ F.massIntegral K * vol Z := h_gain
     _ ≤ vol K * vol F.congruenceSubgroup * .ofReal (1 + S.b⁻¹ ^ 6) * vol Z :=
       mul_le_mul_left hF.massIntegral_full_le _
     _ = vol Z * vol F.congruenceSubgroup * .ofReal (1 + S.b⁻¹ ^ 6) * vol K := by ring
@@ -216,9 +217,9 @@ theorem IsFillingData.exists_intermediateGroup_norm_floorForm_div_le [WeilData E
         0 ≤ F.floorForm 0 p q Z.besselVector 1 / Z.massRatio.toReal ∧
         ‖F.floorForm 0 p q Z.besselVector 1 / Z.massRatio.toReal‖ ≤
           (1 + S.b⁻¹ ^ 6) / (S.b ^ (6 * 𝔰.k)) ^ #Sg := by
-  obtain ⟨Z, h_mem, h_floorZeroForm_le⟩ := hF.exists_intermediateGroup_places Sg d Fact.out
+  obtain ⟨Z, h_mem, h_gain⟩ := hF.exists_intermediateGroup_places Sg d Fact.out
   refine ⟨Z, h_mem, fun p q ↦
-    ⟨?_, hF.norm_floorForm_zero_div_massRatio_le Z #Sg h_floorZeroForm_le p q⟩⟩
+    ⟨?_, hF.norm_floorForm_zero_div_massRatio_le Z #Sg h_gain p q⟩⟩
   rw [floorForm_zero_eq_integral hF.gauge (isCut_besselVector Z), ← Complex.ofReal_div]
   positivity
 

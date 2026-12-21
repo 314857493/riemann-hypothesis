@@ -477,9 +477,11 @@ lemma descentsVanish_add_planes {A : Set (FinPlace E)} (hA : A.IsConjDisjoint)
     (hY_hecke : heckePolyOp (finRightRep E 1) hw X Y = 0)
     (h_rank : 2 * card r + 2 * card p + 3 < card n) :
     DescentsVanish W' V (a * upsilonU1 ^ card p) A.conjClosureᶜ Y := by
-  induction' hl : card p with l ih generalizing m p
-  · rw [card_eq_zero_iff] at hl
+  induction hl : card p generalizing m p with
+  | zero =>
+    rw [card_eq_zero_iff] at hl
     simpa using h_vanish.of_isEmpty D
+  | succ l ih => ?_
   -- It is enough to treat the data `φ = v_P ⊗ Ψ ⊗ vac`.
   refine .of_schrodingerOp hA hY fun P Ψ _ ↦ ?_
   set χ : AutChar E := a * upsilonU1 ^ (l + 1) with hχ_eq

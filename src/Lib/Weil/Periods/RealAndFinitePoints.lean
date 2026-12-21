@@ -1,7 +1,5 @@
 module
 
-public import TauCeti.Topology.Algebra.Group.Units
-public import TauCeti.Topology.Instances.Matrix
 import TauCeti.MeasureTheory.Group.Measure
 public import Lib.Weil.Periods.Equivariant
 import Lib.Weil.Periods.BesselIntegral

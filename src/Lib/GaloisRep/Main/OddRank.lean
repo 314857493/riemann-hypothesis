@@ -7,6 +7,7 @@ import Mathlib.RingTheory.TotallySplit
 public import Lib.GaloisRep.BaseChange.PrimeDegreeTransfer
 public import Lib.ClassField.Grunwald
 public import Lib.GaloisRep.Main.AttachedRepresentations
+import TauCeti.GroupTheory.QuotientGroup.KerEquiv
 import Lib.ClassField.Global.ArtinMap
 import Lib.ClassField.Global.Chebotarev
 import Lib.GaloisRep.Main.QuadraticStep
@@ -359,27 +360,6 @@ section LocallyConj
 variable {ℓ : ℕ} [ThePrime ℓ] [PadicIso ℓ] {E n : Type} [Field E] [EmbeddedNumberField E]
   [Fintype n] [DecidableEq n] {P : FinPlace E → Polynomial ℂ}
 
-/-- Two representations on normal subgroups `N₀` and `N₁` of `Gal(Ω/E)` attached to the same
-system `P` are conjugate on `N₀ ⊓ N₁`. -/
-private lemma Attached.exists_conj_on_inf {N₀ N₁ : Subgroup Gal(Ω/E)} [N₀.Normal] [N₁.Normal]
-    {ρ₀ : N₀ →* GL n (PadicAlgCl ℓ)} {ρ₁ : N₁ →* GL n (PadicAlgCl ℓ)}
-    (hρ₀ : Attached P ρ₀ N₀.subtype) (hρ₁ : Attached P ρ₁ N₁.subtype) :
-    ∃ Q : GL n (PadicAlgCl ℓ), ∀ g : ↥(N₀ ⊓ N₁),
-      (ρ₀ (inclusion inf_le_left g)).val * Q.val = Q.val * (ρ₁ (inclusion inf_le_right g)).val := by
-  have normal_range {M : Subgroup Gal(Ω/E)} (h_le : N₀ ⊓ N₁ ≤ M) :
-      (inclusion h_le).range.Normal := by
-    rw [inclusion_range]
-    infer_instance
-  have h_left : IsTraceNondeg (ρ₀.comp (inclusion (inf_le_left : N₀ ⊓ N₁ ≤ N₀))) :=
-    hρ₀.isTraceNondeg.comp _ (normal_range inf_le_left)
-  have h_right : IsTraceNondeg (ρ₁.comp (inclusion (inf_le_right : N₀ ⊓ N₁ ≤ N₁))) :=
-    hρ₁.isTraceNondeg.comp _ (normal_range inf_le_right)
-  have h_trace (g : ↥(N₀ ⊓ N₁)) :
-      (ρ₀ (inclusion inf_le_left g)).val.trace = (ρ₁ (inclusion inf_le_right g)).val.trace :=
-    hρ₀.trace_eq hρ₁ _ rfl
-  exact h_left.exists_conj_of_trace_eq _ (AlgHom.id (PadicAlgCl ℓ) _)
-    h_right.hasSemiprimeSpan h_trace
-
 /-- A continuous, trace-nondegenerate representation `R` of `Gal(Ω/E)` that is conjugate on each
 open subgroup `N T` to a representation `ρ T` attached to `P` is itself attached to `P`, provided
 every prime-norm Frobenius element lies in some `N T`. -/
@@ -411,25 +391,6 @@ end LocallyConj
 
 end New.GaloisRep
 
-/-- Let `σ` choose for each `g` an element `σ g` of a normal subgroup `K` with `g * σ g ∈ N₀`. A
-homomorphism `ρ₀` on `N₀` that is trivial on `K` extends to the homomorphism
-`g ↦ ρ₀ (g * σ g)` on `G`. -/
-private lemma New.GaloisRep.exists_monoidHom_eq_of_mul_mem {G M : Type} [Group G] [Group M]
-    {N₀ K : Subgroup G} [K.Normal] (ρ₀ : N₀ →* M) {σ : G → G} (σ_mem : ∀ g, σ g ∈ K)
-    (mul_σ_mem : ∀ g, g * σ g ∈ N₀) (ρ₀_kills : ∀ y : N₀, y.val ∈ K → ρ₀ y = 1) :
-    ∃ R : G →* M, (∀ g, R g = ρ₀ ⟨g * σ g, mul_σ_mem g⟩) ∧ ∀ x : N₀, ρ₀ x = R x := by
-  have ρ₀_congr {x z : N₀} (h : (z.val : G ⧸ K) = x.val) : ρ₀ x = ρ₀ z :=
-    ρ₀.eq_iff.2 (ρ₀_kills (z⁻¹ * x) (QuotientGroup.eq.1 h))
-  have hq (a : G) : ((a * σ a : G) : G ⧸ K) = a := by
-    rw [QuotientGroup.mk_mul, (QuotientGroup.eq_one_iff _).2 (σ_mem a), mul_one]
-  have ρ₀_mul (g g' : G) : ρ₀ ⟨g * g' * σ (g * g'), mul_σ_mem (g * g')⟩ =
-      ρ₀ ⟨g * σ g, mul_σ_mem g⟩ * ρ₀ ⟨g' * σ g', mul_σ_mem g'⟩ := by
-    rw [← ρ₀.map_mul]
-    exact ρ₀_congr (by
-      rw [Subgroup.coe_mul, QuotientGroup.mk_mul, hq, hq, hq, QuotientGroup.mk_mul])
-  exact ⟨.mk' (fun g ↦ ρ₀ ⟨g * σ g, mul_σ_mem g⟩) ρ₀_mul, fun _ ↦ rfl,
-    fun x ↦ ρ₀_congr (hq x.val)⟩
-
 /-- Let `ρ₀` on a normal subgroup `N₀` of `Gal(Ω/E)` and the `ρ T` on open normal subgroups `N T`
 be attached to the same system `P` along the inclusions (`New.GaloisRep.Attached`: the
 representation is continuous with non-degenerate trace form, the inclusion is open, and the
@@ -455,7 +416,13 @@ lemma New.GaloisRep.exists_attached_of_open_subgroups {ℓ : ℕ} [ThePrime ℓ]
   let K : Subgroup Gal(Ω/E) := (⨅ T : ℕ, (ρ T).ker.map (N T).subtype).normalCore
   -- `ρ₀` and `ρ T` are attached to the same `P`, so they are conjugate on `N₀ ⊓ N T` by `Q T`,
   -- and `ρ T` is trivial on `K`.
-  choose Q hQ using fun T ↦ hρ₀.exists_conj_on_inf (hρ T)
+  have restrict {H M : Subgroup Gal(Ω/E)} [H.Normal] {τ : M →* GL n (PadicAlgCl ℓ)}
+      (hτ : Attached P τ M.subtype) (h : H ≤ M) : IsTraceNondeg (τ.comp (inclusion h)) :=
+    hτ.isTraceNondeg.comp _ (by rw [inclusion_range]; infer_instance)
+  choose Q hQ using fun T ↦
+    (restrict hρ₀ (inf_le_left : N₀ ⊓ N T ≤ N₀)).exists_conj_of_trace_eq _ (AlgHom.id _ _)
+      (restrict (hρ T) (inf_le_right : N₀ ⊓ N T ≤ N T)).hasSemiprimeSpan
+      (fun g ↦ hρ₀.trace_eq (hρ T) _ rfl)
   have h_conj (T : ℕ) (g : N T) (y : Gal(Ω/E)) (hy : y ∈ K) (hgy : g.val * y ∈ N₀) :
       ρ₀ ⟨g.val * y, hgy⟩ = Q T * ρ T g * (Q T)⁻¹ := by
     obtain ⟨y, hy_ker, rfl⟩ := mem_iInf.1 (normalCore_le _ hy) T
@@ -471,12 +438,13 @@ lemma New.GaloisRep.exists_attached_of_open_subgroups {ℓ : ℕ} [ThePrime ℓ]
   -- `R g = ρ₀ (g * σ g)` is a homomorphism that extends `ρ₀`.
   choose σ σ_mem mul_σ_mem using h_gen K I_subset
   have ρ₀_kills (y : N₀) (hy : y.val ∈ K) : ρ₀ y = 1 := by
-    have h1y : (1 : N 0).val * y.val ∈ N₀ := by rw [OneMemClass.coe_one, one_mul]; exact y.prop
-    have h := h_conj 0 1 y hy h1y
-    have h_sub : (⟨(1 : N 0).val * y.val, h1y⟩ : N₀) = y := Subtype.ext (one_mul y.val)
-    rw [h_sub, (ρ 0).map_one, mul_one, mul_inv_cancel] at h
-    exact h
-  obtain ⟨R, R_apply, R_eq⟩ := exists_monoidHom_eq_of_mul_mem ρ₀ σ_mem mul_σ_mem ρ₀_kills
+    simpa using h_conj 0 1 y hy (by simp)
+  have hsup : N₀ ⊔ K = ⊤ := top_unique fun g _ ↦
+    mem_sup_of_normal_right.mpr ⟨_, mul_σ_mem g, _, K.inv_mem (σ_mem g), mul_inv_cancel_right ..⟩
+  obtain ⟨R, ⟨hR, hK⟩, -⟩ := ρ₀.existsUnique_extend_of_sup_eq_top hsup ρ₀_kills
+  have R_eq (x : N₀) : ρ₀ x = R x := DFunLike.congr_fun hR.symm x
+  have R_apply (g) : R g = ρ₀ ⟨g * σ g, mul_σ_mem g⟩ := by
+    rw [R_eq, Subgroup.coe_mk, map_mul, MonoidHom.mem_ker.mp (hK (σ_mem g)), mul_one]
   -- `R` agrees with `ρ₀` on the open subgroup `N₀`, and both have the same image.
   have R_cont : Continuous R := by
     have h_cont : Continuous fun x : N₀ ↦ R x := hρ₀.continuous.congr R_eq

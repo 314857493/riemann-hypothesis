@@ -4,7 +4,6 @@ public import Aesop.BuiltinRules
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Lib.Cohomology.Etale.EllAdicCohomology
 public import Lib.General.Geometry.EtaleCharts
-import Lib.Cohomology.Etale.DenseSubfunctors
 import Lib.Cohomology.SmoothBaseChange
 import Lib.General.Geometry.PointsOfProperSchemes
 

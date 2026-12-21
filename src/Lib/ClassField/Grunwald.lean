@@ -146,8 +146,8 @@ private lemma exists_nsmul_eq_zero_abelianLift_artinMap_eq_of_apply_principalIde
     change ψ a = 1
     simpa [hx] using h_principal x (by simp [hx])
   obtain ⟨θ, hθ_rat : principalIdele.range ≤ θ.ker, hθ : ∀ a : U, θ a = ψ a⟩ :=
-    -- the instance `DivisibleBy QZ ℤ` is not found for `Additive (Multiplicative QZ)`: pass it
-    exists_monoidHom_extend (C := Multiplicative QZ) (d := instDivisibleByQZInt) U.subtype
+    -- the instance `IsDivisibleBy QZ ℕ` is not found for `Additive (Multiplicative QZ)`: pass it
+    exists_monoidHom_extend (C := Multiplicative QZ) (d := instIsDivisibleByQZNat) U.subtype
       (ψ.domRestrict U) principalIdele.range h_kill
   -- `θ` is continuous: its kernel contains the open subgroup `ker ψ ⊓ U`.
   have h_le_ker : ψ.ker ⊓ U ≤ θ.ker := fun a ⟨ha_ker, ha_U⟩ ↦ (hθ ⟨a, ha_U⟩).trans ha_ker
@@ -578,7 +578,7 @@ lemma New.nonempty_splittingChar_of_cmTypeOver {E L : Type} [Field E] [CMType E]
   have hNm : Continuous Nm := by
     -- the finite part is the adele norm; the infinite part is a product of coordinate maps
     simp only [Nm, MonoidHom.coe_prodMap, continuous_prodMap_iff, continuous_adeleNorm, and_true,
-      MonoidHom.pi, MonoidHom.finsetProd_apply, Pi.evalMonoidHom_apply, MonoidHom.coe_mk,
+      MonoidHom.pi, _root_.prod_apply, Pi.evalMonoidHom_apply, MonoidHom.coe_mk,
       OneHom.coe_mk]
     fun_prop
   refine ⟨{ υ := ⟨υ.val.comp ⟨Units.map Nm, hNm.units_map _⟩, fun y ⟨x, hx⟩ ↦ ?_⟩

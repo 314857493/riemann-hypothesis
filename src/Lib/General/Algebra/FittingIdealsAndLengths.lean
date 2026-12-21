@@ -3,8 +3,11 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Module
 public import Mathlib.NumberTheory.Padics.PadicIntegers
 import TauCeti.LinearAlgebra.Determinant.Basic
-import TauCeti.RingTheory.DiscreteValuationRing.MatlisDual
+import TauCeti.RingTheory.DiscreteValuationRing.KernelLength
+import TauCeti.RingTheory.FittingIdeal.Determinant
+import TauCeti.RingTheory.FittingIdeal.Span
 import TauCeti.RingTheory.Length
+import TauCeti.RingTheory.Length.RelationBound
 import TauCeti.RingTheory.Valuation.AddValuation
 public import Aesop.BuiltinRules
 import Mathlib.Algebra.Module.StablyFree.Basic
@@ -125,8 +128,8 @@ lemma relLength_ker : relLength S f.ker = length A (S.map f) := by
   exact (f.domRestrict S).quotKerEquivRange.length_eq
 
 /-- The relative length of a submodule quotient equals the length of its quotient image. -/
-lemma relLength_eq_length_map_mkQ : relLength S T = length A (S.map T.mkQ) := by
-  simp [← relLength_ker]
+lemma relLength_eq_length_map_mkQ : relLength S T = length A (S.map T.mkQ) :=
+  (TauCeti.length_map_mkQ S T).symm
 
 /-- The length of `S` modulo `T'.comap f` equals the length of `S.map f` modulo `T'`. -/
 lemma relLength_comap : relLength S (Submodule.comap f T') = relLength (S.map f) T' := by
@@ -234,7 +237,7 @@ lemma relLength_le_of_mapsTo (h_maps : ∀ x ∈ S, f x ∈ S') (h_back : ∀ x 
   -- `S ⧸ f⁻¹ T'` surjects onto `S ⧸ T` and injects into `S' ⧸ T'`.
   let K : Submodule A S := (T'.submoduleOf S').comap (f.restrict h_maps)
   have hK : K ≤ T.submoduleOf S := fun x ↦ h_back x x.property
-  calc relLength S T ≤ length A (S ⧸ K) := length_le_of_surjective _ (factor_surjective hK)
+  calc relLength S T ≤ length A (S ⧸ K) := TauCeti.length_quotient_anti hK
     _ ≤ relLength S' T' :=
       length_le_of_injective (mapQ K (T'.submoduleOf S') (f.restrict h_maps) le_rfl)
         (by simp [K, ← ker_eq_bot, ker_mapQ])
@@ -312,34 +315,11 @@ lemma addVal_prod (f : m → O) : addVal O (∏ i : m, f i) = ∑ i : m, addVal 
 uniformiser has valuation 1. -/
 lemma length_ker_le_addVal_det (M : Matrix n n O) (p : O) :
     length O (ker (M • 1 : End O (n → QuotSpan p))) ≤ addVal O M.det := by
-  rcases eq_or_ne p 0 with rfl | hp
-  · rcases eq_or_ne M.det 0 with hdet | hdet
-    · simp [hdet]
-    · -- For `p = 0` and `det M ≠ 0`, `M` is injective on `O^n`, so the kernel is trivial.
-      have h_bot : ker (M • 1 : End O (n → QuotSpan (0 : O))) = ⊥ := eq_bot_iff.2 fun w hw ↦ by
-        choose t ht using fun i ↦ Ideal.Quotient.mk_surjective (w i)
-        have h_eq : M *ᵥ t = M *ᵥ 0 := funext fun i ↦ by
-          have hi : Ideal.Quotient.mk (Ideal.span {(0 : O)}) ((M *ᵥ t) i) = 0 := by
-            simpa [mulVec, dotProduct, Algebra.smul_def, ← ht] using congrFun hw i
-          simpa [Ideal.Quotient.eq_zero_iff_mem] using hi
-        ext i
-        simpa [← ht i] using congrArg (Ideal.Quotient.mk _)
-          (congrFun (mulVec_injective_of_det_ne_zero hdet h_eq) i)
-      rw [h_bot]
-      simp
-  · -- Embed `O ⧸ (p)` into `K ⧸ O`, whose `M`-kernel has length `addVal O M.det`.
-    let K := FractionRing O
-    let ι : QuotSpan p →ₗ[O] K ⧸ range (Algebra.linearMap O K) := TauCeti.divQuotient p
-    have hι : Function.Injective ι := TauCeti.divQuotient_injective hp
-    have h_maps : ∀ w ∈ ker (M • 1 : End O (n → QuotSpan p)),
-        ι.compLeft n w ∈ M.ker (K ⧸ range (Algebra.linearMap O K)) := fun w hw ↦
-      Matrix.mem_ker.2 fun i ↦ by
-        simpa [compLeft_apply] using congrArg ι (congrFun hw i)
-    calc length O (ker (M • 1 : End O (n → QuotSpan p)))
-        ≤ length O (M.ker (K ⧸ range (Algebra.linearMap O K))) :=
-          length_le_of_injective ((ι.compLeft n).restrict h_maps) fun x y hxy ↦
-            Subtype.ext (funext fun i ↦ hι (congrFun (congrArg Subtype.val hxy) i))
-      _ = addVal O M.det := M.length_ker_eq_addVal_det
+  have h_ker : ker (M • 1 : End O (n → QuotSpan p)) = M.ker (QuotSpan p) := by
+    ext w
+    simp [Matrix.mem_ker, funext_iff]
+  rw [h_ker]
+  exact M.length_ker_le_addVal_det p
 
 /-- Over a discrete valuation ring `O`, let the combined linear readings `f` of `V` in `O/p`
 be injective. If `n i` kills reading `i`, the length of `V` is at most the valuation of
@@ -402,7 +382,7 @@ lemma exists_matrix_addVal_det_le_length (L : Submodule O (n → O)) (ha : a ≠
       ext_iff_mulVec.2 fun v ↦ ?_⟩
     -- `g` is multiplication by `a`, with values in `L`.
     have hgb : g (b v : n → O) = a • b v := rfl
-    simpa [← toLin'_apply, symm_apply_eq] using hgb
+    simpa [← mulVecLin_apply, symm_apply_eq] using hgb
   have hN : N.det ≠ 0 := fun h_zero ↦ by simpa [h_zero, ha, eq_comm] using congrArg det hNM
   let Nt : End O (n → QuotSpan a) := Nᵀ • 1
   have h_pair (v : n → O) (x : n → QuotSpan a) :
@@ -449,47 +429,11 @@ Lemmas on `New.relLength L L'`, the length of `L / (L ⊓ L')` ("the length of `
 
 section RelativeLength
 
-open Module Submodule Cardinal
-
 namespace New.Lift
 
 variable {p : ℕ}
   {V : Type*} [Fact p.Prime] [AddCommGroup V] [Module ℤ_[p] V]
-  {L L' L'' : Submodule ℤ_[p] V} {m n : ℕ}
-
-/-- Let `T` be a submodule with `p T ≤ L'`. If any `m + 1` elements `x j` of `T` have a combination
-`∑ a j • x j` in `L'` with some coefficient `a j = 1`, then `T / (T ⊓ L')` has length at
-most `m`. -/
-lemma relLength_le_of_prime_smul_mem {T : Submodule ℤ_[p] V}
-    (h_kill : ∀ x ∈ T, (p : ℤ_[p]) • x ∈ L')
-    (h_rel : ∀ x : Fin (m + 1) → T, ∃ (a : Fin (m + 1) → ℤ_[p]) (j : Fin (m + 1)),
-      a j = 1 ∧ ∑ i : Fin (m + 1), a i • (x i : V) ∈ L') :
-    relLength T L' ≤ m := by
-  -- The quotient is a vector space over `ℤ_[p] / p`, so its length is its dimension, and any
-  -- `m + 1` classes in it are linearly dependent.
-  let P : Ideal ℤ_[p] := Ideal.span {(p : ℤ_[p])}
-  have h_torsion : IsTorsionBy ℤ_[p] (T ⧸ L'.submoduleOf T) p :=
-    (isTorsionBy_quotient_iff _ _).2 fun x ↦ h_kill x x.property
-  let : Module (ℤ_[p] ⧸ P) (T ⧸ L'.submoduleOf T) := h_torsion.module
-  have : P.IsMaximal := PadicInt.prime_p.isMaximal_span_singleton
-  let := Ideal.Quotient.field P
-  have h_dim : relLength T L' = toENat (Module.rank (ℤ_[p] ⧸ P) (T ⧸ L'.submoduleOf T)) := by
-    rw [relLength, length_eq_of_surjective (R := ℤ_[p] ⧸ P) Ideal.Quotient.mk_surjective,
-      length_eq_rank]
-  rw [h_dim, ← not_lt, ← ENat.natCast_add_one_le_iff, ← Nat.cast_add_one, natCast_le_toENat,
-    le_rank_iff]
-  rintro ⟨x, h_indep⟩
-  obtain ⟨y, rfl⟩ : ∃ y : Fin (m + 1) → T, (L'.submoduleOf T).mkQ ∘ y = x :=
-    (mkQ_surjective _).comp_left x
-  obtain ⟨a, j, haj, h_sum⟩ := h_rel y
-  have h_relation : ∑ i, Ideal.Quotient.mk P (a i) • (L'.submoduleOf T).mkQ (y i) = 0 := by
-    change ∑ i, (L'.submoduleOf T).mkQ (a i • y i) = 0
-    rw [← map_sum, mkQ_apply, Quotient.mk_eq_zero]
-    exact_mod_cast h_sum
-  -- independence would force `a j = 1` to vanish modulo `p`
-  have h_coeff : Ideal.Quotient.mk P (a j) = 0 :=
-    Fintype.linearIndependent_iff.1 h_indep (fun i ↦ Ideal.Quotient.mk P (a i)) h_relation j
-  simp [haj] at h_coeff
+  {L L' : Submodule ℤ_[p] V} {m : ℕ}
 
 /-- Suppose `p ^ t L ≤ L'`, and that any `m + 1` elements `x j` of `L` with `p x j ∈ L'` have a
 combination `∑ a j • x j` in `L'` with some coefficient `a j = 1`. Then `L / (L ⊓ L')` has length
@@ -499,23 +443,13 @@ lemma relLength_le_of_relations (t : ℕ) (h_kill : ∀ x ∈ L, p ^ t • x ∈
       (∀ j : Fin (m + 1), x j ∈ L ∧ (p : ℤ_[p]) • x j ∈ L') →
       ∃ (a : Fin (m + 1) → ℤ_[p]) (j : Fin (m + 1)), a j = 1 ∧ ∑ i : Fin (m + 1), a i • x i ∈ L') :
     relLength L L' ≤ ↑(t * m) := by
-  induction t generalizing L' with
-  | zero => simpa [IsConcreteLE.le_iff] using h_kill
-  | succ t ih =>
-    -- Filter by `T = {x ∈ L | p • x ∈ L'}`. The hypotheses hold for `T` in place of `L'` with the
-    -- exponent `t`: for the relation among the `x j` apply `h_rel` to the `p • x j`.
-    let T : Submodule ℤ_[p] V := L ⊓ L'.comap (LinearMap.lsmul ℤ_[p] V p)
-    have h_mem (x : V) : x ∈ T ↔ x ∈ L ∧ (p : ℤ_[p]) • x ∈ L' := Iff.rfl
-    have h_top : relLength L T ≤ ↑(t * m) := by
-      refine ih (fun x hx ↦ (h_mem _).2 ⟨nsmul_mem hx _, ?_⟩) fun x hx ↦ ?_
-      · simpa [pow_succ', mul_smul, Nat.cast_smul_eq_nsmul] using h_kill x hx
-      · obtain ⟨a, j, haj, h_sum⟩ := h_rel _ fun j ↦ (h_mem _).1 (hx j).2
-        refine ⟨a, j, haj, (h_mem _).2 ⟨sum_smul_mem L a fun i _ ↦ (hx i).1, ?_⟩⟩
-        simpa [Finset.smul_sum, ← mul_smul, mul_comm] using h_sum
-    have h_bottom : relLength T L' ≤ m :=
-      relLength_le_of_prime_smul_mem (fun x hx ↦ ((h_mem x).1 hx).2) fun x ↦
-        h_rel (fun i ↦ x i) fun i ↦ (h_mem _).1 (x i).property
-    simpa [add_one_mul] using relLength_trans h_top h_bottom
+  have : (Ideal.span {(p : ℤ_[p])}).IsMaximal := PadicInt.prime_p.isMaximal_span_singleton
+  refine TauCeti.length_quotient_comap_subtype_le_mul_of_pow_smul_mem (ϖ := (p : ℤ_[p]))
+    (fun x hx ↦ ?_) fun x hx ↦ ?_
+  · rw [← Nat.cast_pow, Nat.cast_smul_eq_nsmul]
+    exact h_kill x hx
+  · obtain ⟨a, j, haj, h_sum⟩ := h_rel x hx
+    exact ⟨a, j, haj ▸ Ideal.IsPrime.one_notMem inferInstance, h_sum⟩
 
 end New.Lift
 
@@ -586,15 +520,10 @@ This is one inclusion of the base change property of Fitting ideals along `R →
 inside `R`. -/
 @[stacks 07ZA "(3), a special case"]
 lemma fittingIdeal.sup_smul_top_le {I : Ideal R} :
-    fittingIdeal (N ⊔ I • ⊤) ≤ fittingIdeal N ⊔ I := by
-  -- Write each row of `B` as `n i + m i` with `n i ∈ N` and `m i ≡ 0` modulo `I`; then
-  -- `det B ≡ det n` modulo `I`.
-  refine span_le.2 (Set.forall_mem_image.2 fun B hB ↦ ?_)
-  choose n hn m hm h_row using fun (i : ι) ↦ mem_sup.1 (hB i)
-  have h_zero (i j : ι) : Ideal.Quotient.mk I (m i j) = 0 :=
-    Ideal.Quotient.eq_zero_iff_mem.2 (by simpa using smul_top_le_comap_smul_top I (.proj j) (hm i))
-  have h_det : det B - det (of n) ∈ I := Ideal.Quotient.eq.1 (by simp [det_apply', ← h_row, h_zero])
-  exact mem_sup.2 ⟨det (of n), subset_span ⟨of n, hn, rfl⟩, _, h_det, add_sub_cancel _ _⟩
+    fittingIdeal (N ⊔ I • ⊤) ≤ fittingIdeal N ⊔ I :=
+  (Submodule.minorsIdeal_card_eq_span_det _).symm.trans_le <|
+    (Submodule.minorsIdeal_sup_smul_top_le N I (Fintype.card ι)).trans_eq
+      (congrArg (· ⊔ I) (Submodule.minorsIdeal_card_eq_span_det N))
 
 end FittingIdeal
 

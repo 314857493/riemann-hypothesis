@@ -101,7 +101,7 @@ omit [CMType E] in
 lemma mem_range_inclPositive {a : 𝔰.MiddleIndex → E} :
     a ∈ (inclPositive E 𝔰).range ↔ a (inr ()) = 0 := by
   rw [inclPositive, LinearMap.range_comp, LinearMap.range_inl, Submodule.mem_map_equiv,
-    LinearMap.mem_ker]
+    Submodule.mem_fst]
   exact ⟨fun h ↦ congrFun h (), fun h ↦ funext fun ⟨⟩ ↦ h⟩
 
 /-- A vector `v` of `X₀` lies in `X₀^γ` if and only if its image `Υ_γ v` under the link isometry has

@@ -36,6 +36,8 @@ Notions from other files:
 * `heisenbergElem a (ω, β)`: the element of the Heisenberg group of floor a with vector part ω and
   skew part β.
 * `CongrBelow l ω ω'`: the vectors ω and ω' differ by a combination of the e_b with b < l.
+* `Γ.HasDualColumnSize a u j x`: the vector (x - 1) e*_a, divided by u, has size j up to a
+  combination of the e_b with b < a.
 
 ## Relation to the literature
 
@@ -46,7 +48,7 @@ See `New.Spanning.MainTerm.EnergyEstimate` for related work.
 
 namespace New.Floors
 
-open Matrix MeasureTheory Measure ENNReal Sum Set Function FloorGroups Size Place TraceOne PlaceData
+open Matrix MeasureTheory ENNReal Sum Set Function FloorGroups Size Place TraceOne PlaceData
   HyperbolicBasis Finset
 
 variable {A ι : Type} {𝔰 : Shape} [CommRing A] [StarRing A] [TopologicalSpace A] [MeasureSpace A]
@@ -217,42 +219,36 @@ lemma skewMeasure_le_of_sub_mem_ofSize {S : Set (skewAdjoint A)} (u : Aˣ)
     · exact Γ.one_le_loss
     · lia
 
-/-- For fixed `u` and `v`, there is a centre `c : A` (independent of `β`) such that whenever
-`w / u` has size `j` for some `w` congruent below floor `a` to
-`((heisenbergElem a (u • v, β))⁻¹ - 1) e*_a`, the vector `inclMatrix *ᵥ v` has size `j` and
-`(c - β) / u` has size `j`. -/
-private lemma exists_center_of_congrBelow_heisenbergElem (u : Aˣ)
+/-- For fixed `u` and `v`, there is a centre `c : A` (independent of `β`) such that whenever the
+dual column of `(heisenbergElem a (u • v, β))⁻¹`, divided by `u`, has size `j`
+(`Size.HasDualColumnSize`), the vector `inclMatrix *ᵥ v` and `(c - β) / u` have size `j`. -/
+private lemma exists_center_of_hasDualColumnSize (u : Aˣ)
     (v : {k : 𝔰.BesselIndex // a + 1 ≤ floorOf k} → A) :
-    ∃ c : A, ∀ (β : skewAdjoint A) (w : 𝔰.BesselIndex → A),
-      CongrBelow a
-          (((heisenbergElem (T := T) a (u.val • v, β))⁻¹.val.val - 1) *ᵥ Pi.single (eStar a) 1) w →
-        u⁻¹.val • w ∈ Γ.vecsOfSize j →
+    ∃ c : A, ∀ β : skewAdjoint A,
+      Γ.HasDualColumnSize a u j (heisenbergElem (T := T) a (u.val • v, β))⁻¹ →
         inclMatrix A Subtype.val *ᵥ v ∈ Γ.vecsOfSize j ∧ u⁻¹ * (c - β) ∈ Γ.ofSize j := by
   let Q (w : {i : 𝔰.BesselIndex // a + 1 ≤ floorOf i} → A) : A :=
     element * star (inclMatrix A Subtype.val *ᵥ w) ⬝ᵥ T.splitGram *ᵥ inclMatrix A Subtype.val *ᵥ w
-  refine ⟨skewPart (Q (u.val • v)) - Q (-(u.val • v)), fun β w h_congr h_short ↦ ?_⟩
-  rw [heisenbergElem_inv] at h_congr
+  refine ⟨skewPart (Q (u.val • v)) - Q (-(u.val • v)), fun β h_col ↦ ?_⟩
+  rw [heisenbergElem_inv] at h_col
   obtain ⟨h_vec, h_skew⟩ :
       u⁻¹.val • inclMatrix A Subtype.val *ᵥ (-(u.val • v)) ∈ Γ.vecsOfSize j ∧
       u⁻¹ * ((skewPart (Q (u.val • v)) - β).val - Q (-(u.val • v))) ∈ Γ.ofSize j :=
     -- `(… :)`: matching this term against the stated type unfolds `Finset.sum`
-    (mem_vecsOfSize_of_congrBelow_heisenbergElem h_congr h_short :)
+    (mem_vecsOfSize_of_hasDualColumnSize h_col :)
   exact ⟨by simpa [mulVec_neg, vecsOfSize, mulVec_smul, neg_mem_iff_and_star_mem_iff] using h_vec,
     by rwa [sub_right_comm]⟩
 
 /-- The integral over the skew variable in the Heisenberg group of floor a, with points
 n = `heisenbergElem a (ω, β)`; a vector part such as ω is extended by zero to the floors at most a
-(`inclMatrix`). Suppose that at each n with Φ(n) ≠ 0, w / u has size j for some w congruent to
-(n⁻¹ - 1) e*_a modulo the e_b with b < a, and Φ(n) ≤ C Ψ(ω / u). Then for ω = u v the integral of Φ
-over β is at most |u|^(1/2) `Γ.loss`^(j+2) C Ψ(v), and it vanishes unless v has size j. -/
+(`inclMatrix`). Suppose that at each n with Φ(n) ≠ 0, the dual column (n⁻¹ - 1) e*_a, divided
+by u, has size j (`Size.HasDualColumnSize`), and Φ(n) ≤ C Ψ(ω / u). Then for ω = u v the integral of
+Φ over β is at most |u|^(1/2) `Γ.loss`^(j+2) C Ψ(v), and it vanishes unless v has size j. -/
 lemma lintegral_heisenbergElem_skewMeasure_le {Φ : T.G → ℝ≥0∞} {Ψ : (𝔰.BesselIndex → A) → ℝ≥0∞}
     (u : Aˣ)
     (hΦ : ∀ t : ({k : 𝔰.BesselIndex // a + 1 ≤ floorOf k} → A) × skewAdjoint A,
       Φ (heisenbergElem a t) ≠ 0 →
-        (∃ w : 𝔰.BesselIndex → A,
-          CongrBelow a
-            (((heisenbergElem (T := T) a t)⁻¹.val.val - 1) *ᵥ Pi.single (eStar a) 1) w ∧
-          u⁻¹.val • w ∈ Γ.vecsOfSize j) ∧
+        Γ.HasDualColumnSize a u j (heisenbergElem (T := T) a t)⁻¹ ∧
         Φ (heisenbergElem a t) ≤ C * Ψ (u⁻¹.val • inclMatrix A Subtype.val *ᵥ t.1))
     (v : {k : 𝔰.BesselIndex // a + 1 ≤ floorOf k} → A) :
     ∫⁻ β : skewAdjoint A, Φ (heisenbergElem a (u.val • v, β)) ∂skewMeasure ≤
@@ -261,13 +257,13 @@ lemma lintegral_heisenbergElem_skewMeasure_le {Φ : T.G → ℝ≥0∞} {Ψ : (�
   let S : Set (skewAdjoint A) := support fun β ↦ Φ (heisenbergElem a (u.val • v, β))
   -- On the support `S` the vector `v` has size `j`, and so has `(c - β) / u`, where `c`
   -- does not depend on `β`.
-  obtain ⟨c, hc⟩ := exists_center_of_congrBelow_heisenbergElem (Γ := Γ) (a := a) (j := j) u v
+  obtain ⟨c, hc⟩ := exists_center_of_hasDualColumnSize (Γ := Γ) (a := a) (j := j) u v
   have h_supp (β : skewAdjoint A) (hβ : β ∈ S) :
       inclMatrix A Subtype.val *ᵥ v ∈ Γ.vecsOfSize j ∧
       u⁻¹ * (c - β) ∈ Γ.ofSize j ∧
       Φ (heisenbergElem a (u.val • v, β)) ≤ C * Ψ (inclMatrix A Subtype.val *ᵥ v) := by
-    obtain ⟨⟨w, h_congr, h_short⟩, h_le⟩ := hΦ (u.val • v, β) hβ
-    obtain ⟨h_vec, h_skew⟩ := hc β w h_congr h_short
+    obtain ⟨h_col, h_le⟩ := hΦ (u.val • v, β) hβ
+    obtain ⟨h_vec, h_skew⟩ := hc β h_col
     exact ⟨h_vec, h_skew, by simpa [smul_smul, mulVec_smul] using h_le⟩
   have h_diff (β : skewAdjoint A) (hβ : β ∈ S) (β' : skewAdjoint A) (hβ' : β' ∈ S) :
       u⁻¹ * (β - β').val ∈ Γ.ofSize (j + 1) := by
@@ -282,7 +278,7 @@ lemma lintegral_heisenbergElem_skewMeasure_le {Φ : T.G → ℝ≥0∞} {Ψ : (�
 
 /-- The integral over the Heisenberg group of floor a, with points n = `heisenbergElem a (ω, β)`,
 where ω is extended by zero to the floors at most a (`inclMatrix`). Suppose that at each n with
-Φ(n) ≠ 0, v / u has size j for some v congruent to (n⁻¹ - 1) e*_a modulo the e_b with b < a, and
+Φ(n) ≠ 0, the dual column (n⁻¹ - 1) e*_a, divided by u, has size j (`Size.HasDualColumnSize`), and
 Φ(n) ≤ C Ψ(ω / u). Let Ψ be measurable, with integral at most I over the vectors of size j for the
 volume of V_(a+1). Then the integral of Φ for `heisenbergMeasure a` is at most C B for any
 B ≥ |u|^(r + 1/2) Λ^(j+2) I. Here Λ = `Γ.loss`, r is the number of coordinates of ω, and
@@ -291,10 +287,7 @@ lemma lintegral_heisenbergMeasure_le {Φ : T.G → ℝ≥0∞} {Ψ : (𝔰.Besse
     (hI : ∫⁻ x : 𝔰.BesselIndex → A in Γ.vecsOfSize j, Ψ x ∂FloorGroups.floorVolume a.succ ≤ I)
     (hΦ : ∀ t : ({k : 𝔰.BesselIndex // a + 1 ≤ floorOf k} → A) × skewAdjoint A,
       Φ (heisenbergElem a t) ≠ 0 →
-        (∃ v : 𝔰.BesselIndex → A,
-          CongrBelow a
-            (((heisenbergElem (T := T) a t)⁻¹.val.val - 1) *ᵥ Pi.single (eStar a) 1) v ∧
-          u⁻¹.val • v ∈ Γ.vecsOfSize j) ∧
+        Γ.HasDualColumnSize a u j (heisenbergElem (T := T) a t)⁻¹ ∧
         Φ (heisenbergElem a t) ≤ C * Ψ (u⁻¹.val • inclMatrix A Subtype.val *ᵥ t.1))
     (hB : F.floorModulus a u * (Γ.loss ^ (j + 2) * I) ≤ B := by
       simp [floorModulus]

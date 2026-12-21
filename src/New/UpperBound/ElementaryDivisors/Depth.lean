@@ -53,22 +53,20 @@ section DeepForms
 
 variable {N k : ℕ} {W K : Type} [CommRing W] [IsLocalRing W] [Field K] (T : FrobeniusCycle N W K)
 
+/-- The local deep indicator takes value one exactly on the deep variables of the Tau Ceti cycle. -/
+private theorem deepIndicator_eq_ite_isDeep (r : ℕ) (v : Fin k × ZMod N) :
+    T.deepIndicator r v = if T.toTauCeti.IsDeep r v then 1 else 0 := by
+  simp only [deepIndicator, TauCeti.FrobeniusCycle.isDeep_iff, toTauCeti]
+  cases h_even : T.isEven v.2 <;> by_cases hr : r ≤ (v.1 : ℕ) <;> simp [hr]
+
 /-- For every `r` and every index `b`, the variable `(b, s)` is deep for half of the letters `s` in
 `ZMod N`: even and odd letters (`T.isEven`) alternate, and `T.deepIndicator r (b, s)` is `1` if `s`
 is even and `r ≤ b`, or `s` is odd and `b < r`, and `0` otherwise. -/
 theorem sum_deepIndicator [NeZero N]
     (r : ℕ) (b : Fin k) : ∑ s : ZMod N, T.deepIndicator r (b, s) = N / 2 := by
-  -- Shifting `s` by one swaps deep and shallow, so twice the sum is `N`.
-  have h_pair (s : ZMod N) : T.deepIndicator r (b, s + 1) + T.deepIndicator r (b, s) = 1 := by
-    cases h_even : T.isEven s <;> by_cases hb : r ≤ b <;>
-      simp [deepIndicator, T.isEven_succ, h_even, hb]
-  have h_shift : ∑ s : ZMod N, T.deepIndicator r (b, s + 1) = ∑ s, T.deepIndicator r (b, s) :=
-    Equiv.sum_comp (Equiv.addRight (1 : ZMod N)) fun s ↦ T.deepIndicator r (b, s)
-  have h_twice : ∑ s : ZMod N, (T.deepIndicator r (b, s + 1) + T.deepIndicator r (b, s)) = N := by
-    simp [h_pair]
-  simp only [sum_add_distrib, h_shift] at h_twice
-  lia
-
+  have h := T.toTauCeti.two_mul_sum_isDeep r b
+  simp_rw [← T.deepIndicator_eq_ite_isDeep] at h
+  omega
 
 end DeepForms
 
@@ -91,11 +89,9 @@ theorem exists_le_weight_of_mem_deepForms [CharP K T.p] {n r τ : ℕ}
   classical
   -- The same cycle, read in Tau Ceti's form. Its cost theorem is the statement below.
   let cycle := T.toTauCeti
-  -- `deepIndicator` is the boolean of Tau Ceti's `IsDeep`.
   have hInd (v : Fin k × ZMod N) :
-      T.deepIndicator r v = if cycle.IsDeep r v then 1 else 0 := by
-    simp only [deepIndicator, TauCeti.FrobeniusCycle.isDeep_iff, cycle, toTauCeti]
-    cases h_even : T.isEven v.2 <;> by_cases hr : r ≤ (v.1 : ℕ) <;> simp [hr]
+      T.deepIndicator r v = if cycle.IsDeep r v then 1 else 0 :=
+    T.deepIndicator_eq_ite_isDeep r v
   -- Exponents of degree `n` in each letter are Tau Ceti's exponents.
   let e : Exponents N k n ≃ TauCeti.FrobeniusCycle.Exponent N k n :=
     { toFun := fun β ↦ ⟨exponentOf β, fun s ↦ by

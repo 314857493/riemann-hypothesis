@@ -443,7 +443,7 @@ lemma lowerChain_mem_levelSpace (y : D.principalForms (D.spaceY 0)) :
       ∏ x : (D.levelPlaces ϑ).ChosenIndex ⊕ (D.levelPlaces ϑ).TwistIndex, ∏ l : Fin D.m,
         chainTamePart ϑ l ((D.levelPlaces ϑ).placeAt x)
           ((g x).val.toSquareBlock (blockNumber D.m) l.succ).det := by
-    simp only [lastLevelChar, MonoidHom.finsetProd_apply]
+    simp only [lastLevelChar, prod_apply]
     rfl
   refine (algFormRep_lowerChain ϑ 1 y ⟨k.val, hk⟩ g rfl h_tri h_first).trans ?_
   rw [← h_scalar, map_one, one_apply_eq_self]

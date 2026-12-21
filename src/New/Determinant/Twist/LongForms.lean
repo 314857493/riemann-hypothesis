@@ -1,7 +1,5 @@
 module
 
-import Mathlib.Data.Rat.Cast.OfScientific
-import Mathlib.RingTheory.Coalgebra.CoassocSimps
 public import New.Reduction.IntegralTargetForms
 public import New.Determinant.AuxiliaryForms.Turns
 public import New.Reduction.PrimeSums

@@ -1,8 +1,8 @@
 module
 
 import Mathlib.Algebra.Order.Star.Int
-import TauCeti.Algebra.BigOperators.Ring.Int
 import TauCeti.Algebra.MvPolynomial.PDeriv
+import TauCeti.RepresentationTheory.DiscreteSeries.LowestKType.RelativeWeight
 import TauCeti.RingTheory.MvPolynomial.OrderAt
 public import Lib.DiscreteSeries.Theta.FockDualPair
 
@@ -78,31 +78,102 @@ private lemma inner_self_nonneg_complex {E : Type*} [NormedAddCommGroup E] [Inne
 
 /-! ### The weights of rows and columns relative to the vacuum -/
 
-/-- Let `l` be a parameter with a gap (only distinctness and parity of its entries matter). Twice
-`T.relWeight l r`, the entry of the lowest `K`-type minus the weight of the vacuum in row `r`, is
-`l r + ∑ j, ε r * ε j * sign (l j - l r) - 2γ + card C - ∑ c, η (r, c)`, where `γ` is the constant
-of the row action and `η (r, c)` the sign of the variable `(r, c)`. -/
-@[local grind .] theorem HCParam.HasGap.two_mul_relWeight {h : ℕ} (r : R) (hg : l.HasGap h) :
-    2 * T.relWeight l r = l r + ∑ j : R, ε r * ε j * (l j - l r).sign -
-      (2 * T.rowShift - (card C - ∑ c : C, (T.varSign (r, c) : ℤ))) := by
-  have rows : twoRho l (fun a b : R ↦ ε a ≠ ε b) r - twoRho l (fun a b : R ↦ ε a = ε b) r =
-      ∑ j : R, ε r * ε j * (l j - l r).sign := by
-    push_cast [twoRho, card_filter, ← sum_sub_distrib]
-    refine sum_congr rfl fun j _ ↦ ?_
-    simp only [ne_eq, Units.ext_iff]
+/-- The local lowest `K`-type agrees with Tau Ceti's `TauCeti.lowestKType`. -/
+private lemma lowestKType_eq_tauCeti {n : Type} [Fintype n] {s : n → ℤˣ} (f : HCParam s) (i : n) :
+    f.lowestKType i = TauCeti.lowestKType s f i := by
+  simp [HCParam.lowestKType, paramAddRho, twoRho, TauCeti.lowestKType_def,
+    TauCeti.paramAddRho_def, TauCeti.twoRhoOn_def]
+
+/-- The row relative weight `T.relWeight l r` agrees with `TauCeti.fockRelWeight` after absorbing
+`T.globalSign` into the column signs. -/
+private lemma relWeight_eq_fockRelWeight (r : R) :
+    T.relWeight l r = TauCeti.fockRelWeight ε (fun c ↦ T.globalSign * ε' c) T.rowShift l r := by
+  have h_card :
+      #{c : C | T.globalSign * ε r * ε' c ≠ 1} = #{c : C | ε r ≠ T.globalSign * ε' c} := by
+    congr 1
+    ext c
+    simp only [ne_eq, ← Units.val_inj, Units.val_mul, Units.val_one]
     grind
-  have cols : (2 * #{c : C | T.globalSign * ε r * ε' c ≠ 1} : ℤ) =
-      card C - ∑ c : C, (T.varSign (r, c) : ℤ) := by
-    rw [Int.sum_units_eq_card_sub_two_mul_card_filter, card_univ, sub_sub_cancel]
-    simp only [pairSign, ← Int.units_ne_iff_eq_neg]
-  rw [relWeight, mul_sub, two_mul_lowestKType hg, vacuumWeight, ← rows, ← cols]
+  rw [relWeight, vacuumWeight, lowestKType_eq_tauCeti, TauCeti.fockRelWeight_def, h_card]
   ring
+
+/-- Negating the column relative weight `T.swap.relWeight l' c` gives Tau Ceti's
+`TauCeti.fockRelWeight` for the negated parameter `-l'` and shifted column shift
+`card R - T.columnShift`. -/
+private lemma neg_swap_relWeight_eq_fockRelWeight {h : ℕ} (hg : l'.HasGap h) (c : C) :
+    -T.swap.relWeight l' c =
+      TauCeti.fockRelWeight (fun d ↦ T.globalSign * ε' d) ε (card R - T.columnShift) (-l') c := by
+  have h_par : Even ((-l') c + card C - 1) := by
+    obtain ⟨k, hk⟩ := hg.parity c
+    exact ⟨-k + (card C - 1), by simp only [Pi.neg_apply]; omega⟩
+  have h_low : TauCeti.lowestKType (fun d ↦ T.globalSign * ε' d) (-l') c = -l'.lowestKType c := by
+    have h1 := TauCeti.two_mul_lowestKType (fun d ↦ T.globalSign * ε' d) (l := -l')
+      (neg_injective.comp hg.injective) c h_par
+    have h2 := TauCeti.two_mul_lowestKType ε' hg.injective c (hg.parity c)
+    have h_rho : TauCeti.twoRhoOn (-l') (fun i j ↦ T.globalSign * ε' i = T.globalSign * ε' j) c =
+        TauCeti.twoRhoOn (-l') (fun i j ↦ ε' i = ε' j) c := by
+      simp only [TauCeti.twoRhoOn_def, _root_.mul_right_inj]
+    rw [h_rho, TauCeti.twoRhoOn_neg, TauCeti.twoRhoOn_neg, Pi.neg_apply] at h1
+    rw [lowestKType_eq_tauCeti]
+    omega
+  have h_pred (r : R) :
+      ((-T.globalSign) * ε' c * ε r ≠ 1) ↔ ¬(T.globalSign * ε' c ≠ ε r) := by
+    simp only [ne_eq, not_not, ← Units.val_inj, Units.val_mul, Units.val_neg, Units.val_one]
+    grind
+  have h_sum : #{r : R | T.globalSign * ε' c ≠ ε r} +
+      #{r : R | (-T.globalSign) * ε' c * ε r ≠ 1} = card R := by
+    simpa only [Finset.card_univ, h_pred] using
+      Finset.card_filter_add_card_filter_not (s := (Finset.univ : Finset R))
+        (fun r ↦ T.globalSign * ε' c ≠ ε r)
+  rw [relWeight, vacuumWeight, TauCeti.fockRelWeight_def, h_low]
+  dsimp only [FockDualPair.swap]
+  omega
+
+/-- Matched pairs for `T` agree with `TauCeti.DiscreteSeries.IsMatchedPair` for the negated column
+parameter `-l'` and signs `T.globalSign * ε'`. -/
+private lemma isMatchedPair_iff_tauCeti (r : R) (c : C) :
+    T.IsMatchedPair l l' r c ↔
+      TauCeti.DiscreteSeries.IsMatchedPair (fun d ↦ T.globalSign * ε' d) ε T.rowShift
+        (card R - T.columnShift) (-l') l c r := by
+  rw [TauCeti.DiscreteSeries.isMatchedPair_iff]
+  simp only [IsMatchedPair, centeredParam, TauCeti.DiscreteSeries.shiftedEntry_def, Pi.neg_apply,
+    pairSign]
+  refine and_congr (by omega) ?_
+  have h_sign : (T.globalSign * ε r * ε' c : ℤˣ) = ε r * (T.globalSign * ε' c) := by ac_rfl
+  rw [h_sign]
 
 namespace IsMatch
 
 variable (hm : IsMatch T l l')
 
 include hm
+
+/-- Package a local `IsMatch T l l'` as Tau Ceti's `DiscreteSeries.IsMatching`. -/
+private lemma toTauCetiMatching :
+    TauCeti.DiscreteSeries.IsMatching (500 * (card C + card R) ^ 3)
+      (fun d ↦ T.globalSign * ε' d) ε T.rowShift (card R - T.columnShift) (-l') l where
+  left := by
+    refine ⟨neg_injective.comp hm.hasGap_column.injective, fun c ↦ ?_, fun i j hij ↦ ?_⟩
+    · obtain ⟨k, hk⟩ := hm.hasGap_column.parity c
+      exact ⟨-k + (card C - 1), by simp only [Pi.neg_apply]; omega⟩
+    · have hij' : ε' i ≠ ε' j := fun h ↦ hij (congrArg (T.globalSign * ·) h)
+      simpa only [Pi.neg_apply, neg_sub_neg, abs_sub_comm] using hm.hasGap_column.gap i j hij'
+  right := by
+    have hgap := hm.hasGap_row
+    rw [add_comm] at hgap
+    exact ⟨hgap.injective, hgap.parity, hgap.gap⟩
+  right_matched_or_central r := by
+    simpa only [← isMatchedPair_iff_tauCeti, TauCeti.DiscreteSeries.shiftedEntry_def] using
+      hm.left r
+  left_matched_or_central c := by
+    have h_shift :
+        |TauCeti.DiscreteSeries.shiftedEntry (card R - T.columnShift) (card R) (-l') c| =
+          |T.swap.centeredParam l' c| := by
+      simp only [TauCeti.DiscreteSeries.shiftedEntry_def, centeredParam, Pi.neg_apply]
+      rw [← abs_neg]
+      congr 1
+      omega
+    simpa only [← isMatchedPair_iff_tauCeti, h_shift] using hm.right c
 
 /-- If the parameters `l` of the rows and `l'` of the columns are matched, then `l` has the gap
 `500 * card R ^ 3 + A` for every `A` up to the number `card ι` of variables. -/
@@ -124,88 +195,13 @@ theorem col_eq_of_isMatchedPair {r : R} {c d : C}
     (hc : T.IsMatchedPair l l' r c) (hd : T.IsMatchedPair l l' r d) : c = d := by
   grind [hm.hasGap_column.injective]
 
-/-- If `l` and `l'` match, a column is matched with at most one row. -/
-theorem row_eq_of_isMatchedPair {a r : R} {c : C}
-    (ha : T.IsMatchedPair l l' a c) (hr : T.IsMatchedPair l l' r c) : a = r := by
-  grind [hm.hasGap_row.injective]
-
-/-- Let `l`, `l'` match. Then `∑ c, G c ≤ ∑ r, F r`, provided that `G c ≤ F r` when row `r` is
-matched with column `c`, that `0 ≤ F r` when the centred parameter `l r - 2γ + card C` is less than
-`card R - card C` in absolute value, and that `G c ≤ 0` when `l' c - 2γ' + card R` is less than
-`card C - card R` in absolute value. -/
-theorem sum_cols_le_sum_rows (F : R → ℤ) (G : C → ℤ)
-    (h_matched : ∀ (r : R) (c : C), T.IsMatchedPair l l' r c → G c ≤ F r)
-    (h_rows : ∀ r : R, |T.centeredParam l r| < card R - card C → 0 ≤ F r)
-    (h_cols : ∀ c : C, |T.swap.centeredParam l' c| < card C - card R → G c ≤ 0) :
-    ∑ c : C, G c ≤ ∑ r : R, F r := by
-  -- The matching is a partial bijection. Compare both sides with the sum of `F r` over the matched
-  -- pairs `(r, c)`.
-  calc ∑ c : C, G c ≤ ∑ c : C, ∑ r : R, if T.IsMatchedPair l l' r c then F r else 0 := by
-        gcongr with c
-        obtain ⟨r, hr⟩ | h_free := hm.right c
-        · rw [sum_eq_single_of_mem r (mem_univ r) fun a _ ha ↦
-            ite_eq_right fun hac ↦ ha (hm.row_eq_of_isMatchedPair hac hr), ite_eq_left hr]
-          exact h_matched r c hr
-        · rw [sum_eq_zero fun r _ ↦ ite_eq_right (show ¬T.IsMatchedPair l l' r c by grind)]
-          exact h_cols c h_free
-    _ = ∑ r : R, ∑ c : C, if T.IsMatchedPair l l' r c then F r else 0 := sum_comm
-    _ ≤ ∑ r : R, F r := by
-        gcongr with r
-        obtain ⟨c, hc⟩ | h_free := hm.left r
-        · rw [sum_eq_single_of_mem c (mem_univ c) fun d _ hd ↦
-            ite_eq_right fun hrd ↦ hd (hm.col_eq_of_isMatchedPair hrd hc), ite_eq_left hc]
-        · rw [sum_eq_zero fun c _ ↦ ite_eq_right (show ¬T.IsMatchedPair l l' r c by grind)]
-          exact h_rows r h_free
-
 /-- Let `l`, `l'` match. If row `r` is matched with column `c`, then Λ_r − v_r = −(Λ'_c − v'_c),
 where Λ, Λ' are the lowest `K`-types of `l`, `l'` and v, v' the weights of the vacuum `1` for the
 row and the column action. -/
 theorem relWeight_eq_neg {r : R} {c : C} (hrc : T.IsMatchedPair l l' r c) :
     T.relWeight l r = -T.swap.relWeight l' c := by
-  -- By `HasGap.two_mul_relWeight` the claim is `∑ d, G d = ∑ j, F j`. This holds
-  -- termwise: matched terms agree and unmatched terms vanish, since by `hrc` the centred parameter
-  -- of `r` is the negative of that of `c` and exceeds `|card R - card C|` in absolute value.
-  let F (j : R) : ℤ := T.swap.varSign (c, j) - ε r * ε j * (l j - l r).sign
-  let G (d : C) : ℤ := ε' c * ε' d * (l' d - l' c).sign - T.varSign (r, d)
-  have hle (s : ℤ) : ∑ d : C, s * G d ≤ ∑ j : R, s * F j :=
-    hm.sum_cols_le_sum_rows (fun j ↦ s * F j) (fun d ↦ s * G d)
-      (fun j d _ ↦ by grind [pairSign, val_mul, Units.val_neg])
-      (fun j _ ↦ by grind [pairSign, val_mul, Units.val_neg])
-      (fun d _ ↦ by grind [pairSign, val_mul, Units.val_neg])
-  have h1 := hle 1
-  have h2 := hle (-1)
-  have param : l r - 2 * T.rowShift + card C = -(l' c - 2 * T.columnShift + card R) := hrc.1
-  simp only [F, G, one_mul, neg_mul, sum_neg_distrib, sum_sub_distrib] at h1 h2
-  linarith [hm.hasGap_row.two_mul_relWeight (T := T) r,
-    hm.hasGap_column.two_mul_relWeight (T := T.swap) c]
-
-/-- Termwise comparison for `sign_mul_relWeight_nonneg`: for `v j = (s * T.centeredParam l j +
-card R - card C) / 2` and `S = Icc 0 (v r)`, `s * ∑ c, T.varSign (r, c)` is bounded above by
-`s * ∑ j, ε r * ε j * (l j - l r).sign + #{j | v j ∈ S} * 2 - card R + card C`. -/
-private lemma sum_varSign_le_sum_row_sign (r : R) (s : ℤˣ)
-    (hr : card C - card R < (s : ℤ) * T.centeredParam l r) :
-    let v (j : R) : ℤ := (s * T.centeredParam l j + card R - card C) / 2
-    let S : Finset ℤ := Icc 0 (v r)
-    s * ∑ c : C, (T.varSign (r, c) : ℤ) ≤
-      s * ∑ j : R, ε r * ε j * (l j - l r).sign + #{j : R | v j ∈ S} * 2 - card R + card C := by
-  intro v S
-  have gap (i j : R) (hij : (ε i : ℤ) ≠ ε j) : 2 * card R ≤ |l i - l j| := by
-    have hg : l.HasGap (card R) := hm.hasGap_row.mono (mod_cast by cases card R <;> lia)
-    exact_mod_cast hg.gap i j fun h_eq ↦ hij (by rw [h_eq])
-  -- Termwise comparison. Column terms are `≤ 0`, and row terms with `v j ∈ S` are `≥ 0`. For
-  -- `v j ∉ S` a matched row has the term of its column, and an unmatched row is close to `r`, so
-  -- `ε j = ε r` by `gap` and its term is `0`.
-  let F (j : R) : ℤ := s * (ε r * ε j * (l j - l r).sign) + (if v j ∈ S then 2 else 0) - 1
-  let G (c : C) : ℤ := s * T.varSign (r, c) - 1
-  have matched (j : R) (c : C) (hjc : T.IsMatchedPair l l' j c) : G c ≤ F j := by
-    have j_large : |(card R - card C : ℤ)| < T.globalSign * ε j * ε' c * T.centeredParam l j :=
-        hjc.2
-    have sign_rc : (T.varSign (r, c) : ℤ) = T.globalSign * ε r * ε' c := by simp [pairSign]
-    grind [hm.hasGap_row.parity r, hm.hasGap_row.parity j]
-  have free_row (j : R) (hj : |T.centeredParam l j| < card R - card C) : 0 ≤ F j := by
-    grind [gap r j, hm.hasGap_row.parity r, hm.hasGap_row.parity j]
-  simpa [F, G, ← mul_sum, sum_ite, sum_add_distrib] using
-    hm.sum_cols_le_sum_rows F G matched free_row fun c _ ↦ show G c ≤ 0 by grind
+  rw [relWeight_eq_fockRelWeight, neg_swap_relWeight_eq_fockRelWeight hm.hasGap_column]
+  exact hm.toTauCetiMatching.fockRelWeight_eq ((isMatchedPair_iff_tauCeti r c).1 hrc)
 
 /-- Let `l`, `l'` match and let `s` be a sign. If `s` times the centred parameter
 `l r - 2 * γ + card C` exceeds `card C - card R`, then `T.relWeight l r`, the weight of the lowest
@@ -213,23 +209,9 @@ private lemma sum_varSign_le_sum_row_sign (r : R) (s : ℤˣ)
 theorem sign_mul_relWeight_nonneg (r : R) (s : ℤˣ)
     (hr : card C - card R < (s : ℤ) * T.centeredParam l r) :
     0 ≤ s * T.relWeight l r := by
-  have inj : Function.Injective l := hm.hasGap_row.injective
-  have parity (j : R) : Even (l j + card R - 1) := hm.hasGap_row.parity j
-  -- The numbers `s * T.centeredParam l j + card R - card C` are odd and distinct; write them as
-  -- `2 * v j + 1`. At most `v r + 1` rows have `0 ≤ v j ≤ v r`.
-  let v (j : R) : ℤ := (s * T.centeredParam l j + card R - card C) / 2
-  let S : Finset ℤ := Icc 0 (v r)
-  have card_le : #{j : R | v j ∈ S} ≤ #S :=
-    card_le_card_of_injOn v (fun j hj ↦ by simpa using hj) fun i _ j _ hij ↦ by grind
-  specialize parity r
-  have key := hm.sum_varSign_le_sum_row_sign r s hr
-  have two_mul_eq : 2 * T.relWeight l r = l r + ∑ j : R, ε r * ε j * (l j - l r).sign -
-      (2 * T.rowShift - (card C - ∑ c : C, (T.varSign (r, c) : ℤ))) :=
-    hm.hasGap_row.two_mul_relWeight r
-  -- Twice the right side of the goal is at least `2 * v r + 1 - 2 * #S = -1`.
-  have lower_bound : 2 * v r + 1 - 2 * #S ≤ 2 * (s * T.relWeight l r) := by grind
-  have card_S : (#S : ℤ) = v r + 1 := by grind [card_Icc]
-  lia
+  rw [relWeight_eq_fockRelWeight]
+  exact hm.toTauCetiMatching.units_mul_fockRelWeight_nonneg r s (by cases card R <;> lia)
+    (by simpa only [TauCeti.DiscreteSeries.shiftedEntry_def] using hr)
 
 end IsMatch
 
@@ -402,7 +384,7 @@ theorem DiscreteSeries.polarization_self_eq_smul_of_isCompactPrimitive {s : ℤ�
     rw [← inner_smul_right, ← inner_add_right, ← pol_diag]
     exact inner_polarization_eq_zero hl h_prim h_harm s rfl
   have pol_zero : T.polarization P a a (-s) = 0 := inner_self_eq_zero.1
-    ((add_eq_zero_iff_of_nonneg inner_self_nonneg_complex inner_nonneg).1 orth).1
+    ((add_eq_zero_iff_of_nonneg_left inner_self_nonneg_complex inner_nonneg).1 orth).1
   refine ⟨by rw [pol_diag, pol_zero, zero_add], fun c hc ↦ ?_⟩
   rw [pol_zero, inner_zero_left] at inner_eq
   exact inner_self_eq_zero.1

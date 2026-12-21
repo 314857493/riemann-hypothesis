@@ -37,10 +37,9 @@ describes homomorphisms of modelled objects by matrices `z ∈ GL_n(E)`.
   lift to `y.lineBundle`, and the multiplier of the theta coordinates is the canonical one.
 * `New.ThetaObject.TorusModel.exists_matrix_of_hom`: a linear `ψ` of multiplier `μ ≠ 0` comes from a
   `z`.
-* `New.ThetaObject.TorusModel.exists_isIsogenyOfMatrix`,
-  `New.ThetaObject.TorusModel.exists_isogeny`: a `z` with `z ℓ z⁻¹ = ℓ'` and `g'⁻¹ z g` an integral
-  similitude of multiplier `μ` gives an isogeny (`New.ThetaObject.TorusModel.IsIsogenyOfMatrix`);
-  objects with models have the same map from `𝓞 E`
+* `New.ThetaObject.TorusModel.exists_isIsogenyOfMatrix`: a `z` with `z ℓ z⁻¹ = ℓ'` and `g'⁻¹ z g`
+  an integral similitude of multiplier `μ` gives an isogeny
+  (`New.ThetaObject.TorusModel.IsIsogenyOfMatrix`); objects with models have the same map from `𝓞 E`
   (`New.ThetaObject.TorusModel.baseHom_eq_baseHom`).
 
 Notions from other files:
@@ -429,7 +428,7 @@ lemma exists_unit_on_roots_of_unity (φ : O →+* ℂ) :
   have : IsIntegrallyClosed O := (ValuationRing.integers O ℂ).isIntegrallyClosed
   have h_lift (z : ℂ) (hz : IsOfFinOrder z) : ∃ c : O, algebraMap O ℂ c = z :=
     isIntegral_iff (R := O).mp
-      ((IsPrimitiveRoot.orderOf z).isIntegral (orderOf_pos_iff.mpr hz)).tower_top
+      ((IsPrimitiveRoot.orderOf z).isIntegral (A := ℤ) (orderOf_pos_iff.mpr hz)).tower_top
   choose! ζ hζ using h_lift
   -- The sets `C t` of pairs `(ε, ε')` with `φ (ζ (ψf E t)) = ψf E (t ε)` and
   -- `ψf E (t ε ε') = ψf E t` are closed; by compactness of `Ẑ × Ẑ` it is enough to treat finitely
@@ -734,7 +733,7 @@ private lemma exists_matrix_of_maps_periodLattice (Y : PeriodMap D g ℓ V)
           ContinuousLinearEquiv.symm_apply_apply] }
   refine ⟨toMatrix' (f₀.extendScalarsOfIsLocalization (nonZeroDivisors (𝓞 E)) E),
     denseRange_toRealVectors.eq fun y ↦ ?_⟩
-  rw [realVecAction_toRealVectors, ← Matrix.toLin'_apply, Matrix.toLin'_toMatrix',
+  rw [realVecAction_toRealVectors, ← Matrix.mulVecLin_apply, LinearMap.mulVecLin_toMatrix',
     LinearMap.extendScalarsOfIsLocalization_apply', LinearMap.coe_mk, AddHom.coe_mk, hf,
     ContinuousLinearEquiv.apply_symm_apply]
 
@@ -1029,28 +1028,5 @@ lemma exists_isIsogenyOfMatrix (z : GL D.Index E) (hz : ratConj z ℓ = ℓ')
     rw [← assoc, ModuleObj.comp_smul, Category.comp_id, ← m.equivariant, hψ, hF_Q,
       (realVecAction z.val).map_smul, m'.equivariant, ← hF_Q, ← hψ, ← ModuleObj.comp_smul]
   exact ⟨ψ, h_isog, h_lin, h_cls, m.torsionPoint_comp m' hψ_π, hψ_π⟩
-
-/-- Let `z ∈ GL_n(E)` satisfy `z ℓ z⁻¹ = ℓ'` (`hz`), and let `k = g'⁻¹ z g` have integral entries
-with `IsScalarFrame k⁻¹ μ` (μ > 0 and `k⁻¹` is a frame for the scalar matrix μ). Then `x` and `x'`
-have the same map from `𝓞 E`, and there is an `𝓞 E`-linear isogeny `ψ` that pulls the class of
-`x'.lineBundle` back to `μ` times that of `x.lineBundle` and satisfies `ψ π = π' z`. It sends the
-torsion point of the class of `y` to that of `k y`, for every finite adelic vector `y`. -/
-lemma exists_isogeny (z : GL D.Index E) (hz : ratConj z ℓ = ℓ') (m : x.TorusModel Y)
-    (m' : x'.TorusModel Y') {k : GL D.Index (𝔸f E)} {μ : ℕ} (hk : g'⁻¹ * toFinGL z * g = k)
-    (hk_int : ∀ i j : D.Index, k i j ∈ Ô E) (hμ : IsScalarFrame k⁻¹ μ) :
-    x'.baseHom = x.baseHom ∧
-    ∃ ψ : x.groupScheme ⟶ x'.groupScheme,
-      IsIsogeny ψ ∧ IsLinear ψ ∧
-      -- (a) the multiplier is `μ`
-      x'.lineBundle.picClass.pull ψ.left = μ • x.lineBundle.picClass ∧
-      -- (b) `ψ` acts on torsion by `k`
-      (∀ y : D.Index → 𝔸f E,
-        m.fullStructure.torsionPoint (torsionClass y) ≫ ψ =
-          m'.fullStructure.torsionPoint (torsionClass (k.val *ᵥ y))) ∧
-      -- (c) `ψ` acts on periods by `z`
-      ∀ w : RealVectors E D.Index, m.π w ≫ ψ = m'.π (realVecAction z w) := by
-  obtain ⟨ψ, hψ⟩ := exists_isIsogenyOfMatrix z hz m m' hk hk_int hμ
-  exact ⟨baseHom_eq_baseHom m m', ψ, hψ.isIsogeny, hψ.isLinear, hψ.pull_picClass,
-    hψ.torsionPoint_comp, hψ.π_comp⟩
 
 end New.ThetaObject.TorusModel

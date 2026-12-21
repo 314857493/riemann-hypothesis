@@ -1,6 +1,8 @@
 module
 
 import Mathlib.Data.Rat.Cast.OfScientific
+import TauCeti.Algebra.BigOperators.Finset.Filter
+import TauCeti.GroupTheory.Coset.Fiber
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.Riesz.Bounds
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.JetSize
 public import New.Reduction.Data.AdmissibleData
@@ -15,6 +17,12 @@ For admissible data `D` this file defines the main amount (`D.mainAmount`), the 
 total remainder through the remainders `R_q` of prime sums (`totalRemainder_eq`) and bounds `s_fin`,
 `s_∞`, the direction amount and the main amount (`primeSum_mem_Icc_logX₁`,
 `directionAmount_mem_Icc`, `le_mainAmount`). The modulus `q₀` is `P.q₀`.
+
+The residue-class restriction arises from the weights of the places. Start with the cutoff
+`x₁` at every place; replace it by `x` at the places sent into `Φ_b`. This replacement occurs
+exactly `#Φ_b` times for `n ≡ 1 mod q₀` and never otherwise (`card_filter_mem_bPlaces`).
+After summing over `n`, the logarithmic terms coincide with `#Φ_a * mainPrimeSum`, leaving
+`totalRemainder_eq`, the identity used in `OneSidedBound`.
 
 Notions from other files:
 * `lambdaKResidueClass d q n` is `Λ_K(n) = Λ(n) (1 - chiK d n)` if `n ≡ 1` modulo `q`, and `0`
@@ -94,28 +102,14 @@ lemma f_eq_card_aPlaces_mul : D.f = #D.aPlaces * P.q₀.totient := by
   rw [card_aPlaces]
   exact numInfPlaces_E D.towerExp
 
-/-- If `-n τ` is a `b`-place, hence `≡ -1` modulo `q₀`, then `τ` is an `a`-place (`τ ≡ 1`) if and
-only if `n ≡ 1` modulo `q₀`. -/
-lemma mem_aPlaces_iff_of_mul_mem_bPlaces {n : ℕ} {τ : D.Φ}
-    (hτ : D.placeOfInt (-n) * τ ∈ D.bPlaces) :
-    τ ∈ D.aPlaces ↔ (n : ZMod P.q₀) = 1 := by
-  have h_dvd : P.q₀ ∣ P.q₁ D.towerExp := P.q₀_dvd_q₁ D.towerExp
-  have h_class : P.placeClass h_dvd (D.placeOfInt (-n)) * P.placeClass h_dvd τ = -1 :=
-    (map_mul _ _ _).symm.trans (D.placeClass_of_mem_bPlaces _ hτ)
-  calc τ ∈ D.aPlaces ↔ P.placeClass h_dvd τ = 1 := by rw [aPlaces, mem_filter_univ]
-    _ ↔ P.placeClass h_dvd (D.placeOfInt (-n)) = -1 := by rw [← h_class, left_eq_mul]
-    _ ↔ (n : ZMod P.q₀) = 1 := by simp [placeClass_placeOfInt_eq_neg_one_iff]
-
 /-- As `τ` runs over the `a`-places `D.aPlaces`, the place `-n τ = D.placeOfInt (-n) * τ` lies in
 `D.bPlaces` for `#D.bPlaces` values of `τ` if `n ≡ 1` modulo `q₀`, and for none otherwise. -/
 lemma card_filter_mem_bPlaces (n : ℕ) :
     #{τ ∈ D.aPlaces | D.placeOfInt (-n) * τ ∈ D.bPlaces} =
       if (n : ZMod P.q₀) = 1 then #D.bPlaces else 0 := by
-  split_ifs with hn
-  · refine card_equiv (Equiv.mulLeft (D.placeOfInt (-n))) fun τ ↦ ?_
-    simpa using fun hτ ↦ (D.mem_aPlaces_iff_of_mul_mem_bPlaces hτ).2 hn
-  · simpa [filter_eq_empty_iff] using
-      fun τ hτa hτb ↦ hn ((D.mem_aPlaces_iff_of_mul_mem_bPlaces (τ := τ) hτb).1 hτa)
+  simpa [aPlaces] using
+    (P.placeClass (P.q₀_dvd_q₁ D.towerExp)).card_filter_ker_mul_mem
+      D.bPlaces D.placeClass_of_mem_bPlaces (D.placeOfInt (-n))
 
 /-- Splitting `∑ τ ∈ s, g (D.weight (place τ))` by the two weight values: every term contributes
 `g (D.a / D.x₁)`, and each `τ ∈ s` with `place τ ∈ D.bPlaces` adds `g (D.a / D.x) - g (D.a / D.x₁)`.
@@ -124,11 +118,9 @@ private lemma sum_apply_weight (s : Finset D.Φ) (place : D.Φ → D.Φ) (g : �
     ∑ τ ∈ s, g (D.weight (place τ)) =
       #s * g (D.a / D.x₁) +
         #{τ ∈ s | place τ ∈ D.bPlaces} * (g (D.a / D.x) - g (D.a / D.x₁)) := by
-  have h (σ : D.Φ) : g (D.weight σ) = g (D.a / D.x₁) +
-      if σ ∈ D.bPlaces then g (D.a / D.x) - g (D.a / D.x₁) else 0 := by
-    rw [cast_weight]
-    split_ifs <;> ring
-  simp only [h, sum_add_distrib, ← sum_filter, sum_const, nsmul_eq_mul]
+  simpa only [cast_weight, apply_ite (fun x : ℝ ↦ g (D.a / x)), nsmul_eq_mul] using
+    Finset.sum_ite_eq_card_nsmul_add s (fun τ ↦ place τ ∈ D.bPlaces)
+      (g (D.a / D.x)) (g (D.a / D.x₁))
 
 /-- The contribution of one integer `n` to the sum of the prime sums `D.primeSum D.a τ` over the
 places `τ ≡ 1` modulo `q₀` (the set `D.aPlaces`). So every `τ` gives the term of weight `a / x₁`,

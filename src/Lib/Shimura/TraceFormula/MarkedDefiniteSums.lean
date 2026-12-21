@@ -329,7 +329,7 @@ lemma IsCuspidalType.exists_mem_range_splittingRadical {F : Type*} {n : Type} [F
   obtain ⟨j, Y, hj, hχj⟩ : ∃ (j : J) (Y : Matrix n n F),
       1 + splittingIdempotent g * Y * (1 - splittingIdempotent g) = j.val ∧ χ j ≠ 1 :=
     hχ _ (isIdempotentElem_splittingIdempotent g) h_ne_zero h_ne_one
-  exact ⟨j, ⟨ofAdd Y, Units.ext hj⟩, hχj⟩
+  exact ⟨j, ⟨ofAdd Y, Units.ext ((coe_radicalHom _ _).trans hj)⟩, hχj⟩
 
 /-! ### The blocks of triples -/
 
@@ -519,7 +519,7 @@ lemma heckeCosetFn_conjAtSplit_mul {J : Subgroup (GL n (LocField w₀.val))} {χ
         rw [map_inv, inv_inv, Quotient.smul_mk, smul_eq_mul]
     _ = (π (conjAtSplit w₀ j.val⁻¹) v).coeff t := (Representation.coeff_ofMulAction _ _ _).symm
     _ = χ j⁻¹ * v.coeff t := by
-        rw [h_eigen, MonoidAlgebra.coeff_smul, Finsupp.smul_apply, smul_eq_mul]
+        rw [h_eigen, MonoidAlgebra.coeff_smul, smul_apply, smul_eq_mul]
 
 /-- If the Hecke function `f` is not zero on the coset of `t`, the inverse transpose of the
 component of `t` at `w₀` is an integral matrix. -/

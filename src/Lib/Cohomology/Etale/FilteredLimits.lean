@@ -15,6 +15,7 @@ import Mathlib.CategoryTheory.WithTerminal.Lemmas
 import Mathlib.Order.CompletePartialOrder
 import Mathlib.Tactic.Linter.HaveILetI
 import TauCeti.Algebra.Category.Ring.TestRing
+public import TauCeti.RingTheory.TestRing.SolutionClosed
 public import Lib.Cohomology.Etale.BijectiveComparisons
 import Lib.Cohomology.Etale.DenseSubfunctors
 
@@ -510,11 +511,7 @@ def IsSolution (a : ℕ → V) (x : V) : ℕ → Prop
 
 /-- Formal names for solutions over B: a term is an equation number o with a sequence of
 coefficients, each a polynomial over B in finitely many earlier terms. -/
-inductive SolutionName
-  /-- Builds a solution name from an equation number `o` and, for each `k`, a polynomial `P k` over
-  `B` in `n k` variables together with the `n k` solution names `t k` substituted into it. -/
-  | op (o : ℕ) (n : ℕ → ℕ) (P : ∀ k : ℕ, MvPolynomial (Fin (n k)) B)
-      (t : ∀ k : ℕ, Fin (n k) → SolutionName)
+abbrev SolutionName := TauCeti.TestRing.SolutionName B
 
 /-- g: W → V is injective, and every equation `New.Variety.Envelope.IsSolution` with coefficients in
 g(W) that has a solution in V has one in g(W). -/
@@ -529,27 +526,30 @@ variable {B g}
 satisfies the closure condition `New.Variety.Envelope.IsSolutionClosed`. -/
 lemma exists_isSolutionClosed (φ : B →+* V) :
     ∃ g : MvPolynomial (SolutionName B) B →+* V, g.comp C = φ ∧ IsSolutionClosed g.kerLift := by
-  -- Send the variable named `op o n P t` to a chosen solution of equation `o` with coefficients the
-  -- polynomials `P k` evaluated at the values of the names `t k`.
-  let val : SolutionName B → V :=
-    SolutionName.rec fun o _ P _ v ↦ Classical.epsilon fun x ↦ IsSolution
-    (fun k ↦ (P k).eval₂ φ (v k)) x o
-  refine ⟨eval₂Hom φ val, by simp, RingHom.kerLift_injective _, fun o ↦ ?_⟩
-  -- lift the coefficients to polynomials `a k`; each is a polynomial `P k` in finitely many names
-  refine mk_surjective.comp_left.forall.2 fun a h_sol ↦ ?_
-  choose n t _ P hP using fun k ↦ (a k).exists_fin_rename
-  use mk _ (X (.op o n P t))
-  simpa [val, hP, eval₂_rename, Function.comp_def] using! Classical.epsilon_spec h_sol
+  obtain ⟨g, hg, h_closed⟩ := TauCeti.TestRing.exists_isSolutionClosed φ
+  refine ⟨g, hg, h_closed.injective, fun o a h_solution ↦ ?_⟩
+  have h_equations (x : V) :
+      TauCeti.TestRing.IsSolution (g.kerLift ∘ a) x o ↔ IsSolution (g.kerLift ∘ a) x o := by
+    obtain _ | (_ | o) := o <;> simp [IsSolution]
+  obtain ⟨x, hx⟩ := h_closed.exists_solution o a (h_solution.imp fun x ↦ (h_equations x).mpr)
+  exact ⟨x, (h_equations _).mp hx⟩
+
+/-- Equation 4 has two coefficients: its constant term is `g a`, and its linear term
+is `g b * z`. -/
+private lemma isSolution_map_linear_iff (a b : W) (z : V) :
+    IsSolution (g ∘ fun k ↦ [a].getD k b) z 4 ↔ g a + g b * z = 0 := by
+  simp [IsSolution, Finset.sum_range_succ]
 
 /-- If g : W → V is solution-closed (`New.Variety.Envelope.IsSolutionClosed`), then g x divides
 g y in V exactly when x divides y in W. -/
 lemma IsSolutionClosed.map_dvd_iff (h : IsSolutionClosed g) {x y : W} : g x ∣ g y ↔ x ∣ y := by
   obtain ⟨hg_inj, hg_closed⟩ := h
   refine ⟨fun ⟨c, hc⟩ ↦ ?_, map_dvd g⟩
-  -- equation `4` for the coefficients `-y, x` is the linear equation `-y + x * z = 0` in `z`
-  obtain ⟨z, hz⟩ := hg_closed 4 (fun k ↦ [-y].getD k x)
-    ⟨c, by simp [IsSolution, Finset.sum_range_succ, hc]⟩
-  have h_eq : g (-y + x * z) = g 0 := by simpa [IsSolution, Finset.sum_range_succ] using hz
+  have h_linear := isSolution_map_linear_iff (g := g) (-y) x
+  have h_sol : g (-y) + g x * c = 0 := by rw [map_neg, hc, neg_add_cancel]
+  obtain ⟨z, hz⟩ := hg_closed 4 (fun k ↦ [-y].getD k x) ⟨c, (h_linear c).2 h_sol⟩
+  have h_eq : g (-y + x * z) = g 0 := by
+    simpa only [map_add, map_mul, map_zero] using (h_linear (g z)).1 hz
   exact ⟨z, neg_add_eq_zero.mp (hg_inj h_eq)⟩
 
 /-- If `g : W →+* V` is solution-closed (`IsSolutionClosed`: `g` is injective, and every equation of
@@ -687,7 +687,7 @@ lemma isRelAffine_ι_of_forall_map_mem_iff {U : Subfunctor Y}
   -- matching on the equation replaces `f` by the composite of `R → L` and `l`
   obtain ⟨⟨l⟩, ⟨⟩⟩ := unitPoints_le_range_reprMap L (Submonoid.closure N) B h_units
   have h_ker : span (algebraMap R L '' A) ≤ RingHom.ker l.hom :=
-    span_le.mpr (Set.forall_mem_image.mpr fun a ha ↦ by simpa using hfA a ha)
+    span_le.mpr (Set.forall_mem_image.mpr fun a ha ↦ hfA a ha)
   refine ⟨⟨ofHom (lift _ l.hom h_ker)⟩, ⟨rfl, SetCoe.ext (Y.map_comp_apply ..).symm⟩, ?_⟩
   -- uniqueness: `R → L` and `L → Q` are both epimorphisms of rings
   rintro ⟨g⟩ ⟨hg, -⟩

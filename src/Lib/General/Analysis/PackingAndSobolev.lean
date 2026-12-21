@@ -2,6 +2,7 @@ module
 
 public import Mathlib.Analysis.LocallyConvex.AbsConvexOpen
 public import Mathlib.Analysis.CStarAlgebra.Classes
+import TauCeti.Analysis.Normed.Module.SeparatedSum
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Algebra.Ring.IsFormallyReal
 import Mathlib.Analysis.InnerProductSpace.Calculus
@@ -91,23 +92,10 @@ at most `(5/m) ^ n`. -/
 lemma tsum_inv_pow_le_of_separated (hf : Pairwise fun i j : I ↦ m ≤ ‖f i - f j‖)
     (hf_ge : ∀ i : I, m ≤ ‖f i‖) {n : ℕ} (hn : finrank ℝ V + 2 ≤ n) :
     Summable (fun i : I ↦ ‖f i‖⁻¹ ^ n) ∧ ∑' i : I, ‖f i‖⁻¹ ^ n ≤ (5 / m) ^ n := by
-  -- Take `u i = ‖f i‖ / m`, `R = m`, `A = n` and `c = 1 + n / 2` in `tsum_le_of_separated`.
-  have hc : (n : ℝ) ≤ (1 + n * 2⁻¹) * (n - finrank ℝ V) := by
-    nlinarith only [show (finrank ℝ V : ℝ) + 2 ≤ n from mod_cast hn]
-  obtain ⟨h_summable, h_le⟩ := tsum_le_of_separated (u := fun i ↦ m⁻¹ * ‖f i‖) hm hm.le hf
-    (fun i ↦ (one_le_inv_mul₀ hm).2 (hf_ge i)) (fun i ↦ by simp [field]) (mod_cast by lia) hc
-  have h_scale (i : I) : (m⁻¹ * ‖f i‖) ^ (-(n : ℝ)) = m ^ n * ‖f i‖⁻¹ ^ n := by
-    simp [mul_pow, mul_comm]
-  -- Pull `m ^ n` out of the sum; the factor `1 + 2 * m / m` is `1 + 2`.
-  simp only [h_scale, tsum_mul_left, mul_div_cancel_right₀ _ hm.ne'] at h_summable h_le
-  refine ⟨(summable_mul_left_iff (pow_ne_zero n hm.ne')).1 h_summable, ?_⟩
-  rw [div_pow, le_div_iff₀' (by positivity)]
-  -- Bernoulli's inequality gives `1 + n / 2 ≤ (3 / 2) ^ n`, and `3 * (3 / 2) ≤ 5`.
-  calc m ^ n * ∑' i : I, ‖f i‖⁻¹ ^ n ≤ (1 + 2) ^ finrank ℝ V * (1 + n * 2⁻¹ : ℝ) := h_le
-    _ ≤ (1 + 2) ^ n * (1 + 2⁻¹) ^ n := by
-      grw [one_add_mul_le_pow (by norm_num) n, show finrank ℝ V ≤ n by lia]
-      norm_num
-    _ ≤ 5 ^ n := by grw [← mul_pow, show ((1 + 2) * (1 + 2⁻¹) : ℝ) ≤ 5 by norm_num]
+  simpa only [dist_zero_right] using
+    TauCeti.summable_and_tsum_inv_dist_pow_le_of_separated (x := (0 : V)) hm
+      (by simpa only [dist_eq_norm] using hf) (by simpa only [dist_zero_right] using hf_ge)
+      (by omega : finrank ℝ V < n)
 
 end Packing
 

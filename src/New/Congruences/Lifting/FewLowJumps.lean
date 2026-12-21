@@ -392,8 +392,8 @@ lemma relLength_deepConstants_le_sum_cost (hk : k.IsUnramified) {a : ℕ} {c' : 
         k.cost a s.snd * (k.f * S.jumpMultiplicity (i.stepBack a) s.fst) : ℕ) := by
   -- Induct on the set of steps left, taking the first step on the least line that is not yet at
   -- its target.
-  induction' h_steps : (S.jumpSet (i.stepBack a)).sigma fun u ↦ Ico (c a u) (c' a u)
-    using eraseInduction with I ih generalizing c
+  induction h_steps : (S.jumpSet (i.stepBack a)).sigma fun u ↦ Ico (c a u) (c' a u)
+    using eraseInduction generalizing c with | H I ih => ?_
   subst h_steps
   by_cases! h_left : ∀ v ∈ S.jumpSet (i.stepBack a), c' a v ≤ c a v
   · -- No step is left: the depth `c` implies the depth `c'`.

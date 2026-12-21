@@ -114,7 +114,7 @@ private lemma fderiv_sub_I_smul_eq_zero_of_eventually_eq_zero {F₁ F₂ : Type*
 
 namespace New.Variety
 
-open CategoryTheory Over OverMorphism AlgebraicGeometry NumberField IsLocalRing ThetaObject Obj
+open CategoryTheory Over OverMorphism AlgebraicGeometry NumberField IsLocalRing ThetaObject
   TorusModel Filter Cardinal IsGroupBaseChange LocallyOfFiniteType Set Submodule
   ModuliPoint
 
@@ -542,22 +542,24 @@ private lemma point_comp_proj_eq_of_torusModel (C : U.GraphClosure γ ν)
   have h_refl_b : ratConj (1 : GL D.Index E) b.reflection = (b.act (γ i).2).reflection := by
     simp [ratConj, act]
   have h_level : (b.act (γ i).2).frame⁻¹ * toFinGL 1 * b.frame = (γ i).2.val⁻¹ := by simp [act]
-  obtain ⟨hρ, χ, hχ_isog, hχ_lin, h_cls, h_tor, hχ⟩ :=
-    exists_isogeny (μ := μ) 1 h_refl_b e e' h_level (γ i).2.prop.2 (by simpa using h_scalar)
+  obtain ⟨χ, hχ⟩ :=
+    exists_isIsogenyOfMatrix (μ := μ) 1 h_refl_b e e' h_level (γ i).2.prop.2
+      (by simpa using h_scalar)
+  have : IsLinear χ := hχ.isLinear
   obtain ⟨ψ, hψ_pt, hψ_lin, hψ_sec⟩ :=
     h_pb.isGroupBaseChange.exists_hom_baseChange h_pb'.isGroupBaseChange (𝟙 _) χ
   have h_struct' (r : 𝓞 E) : x_y'.baseHom r = Φ v₀ r.val := by
-    simp [h_pb'.baseHom_eq_comp, hρ, ← m.baseHom_eq, h_pb.baseHom_eq_comp]
+    simp [h_pb'.baseHom_eq_comp, baseHom_eq_baseHom e e', ← m.baseHom_eq, h_pb.baseHom_eq_comp]
   obtain ⟨g', ℓ', d', Y', m', hm', h_refl'⟩ := exists_torusModel f_y' h_struct'
   -- Over the centre, `ψ` pulls back the Picard class of `x_y'` to `μ` times that of `x_y`.
   have hψ_cls : x_y'.lineBundle.picClass.pull ψ.left = μ • x_y.lineBundle.picClass :=
     picClass_pull_of_isPullbackAlong h_pb h_pb'
-      (by simpa [pointEquiv_apply] using congrArg Hom.left (hψ_pt (𝟙 _))) h_cls
+      (by simpa [pointEquiv_apply] using congrArg Hom.left (hψ_pt (𝟙 _))) hχ.pull_picClass
   obtain ⟨z, hz_π, -, hz_ℓ⟩ := exists_matrix_of_hom m m' ψ hμ_pos.ne' hψ_cls
   -- Both descriptions of `ψ` on torsion agree, and torsion determines an adelic matrix.
   have h_matrix : (γ i).2.val⁻¹ = g'⁻¹ * toFinGL z * g :=
     eq_inv_mul_toFinGL_mul_of_torsionPoint m m' hz_π fun w ↦ by
-      simp [hm, hm', hf_y', h_tor, hψ_sec]
+      simp [hm, hm', hf_y', hχ.torsionPoint_comp, hψ_sec]
   -- The component `i` of `t` is the point with frame `g'`, reflection `ℓ'` and the images under `z`
   -- of the marked vectors `P ∘ b.markedPoint`. By `z` it is isomorphic to the translate of our
   -- candidate by `(γ i).2`.
@@ -569,7 +571,7 @@ private lemma point_comp_proj_eq_of_torusModel (C : U.GraphClosure γ ν)
     rw [comp_left, ← reassoc_of% h_centre, he']
     -- `↓`: `hz_π` must rewrite before the other lemmas
     simp [fibrePower_ext_iff, ← h_pb'.comp_toFamily, ↓← hz_π, pullSection_comp_assoc, act,
-      hm', hf_y', hP, hψ_sec, hχ, h_pb']
+      hm', hf_y', hP, hψ_sec, hχ.π_comp, h_pb']
   refine (C.point_comp_proj _ i).trans (ext ((isPointOf_datumPoint.eq_iff h_pt).mpr ⟨z, ?_⟩))
   exact isLevelIso_act_of_inv_eq _ h_matrix hz_ℓ fun j ↦ rfl
 

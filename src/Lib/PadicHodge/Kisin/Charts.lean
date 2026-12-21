@@ -4,25 +4,15 @@ public import Mathlib.Algebra.CharP.Subring
 public import Mathlib.RingTheory.Polynomial.DegreeLT
 public import Mathlib.RingTheory.PowerSeries.Basic
 public import TauCeti.Algebra.CharP.Frobenius.Fixed
-import Mathlib.Algebra.GroupWithZero.Submonoid.CancelMulZero
-import Mathlib.RingTheory.Coalgebra.IsFrobenius
-import Mathlib.RingTheory.Henselian
-import Mathlib.RingTheory.HopfAlgebra.Basic
-import Mathlib.RingTheory.PiTensorProduct
-import Mathlib.RingTheory.PowerSeries.Expand
-import Mathlib.RingTheory.PowerSeries.Ideal
-import Mathlib.RingTheory.PowerSeries.WeierstrassPreparation
-import Mathlib.RingTheory.RegularLocalRing.Defs
-import TauCeti.NumberTheory.Padics.Complex.Basic
+import TauCeti.NumberTheory.Padics.Complex.FixedSubalgebra
+import TauCeti.RingTheory.AdicCompletion.Perfection
 import TauCeti.RingTheory.IntegralClosure.AbsolutelyIntegrallyClosed
-import TauCeti.RingTheory.Perfectoid.Chart.Ring
-import TauCeti.RingTheory.Perfectoid.ShiftedFontaineTheta
-import TauCeti.RingTheory.PowerSeries.Adic.Complete
-import TauCeti.RingTheory.PowerSeries.Trunc
+import TauCeti.RingTheory.Perfectoid.Chart.Existence
+import TauCeti.RingTheory.Perfectoid.Chart.Frobenius
+import TauCeti.RingTheory.Perfectoid.Chart.Invariance
+import TauCeti.RingTheory.Perfectoid.Chart.Local
 import TauCeti.RingTheory.WittVector.FiniteField
-import TauCeti.RingTheory.WittVector.Frobenius.Basic
 public import Lib.PadicHodge.PeriodRings.CrystallineRings
-import Lib.General.Topology
 import Lib.PadicHodge.PeriodRings.DeRhamPeriods
 
 /-!
@@ -82,7 +72,7 @@ open Period Set Ideal NeZero Witt WittVector
 
 section Chart
 
-open Ainf Fact IsLocalRing PowerSeries WithIdeal
+open Ainf Fact IsLocalRing PowerSeries PreTilt TauCeti.WittVector
 
 variable {p : ℕ} [ThePrime p] (f : ℕ+)
 
@@ -145,33 +135,8 @@ that is `I`-adically complete: some map of `Λ`-algebras `Λ⟦X⟧ → R` sends
 lemma exists_algHom_X_eq (Λ : Type*) {R : Type*} [CommRing Λ] [CommRing R] [Algebra Λ R]
     {I : Ideal R} [h : IsAdicComplete I R] {z : R} (hz : z ∈ I) :
     ∃ e : Λ⟦X⟧ →ₐ[Λ] R, e X = z := by
-  -- With the `I`-adic topology on `R` and the discrete one on `Λ`, the element `z` is
-  -- topologically nilpotent in a complete separated ring, so power series can be evaluated at it.
-  let withIdeal_R : WithIdeal R := ⟨I⟩
-  let uniformSpace_Λ : UniformSpace Λ := ⊥
-  obtain ⟨h_complete, h_t2⟩ : CompleteSpace R ∧ T2Space R :=
-    (IsAdic.isAdicComplete_iff (by rfl)).mp h
-  have h_smul : ContinuousSMul Λ R := DiscreteTopology.instContinuousSMul Λ R
-  exact ⟨aeval (isTopologicallyNilpotent_of_mem hz), by simp [coe_aeval]⟩
-
-/-- The untilt of the reduction modulo `p` of `ev (X ^ e * A + p)` divides `p` in `OC`. Modulo
-`p`, `ev (X ^ e * A + p)` reduces to `u ^ e` times a unit, so its untilt is `x ^ e` times a unit,
-which divides `p` since `x ^ e * v = -p`. -/
-private lemma untilt_constantCoeff_pow_mul_add_p_dvd {f : ℕ+}
-    {ev : (WittFq f)⟦X⟧ →ₐ[WittFq f] Ainf} {u : OFlat} {x : OC} {e : ℕ} {v : OCˣ}
-    (hev : ev X = teichmuller p u) (hu : u.untilt = x) (h : x ^ e * v = -p)
-    (A : (WittFq f)⟦X⟧ˣ) :
-    (WittVector.constantCoeff (ev (X ^ e * A.val + p.cast))).untilt ∣ p := by
-  have h_u : WittVector.constantCoeff (teichmuller p u) = u := by simp
-  -- Without `-constantCoeff_apply`, simp turns `constantCoeff` into `coeff 0` and stops there.
-  have h_coeff : (WittVector.constantCoeff (ev (X ^ e * A.val + p.cast))).untilt =
-      x ^ e * (WittVector.constantCoeff (ev A.val)).untilt := by
-    simp [hev, h_u, hu, -constantCoeff_apply, p_dvd_iff.mp]
-  -- `IsUnit.map` through `untilt`, `constantCoeff` and `ev` needs a discharger depth of 4.
-  have hA_unit : IsUnit (WittVector.constantCoeff (ev A.val)).untilt := by
-    simp (maxDischargeDepth := 4) [-constantCoeff_apply, IsUnit.map]
-  rw [h_coeff]
-  exact hA_unit.mul_right_dvd.mpr ⟨-(v : OC), by simp [h]⟩
+  exact ⟨{ toRingHom := adicEval₂Hom (algebraMap Λ R) I hz
+           commutes' := adicEval₂Hom_C (algebraMap Λ R) I hz }, adicEval₂Hom_X _ I hz⟩
 
 /-- Existence of charts. A chart consists of `f`, a `Λ`-algebra map `ev : Λ⟦X⟧ → Ainf` with
 `Λ = WittFq f`, an exponent `e`, a unit series `A` and `ϖ^♭ ∈ O^♭` (the field `varpiFlat`), such
@@ -191,33 +156,23 @@ lemma exists_chart_of_pow_mul_eq_neg (f : ℕ+) {x : OC} {e : ℕ} (v : OCˣ) (h
         c.varpiFlat.untilt = x ∧
         c.e = e ∧
         c.unitSeries ≍ A := by
-  -- Write `x = u^♯` and evaluate power series at `z = [u]`; the generator of `ker θ` is the
-  -- value of `E₀ = X ^ e * A + p`.
-  obtain ⟨u, hu⟩ : ∃ u : OFlat, u.untilt = x := Variety.untilt_surjective_of_isAbsIntegrallyClosed x
-  -- `[u]` is not a unit, or else `x ^ e * v = -p` would be one.
-  have h_nonunit : ¬IsUnit (teichmuller p u : Ainf) := by
-    intro h_unit
-    have hx_unit : IsUnit x := by simpa [hu] using h_unit.map theta
-    have hp_unit : IsUnit (p : OC) := by simpa [h] using (hx_unit.pow e).mul v.isUnit
-    have hp_nonunit : ¬IsUnit (p : OC) := out
-    exact hp_nonunit hp_unit
-  have h_complete : IsAdicComplete (span {teichmuller p u}) Ainf :=
-    isAdicComplete_span_singleton h_nonunit
-  obtain ⟨ev, hev⟩ : ∃ ev : (WittFq f)⟦X⟧ →ₐ[WittFq f] Ainf, ev X = teichmuller p u :=
-    exists_algHom_X_eq (WittFq f) (Ideal.mem_span_singleton_self (teichmuller p u))
-  refine ⟨ev, by simp [hev, hu], fun A hA ↦ ?_⟩
-  let E₀ : (WittFq f)⟦X⟧ := X ^ e * A.val + p.cast
-  have h_ker : theta (ev E₀) = 0 := by simp [E₀, hev, hu, hA, h]
-  -- An element of `ker θ` whose reduction modulo `p` has an untilt dividing `p` generates `ker θ`.
-  have h_assoc : Associated (ev E₀) xi :=
-    associated_of_dvd_dvd
-      (dvd_of_theta_eq_zero_of_untilt_dvd h_ker
-        (untilt_constantCoeff_pow_mul_add_p_dvd hev hu h A) (by simp))
-      (theta_eq_zero_iff_xi_dvd.mp h_ker)
-  let chart : Chart :=
-    { f := f, seriesMap := ev, unitSeries := A, not_isUnit_z := by rwa [hev]
-      varpiFlat := u, e := e, associated_xi := h_assoc, seriesMap_X := hev }
-  exact ⟨chart, rfl, .rfl, hu, rfl, .rfl⟩
+  obtain ⟨u, rfl⟩ := Variety.untilt_surjective_of_isAbsIntegrallyClosed (p := p) x
+  have : IsAdicComplete (span {u}) (PreTilt OC p) := isAdicComplete_span_singleton_of_dvd_untilt_pow
+    (v.isUnit.dvd_mul_right.mp (h ▸ dvd_neg.mpr dvd_rfl))
+  let ev : (WittFq f)⟦X⟧ →ₐ[WittFq f] Ainf :=
+    { toRingHom := kisinMap p (flatFq f).subtype u, commutes' := fun _ ↦ kisinMap_C _ u }
+  exact open TauCeti.Perfectoid.Chart in
+    ⟨ev, (congrArg theta (kisinMap_X _ u)).trans (fontaineTheta_teichmuller u), fun A hA ↦ by
+      let c := ofUntiltPowMulEqNeg f.ne_zero h (unitSeries := A) hA
+      have hX : ev X = c.z := (kisinMap_X _ u).trans (ofUntiltPowMulEqNeg_z f.ne_zero h A hA).symm
+      have hE_eq : ev (X ^ e * A.val + p.cast) = c.E := by
+        rw [map_add, map_mul, map_pow, map_natCast, hX, c.E_def,
+          show c.e = e from ofUntiltPowMulEqNeg_e f.ne_zero h A hA, show c.seriesMap c.unitSeries =
+            ev A.val from (RingHom.congr_fun (ofUntiltPowMulEqNeg_seriesMap ..) _).trans
+              (congrArg (fun U : _ˣ ↦ ev U.val) (ofUntiltPowMulEqNeg_unitSeries ..))]
+      exact ⟨⟨f, ev, A, hX.symm ▸ c.not_isUnit_z, u, e, hE_eq.symm ▸
+        Ideal.span_singleton_eq_span_singleton.mp (c.ker_fontaineTheta_eq_span_E.symm.trans
+          ker_theta_eq_span_xi), kisinMap_X _ u⟩, rfl, .rfl, rfl, rfl, .rfl⟩⟩
 
 /-- The ring `WittFq f` of Witt vectors of the field with `p ^ f` elements is a finite
 `ℤ_p`-module. -/
@@ -288,6 +243,9 @@ def IsChartOf (j : Γ →* Gp p) : Prop := ∀ g : Gp p, c.FixesThetaZ g → g �
 /-- The element `z` is the Teichmüller lift `[ϖ♭]` of `c.varpiFlat`. -/
 lemma z_eq_teichmuller : c.z = teichmuller p c.varpiFlat := c.seriesMap_X
 
+/-- Packages a local Kisin `Chart` as a `TauCeti.Perfectoid.Chart`: using `c.associated_xi`,
+the ideal generated by `xi` (the kernel of `fontaineTheta`) equals the ideal generated by
+`teichmuller p c.varpiFlat ^ c.e * c.seriesMap.toRingHom c.unitSeries + p`. -/
 private def toTauCeti : TauCeti.Perfectoid.Chart p OC c.f where
   f_ne_zero := c.f.ne_zero
   seriesMap := c.seriesMap.toRingHom
@@ -301,6 +259,15 @@ private def toTauCeti : TauCeti.Perfectoid.Chart p OC c.f where
         Ideal.span {teichmuller p c.varpiFlat ^ c.e * c.seriesMap.toRingHom c.unitSeries + p} := by
       simpa [c.seriesMap_X] using Ideal.span_singleton_eq_span_singleton.mpr c.associated_xi.symm
     exact ker_theta_eq_span_xi.trans h2
+
+private def toTauCetiS : c.S ≃+* c.toTauCeti.S :=
+  ⟨⟨fun s ↦ ⟨s.1, c.toTauCeti.mem_S.mpr s.2⟩, fun s ↦ ⟨s.1, c.toTauCeti.mem_S.mp s.2⟩,
+    fun _ ↦ rfl, fun _ ↦ rfl⟩, fun _ _ ↦ rfl, fun _ _ ↦ rfl⟩
+
+private lemma map_maxIdeal :
+    c.maxIdeal.map (c.toTauCetiS : c.S →+* c.toTauCeti.S) = maximalIdeal c.toTauCeti.S := by
+  rw [c.toTauCeti.maximalIdeal_S, Ideal.map_span, image_pair, map_natCast]
+  congr 3; exact Subtype.ext (c.z_eq_teichmuller.trans c.toTauCeti.z_def.symm)
 
 /-- The exponent `e` of a chart is not zero. -/
 instance : NeZero c.e := ⟨c.toTauCeti.e_ne_zero⟩
@@ -362,26 +329,13 @@ lemma exists_eq_const_add_z_mul (s : c.S) :
 
 /-- The ideal `(p, z)` of the ring `S` of a chart is maximal. -/
 instance : c.maxIdeal.IsMaximal := by
-  -- The maximal ideal of the power series ring is `(p, X)`; transport it along `c.seriesEquiv`.
-  have h_const :
-      span {(p : WittFq c.f)} = (maximalIdeal (WittFq c.f)⟦X⟧).map PowerSeries.constantCoeff :=
-    (irreducible p).maximalIdeal_eq.symm.trans
-      (map_maximalIdeal_of_surjective (PowerSeries.constantCoeff : (WittFq c.f)⟦X⟧ →+* _)
-        constantCoeff_surj).symm
-  have h_max : maximalIdeal (WittFq c.f)⟦X⟧ = span {X, C (p : WittFq c.f)} := by
-    simpa using eq_span_insert_X_of_X_mem_of_span_eq prime_X.not_isUnit h_const
-  have h_map : (maximalIdeal (WittFq c.f)⟦X⟧).map
-      (c.seriesEquiv.toRingEquiv : (WittFq c.f)⟦X⟧ →+* c.S) = c.maxIdeal := by
-    simp [h_max, pair_comm X, map_span, seriesEquiv_X]
-  rw [← h_map]
-  exact map_isMaximal_of_equiv c.seriesEquiv.toRingEquiv
+  have := map_isMaximal_of_equiv c.toTauCetiS.symm (p := maximalIdeal c.toTauCeti.S)
+  rwa [← c.map_maxIdeal, Ideal.map_map, RingEquiv.symm_comp, Ideal.map_id] at this
 
 /-- The ring `S` of a chart is complete and separated for its maximal ideal `(p, z)`. -/
 instance : IsAdicComplete c.maxIdeal c.S := by
-  let e := c.seriesEquiv.toRingEquiv
-  rw [← Ideal.map_comap_of_surjective e.toRingHom e.surjective c.maxIdeal,
-    eq_maximalIdeal (c.maxIdeal.comap_isMaximal_of_surjective e.toRingHom e.surjective)]
-  exact (IsAdicComplete.congr_ringEquiv _ e).mpr inferInstance
+  exact (IsAdicComplete.congr_ringEquiv c.maxIdeal c.toTauCetiS).mp <|
+    (c.map_maxIdeal.trans c.toTauCeti.maximalIdeal_S) ▸ c.toTauCeti.isAdicComplete_S
 
 /-- The `m`-th power of the maximal ideal `(p, z)` of `S`, acting on `Ainf`, is the `m`-th power of
 the ideal `(p, z)` of `Ainf`, seen as an `S`-submodule. -/
@@ -472,54 +426,10 @@ lemma dvd_iff_coe_dvd {a b : c.S} : a ∣ b ↔ a.val ∣ b := by
 
 /-! ### Frobenius, the Galois action and Weierstrass division -/
 
-/-- Two ring maps from a power series ring agree if they agree on constants and
-the variable, and the target is separated for the ideal generated by the image of the variable. -/
-private lemma powerSeries_ringHom_ext_of_isHausdorff {Λ R : Type*} [CommRing Λ] [CommRing R]
-    {f g : Λ⟦X⟧ →+* R} [IsHausdorff (Ideal.span {f X}) R]
-    (hC : ∀ a : Λ, f (C a) = g (C a)) (hX : f X = g X) : f = g := by
-  -- Agreement on polynomials gives agreement on each truncation of a series.
-  have h_poly : f.comp Polynomial.coeToPowerSeries.ringHom =
-      g.comp Polynomial.coeToPowerSeries.ringHom :=
-    Polynomial.ringHom_ext (fun a ↦ by simpa using hC a) (by simpa using hX)
-  ext F
-  refine eq_of_forall_pow_dvd_sub (f X) fun n ↦ ?_
-  have h_trunc : f (trunc n F : Λ⟦X⟧) = g (trunc n F : Λ⟦X⟧) :=
-    DFunLike.congr_fun h_poly (trunc n F)
-  -- Both tails are multiples of the same power of the image of X.
-  have h_tail := X_pow_dvd_sub_trunc n F
-  have h_f : f X ^ n ∣ f F - f (trunc n F : Λ⟦X⟧) := by simpa using map_dvd f h_tail
-  have h_g : f X ^ n ∣ g F - g (trunc n F : Λ⟦X⟧) := by simpa [← hX] using map_dvd g h_tail
-  have h_diff := dvd_sub h_f h_g
-  rwa [h_trunc, sub_sub_sub_cancel_right] at h_diff
-
-/-- Frobenius on the values of a chart acts on the coefficients by Witt Frobenius
-and substitutes `X ^ p` for `X`. -/
-private lemma frobEnd_seriesMap (q : (WittFq c.f)⟦X⟧) :
-    frobEnd (c.seriesMap q) =
-      c.seriesMap (expand p out (PowerSeries.map WittVector.frobenius q)) := by
-  let σ : WittFq c.f →+* WittFq c.f := WittVector.frobenius
-  let F : (WittFq c.f)⟦X⟧ →+* Ainf := frobEnd.comp c.seriesMap.toRingHom
-  let G : (WittFq c.f)⟦X⟧ →+* Ainf :=
-    c.seriesMap.toRingHom.comp ((expand p out).toRingHom.comp (PowerSeries.map σ))
-  have hFX : F X = c.seriesMap X ^ p := by simp [F, c.seriesMap_X, frobEnd_teichmuller]
-  have hGX : G X = c.seriesMap X ^ p := by simp [G]
-  have h_consts (a : WittFq c.f) : F (C a) = G (C a) := by
-    change frobEnd (c.seriesMap (C a)) =
-      c.seriesMap (expand p out (PowerSeries.map σ (C a)))
-    rw [PowerSeries.map_C, PowerSeries.expand_C, C_eq_algebraMap, C_eq_algebraMap,
-      AlgHom.commutes, AlgHom.commutes, frobEnd_eq_frobenius]
-    exact (WittVector.map_frobenius (flatFq c.f).subtype a).symm
-  have hFX_not_unit : ¬IsUnit (F X) := by rw [hFX]; simp [c.not_isUnit_z, NeZero.ne]
-  have : IsAdicComplete (span {F X}) Ainf := isAdicComplete_span_singleton hFX_not_unit
-  have h_eq : F = G := powerSeries_ringHom_ext_of_isHausdorff h_consts (hFX.trans hGX.symm)
-  exact DFunLike.congr_fun h_eq q
-
 /-- The Frobenius φ of A_inf maps the ring S of a chart into itself. -/
 lemma frobEnd_mem (s : c.S) : frobEnd s.val ∈ c.S := by
-  obtain ⟨q, hq⟩ := s.property
-  change c.seriesMap q = s.val at hq
-  rw [← hq, c.frobEnd_seriesMap q]
-  exact ⟨_, rfl⟩
+  rw [frobEnd_eq_frobenius]
+  exact c.toTauCeti.mem_S.mp (c.toTauCeti.frobenius_mem_S (c.toTauCeti.mem_S.mpr s.prop))
 
 /-- For a chart, the ring endomorphism of S obtained by restricting the Frobenius φ of A_inf. -/
 def φ : c.S →+* c.S := (frobEnd.comp c.S.val.toRingHom).codRestrict c.S c.frobEnd_mem
@@ -542,6 +452,13 @@ lemma phi_pow_z (n : ℕ) : (c.φ ^ n) c.z = c.z ^ p ^ n := by
   apply Subtype.ext
   simp [coe_phi_pow, z_eq_teichmuller, -RingHom.coe_pow]
 
+private lemma coe_frobE_eq (n : ℕ) : (c.frobE n).val = (c.toTauCeti.frobE n).val := by
+  rw [c.toTauCeti.coe_frobE, frobE, c.coe_phi_pow,
+    show frobEnd = WittVector.frobenius from RingHom.ext frobEnd_eq_frobenius,
+    show c.E.val = c.toTauCeti.E by rw [c.toTauCeti.E_def, c.toTauCeti.z_def,
+      show c.E.val = c.S.val c.E from rfl, E, map_add, map_mul, map_pow, map_natCast,
+      show c.S.val c.z = _ from c.z_eq_teichmuller]; rfl]
+
 /-- The element φ^n E is congruent to p modulo z. -/
 lemma z_dvd_frobE_sub_p (n : ℕ) : c.z ∣ c.frobE n - p := by
   -- Apply `φ^n` to `z ∣ E - p`; it sends `z` to `z ^ p ^ n`.
@@ -554,19 +471,8 @@ for every s in the ring S of the chart. -/
 lemma dvd_smul_sub_of_fixesLambda {g : Gp p} {d : Ainf} (hz : d ∣ g • c.z.val - c.z)
     (hg : FixesLambda c.f g) (s : c.S) :
     d ∣ g • s - s := by
-  -- Successive approximation along `z`: writing `s = a + z * t` with a constant `a`, one has
-  -- `g • s - s = (g • z - z) * g • t + z * (g • t - t)`, and `Ainf` is `z`-adically complete.
-  have h_complete : IsAdicComplete (span {c.seriesMap X}) Ainf :=
-    isAdicComplete_span_singleton c.not_isUnit_z
-  have step (s : c.S) :
-      ∃ n : Ainf, ∃ t : c.S, g • s.val - s = d * n + c.seriesMap X • (g • t.val - t) := by
-    obtain ⟨a, t, hs⟩ := c.exists_eq_const_add_z_mul s
-    obtain ⟨n, hn⟩ : d ∣ (g • c.z.val - c.z) * g • t.val := hz.mul_right (g • t.val)
-    exact ⟨n, t, by simp [hs, ← hn, hg, sub_mul, z, mul_sub]⟩
-  obtain ⟨n, hn⟩ : ∃ n : Ainf, d * n = g • s.val - s :=
-    mem_range_of_approx (.mulLeft d) (mul_smul_comm (c.seriesMap X) d)
-      (fun s : c.S ↦ g • s.val - s) step s
-  exact Dvd.intro n hn
+  exact c.toTauCeti.dvd_map_sub (MulSemiringAction.toRingHom (Gp p) Ainf g) hg
+    (c.z_eq_teichmuller.trans c.toTauCeti.z_def.symm ▸ hz) (c.toTauCeti.mem_S.mpr s.prop)
 
 /-- If `g` in the Galois group `Gp p` fixes the constants `Λ` in `Ainf` pointwise and fixes `θ z`,
 then `g` fixes `θ s` for every `s` in the ring `S` of the chart. -/
@@ -586,32 +492,14 @@ S. For s in S and N = p^n e, there is a unique polynomial r over Λ of degree < 
 `(WittFq c.f)[X]_N`) with φ^n E dividing s − r(z) in S. -/
 lemma weierstrass_division (n : ℕ) {N : ℕ} (hN : p ^ n * c.e = N) (s : c.S) :
     ∃! r : (WittFq c.f)[X]_N, c.frobE n ∣ s - r.val.aeval c.z := by
-  -- Transport along `c.seriesEquiv` to power series over `WittFq c.f` and divide by the series `G`
-  -- that corresponds to `φ^n E`.
-  let G : (WittFq c.f)⟦X⟧ := c.seriesEquiv.symm (c.frobE n)
-  have hp : (p : (ResidueField (WittFq c.f))⟦X⟧) = 0 := by
-    simpa using congrArg C
-      ((residue_eq_zero_iff (p : WittFq c.f)).mpr (irreducible p).not_isUnit)
-  -- `φ^n E = z ^ N * φ^n A + p`, with `A` the unit series of the chart. Here and below the power
-  -- `c.φ ^ n` is kept as a ring map (`-RingHom.coe_pow`), so that `phi_pow_z`, `IsUnit.map` apply.
-  have h_frobE : c.frobE n = c.z ^ N * (c.φ ^ n) (c.seriesEquiv c.unitSeries) + p := by
-    rw [frobE, E, RingHom.map_add, RingHom.map_mul, map_pow, phi_pow_z, map_natCast, ← pow_mul, hN]
-  -- Modulo `p` the series `G` is `X ^ N` times a unit, so its order is `N`.
-  obtain ⟨hG, rfl⟩ : G.map (residue _) ≠ 0 ∧ (G.map (residue _)).order.toNat = N := by
-    simp [G, h_frobE, order_mul, hp, order_zero_of_isUnit, IsUnit.ne_zero, IsUnit.map,
-      -RingHom.coe_pow]
-  have h_iff (r : (WittFq c.f)[X]) :
-      c.frobE n ∣ s - r.aeval c.z ↔ ∃ q : (WittFq c.f)⟦X⟧, c.seriesEquiv.symm s = G * q + r := by
-    simp [G, ← map_dvd_iff c.seriesEquiv.symm, map_sub c.seriesEquiv.symm, -map_sub,
-      ← aeval_algHom_apply, dvd_def, sub_eq_iff_eq_add,
-      aeval_def X, eval₂_C_X_eq_coe]
-  -- `WittFq c.f` is complete for its maximal ideal `(p)`, so Weierstrass division applies.
-  obtain ⟨q, r, H⟩ := exists_isWeierstrassDivision (c.seriesEquiv.symm s) hG
-  -- The remainder `r` works, and any other remainder is a second Weierstrass division.
-  refine ⟨⟨r, mem_degreeLT.mpr H.degree_lt⟩, (h_iff r).mpr ⟨q, H.eq_mul_add⟩, fun r' hr' ↦ ?_⟩
-  obtain ⟨q', hq'⟩ := (h_iff r'.val).mp hr'
-  obtain ⟨-, hr_eq⟩ : q = q' ∧ r = r'.val := H.elim hG ⟨mem_degreeLT.mp r'.property, hq'⟩
-  exact Subtype.ext hr_eq.symm
+  subst hN; have hp : (p : OC) ≠ 0 := by simp [NeZero.ne]
+  refine (existsUnique_congr fun r ↦ by
+    rw [← map_dvd_iff c.toTauCetiS, c.toTauCetiS.map_sub,
+      show c.toTauCetiS (c.frobE n) = c.toTauCeti.frobE n from Subtype.ext (c.coe_frobE_eq n),
+      show c.toTauCetiS (r.val.aeval c.z) = c.toTauCeti.seriesEquiv hp (r.val : (WittFq c.f)⟦X⟧)
+        from Subtype.ext <| (congrArg Subtype.val (algHom_coe_eq_aeval c.seriesEquiv.toAlgHom
+          r.val).symm).trans (c.toTauCeti.coe_seriesEquiv_apply hp _).symm]; rfl).mpr
+    (c.toTauCeti.existsUnique_frobE_dvd_sub hp n (c.toTauCetiS s))
 
 /-- Every `s` in `S` is congruent modulo `φ^n E` to a combination of `1, z, …, z ^ (N - 1)` with
 coefficients in `Λ`, where `N = p ^ n * e`. -/
@@ -688,13 +576,8 @@ lemma thetaPhiInv_smul (g : Gp p) : ∀ a : Ainf, thetaPhiInv n (g • a) = g �
 /-- An element a of `Ainf` is divisible by φ^n E if and only if it lies in the kernel of θ ∘
 φ^{-n}. -/
 lemma frobE_dvd_iff {c : Chart} {n : ℕ} {a : Ainf} : (c.frobE n).val ∣ a ↔ thetaPhiInv n a = 0 := by
-  have hE : RingHom.ker theta = Ideal.span {c.E.val} :=
-    ker_theta_eq_span_xi.trans (Ideal.span_singleton_eq_span_singleton.mpr c.associated_E_xi.symm)
-  rw [Chart.frobE, c.coe_phi_pow, ← RingEquiv.coe_ofBijective frobEnd frobEnd_bijective,
-    ← RingAut.coe_pow, show ofBijective frobEnd frobEnd_bijective =
-      WittVector.frobeniusEquiv p (PreTilt OC p) from RingEquiv.ext frobEnd_eq_frobenius,
-    thetaPhiInv_eq_fontaineThetaShifted]
-  exact TauCeti.WittVector.frobeniusEquiv_pow_dvd_iff_fontaineThetaShifted_eq_zero hE n
+  rw [c.coe_frobE_eq, c.toTauCeti.coe_frobE_eq_frobeniusEquiv_pow]
+  exact thetaPhiInv_eq_fontaineThetaShifted n ▸ c.toTauCeti.frobeniusEquiv_pow_E_dvd_iff n
 
 /-- An element of A_inf that every θ ∘ φ^{−n} kills is zero: the ideal of such elements is
 saturated for p, and its elements vanish modulo p. -/
@@ -724,43 +607,21 @@ lemma exists_frobE_dvd_sub_of_dvd (f : Ainf →ₗ[c.S] c.S) (α : c.S) (r : Ain
 the ring S of the chart. -/
 abbrev thetaPhiInvS : c.S →ₐ[ℤ_[p]] ℂ_[p] := toPadicIntAlgHom ((thetaPhiInv n).comp c.S.val)
 
+private lemma isIntegral_of_mem_thetaPhiInvS {x : ℂ_[p]} (hx : x ∈ (c.thetaPhiInvS n).range) :
+    IsIntegral ℚ_[p] x :=
+  (IsIntegral.of_mem_of_fg _ (Submodule.fg_range ((c.thetaPhiInvS n).toLinearMap ∘ₗ
+    (Fintype.linearCombination _ fun i : Fin (p ^ n * c.e) ↦ c.z ^ i.val).restrictScalars ℤ_[p])
+    |>.of_le <| forall_mem_range.mpr fun t ↦ let ⟨w, hw⟩ := c.exists_dvd_sub_sum_z_pow n rfl t
+    ⟨w, congrArg (fun z : OC ↦ (z : ℂ_[p]))
+      ((sub_mem_ker_iff _).mp (frobE_dvd_iff.mp (c.dvd_iff_coe_dvd.mp hw))).symm⟩) _ hx).tower_top
+
 /-- Let K be a Q_p-subalgebra of C_p and y in Q̄_p. If every g in G_p fixing all those
 θφ^{−n}(s), n ≥ 0, s in S, that lie in K also fixes y, then y lies in K. -/
 lemma mem_of_fixed_thetaPhiInvS {K : Subalgebra ℚ_[p] ℂ_[p]} {y : PadicAlgCl p}
     (h : ∀ g : Gp p, (∀ n : ℕ, ∀ x ∈ (c.thetaPhiInvS n).range, x ∈ K → g • x = x) → g y = y) :
     ↑y ∈ K := by
-  -- By Galois theory it suffices that every `g` fixing the algebraic elements of `K` fixes `y`;
-  -- such a `g` fixes each `x ∈ K` in the range of `c.thetaPhiInvS n`, because `x` is algebraic.
-  let L : IntermediateField ℚ_[p] (PadicAlgCl p) :=
-    subalgebraEquivIntermediateField (K.comap (algHom ℚ_[p] (PadicAlgCl p) ℂ_[p]))
-  suffices hy : y ∈ IntermediateField.fixedField L.fixingSubgroup from
-    (InfiniteGalois.fixedField_fixingSubgroup L).le hy
-  intro g
-  refine h g fun n x hx hxK ↦ ?_
-  -- The range of `c.thetaPhiInvS n` is finite over `ℤ_[p]`: dividing by `c.frobE n`, which is
-  -- killed, leaves a polynomial in `c.z` of degree less than `p ^ n * c.e` over the finite
-  -- `WittFq c.f`.
-  let poly : (Fin (p ^ n * c.e) → WittFq c.f) →ₗ[WittFq c.f] c.S :=
-    Fintype.linearCombination _ fun i ↦ c.z ^ i.val
-  have h_rem (t : c.S) :
-      ∃ w : Fin (p ^ n * c.e) → WittFq c.f, c.thetaPhiInvS n (poly w) = c.thetaPhiInvS n t := by
-    obtain ⟨w, hw⟩ : ∃ w : Fin (p ^ n * c.e) → WittFq c.f,
-        c.frobE n ∣ t - ∑ i : Fin (p ^ n * c.e), w i • c.z ^ i.val :=
-      c.exists_dvd_sub_sum_z_pow n rfl t
-    have h_ker : thetaPhiInv n (t.val - (poly w).val) = 0 :=
-      frobE_dvd_iff.mp (c.dvd_iff_coe_dvd.mp hw)
-    have h_eq : thetaPhiInv n t.val = thetaPhiInv n (poly w).val := (sub_mem_ker_iff _).mp h_ker
-    exact ⟨w, congrArg (fun z : OC ↦ (z : ℂ_[p])) h_eq.symm⟩
-  have h_fg : (c.thetaPhiInvS n).range.toSubmodule.FG :=
-    (Submodule.fg_range ((c.thetaPhiInvS n).toLinearMap ∘ₗ poly.restrictScalars ℤ_[p])).of_le
-      (forall_mem_range.mpr h_rem)
-  obtain ⟨x', rfl⟩ : x ∈ (algebraMap (PadicAlgCl p) ℂ_[p]).range :=
-    Variety.IsAbsIntegrallyClosed.mem_range_of_isIntegralElem
-      (IsIntegral.of_mem_of_fg _ h_fg _ hx).tower_top
-  -- `g` fixes `x'`, which lies in the field of `K`.
-  have h_fix : (g : Gp p) x' = x' := g.property ⟨x', hxK⟩
-  exact (UniformSpace.Completion.algEquiv_smul_coe (g : Gp p) x').trans
-    (congrArg (algebraMap (PadicAlgCl p) ℂ_[p]) h_fix)
+  exact PadicComplex.mem_subalgebra_of_forall_fixed fun g hg ↦ h g fun n x hx hxK ↦
+    hg x hxK (c.isIntegral_of_mem_thetaPhiInvS n hx)
 
 /-- Let `z ∈ O_C` and let `a` be a nonzero element of `ℤ_[p]`. If `a • z` is the value of some
 `s ∈ c.S` under `thetaPhiInv n`, then so is `z`: the retraction `c.coord₀` lets us divide by `a`
@@ -788,70 +649,31 @@ private lemma exists_thetaPhiInv_eq_of_smul_eq {a : ℤ_[p]} (ha : a ∈ ℤ_[p]
   rw [← algebraMap_smul ℚ_[p] a, ← algebraMap_smul ℚ_[p] a] at h_smul
   exact smul_right_injective ℂ_[p] (by simpa using ne_zero ha) h_smul
 
-/-- Any algebraic `p`-adic element `x` fixed by every `g ∈ G_p` fixing `c.S` pointwise has a
-nonzero `ℤ_[p]`-multiple that eventually lies in the image of `thetaPhiInv n` on `c.S`. -/
-private lemma eventually_exists_thetaPhiInv_eq_smul_of_fixed {x : PadicAlgCl p}
-    (x_fixed : ∀ g : fixingSubgroup (Gp p) c.S.carrier, g • x = x) :
-    ∃ a ∈ ℤ_[p]⁰, ∀ᶠ n : ℕ in Filter.atTop,
-      ∃ s : c.S, (thetaPhiInv n s.val : ℂ_[p]) = a • (x : ℂ_[p]) := by
-  -- The ranges increase, because `thetaPhiInvS (n + 1) (φ s) = thetaPhiInvS n s`.
-  have h_succ (n : ℕ) (s : c.S) : c.thetaPhiInvS (n + 1) (c.φ s) = c.thetaPhiInvS n s := by
-    simp [φ]
-  have mono : Monotone fun n ↦ (c.thetaPhiInvS n).range :=
-    monotone_nat_of_le_succ fun n y ⟨s, hs⟩ ↦ ⟨c.φ s, (h_succ n s).trans hs⟩
-  -- An element `g` that fixes all values `thetaPhiInvS n s` fixes `S`, since `g • s - s` is
-  -- killed by every `thetaPhiInv n`; hence `g` fixes `x`.
-  have x_mem : ↑x ∈ adjoin ℚ_[p] (SetLike.coe (⨆ n, (c.thetaPhiInvS n).range)) := by
-    refine c.mem_of_fixed_thetaPhiInvS fun g hg ↦
-      x_fixed ⟨g, fun s ↦ eq_of_sub_eq_zero (eq_zero_of_forall_thetaPhiInv_eq_zero fun n ↦ ?_)⟩
-    -- `g` fixes the value of `s` under `thetaPhiInvS n`, which lies in the adjoined algebra.
-    let s_S : c.S := ⟨s, s.property⟩
-    have h_fix_val : g • c.thetaPhiInvS n s_S = c.thetaPhiInvS n s_S :=
-      hg n _ ⟨s_S, rfl⟩ (subset_adjoin (mem_iSup_of_mem n ⟨s_S, rfl⟩))
-    simpa [s_S, Subtype.ext_iff, sub_eq_zero] using h_fix_val
-  -- Clear denominators: `a • x` lies in the `ℤ_[p]`-algebra, the increasing union of the ranges.
-  obtain ⟨⟨a, ha⟩, ax_mem⟩ : ∃ a : ℤ_[p]⁰,
-      a • (x : ℂ_[p]) ∈ adjoin ℤ_[p] (SetLike.coe (⨆ n, (c.thetaPhiInvS n).range)) :=
-    multiple_mem_adjoin_of_mem_localization_adjoin ℤ_[p]⁰ (hx := x_mem)
-  obtain ⟨n₀, hn₀⟩ : ∃ n₀ : ℕ, a • (x : ℂ_[p]) ∈ ((c.thetaPhiInvS n₀).range : Set ℂ_[p]) :=
-    mem_iUnion.mp ((Subalgebra.coe_iSup_of_directed mono.directed_le).le (adjoin_le le_rfl ax_mem))
-  refine ⟨a, ha, ?_⟩
-  filter_upwards [Filter.eventually_ge_atTop n₀] with n hn
-  exact mono hn hn₀
-
 /-- Let `c.S` be the image in A_inf of the chart's map Λ⟦X⟧ → A_inf, and let y ∈ O^♭ be fixed by
 every g ∈ G_p that fixes S pointwise. Then for every N and all large n, the N-th component of y in
 O_C/p equals the n-th component of the 0-th Witt component (an element of O^♭) of some s ∈ S. -/
 lemma eventually_exists_coeff_eq_of_fixed {y : OFlat}
     (h : ∀ g : Gp p, (∀ s : c.S, g • s.val = s) → g • y = y) (N : ℕ) :
     ∀ᶠ n : ℕ in Filter.atTop, ∃ s : c.S, y.coeff N = PreTilt.coeff n s.val.constantCoeff := by
-  -- By Ax's theorem `t = θ φ^{-N} [y]` is congruent modulo `p` to an algebraic `x` with the same
-  -- invariance. Galois theory puts `x` in the `ℚ_[p]`-algebra generated by the `thetaPhiInvS n s`,
-  -- so `a • x` is a value `thetaPhiInvS n s` for some `a ≠ 0` in `ℤ_[p]`. An `S`-linear retraction
-  -- of `Ainf` onto `S` lets us divide by `a` inside `S`.
   let t : OC := thetaPhiInv N (teichmuller p y)
-  have t_fixed (g : Gp p) (hg : g ∈ fixingSubgroup (Gp p) c.S.carrier) : g • (t : ℂ_[p]) = t := by
-    -- `g` acts on `Ainf` through the monoid `FrobGal`, and commutes with Teichmüller lifts.
-    have h_teich : g • teichmuller p y = teichmuller p (g • y) := smul_teichmuller _ _
-    simp only [t, ← coe_smul, ← thetaPhiInv_smul, h_teich, h g hg]
-  obtain ⟨_, ⟨x, x_fixed, rfl⟩, x_near : ‖(t : ℂ_[p]) - x‖ < ‖(p : ℂ_[p])‖⟩ :=
-    SeminormedAddCommGroup.mem_closure_iff.mp (ax_mem_closure_fixedField _ t_fixed) ‖(p : ℂ_[p])‖
-      (by simp [Nat.pos_of_neZero])
-  obtain ⟨a, ha, h_ev⟩ := c.eventually_exists_thetaPhiInv_eq_smul_of_fixed x_fixed
-  filter_upwards [h_ev] with n ⟨s, hs⟩
-  -- `x = t - (t - x)` is integral, so we may divide `a • x` by `a` inside `S`.
-  let x_int : OC :=
-    t - ⟨(t : ℂ_[p]) - x, mem_valRingCp.mpr (x_near.trans (PadicComplex.norm_p_lt_one p)).le⟩
-  have hx_int : (x_int : ℂ_[p]) = x := by simp [x_int]
-  obtain ⟨s', h_x_eq⟩ :=
-    c.exists_thetaPhiInv_eq_of_smul_eq n ha (z := x_int) (by rw [hs, hx_int])
-  rw [hx_int] at h_x_eq
-  -- So the value of `s'` is `x`, which is congruent to `t` modulo `p`.
-  have congr_p : ↑p ∣ t - thetaPhiInv n s'.val := by
-    rw [valRingCp.dvd_iff_norm_le, AddSubgroupClass.coe_sub, ← h_x_eq]
-    exact x_near.le
-  -- Modulo `p`, `thetaPhiInv N [y]` reads off `y.coeff N` (`mk_thetaPhiInv_eq_coeff`).
-  exact ⟨s', by simpa [t, mk_thetaPhiInv_eq_coeff] using mk_span_eq_iff_dvd_sub.mpr congr_p⟩
+  refine (PadicComplex.eventually_exists_norm_sub_lt_of_forall_fixed
+    (R := ℤ_[p]) (B := fun n ↦ (c.thetaPhiInvS n).range.toSubring)
+    (monotone_nat_of_le_succ fun n _ ⟨s, hs⟩ ↦ ⟨c.φ s, (by simp [φ] : _ = _).trans hs⟩)
+    (fun n _ ↦ c.isIntegral_of_mem_thetaPhiInvS n)
+    (fun r ↦ ⟨0, by rw [← IsScalarTower.algebraMap_apply]; exact Subalgebra.algebraMap_mem _ r⟩)
+    (fun n a ha z hz ⟨s, hs⟩ ↦ (c.exists_thetaPhiInv_eq_of_smul_eq n
+      (mem_nonZeroDivisors_of_ne_zero ha) (z := ⟨z, mem_valRingCp.mpr hz⟩)
+      (by rwa [← IsScalarTower.algebraMap_apply, ← smul_def] at hs)).imp fun _ ↦ Eq.symm)
+    (mem_valRingCp.mp t.prop) (fun g hg ↦ by
+      simp only [t, ← coe_smul, ← thetaPhiInv_smul, show g • teichmuller p y = teichmuller p (g • y)
+        from smul_teichmuller _ _, h g fun s ↦ eq_of_sub_eq_zero <|
+        eq_zero_of_forall_thetaPhiInv_eq_zero fun n ↦ by
+          rw [map_sub, sub_eq_zero, thetaPhiInv_smul]
+          exact Subtype.ext ((coe_smul g _).trans (hg n _ ⟨s, rfl⟩))])
+    (ε := ‖(p : ℂ_[p])‖) (by simp [Nat.pos_of_neZero])).mono fun n ⟨_, ⟨s, rfl⟩, hlt⟩ ↦ ⟨s, by
+      rw [← show (t : ModP OC p) = y.coeff N by simp [t, mk_thetaPhiInv_eq_coeff],
+        ← mk_thetaPhiInv_eq_coeff, Ideal.Quotient.eq, Ideal.mem_span_singleton]
+      exact valRingCp.dvd_iff_norm_le.mpr hlt.le⟩
 
 end Chart
 

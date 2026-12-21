@@ -1,23 +1,13 @@
 module
 
 public import TauCeti.RepresentationTheory.AsAlgebraHom
-import TauCeti.RepresentationTheory.Simple.Basic
+import TauCeti.Algebra.MonoidAlgebra.PiTensor
 import TauCeti.RepresentationTheory.CharacterTable.Values
+import TauCeti.RepresentationTheory.CharacterTable.VirtualCharacter
+import TauCeti.RepresentationTheory.GroupAlgebra.IdempotentCoefficients
 public import Aesop.BuiltinRules
 public import Mathlib.RepresentationTheory.Character
-import Mathlib.Algebra.Module.StablyFree.Basic
-import Mathlib.Algebra.Order.PUnit
-import Mathlib.Analysis.CStarAlgebra.Classes
-import Mathlib.LinearAlgebra.Matrix.FiniteDimensional
-import Mathlib.RingTheory.Coalgebra.CoassocSimps
-import Mathlib.RingTheory.Coalgebra.IsFrobenius
-import Mathlib.RingTheory.Etale.Weakly
-import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
-import Mathlib.RingTheory.HopfAlgebra.Basic
-import Mathlib.RingTheory.SimpleRing.Principal
-import Mathlib.RingTheory.TotallySplit
 import TauCeti.RepresentationTheory.CharacterTable.CentralCharacter
-import TauCeti.RepresentationTheory.CharacterTable.Completeness
 import TauCeti.RepresentationTheory.Unitary
 public import Lib.Speed
 
@@ -40,11 +30,9 @@ This file sets up the character theory of a finite group `G` that is used for th
   criteria for a class function `f` to be an irreducible character, for `f` to be a combination of
   characters with coefficients in a given semiring, and for an element of `ℂ[G]` to be recovered
   from its product with `New.groupAlgElem f`.
-* `New.IsCentralProj.isChar_card_mul_coeff`: for a central idempotent `e` of `ℂ[G]`, the function
-  `g ↦ |G| · e(g)` is a character. Its pairing with any character is the rank of an idempotent, so a
-  natural number. It is the character of a representation of dimension at most `|G|`
-  (`New.IsCentralProj.exists_character_eq_and_finrank_le_card`), so the coefficients of `e` have
-  norm at most `1` (`New.IsCentralProj.norm_coeff_le_one`).
+* `New.IsCentralProj.isChar_card_mul_coeff`, `New.IsCentralProj.norm_coeff_le_one`: for a central
+  idempotent `e` of `ℂ[G]`, the function `g ↦ |G| · e(g)` is a character, and the coefficients of
+  `e` have norm at most `1`.
 * `New.IsCentralProj.self_adjoint`, `New.IsCentralProj.sum_norm_sq_conv_le`: a central idempotent of
   `ℂ[G]` acts self-adjointly for every `G`-invariant form that is sesquilinear for `σ⁻¹ ∘ conj ∘ σ`,
   complex conjugation transported along an automorphism `σ` of `ℂ`. So it acts as an orthogonal
@@ -315,12 +303,8 @@ lemma comp_mem_virtualChars (hf : f ∈ virtualChars S G) {H : Type*} [Group H]
 omit [Finite G] in
 /-- Every genuine character is a class function and class functions are closed under `S`-linear
 combinations, so every virtual character in their span is a class function. -/
-lemma isClassFunction_of_mem_virtualChars (hf : f ∈ virtualChars S G) : IsClassFunction f := by
-  induction hf using span_induction with
-  | mem χ hχ => exact IsChar.isClassFunction hχ
-  | zero => simp
-  | add χ ψ _ _ hχ hψ => exact fun g x ↦ by simp [hχ g x, hψ g x]
-  | smul a χ _ hχ => exact fun g x ↦ by simp [hχ g x]
+lemma isClassFunction_of_mem_virtualChars (hf : f ∈ virtualChars S G) : IsClassFunction f :=
+  TauCeti.apply_conj_of_mem_span_character hf
 
 end VirtualCharacters
 
@@ -374,44 +358,32 @@ noncomputable def piTensorElem : (∀ i : ι, ℂ[G i]) →* ℂ[∀ i : ι, G i
     -- the convolution at `s` factors over `ι`, as a product of sums is a sum over families
     aesop (add simp [coeff_mul_apply_left, sum_fintype, prod_univ_sum, prod_mul_distrib])
 
+private lemma piTensorElem_eq_piTensor (x : ∀ i : ι, ℂ[G i]) :
+    piTensorElem x = MonoidAlgebra.piTensor x := by
+  ext s
+  simp
+
 /-- The tensor `1 ⊗ ⋯ ⊗ x ⊗ ⋯ ⊗ 1`, with `x` in place `i`, acts in a representation `ρ` of the
 product of the groups `G j` as `x` does in the restriction of `ρ` to the factor `G i`. -/
 lemma asAlgebraHom_piTensorElem_mulSingle (i : ι) (x : ℂ[G i]) :
     ρ.asAlgebraHom (piTensorElem (Pi.mulSingle i x)) =
       asAlgebraHom (ρ.comp (MonoidHom.mulSingle G i)) x := by
-  classical
-  -- Both sides are sums over a group; compare them along the inclusion of `G i` in the product.
-  -- Every factor other than the one at `i` is a coefficient of `1`, so it is `1` or `0`.
-  have h_coeff (s : ∀ j : ι, G j) : (piTensorElem (Pi.mulSingle i x)).coeff s =
-      x.coeff (s i) * if ∀ j : ι, j ≠ i → s j = 1 then 1 else 0 := by
-    simp +contextual [prod_congr rfl, Fintype.prod_eq_mul_prod_compl i, Pi.mulSingle, one_def,
-      single_apply, prod_boole, eq_comm]
-  rw [asAlgebraHom_eq_sum, asAlgebraHom_eq_sum,
-    Fintype.sum_of_injective _ (Pi.mulSingle_injective i)]
-  · -- an element outside the image is nontrivial at some index other than `i`
-    intro s hs
-    have h_ne : ¬ ∀ j : ι, j ≠ i → s j = 1 := fun h_one ↦
-      hs ⟨s i, update_eq_iff.2 ⟨rfl, fun j hj ↦ (h_one j hj).symm⟩⟩
-    simp [h_coeff, h_ne]
-  · simp +contextual [h_coeff]
+  rw [piTensorElem_eq_piTensor]
+  exact ρ.asAlgebraHom_piTensor_mulSingle i x
 
 /-- If the factor `x i` kills the vector `v` in the restriction of `ρ` to `G i`, then the tensor
 product of the `x j` kills `v` in `ρ`. -/
 lemma piTensorElem_apply_eq_zero {v : V} (i : ι)
     (hv : asAlgebraHom (ρ.comp (MonoidHom.mulSingle G i)) (x i) v = 0) :
     ρ.asAlgebraHom (piTensorElem x) v = 0 := by
-  -- split off the i-th component of x, which acts first and kills v
-  have h_split : x = update x i 1 * Pi.mulSingle i (x i) := by
-    rw [Pi.mulSingle, ← update_mul, one_mul, mul_one, update_eq_self]
-  rw [h_split]
-  simp [asAlgebraHom_piTensorElem_mulSingle, hv]
+  rw [piTensorElem_eq_piTensor]
+  exact ρ.asAlgebraHom_piTensor_apply_eq_zero i hv
 
 /-- Two tensor products multiply to zero as soon as their factors in one place `i` do. -/
 lemma piTensorElem_mul_eq_zero {y : (i : ι) → ℂ[G i]} (i : ι) (h_mul : x i * y i = 0) :
     piTensorElem x * piTensorElem y = 0 := by
-  ext s
-  simpa [← map_mul] using
-    prod_eq_zero (f := fun j ↦ (x j * y j).coeff (s j)) (mem_univ i) (by simp [h_mul])
+  rw [piTensorElem_eq_piTensor, piTensorElem_eq_piTensor]
+  exact MonoidAlgebra.piTensor_mul_eq_zero i h_mul
 
 namespace IsCentralProj
 
@@ -680,9 +652,7 @@ end New
 
 section ProjectionCharacter
 
-open MonoidAlgebra LinearMap Representation Finset
-
-attribute [local instance low] Fintype.ofFinite
+open MonoidAlgebra Representation
 
 variable {G : Type*} [Group G] [Finite G] {e : ℂ[G]}
 
@@ -690,44 +660,17 @@ variable {G : Type*} [Group G] [Finite G] {e : ℂ[G]}
 `g ↦ |G| · e(g)`, with `e(g)` the coefficient of `g`, is the character of a finite-dimensional
 representation of `G`. -/
 lemma New.IsCentralProj.isChar_card_mul_coeff (h : IsCentralProj e) :
-    IsChar fun g : G ↦ Nat.card G * e.coeff g := by
-  -- The pairing of |G|·e with a character χ is the trace of e on a representation with character
-  -- conj χ. As e acts there by an idempotent, this trace is a natural number, the rank.
-  -- A class function whose pairing with every character is in `ℕ` is an `ℕ`-combination of
-  -- characters, hence a character.
-  refine isChar_of_mem_virtualChars <|
-    IsClassFunction.mem_virtualChars (by simp [h.isClassFunction _ _]) fun χ hχ ↦ ?_
-  obtain ⟨ρ, hρ⟩ := hχ.star
-  refine ⟨_, by simpa [classInner, finMean, finsum_eq_sum_of_fintype, ← congrFun hρ,
-    asAlgebraHom_eq_sum, FDRep.character, sum_div, mul_rotate', eq_natCast] using
-    (h.isIdempotentElem.map (asAlgebraHom ρ.ρ)).isProj_range.trace⟩
-
-/-- If `e` is a central idempotent of the complex group algebra of a finite group `G`, then
-`g ↦ |G| · e(g)`, with `e(g)` the coefficient of `g`, is the character of a representation of `G` of
-dimension at most `|G|`. -/
-lemma New.IsCentralProj.exists_character_eq_and_finrank_le_card (h : IsCentralProj e) :
-    ∃ V : FDRep ℂ G,
-      V.character = (fun g : G ↦ Nat.card G * e.coeff g) ∧
-      Module.finrank ℂ V ≤ Nat.card G := by
-  -- As `1 - e` is again a central idempotent, it gives a second representation. The two
-  -- dimensions, the values of the characters at the identity, add up to `|G|`.
-  obtain ⟨V, hV⟩ : IsChar fun g : G ↦ Nat.card G * e.coeff g := h.isChar_card_mul_coeff
-  obtain ⟨W, hW⟩ : IsChar fun g : G ↦ Nat.card G * (1 - e).coeff g :=
-    h.one_sub.isChar_card_mul_coeff
-  have h_sum : (Module.finrank ℂ V + Module.finrank ℂ W : ℂ) = Nat.card G :=
-    calc
-      _ = V.character 1 + W.character 1 := by rw [FDRep.char_one, FDRep.char_one]
-      _ = Nat.card G * (e.coeff 1 + (1 - e).coeff 1) := by rw [hV, hW, mul_add]
-      _ = Nat.card G := by simp
-  exact ⟨V, hV, Nat.le.intro (mod_cast h_sum)⟩
+    IsChar fun g : G ↦ Nat.card G * e.coeff g :=
+  ⟨FDRep.ofShrink (ofModule' (k := ℂ) (G := G) (Ideal.span {e} : Ideal ℂ[G])).dual,
+    funext fun g ↦ by
+      rw [FDRep.character_ofShrink, char_dual,
+        h.isIdempotentElem.character_ofModule'_span_singleton_eq_card_mul_coeff_inv
+          (Subring.mem_center_iff.2 h.isClassFunction.commute) g⁻¹, inv_inv]⟩
 
 /-- The coefficients of a central idempotent of `ℂ[G]` have norm at most `1`. -/
-lemma New.IsCentralProj.norm_coeff_le_one (h : IsCentralProj e) (g : G) : ‖e.coeff g‖ ≤ 1 := by
-  obtain ⟨V, hV, h_dim⟩ := h.exists_character_eq_and_finrank_le_card
-  refine le_of_mul_le_mul_left (a := (Nat.card G : ℝ)) ?_ (Nat.cast_pos.2 Nat.card_pos)
-  calc (Nat.card G : ℝ) * ‖e.coeff g‖ = ‖V.character g‖ := by simp [hV]
-    _ ≤ ‖V.character 1‖ := IsChar.norm_apply_le ⟨V, rfl⟩ g
-    _ ≤ Nat.card G * 1 := by simpa [FDRep.char_one] using h_dim
+lemma New.IsCentralProj.norm_coeff_le_one (h : IsCentralProj e) (g : G) : ‖e.coeff g‖ ≤ 1 :=
+  h.isIdempotentElem.norm_map_coeff_le_one
+    (Subring.mem_center_iff.2 h.isClassFunction.commute) (.refl ℂ) g
 
 end ProjectionCharacter
 
@@ -792,9 +735,8 @@ omit [Fintype G] in
 private lemma inner_leftTranslationRep {V : Type*} [NormedAddCommGroup V]
     [InnerProductSpace ℂ V] {H : Type*} [Group H] [Fintype H] (φ : G →* H) (t : G)
     (x y : PiLp 2 fun _ : H ↦ V) :
-    ⟪leftTranslationRep φ t x, leftTranslationRep φ t y⟫_ℂ = ⟪x, y⟫_ℂ := by
-  simpa only [leftTranslationRep, MonoidHom.coe_mk, OneHom.coe_mk, LinearEquiv.coe_coe,
-    LinearIsometryEquiv.coe_toLinearEquiv] using LinearIsometryEquiv.inner_map_map _ x y
+    ⟪leftTranslationRep φ t x, leftTranslationRep φ t y⟫_ℂ = ⟪x, y⟫_ℂ :=
+  LinearIsometryEquiv.inner_map_map (piLpCongrLeft 2 ℂ V (.mulLeft (φ t))) x y
 
 /-- Convolution with a central idempotent e of ℂ[G], along a homomorphism φ : G → H of finite
 groups, is a contraction of ℓ²(H, V): ∑_s ‖∑_t e(t) f(φ(t)⁻¹ s)‖² ≤ ∑_s ‖f(s)‖². -/

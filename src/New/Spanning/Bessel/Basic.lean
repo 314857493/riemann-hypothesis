@@ -412,16 +412,14 @@ subgroup `besselS`, the group of the elements of `𝔰.G₁` that map each vecto
 e_ϱ, z) to itself plus a combination of the earlier ones. -/
 theorem orthoFrame_besselS_mul (y : 𝔰.G₁) {s : 𝔰.G₁} (hs : s ∈ besselS) :
     orthoFrame (s * y) = orthoFrame y := by
-  rw [orthoFrame, orthoFrame]
-  refine (gramSchmidt_eq_iff_sub_mem_span_Iio.mpr fun a ↦ ?_).symm
-  -- The frame matrix of `s` is unitriangular.
-  rw [frameVector_eq_sum_of_mem_besselS a hs, ← add_sum_erase _ _ (mem_univ a),
-    frameMatrix_unitriangular_of_mem_besselS hs a a le_rfl, one_apply_eq, one_smul,
-    add_sub_cancel_left]
-  refine Submodule.sum_mem _ fun b hb ↦ ?_
-  obtain hba | hab := (ne_of_mem_erase hb).lt_or_gt
-  · exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨b, hba, rfl⟩)
-  · simp [frameMatrix_unitriangular_of_mem_besselS hs b a hab.le, hab.ne']
+  have h_matrix : (frameMatrix s).IsUpperUnitriangular := by
+    refine (Matrix.isUpperUnitriangular_iff _).mpr ⟨?_, ?_⟩
+    · intro a b hba
+      simpa [hba.ne'] using frameMatrix_unitriangular_of_mem_besselS hs a b hba.le
+    · simpa using fun a ↦ frameMatrix_unitriangular_of_mem_besselS hs a a le_rfl
+  have h_frame := funext fun a ↦ frameVector_eq_sum_of_mem_besselS (y := y) a hs
+  simpa only [orthoFrame, ← h_frame] using
+    (gramSchmidt_eq_of_isUpperUnitriangular (frameVector (s * y)) h_matrix).symm
 
 /-- The vectors of the moved frame are linearly independent because they are distinct columns
 of the invertible matrix `y⁻¹`. -/

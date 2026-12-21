@@ -128,6 +128,10 @@ variable [NumberField E]
 instance search is too slow to find it. -/
 instance isIntegral_rat : Algebra.IsIntegral ℚ E := .of_finite ℚ E
 
+/-- `E` is the fraction field of its ring of integers. Mathlib derives this from
+`Algebra.IsAlgebraic ℚ E`, a slow search that is repeated for every completion `LocField w`. -/
+instance isFractionRing_ringOfIntegers : IsFractionRing (𝓞 E) E := inferInstance
+
 /-- The set of finite places of E, that is, nonzero prime ideals of its ring of integers. -/
 abbrev FinPlace : Type _ := HeightOneSpectrum (𝓞 E)
 
@@ -168,7 +172,7 @@ def ResField : Type _ := IsLocalRing.ResidueField (LocInt w)
 /-- The absolute norm of the prime ideal w, that is, the order of its residue field. -/
 abbrev FinPlace.q : ℕ := w.asIdeal.absNorm
 
-@[simp] lemma FinPlace.one_lt_q : 1 < w.q := NumberField.HeightOneSpectrum.one_lt_absNorm w
+@[simp] lemma FinPlace.one_lt_q : 1 < w.q := Ideal.one_lt_absNorm w.ne_bot w.isPrime.ne_top
 
 /-- For any finite place `w`, `w.q - 1` is strictly positive. -/
 lemma FinPlace.q_sub_one_pos : 0 < w.q - 1 := Nat.sub_pos_of_lt w.one_lt_q
@@ -914,6 +918,11 @@ lemma idem_mul_idem (T : Set (FinPlace E)) : idem S * idem T = idem (S ∩ T) :=
 lemma idem_mul_self : idem S * idem S = idem S := by rw [idem_mul_idem, Set.inter_self]
 
 lemma idem_compl : idem Sᶜ = 1 - idem S := by aesop
+
+/-- The projections to a set of finite places and to its complement reconstruct the vector. -/
+lemma idem_smul_add_compl_smul {ι : Type*} (z : ι → 𝔸f E) :
+    idem S • z + idem Sᶜ • z = z := by
+  rw [← add_smul, idem_compl, add_sub_cancel, one_smul]
 
 /-- For a finitely supported family of integers `d` on the finite places of `E` there is a finite
 idele (a unit of the finite adeles `𝔸f E`) whose component at each place `w` is the chosen

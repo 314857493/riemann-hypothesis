@@ -5,6 +5,7 @@ import Mathlib.RingTheory.Valuation.Algebraic
 import Mathlib.NumberTheory.Multiplicity
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
 import TauCeti.NumberTheory.Cyclotomic.Surjectivity
+import TauCeti.NumberTheory.Cyclotomic.ValuationFrobenius
 import TauCeti.RingTheory.RootsOfUnity.Basic
 public import Lib.General.Topology
 public import Lib.ClassField.GaloisCohomology.ContinuousCocycles
@@ -237,12 +238,10 @@ include h_frob hN
 /-- Let `σ` be a Frobenius for `q` at `A` (`h_frob : IsFrob A q σ`) and let `N` be a unit of `A`
 (`hN : A N = 1`). Then the character modulo `N` takes the value `q` at `σ`. -/
 lemma IsFrob.cyclotomicCharMod_eq : (cyclotomicCharMod Ω N σ).val = q := by
-  -- `σ • ζ` and `ζ ^ q` are `N`-th roots of unity that are congruent modulo the maximal ideal.
-  obtain ⟨-, h_cong⟩ := h_frob
-  refine cyclotomicCharMod_eq_iff.mpr fun ζ hζ ↦ eq_of_val_sub_lt_one hN ?_ ?_ (h_cong ζ ?_)
-  · simp [← smul_pow', hζ]
-  · simp [pow_right_comm, hζ]
-  · simp [← pow_le_one_iff (ne N), ← map_pow, hζ]
+  exact TauCeti.coe_modularCyclotomicCharacter_eq_of_valuation_sub_pow_lt_one
+    (σ := MulSemiringAction.toRingEquiv Γ Ω σ)
+    (HasEnoughRootsOfUnity.natCard_rootsOfUnity Ω N) hN
+    (fun _ hx ↦ h_frob.valuation_sub_pow_lt_one hx)
 
 /-- Let `Ω` be algebraically closed of characteristic zero, `N ≠ 0` a unit of `A` (`hN`), and `σ`
 stabilise `A` with `σ x ≡ x ^ q` on `A` (`h_frob`). Then `σ` fixes the `N`-th roots of unity if
@@ -319,11 +318,9 @@ Frobenius for the natural number `q` at the valuation subring `A` of `Ω`, and l
 a unit of `A`. Then the `l`-adic cyclotomic character takes the value `q` at `σ`. -/
 lemma IsFrob.cyclotomicChar_eq (h_frob : IsFrob A q σ) (hl : A l = 1) :
     (cyclotomicChar Ω l σ).val = q := by
-  -- an `l`-adic integer is determined by its residues modulo the powers of `l`, and each residue is
-  -- the value at `σ` of the character modulo `l ^ r`
-  have h_res (r : ℕ) : (cyclotomicCharMod Ω (l ^ r) σ).val = q :=
-    h_frob.cyclotomicCharMod_eq (by simp [hl])
-  simpa [← ext_of_toZModPow, cyclotomicCharMod_prime_pow_eq] using h_res
+  exact TauCeti.coe_cyclotomicCharacter_eq_of_valuation_sub_pow_lt_one
+    (σ := MulSemiringAction.toRingEquiv Γ Ω σ) hl
+    (fun _ hx ↦ h_frob.valuation_sub_pow_lt_one hx)
 
 /-- An element of the inertia group of `A` lies in the kernel of the `l`-adic cyclotomic character
 when the prime `l` is a unit of `A`. -/

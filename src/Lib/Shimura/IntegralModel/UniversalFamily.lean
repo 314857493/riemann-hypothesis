@@ -888,8 +888,9 @@ lemma ThetaObject.TorusModel.eq_and_comp_toFamily_eq_of_mem_levelGU
   -- An isomorphism z of level K(𝔑) gives a map ψ of multiplier 1 that acts on torsion classes by
   -- the matrix `b.frame⁻¹ z a.frame`.
   have ⟨_, hk_intGL, _⟩ := h𝔑
-  obtain ⟨h_base, ψ, hψ_isog, hψ_lin, h_cls, h_ev, hπ⟩ :=
-    exists_isogeny z hz m m' rfl hk_intGL.isIntMatrix (levelGU.isScalarFrame_inv_one h𝔑)
+  obtain ⟨ψ, hψ⟩ :=
+    exists_isIsogenyOfMatrix z hz m m' rfl hk_intGL.isIntMatrix (levelGU.isScalarFrame_inv_one h𝔑)
+  have : IsLinear ψ := hψ.isLinear
   -- A matrix congruent to 1 modulo 𝔞 acts trivially on the 𝔞-torsion.
   have h_tors {𝔞 : 𝓞 E} (hk : b.frame⁻¹ * toFinGL z * a.frame ∈ levelGU D.Index 𝔞) :
       ∀ s ∈ torsionBy (𝓞 E) (AdelicTorsion E D.Index) 𝔞,
@@ -897,21 +898,21 @@ lemma ThetaObject.TorusModel.eq_and_comp_toFamily_eq_of_mem_levelGU
     rintro ⟨y⟩ (hy : 𝔞 • torsionClass y = 0)
     change m.fullStructure.torsionPoint (torsionClass y) ≫ ψ =
       m'.fullStructure.torsionPoint (torsionClass y)
-    rw [h_ev, torsionClass_mulVec_eq_of_mem_levelGU hk hy]
+    rw [hψ.torsionPoint_comp, torsionClass_mulVec_eq_of_mem_levelGU hk hy]
   -- ψ respects the pairing (its multiplier is 1) and the level points, so by rigidity it lies
   -- over the family.
   have h_pair : ∀ ⦃S : Over (Spec (CommRingCat.of ℂ))⦄ (y w : S ⟶ x.groupScheme),
       x.lineBundle.picClass.pairing y w = x'.lineBundle.picClass.pairing (y ≫ ψ) (w ≫ ψ) := by
-    simp [← pairing_comp, h_cls]
+    simp [← pairing_comp, hψ.pull_picClass]
   have h_level_pts : ∀ l : D.levelTorsion, x.levelPoints l ≫ ψ = x'.levelPoints l := fun l ↦ by
     rw [m.fullStructure.levelPoints_eq, m'.fullStructure.levelPoints_eq, h_tors h𝔑 _ l.prop]
   obtain ⟨hx, hp⟩ : x = x' ∧ ψ.left ≫ x'.toFamily.left = x.toFamily.left :=
     (m.hasSpanningCoords_of_specMap_comp_eq (RingHom.id ℂ)
       (by simp [specMap])).eq_and_comp_toFamily_eq_of_hom (Category.id_comp _)
-      h_base.symm ψ h_pair h_level_pts
+      (baseHom_eq_baseHom m m').symm ψ h_pair h_level_pts
   -- The torsion points and the marked points of the two models now agree in the family.
   exact ⟨hx, fun s hs ↦ by rw [← hp, ← comp_left_assoc, h_tors h𝔪 s hs],
-    fun i ↦ by rw [← hp, ← comp_left_assoc, hπ, hP]⟩
+    fun i ↦ by rw [← hp, ← comp_left_assoc, hψ.π_comp, hP]⟩
 
 /-- A section of `x.groupScheme` over `Spec ℂ` is determined by its composition with
 `x.toFamily`. -/

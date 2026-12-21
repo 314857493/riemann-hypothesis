@@ -657,7 +657,8 @@ lemma pairOccursAt_succ (h_agree : S.CharsAgree γ) {μ μ' : E} (j : Fin 𝔰.�
   refine pairOccursInColumnsAt_succ_of_shifted_pairings_eq hx hy fun {m} hm hm' ↦ ?_
   -- Two elements of `E` are equal once `ψf` agrees on all their multiples by `t : E`.
   refine (algebraMap E (𝔸f E)).injective (eq_of_forall_ψf_mul_eq
-    (denseRange_algebraMap_finAdele.eq fun t ↦ ?_))
+    (denseRange_algebraMap_finAdele.eq (fun t ↦ ?_) (continuous_ψf.comp (continuous_mul_const _))
+      (continuous_ψf.comp (continuous_mul_const _))))
   -- `v` represents the form `m ᵥ* γ`, so `γ *ᵥ v` represents `m`.
   obtain ⟨v, hv⟩ := exists_star_vecMul_eq S.ratGram (m ᵥ* γ)
   have hγv : star (γ *ᵥ v) ᵥ* S.ratGram = m ᵥ* 1 := by

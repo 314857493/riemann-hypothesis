@@ -2,13 +2,10 @@ module
 
 import TauCeti.LinearAlgebra.Matrix.Defs
 import TauCeti.Topology.Algebra.Group.Units
-import TauCeti.Topology.Instances.Matrix
 public import Lib.SiegelWeil.Tower.LineGaussSums
 import Lib.Adelic.Landherr
-import Lib.Adelic.Unitary.WeakApproximation
 import Lib.Adelic.Witt.WittTheorem
 import Lib.ClassField.HeckeCharacter.TameModulus
-import Lib.Cohomology.Etale.Basic
 import Lib.Weil.DualPair.ThetaIntegrals
 import New.Determinant.Exchange.MatchingPartners
 

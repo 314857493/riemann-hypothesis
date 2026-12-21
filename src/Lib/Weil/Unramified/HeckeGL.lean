@@ -545,7 +545,7 @@ lemma heckeGL_dual {x : W} (hx : x ∈ levelSpace (A := A) π (localIntGL n w))
       heckeFun π (localIntGL n w) (fun g ↦ (basicDoubleCoset n w i).indicator 1 g⁻¹) x =
         π (.scalar n ϖ)⁻¹ (heckeGL π j x) := by
     rw [← h_indicator, heckeGL]
-    exact heckeFun_comp_inv_mul (isHeckeFunction_basicDoubleCoset j).left h_right_inv hx
+    exact heckeFun_comp_inv_mul h_right_inv hx
       (.scalar n ϖ)⁻¹
   rw [eq_comm, ← π.inv_apply_eq_iff]
   exact h_shift.symm

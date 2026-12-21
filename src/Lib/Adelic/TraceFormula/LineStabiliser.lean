@@ -683,7 +683,7 @@ lemma sum_lineTranslate [Fintype (ResField w)] [DecidableEq (ResField w)]
   have h_fixed :
       ∑ z : n → ResField w with z ≠ 0, lineTranslate i ρ y z ∈ levelSpace ρ (localIntGL n w) := by
     refine mem_levelSpace.2 fun k ↦ ?_
-    rw [MonoidHom.one_apply, one_smul]
+    rw [one_apply, one_smul]
     refine apply_sum_lineTranslate hy k (by simp) fun z ↦ ?_
     simp only [mem_filter_univ]
     exact (smul_ne_zero_iff_ne (reduceGL k)).symm
@@ -803,10 +803,10 @@ lemma keepsLineMod_lineElement : KeepsLineMod i (lineElement w i) where
     rw [coe_lineElement, diagonal_map h_zero]
     refine ⟨fun j hj ↦ diagonal_apply_ne _ hj, ?_⟩
     have h_block : (diagonal fun j : n ↦ residueOrZero (if j = i then (uniformizer w).val else 1)
-        ).toSquareBlockProp (· ≠ i) = 1 := by
+        ).toBlock (· ≠ i) (· ≠ i) = 1 := by
       ext ⟨a, ha⟩ ⟨b, hb⟩
-      simp [toSquareBlockProp_def, diagonal_apply, Matrix.one_apply, ha, h_one]
-    simp [h_block]
+      simp [diagonal_apply, Matrix.one_apply, ha, h_one]
+    exact (congrArg det h_block).trans_ne (by simp)
 
 /-- If `g` and `h` keep the line of `e_i` modulo `w` and one of them has a vanishing residue in the
 `(i, i)` entry, then their product keeps the line and has a vanishing residue there too. -/

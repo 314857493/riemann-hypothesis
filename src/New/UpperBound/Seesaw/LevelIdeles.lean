@@ -38,7 +38,7 @@ These are auxiliary facts about the data `New.Data`; no external source is cited
 
 namespace New.Data
 
-open Rows Ideal WeilData Valued Parameters Gf stdLevel
+open Rows Ideal Valued Parameters Gf stdLevel
 open scoped NumberField
 
 variable {P : Parameters} (D : Data P)

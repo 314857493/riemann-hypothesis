@@ -95,7 +95,7 @@ private lemma New.pi_sum_apply_mem_coindV_inf_levelSpace {A G Γ W : Type*} [Fie
       equivariant γ g]
   · change (LinearMap.pi fun g ↦ ∑ γ ∈ S g, ρ γ) v g = 0
     rw [LinearMap.pi_apply, h_empty g hg, Finset.sum_empty, LinearMap.zero_apply]
-  · rw [rightRegular_apply_apply, MonoidHom.one_apply, one_smul, LinearMap.pi_apply,
+  · rw [rightRegular_apply_apply, one_apply, one_smul, LinearMap.pi_apply,
       LinearMap.pi_apply, invariant]
 
 /-- The trace of one term of the trace formula `New.trace_eq_weighted_sum`. Let `J : W → M` be
@@ -182,7 +182,7 @@ private lemma New.exists_sum_smul_comp_eq_self {A G Γ W M I : Type*} [Field A] 
     rw [← equivariant]
     -- right invariance under `k = g⁻¹ * (e γ * r i)`, evaluated at `g`
     have h_inv := congrFun (invariant ⟨g⁻¹ * (e γ * r i), (h_mem_S i g γ).mp hγ⟩) g
-    rwa [rightRegular_apply_apply, Pi.smul_apply, MonoidHom.one_apply, one_smul,
+    rwa [rightRegular_apply_apply, Pi.smul_apply, one_apply, one_smul,
       mul_inv_cancel_left] at h_inv
   calc
     ι (∑ i, w i • J i (ι ψ (r i))) g = (∑ i, w i * #(S i g)) • ι ψ g := by
@@ -650,19 +650,11 @@ private lemma sum_card_eq_one_of_isSignedFrame [Fintype (DefiniteClass n 𝔑)]
     ∑ j : DefiniteClass n 𝔑, (1 : ℂ) * (S j).card = 1 := by
   classical
   obtain ⟨i, y, h_coset⟩ := (isSignedFrame_one_iff (𝔑 := 𝔑) g).mp hg
-  have h_mem (j : DefiniteClass n 𝔑) (z : GL n E) : z ∈ S j ↔ j = i ∧ z = y := by
-    rw [hS, ← h_coset]
+  have h_single : Finset.univ.sigma S = {⟨i, y⟩} := by
+    ext ⟨j, z⟩
+    simp [hS, ← h_coset]
     exact ⟨eq_and_eq_of_coset_eq hN, fun ⟨hj, hz⟩ ↦ by rw [hj, hz]⟩
-  have h_S (j : DefiniteClass n 𝔑) : S j = if j = i then {y} else ∅ := by
-    ext z
-    rw [h_mem]
-    split_ifs with hj
-    · simp only [Finset.mem_singleton, hj, true_and]
-    · simp only [Finset.notMem_empty, iff_false, not_and]
-      exact fun h _ ↦ hj h
-  simp only [h_S, apply_ite Finset.card, Finset.card_singleton, Finset.card_empty, one_mul,
-    apply_ite Nat.cast, Nat.cast_one, Nat.cast_zero, Finset.sum_ite_eq', Finset.mem_univ,
-    ↓reduceIte]
+  simp [← Nat.cast_sum, ← Finset.card_sigma, h_single]
 
 variable [Module.Finite ℂ W]
 

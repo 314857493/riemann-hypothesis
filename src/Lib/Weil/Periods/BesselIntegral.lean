@@ -2,6 +2,7 @@ module
 
 import Mathlib.Algebra.CharP.Pi
 import Mathlib.Algebra.Order.Star.Int
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
 public import Lib.Weil.DualPair.WeilAction
@@ -74,70 +75,6 @@ open Space Matrix MeasureTheory Measure Subgroup Fintype
 variable {E ι X : Type} [Field E] [CMType E] [Fintype ι] [DecidableEq ι] [Fintype X] [DecidableEq X]
   {s : ℕ} {ε : ι → ℤˣ} {N : E} {V : Space E ι ε} (Y : Grading V N X s)
 
-/-- A matrix over `E` can be defined by downward recursion on a level `w : ι → ℤ`. Let `n - 1`
-strictly lower the level (its entry `(i, l)` vanishes unless `w i < w l`), and let `q : 𝔸 E → E`
-be any map. Then some `Z` is the identity on and below the diagonal blocks of `w`, and each entry
-of `Z` above them is `q` of the same entry of `(n - 1) * Z`. -/
-private lemma exists_matrix_eq_ite_of_sub_one_lowers (w : ι → ℤ) (q : 𝔸 E → E)
-    {n : Matrix ι ι (𝔸 E)} (hn : ∀ i l : ι, ¬w i < w l → (n - 1) i l = 0) :
-    ∃ Z : Matrix ι ι E, ∀ i k : ι,
-      Z i k = if w k ≤ w i then (1 : Matrix ι ι E) i k else q (((n - 1) * Z.map toAdele) i k) := by
-  -- Row `i` of `Z` is computed from the rows `l` with `w i < w l`. This relation is well founded
-  -- as `ι` is finite: use the preorder pulled back along `w`.
-  have wf : WellFounded (fun l i : ι ↦ w i < w l) := by
-    let := Preorder.lift w
-    exact wellFounded_gt
-  let step (k i : ι) (Z : ∀ l : ι, w i < w l → E) : E :=
-    if w k ≤ w i then (1 : Matrix ι ι E) i k
-    else q (∑ l : ι, (n - 1) i l * if h : w i < w l then toAdele (Z l h) else 0)
-  let Z : Matrix ι ι E := fun i k ↦ wf.fix (step k) i
-  refine ⟨Z, fun i k ↦ ?_⟩
-  -- Only the rows `l` with `w i < w l` enter the sum, since `(n - 1) i l = 0` for the others.
-  have h_sum : (∑ l : ι, (n - 1) i l * if h : w i < w l then toAdele (Z l k) else 0) =
-      ((n - 1) * Z.map toAdele) i k := by
-    rw [Matrix.mul_apply]
-    refine Finset.sum_congr rfl fun l _ ↦ ?_
-    by_cases h : w i < w l
-    · rw [dite_eq_left h, Matrix.map_apply]
-    · rw [dite_eq_right h, hn i l h, zero_mul, zero_mul]
-  rw [← h_sum]
-  exact wf.fix_eq (step k) i
-
-/-- A rational unitriangular matrix moves `n` to bounded entries. Let `q a` be a rational shift of
-each adele `a` into `A` (`toAdele (q a) + a ∈ A`), and let `n - 1` strictly lower the level `w`.
-Then some rational `r`, unitriangular for `w`, makes every entry of `n * r` equal to `0`, `1` or an
-element of `A`. -/
-private lemma exists_unitriangular_mul_map_mem_matrix (w : ι → ℤ) {A : Set (𝔸 E)} {q : 𝔸 E → E}
-    (hq : ∀ a : 𝔸 E, toAdele (q a) + a ∈ A) (n : Matrix ι ι (𝔸 E))
-    (hn : ∀ i l : ι, ¬w i < w l → (n - 1) i l = 0) :
-    ∃ r ∈ unitriangular w E,
-      n * (r : Matrix ι ι E).map toAdele ∈ (insert 0 (insert 1 A)).matrix := by
-  -- `Z` is the identity on and below the diagonal blocks, and above them each entry of `Z` is the
-  -- rational shift of the entry of `(n - 1) * Z`; so `n * Z = Z + (n - 1) * Z` has entries in `A`
-  -- above the diagonal blocks, and those of `1` on and below them.
-  obtain ⟨Z, hZ⟩ := exists_matrix_eq_ite_of_sub_one_lowers w q hn
-  have Z_tri (i k : ι) (h : w k ≤ w i) : Z i k = (1 : Matrix ι ι E) i k :=
-    (hZ i k).trans (ite_eq_left h)
-  have h_tri : Matrix.BlockTriangular Z w := by
-    intro a b hba
-    rw [Z_tri a b hba.le, Matrix.one_apply_ne (ne_of_apply_ne w hba.ne')]
-  have Z_det : IsUnit Z.det := by
-    rw [det_eq_one_of_unitriangular Z_tri]
-    exact isUnit_one
-  obtain ⟨r, rfl⟩ : IsUnit Z := (isUnit_iff_isUnit_det Z).mpr Z_det
-  refine ⟨r, mem_agreeWithOneOn.mpr Z_tri, fun i k ↦ ?_⟩
-  have h_entry_eq : (n * (r : Matrix ι ι E).map toAdele) i k =
-      toAdele ((r : Matrix ι ι E) i k) + ((n - 1) * (r : Matrix ι ι E).map toAdele) i k := by
-    simp [sub_mul]
-  rw [h_entry_eq, hZ i k]
-  split_ifs with h
-  · -- On and below the diagonal blocks `(n - 1) * r` vanishes, and `n * r` has the entries of `1`.
-    have h_sub_one_mul_eq_zero : ((n - 1) * (r : Matrix ι ι E).map toAdele) i k = 0 :=
-      Matrix.StrictBlockTriangular.mul_blockTriangular (fun a b hab ↦ hn a b hab.not_gt)
-        (h_tri.map toAdele) h
-    simp [h_sub_one_mul_eq_zero, apply_ite, Matrix.one_apply]
-  · exact Set.mem_insert_of_mem _ (Set.mem_insert_of_mem _ (hq _))
-
 /-- A rational unitary element `β : U V.J` whose underlying matrix is
 `unitriangular` for `fun i : ι ↦ -Y.gradeOf i` lies in `Y.besselGroup` after
 embedding into `G E ε`. -/
@@ -173,14 +110,12 @@ private lemma exists_compact_cover_unipotent :
         ∃ β : U V.J, V.ratEmbed β * m ∈ K ∧ (β : GL ι E) ∈ unitriangular w E :=
     V.exists_isCompact_of_bounded_frame ((hA.insert 1).insert 0).matrix (unitriangular w E)
   refine ⟨K, hK, fun m m_unipotent ↦ ?_⟩
-  have m_inv_raises : ∀ i l : ι, ¬w i < w l → (V.ratCoordMatrix m⁻¹ - 1) i l = 0 := by
-    intro i l h_not_lt
-    have h_grade : Y.gradeOf i < Y.gradeOf l + 1 := by
-      have : -Y.gradeOf l ≤ -Y.gradeOf i := not_lt.mp h_not_lt
-      omega
-    exact Y.mem_unipotent.mp (inv_mem m_unipotent) i l h_grade
-  obtain ⟨r, hr, r_mem⟩ := exists_unitriangular_mul_map_mem_matrix w hq _ m_inv_raises
-  obtain ⟨β, β_mem, β_uni⟩ := exists_unitriangular_mul_mem_K m ⟨r, hr⟩ r_mem
+  have m_inv_raises : (V.ratCoordMatrix m⁻¹ - 1).StrictBlockTriangular w := fun i l hil ↦
+    Y.mem_unipotent.mp (inv_mem m_unipotent) i l (by dsimp [w] at hil; omega)
+  obtain ⟨r, hr, r_mem⟩ := TauCeti.exists_mem_unitriangularSubgroup_mul_map_apply_mem toAdele
+    (map_zero _) (map_one _) hq m_inv_raises
+  obtain ⟨β, β_mem, β_uni⟩ := exists_unitriangular_mul_mem_K m
+    ⟨r, blockUnitriangular_iff_forall_le.mp ((TauCeti.mem_unitriangularSubgroup w).mp hr)⟩ r_mem
   -- `β` agrees with `1` wherever the grade does not rise, so it lies in the Bessel group.
   have β_bessel : V.ratEmbed β ∈ Y.besselGroup :=
     ratEmbed_mem_besselGroup_of_unitriangular Y β β_uni

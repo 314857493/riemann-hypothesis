@@ -56,8 +56,8 @@ row, the exponents below are built from the following numbers.
 
 Notions from other files:
 * `New.GaugeLe d c φ`: for every `g`, the p-adic gauge of the value `φ g` at `g * d` is at most `c`.
-* `New.ColengthDvd M N z`: the index of `N` in `M` divides `z`, that is, each finite family in `M`
-  has combinations in `N` by a matrix whose determinant divides `z`.
+* `Submodule.ColengthDvd M N z`: the index of `N` in `M` divides `z`. Each finite family
+  in `M` has combinations in `N` by a matrix whose determinant divides `z`.
 * `New.IsOntoUpToColength p M n y c`: the endomorphism `y` keeps `M`, and `y (M) + p ^ n • M` has
   index dividing `p ^ l` in `M` for some natural number `l ≤ c`.
 * `New.Data.allowedLoss`: 2·loss(p) for a non-split prime p < x₁ (`New.Data.loss`); otherwise 2mfb
@@ -453,7 +453,7 @@ private lemma exists_colengthDvd_gaugeLe_compositeLift_of_isExceptional {P : Par
     (h_mem : p ∈ D.smallNonsplitPrimes) (h_exc : D.IsExceptional p) :
     ∃ (l : ℕ) (S : Submodule embValRing D.SourceForm),
       l ≤ D.allowedLoss p * finrank ℂ D.SourceForm ∧
-      ColengthDvd D.integralSourceForms S (p ^ l) ∧
+      Submodule.ColengthDvd D.integralSourceForms S (p ^ l) ∧
       ∀ (ϑ : D.Twist) (Ψ : D.Translations →₀ ℂ), IsChainDatum ϑ Ψ → p.Coprime ϑ.normQ →
         ∀ φ ∈ S, φ ∈ D.ramifiedSourceForms →
           GaugeLe 1 (p ^ (D.allowedLoss p - D.gain p)) (compositeLift ϑ Ψ φ) := by
@@ -480,7 +480,7 @@ private lemma exists_colengthDvd_gaugeLe_compositeLift_at_N {P : Parameters} {D 
     [hp : Fact p.Prime] [PadicPlace p] (hN : p = D.N) :
     ∃ (l : ℕ) (S : Submodule embValRing D.SourceForm),
       l ≤ D.allowedLoss p * finrank ℂ D.SourceForm ∧
-      ColengthDvd D.integralSourceForms S (p ^ l) ∧
+      Submodule.ColengthDvd D.integralSourceForms S (p ^ l) ∧
       ∀ (ϑ : D.Twist) (Ψ : D.Translations →₀ ℂ), IsChainDatum ϑ Ψ → p.Coprime ϑ.normQ →
         ∀ φ ∈ S, φ ∈ D.ramifiedSourceForms →
           GaugeLe 1 (p ^ (D.allowedLoss p - D.gain p)) (compositeLift ϑ Ψ φ) := by
@@ -490,28 +490,29 @@ private lemma exists_colengthDvd_gaugeLe_compositeLift_at_N {P : Parameters} {D 
     (not_lt_of_ge h_large) (mem_smallNonsplitPrimes_iff_isSmallNonsplit.1 h_small).1
   rw [allowedLoss, ite_eq_right h_mem, ite_eq_left rfl]
   obtain ⟨l, hl, h_colength⟩ : ∃ l : ℕ, l ≤ D.m * D.f * D.b * finrank ℂ D.SourceForm ∧
-      ColengthDvd (integralFormsAt D.SourceForm 1) D.upIntegralForms (D.N ^ l) :=
+      Submodule.ColengthDvd (integralFormsAt D.SourceForm 1) D.upIntegralForms (D.N ^ l) :=
     D.exists_colengthDvd_upIntegralForms_pow
   have h_colength_budget :
       D.m * D.f * D.b * finrank ℂ D.SourceForm ≤ 2 * D.m * D.f * D.b * finrank ℂ
         D.SourceForm := by
     simpa only [← mul_assoc] using le_mul_of_one_le_left ((Nat.cast_nonneg l).trans hl) one_le_two
   refine ⟨l, D.upIntegralForms.comap (D.SourceForm.subtype.restrictScalars embValRing),
-    hl.trans h_colength_budget, h_colength.comap _ le_rfl fun _ _ ↦ mem_comap.2,
+    hl.trans h_colength_budget, h_colength.comap _ (Submodule.map_le_iff_le_comap.mpr le_rfl) inf_le_right,
     fun ϑ Ψ hΨ _ φ hφ h_ram ↦ ?_⟩
   rw [D.gain_eq_zero (.inr h_large), sub_zero]
   exact D.gaugeLe_compositeLift_at_N hΨ h_ram hφ
 
 /-- The divisibility at one prime. There are a natural number `l ≤ allowedLoss p * dim`, where `dim`
 is the dimension of the space of source forms, and a module `S` of source forms whose integral
-members have index dividing `p ^ l` in the integral source forms (`New.ColengthDvd`), such that for
-every twist `ϑ` of level prime to `p` and every chain datum `Ψ` (`New.Data.IsChainDatum`) the
+members have index dividing `p ^ l` in the integral source forms (`Submodule.ColengthDvd`),
+such that for every twist `ϑ` of level prime to `p` and every chain datum `Ψ`
+(`New.Data.IsChainDatum`), the
 composite lift of a ramified source form in `S` has valuation at least `gain p - allowedLoss p`. -/
 theorem exists_colengthDvd_gaugeLe_compositeLift {P : Parameters} {D : Data P} {p : ℕ}
     [hp : Fact p.Prime] [PadicPlace p] :
     ∃ (l : ℕ) (S : Submodule embValRing D.SourceForm),
       l ≤ D.allowedLoss p * finrank ℂ D.SourceForm ∧
-      ColengthDvd D.integralSourceForms S (p ^ l) ∧
+      Submodule.ColengthDvd D.integralSourceForms S (p ^ l) ∧
       ∀ (ϑ : D.Twist) (Ψ : D.Translations →₀ ℂ), IsChainDatum ϑ Ψ → p.Coprime ϑ.normQ →
         ∀ φ ∈ S, φ ∈ D.ramifiedSourceForms →
           GaugeLe 1 (p ^ (D.allowedLoss p - D.gain p)) (compositeLift ϑ Ψ φ) := by

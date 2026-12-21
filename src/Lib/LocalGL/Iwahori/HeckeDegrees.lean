@@ -285,7 +285,7 @@ private lemma mul_mul_mem_partialCosets {l : GL (Fin N) (LocField w)}
   -- Every term of the entry `(i, b)` of `g⁻¹ * k⁻¹` is integral, for a column `b < m`.
   have h_term (i c : Fin N) : v (g⁻¹ i c) * v (k⁻¹ c b) ≤ 1 := by
     by_cases hc : c.val < m
-    · exact mul_le_one' (hg_cols c i hc) (hk_int.isIntMatrix_inv c b)
+    · exact mul_le_one (hg_cols c i hc) (hk_int.isIntMatrix_inv c b)
     · -- Here `v (g⁻¹ i c) ≤ exp 1` only, but `k⁻¹ c b` lies in the maximal ideal as `b < m ≤ c`.
       have h_small : v (k⁻¹ c b) < 1 := (mem_blockParahoric.mp (inv_mem hk)).2 c b (by lia)
       obtain ⟨-, hg_inv_le, -⟩ := hg_basic
@@ -547,7 +547,7 @@ lemma partialHecke_mem_levelSpace (hx : x ∈ levelSpace ρ (localIntGL (Fin N) 
   classical
   exact heckeFun_mem_levelSpace hasFiniteCosets_partialCosets
     (fun g k ↦ by simp only [Set.indicator, mul_mem_partialCosets_iff.2 k.property, Pi.one_apply])
-    (fun g k ↦ by simp only [MonoidHom.one_apply, one_mul, Set.indicator,
+    (fun g k ↦ by simp only [one_apply, one_mul, Set.indicator,
       mul_mem_partialCosets_iff.1 k.property, Pi.one_apply])
     hx
 
@@ -656,7 +656,7 @@ private lemma sum_echelonRows_partialHecke_eq (hϖ : v ϖ.val = exp (-1))
       heckeFun ρ (localIntGL (Fin N) w) (fun g ↦ (partialCosets (r + 1) j).indicator 1 (y⁻¹ * g)) x
         =
         ρ y (heckeFun ρ (localIntGL (Fin N) w) ((partialCosets (r + 1) j).indicator 1) x) :=
-    heckeFun_comp_inv_mul hasFiniteCosets_partialCosets (by simp [Set.indicator]) hx y
+    heckeFun_comp_inv_mul (by simp [Set.indicator]) hx y
   have h_finite (y : GL (Fin N) (LocField w)) : HasFiniteCosets (localIntGL (Fin N) w)
       (fun g ↦ (partialCosets (r + 1) j).indicator (1 : GL (Fin N) (LocField w) → ℂ) (y⁻¹ * g)) :=
     hasFiniteCosets_partialCosets.comp_inv_mul (by simp [Set.indicator]) y
@@ -896,7 +896,7 @@ lemma partialHecke_dual (hϖ : v ϖ.val = exp (-1)) {m : ℕ} {x : V}
         (fun g ↦ by
           simp only [Set.indicator_apply, MulEquiv.coe_toMonoidHom,
             mem_partialCosets_invTransposeGL_iff hϖ h_sum, c, Pi.one_apply])
-    _ = _ := heckeFun_comp_inv_mul hasFiniteCosets_partialCosets (by simp [Set.indicator]) hx c
+    _ = _ := heckeFun_comp_inv_mul (by simp [Set.indicator]) hx c
 
 end New
 

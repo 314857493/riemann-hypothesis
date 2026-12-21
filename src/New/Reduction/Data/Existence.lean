@@ -5,6 +5,7 @@ import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Algebra.Ring.IsFormallyReal
 import Mathlib.NumberTheory.NumberField.Discriminant.Different
 import Mathlib.NumberTheory.SumTwoSquares
+import TauCeti.Analysis.SpecialFunctions.Log.NatCastAdd
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.PrincipalLevel
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Scales
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Sparsity
@@ -260,19 +261,11 @@ lemma Parameters.q₂_sq_le (P : Parameters) {s n : ℕ} {y W : ℝ} (hy : 2 ≤
     (hs : s ≤ 32 * y) (hn : 99 * P.q₀ * P.d * y ≤ n * log W) : (P.q₂ s ^ 2 : ℕ) ≤ W ^ n := by
   have h_prod : (0 : ℝ) ≤ P.q₀ * P.d := by positivity
   rw [Parameters.q₂, ← pow_mul, Nat.cast_pow, Nat.cast_mul]
-  refine pow_le_of_le_log hW ?_
+  refine le_pow_of_log_le hW ?_
   grw [log_pow, ← hn, log_le_self h_prod]
   push_cast
   -- The exponent of `q₀ d` in `q₂²` satisfies `2 (s + 6) ≤ 64 y + 12 ≤ 99 y`.
   nlinarith only [mul_le_mul_of_nonneg_right hs h_prod, mul_le_mul_of_nonneg_right hy h_prod]
-
-/-- For `0 ≤ W`, the logarithm of the integer `⌊exp W⌋` lies in `[W - 1, W]`. -/
-lemma log_floor_exp_mem_Icc {W : ℝ} (hW : 0 ≤ W) : log ⌊exp W⌋₊ ∈ Set.Icc (W - 1) W := by
-  have h_one : (1 : ℝ) ≤ ⌊exp W⌋₊ := mod_cast Nat.floor_pos.2 (one_le_exp hW)
-  rw [Set.mem_Icc, le_log_iff_exp_le (by linarith), log_le_iff_le_exp (by linarith), exp_sub,
-    div_le_iff₀ (exp_pos 1)]
-  -- `exp W ≤ ⌊exp W⌋ e`, since `exp W < ⌊exp W⌋ + 1 ≤ 2 ⌊exp W⌋` and `2 ≤ e`
-  exact ⟨by nlinarith [Nat.lt_floor_add_one (exp W), add_one_le_exp 1], Nat.floor_le (exp_pos W).le⟩
 
 /-- `W ^ n exp W ≤ exp (W ^ 6)` if `n + 1 ≤ W`. -/
 lemma pow_mul_exp_le_exp_pow_six {n : ℕ} {W : ℝ} (hn : n + 1 ≤ W) :
@@ -569,8 +562,9 @@ lemma Parameters.IsAdmissibleData.exists_hasFields {P : Parameters} {x n m r s b
     h_scale.exists_isLeast_dvd_log_log_mem_Icc hs
   obtain rfl : b = b' := h_adm.isLeast_b.unique hb
   obtain ⟨⟨hb_dvd : P.q₁ s * ⌊exp W⌋₊ ∣ b, -⟩, -⟩ := hb
-  obtain ⟨hx₁_lower : W - 1 ≤ log ⌊exp W⌋₊, hx₁_upper : log ⌊exp W⌋₊ ≤ W⟩ :=
-    log_floor_exp_mem_Icc (zero_le_one.trans hW_one)
+  obtain ⟨h_log_lower, hx₁_upper⟩ := Real.log_natFloor_exp_mem_Icc (zero_le_one.trans hW_one)
+  have hx₁_lower : W - 1 ≤ log ⌊exp W⌋₊ :=
+    (sub_le_sub_left (Real.log_two_lt_d9.le.trans (by norm_num)) W).trans h_log_lower
   have hb_large : 2e8 * W ≤ log b := h_scale.mul_W_le_pow_six.trans h_log_b.1
   have h_log_log : log (log ⌊exp W⌋₊) ≤ log W :=
     log_le_log (by linarith [h_scale.mul_y_le_W]) hx₁_upper

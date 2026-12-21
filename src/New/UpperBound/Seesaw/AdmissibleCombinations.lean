@@ -2,6 +2,8 @@ module
 
 public import Lib.Adelic.AutomorphicForms.SmoothAlgebraicForms
 public import Lib.Weil.Periods.Grading
+import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.EvenGluedBasis
+import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.OddGluedBasis
 
 /-!
 # Graded lattices, unimodular bases and admissible coefficients
@@ -259,157 +261,17 @@ lemma isHermitian_map_gradedGram_natCast (e : (X ⊕ Unit) ⊕ Fin s ≃ ι) {S 
     if b = c.rev then (if b = c then -(N : R) else 1) else 0
   simp only [h_rev, h_eq, apply_ite star, star_neg, star_natCast, star_one, star_zero]
 
-/-- The `(X ⊕ Unit) × (X ⊕ Unit)` diagonal block of `New.gradedLatticeBasis`. -/
-private abbrev gradedLatticeUnitBlock (X : Type*) [DecidableEq X] [StarRing R] (s : ℕ) (π : Rˣ) :
-    Matrix (X ⊕ Unit) (X ⊕ Unit) R :=
-  if Odd s then diagonal (1 ⊕ᵥ fun _ : Unit ↦ ((star π)⁻¹ : Rˣ).val) else 1
-
-omit [DecidableEq X] in
-/-- The `Fin s × (X ⊕ Unit)` gluing block of `New.gradedLatticeBasis`. -/
-private abbrev gradedLatticeGlueBlock (X : Type*) [StarRing R] (s : ℕ) (π : Rˣ) (u : unitary R) :
-    Matrix (Fin s) (X ⊕ Unit) R :=
-  of fun b : Fin s ↦
-    0 ⊕ᵥ fun _ : Unit ↦ if b = b.rev then (u : R) * ((star π * π)⁻¹ : Rˣ).val else 0
-
-omit [DecidableEq X] in
-/-- The `Fin s × Fin s` diagonal string block of `New.gradedLatticeBasis`. -/
-private abbrev gradedLatticeStringBlock [StarRing R] (s : ℕ) (a : Rˣ) (u : unitary R) :
-    Matrix (Fin s) (Fin s) R :=
-  diagonal fun b : Fin s ↦
-    (u : R) * if Odd s then 1 else if 2 * (b : ℕ) < s then (a⁻¹ : Rˣ).val else star (a : R)
-
-omit [DecidableEq X] in
-/-- The `Fin s × Fin s` string block of `(New.gradedGram e (N : S)).map f`. -/
-private abbrev gradedGramStringBlock {S : Type*} [CommRing S] (s N : ℕ) (f : S →+* R) :
-    Matrix (Fin s) (Fin s) R :=
-  of fun b c ↦ f (if b = c.rev then (if b = c then -(N : S) else 1) else 0)
-
-omit [DecidableEq X] in
-/-- The `(X ⊕ Unit) × Fin s` mixed block of `gluedGram`, pairing the `Unit` coordinate with the
-middle string vector to `-1` when `s` is odd. -/
-private abbrev gluedMixedBlock (X R : Type*) [CommRing R] (s : ℕ) : Matrix (X ⊕ Unit) (Fin s) R :=
-  of (0 ⊕ᵥ fun _ b ↦ if b = b.rev then -1 else 0)
-
-omit [DecidableEq X] in
-/-- The unit cancellation controlling the middle diagonal entry and the mixed blocks in
-`gram_gradedLatticeBasis_eq_gluedGram`. -/
-private lemma star_unitary_mul_inv_star_mul_inv [StarRing R] (π : Rˣ) (u : unitary R) :
-    star (u : R) * (((star π)⁻¹ : Rˣ).val * (π⁻¹ : Rˣ).val) *
-      -((π : R) * star (π : R)) * (u : R) = -1 := by
-  have hu : star (u : R) * u = 1 := Unitary.coe_star_mul_self u
-  have hπ : ((star π)⁻¹ : Rˣ).val * (π⁻¹ : Rˣ).val * ((π : R) * star (π : R)) = 1 :=
-    (π * star π).inv_mul
-  calc _ = -(star (u : R) * (u : R)) := by rw [mul_neg, mul_assoc, hπ, mul_one, neg_mul]
-    _ = -1 := by rw [hu]
-
-/-- The `(X ⊕ Unit) × (X ⊕ Unit)` block of `Bᴴ J B` for `New.gradedLatticeBasis`: the identity on
-`X`, and on `Unit` it is `0` for odd `s` (by `N = π π̄`) and `1` for even `s`. -/
-private lemma gradedLattice_unitBlock_mul [Fintype X] {S : Type*} [CommRing S] [StarRing R]
-    {f : S →+* R} {π : Rˣ} (u : unitary R) (hN : f (N : S) = π * star (π : R)) :
-    (gradedLatticeUnitBlock X s π)ᴴ * gradedLatticeUnitBlock X s π +
-        (gradedLatticeGlueBlock X s π u)ᴴ * gradedGramStringBlock s N f *
-          gradedLatticeGlueBlock X s π u =
-      diagonal (1 ⊕ᵥ fun _ ↦ if Odd s then 0 else 1) := by
-  by_cases hs : Odd s
-  · simp only [hs, ↓reduceIte, diagonal, Units.coe_star_inv, eq_rev_iff_of_odd hs,
-      _root_.mul_inv_rev, Units.val_mul, ← ext_iff, Matrix.add_apply, Matrix.mul_apply,
-      conjTranspose_apply, of_apply, apply_ite star, star_zero, mul_ite, ite_mul, zero_mul,
-      mul_zero, Finset.sum_ite_eq', Finset.mem_univ, Sum.forall, Sum.elim_inl, Pi.one_apply,
-      star_one, mul_one, Pi.zero_apply, Finset.sum_const_zero, add_zero, Sum.elim_inr,
-      star_star, Sum.inl.injEq, reduceCtorEq, implies_true, star_mul', forall_const,
-      true_and, gradedLatticeUnitBlock, gradedLatticeGlueBlock, gradedGramStringBlock]
-    refine ⟨fun a ↦ ⟨fun a1 ↦ by simp only [eq_comm], ?_⟩, ?_⟩
-    · trivial
-    · have hm : (⟨s / 2, by obtain ⟨k, rfl⟩ := hs; omega⟩ : Fin s).rev =
-          ⟨s / 2, by obtain ⟨k, rfl⟩ := hs; omega⟩ :=
-        ((eq_rev_iff_of_odd hs _).2 rfl).symm
-      simp only [map_neg, hN, ← Units.coe_star_inv]
-      calc
-        _ = ((π⁻¹ : Rˣ).val * ((star π)⁻¹ : Rˣ).val) *
-            (1 + star (u : R) * (((star π)⁻¹ : Rˣ).val * (π⁻¹ : Rˣ).val) *
-              -((π : R) * star (π : R)) * (u : R)) := by ring
-        _ = 0 := by rw [star_unitary_mul_inv_star_mul_inv π u, add_neg_cancel, mul_zero]
-  · simp only [hs, ↓reduceIte, conjTranspose_one, mul_one, ne_rev_of_not_odd hs, diagonal,
-      ← ext_iff, Matrix.add_apply, Matrix.one_apply, Matrix.mul_apply, conjTranspose_apply,
-      of_apply, Sum.forall, Sum.elim_inl, Pi.zero_apply, mul_zero, Finset.sum_const_zero,
-      add_zero, Sum.elim_inr, Sum.inl.injEq, Pi.one_apply, implies_true, reduceCtorEq,
-      and_self, gradedLatticeUnitBlock, gradedLatticeGlueBlock, gradedGramStringBlock]
-
-omit [DecidableEq X] in
-/-- The mixed blocks `Zᴴ G D` and `Dᴴ G Z` of `Bᴴ J B` for `New.gradedLatticeBasis`: for odd `s`
-they pair the `Unit` coordinate with the middle string vector to `-1`; for even `s` they vanish. -/
-private lemma gradedLattice_mixedBlock_mul {S : Type*} [CommRing S] [StarRing R] {f : S →+* R}
-    (a : Rˣ) {π : Rˣ} (u : unitary R) (hN : f (N : S) = π * star (π : R)) :
-    (gradedLatticeGlueBlock X s π u)ᴴ * gradedGramStringBlock s N f *
-        gradedLatticeStringBlock s a u = gluedMixedBlock X R s ∧
-      (gradedLatticeStringBlock s a u)ᴴ * gradedGramStringBlock s N f *
-        gradedLatticeGlueBlock X s π u = (gluedMixedBlock X R s)ᵀ := by
-  -- The reversed index is the only possible contribution to the first mixed block.
-  have h : (gradedLatticeGlueBlock X s π u)ᴴ * gradedGramStringBlock s N f *
-      gradedLatticeStringBlock s a u = gluedMixedBlock X R s := by
-    ext i j
-    rw [gradedLatticeStringBlock, Matrix.mul_diagonal, Matrix.mul_apply]
-    simp only [gradedGramStringBlock, of_apply, apply_ite f, map_zero, mul_ite, mul_zero,
-      Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte, conjTranspose_apply]
-    rcases i with i | i
-    · simp
-    by_cases hj : j = j.rev
-    · have hs : Odd s := by_contra fun hn ↦ ne_rev_of_not_odd hn j hj
-      simp only [Sum.elim_inr, ← hj,
-        ↓reduceIte, hs, mul_one, map_neg, hN, star_mul', _root_.mul_inv_rev, Units.val_mul,
-        star_star, ← Units.coe_star_inv]
-      exact star_unitary_mul_inv_star_mul_inv π u
-    · simp [hj, Ne.symm hj]
-  -- The opposite block is its adjoint, since the string form is hermitian.
-  -- Restrict the graded form to its string. The auxiliary summand can be arbitrary.
-  have hG : (gradedGramStringBlock s N f).IsHermitian :=
-    (isHermitian_map_gradedGram_natCast (N := N) (Equiv.refl ((Unit ⊕ Unit) ⊕ Fin s)) f).submatrix
-      Sum.inr
-  refine ⟨h, ?_⟩
-  have hC : (gluedMixedBlock X R s)ᴴ = (gluedMixedBlock X R s)ᵀ := by
-    ext i j
-    cases j <;> simp [gluedMixedBlock, apply_ite star]
-  simpa only [conjTranspose_mul, conjTranspose_conjTranspose, hG.eq, hC, Matrix.mul_assoc] using
-    congrArg Matrix.conjTranspose h
-
-omit [DecidableEq X] in
-/-- The string block `Dᴴ G D` of `Bᴴ J B` for `New.gradedLatticeBasis`: the unitary factor `u`
-cancels and, for even `s`, the factors `a⁻¹` and `star a` on reversed partners cancel. -/
-private lemma gradedLattice_stringBlock_mul {S : Type*} [CommRing S] [StarRing R] (f : S →+* R)
-    (a : Rˣ) (u : unitary R) :
-    (gradedLatticeStringBlock s a u)ᴴ * gradedGramStringBlock s N f *
-        gradedLatticeStringBlock s a u =
-      of fun b c ↦ if b = c.rev then (if b = c then -(N : R) else 1) else 0 := by
-  have hu : star (u : R) * u = 1 := Unitary.coe_star_mul_self u
-  simp only [diagonal, mul_ite, mul_one, ← ext_iff, Matrix.mul_apply, conjTranspose_apply,
-    of_apply, apply_ite star, star_mul', star_star, star_zero, ite_mul, zero_mul,
-    Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte, mul_zero, gradedLatticeStringBlock,
-    gradedGramStringBlock]
-  intro b c
-  by_cases hrev : b = c.rev
-  · simp only [hrev, ↓reduceIte]
-    by_cases hs : Odd s
-    · simp only [hs, ↓reduceIte, apply_ite f, map_neg, map_natCast, map_one]
-      calc star (u : R) * (if c.rev = c then -(N : R) else 1) * (u : R)
-          = (star (u : R) * (u : R)) * (if c.rev = c then -(N : R) else 1) := by ring
-        _ = if c.rev = c then -(N : R) else 1 := by rw [hu, one_mul]
-    · have hne : c.rev ≠ c := (ne_rev_of_not_odd hs c).symm
-      have hlt : 2 * (c.rev : ℕ) < s ↔ ¬ 2 * (c : ℕ) < s := by
-        obtain ⟨k, rfl⟩ := Nat.not_odd_iff_even.mp hs
-        have hc := c.isLt
-        rw [Fin.val_rev]; omega
-      simp only [hs, ↓reduceIte, hne, map_one, hlt]
-      by_cases hc : 2 * (c : ℕ) < s
-      · simp only [hc, ↓reduceIte, not_true_eq_false]
-        calc star (u : R) * (a : R) * 1 * ((u : R) * (a⁻¹ : Rˣ).val)
-            = (star (u : R) * (u : R)) * ((a : R) * (a⁻¹ : Rˣ).val) := by ring
-          _ = 1 := by rw [hu, a.mul_inv, one_mul]
-      · simp only [hc, ↓reduceIte, not_false_eq_true]
-        calc star (u : R) * star (a⁻¹ : Rˣ).val * 1 * ((u : R) * star (a : R))
-            = (star (u : R) * (u : R)) * star ((a : R) * (a⁻¹ : Rˣ).val) := by
-              rw [star_mul]; ring
-          _ = 1 := by rw [hu, a.mul_inv, star_one, mul_one]
-  · simp only [hrev, ↓reduceIte, map_zero, mul_zero, zero_mul, ite_self]
+/-- Rewrite `New.gradedGram e r` as a reindexing of `TauCeti.gradedGram`. -/
+private lemma gradedGram_eq_reindex_tauCeti (e : (X ⊕ Unit) ⊕ Fin s ≃ ι) (r : R) :
+    gradedGram e r = reindex e e (TauCeti.gradedGram (X ⊕ Unit) s r) := by
+  rw [gradedGram, gradedBlocks, reindex_apply]
+  congr 1
+  ext (x | a) (y | b)
+  · simp
+  · simp
+  · simp
+  · have hrev : a = b.rev ↔ a.rev = b := by rw [← Fin.rev_eq_iff, eq_comm]
+    simp [hrev]
 
 variable [Fintype ι]
 
@@ -430,37 +292,78 @@ lemma gram_gradedLatticeBasis_eq_gluedGram
       reindex e e (gluedGram (N : R) 0) := by
   let : Fintype X := Fintype.ofInjective (e ∘ Sum.inl ∘ Sum.inl)
     ((e.injective.comp Sum.inl_injective).comp Sum.inl_injective)
-  -- The blocks of the basis are `T`, `0`, `Z`, `D`; the form is `G` on the string.
-  let T : Matrix (X ⊕ Unit) (X ⊕ Unit) R := gradedLatticeUnitBlock X s π
-  let Z : Matrix (Fin s) (X ⊕ Unit) R := gradedLatticeGlueBlock X s π u
-  let D : Matrix (Fin s) (Fin s) R := gradedLatticeStringBlock s a u
-  let G : Matrix (Fin s) (Fin s) R := gradedGramStringBlock s N f
-  let C : Matrix (X ⊕ Unit) (Fin s) R := gluedMixedBlock X R s
-  -- The unit `u` drops out as `ū u = 1`. For even `s` the factors `a⁻¹` and `ā` on partners in
-  -- the string cancel; for odd `s` the last vector of `X ⊕ Unit` is glued, by `π π̄ = N`.
-  have h_X : Tᴴ * T + Zᴴ * G * Z = diagonal (1 ⊕ᵥ fun _ ↦ if Odd s then 0 else 1) :=
-    gradedLattice_unitBlock_mul u hN
-  have h_mixed : Zᴴ * G * D = C ∧ Dᴴ * G * Z = Cᵀ :=
-    gradedLattice_mixedBlock_mul a u hN
-  have h_string : Dᴴ * G * D =
-      of fun b c ↦ if b = c.rev then (if b = c then -(N : R) else 1) else 0 :=
-    gradedLattice_stringBlock_mul f a u
-  have h_basis : gradedLatticeBasis e a π u = reindex e e (fromBlocks T 0 Z D) := rfl
-  have h_form : (gradedGram e (N : S)).map f = reindex e e (fromBlocks 1 0 0 G) := by
-    simp only [gradedGram, apply_ite f, map_neg, map_natCast, map_one, map_zero,
-      reindex_apply, ← ext_iff, map_apply, submatrix_apply, reindex_equiv e,
-      Equiv.symm_apply_apply, Sum.forall, fromBlocks_apply₁₁, Matrix.one_apply,
-      implies_true, and_self, fromBlocks_apply₁₂, Matrix.zero_apply, fromBlocks_apply₂₁,
-      fromBlocks_apply₂₂, of_apply, G]
-  have h_blocks : (fromBlocks T 0 Z D)ᴴ * fromBlocks 1 0 0 G * fromBlocks T 0 Z D =
-      fromBlocks (Tᴴ * T + Zᴴ * G * Z) (Zᴴ * G * D) (Dᴴ * G * Z) (Dᴴ * G * D) := by
-    simp only [fromBlocks_conjTranspose, conjTranspose_zero, fromBlocks_multiply, mul_one,
-      Matrix.mul_zero, add_zero, zero_add, Matrix.mul_one, Matrix.zero_mul]
-  have h_gram : (fromBlocks T 0 Z D)ᴴ * fromBlocks 1 0 0 G * fromBlocks T 0 Z D =
-      gluedGram (N : R) 0 := by
-    simp only [h_blocks, h_X, h_mixed, h_string, gluedGram, C]
-  simp only [h_basis, h_form, reindex_apply, conjTranspose_submatrix, submatrix_mul_equiv,
-    ← h_gram]
+  rw [map_natCast] at hN
+  rw [map_gradedGram, map_natCast, gradedGram_eq_reindex_tauCeti]
+  rcases Nat.even_or_odd' s with ⟨r, rfl | rfl⟩
+  · have hnot : ¬ Odd (2 * r) := Nat.not_odd_iff_even.mpr (even_two_mul r)
+    have hbasis : gradedLatticeBasis e a π u =
+        reindex e e (TauCeti.evenGluedBasis (X := X ⊕ Unit) r u a).val := by
+      simp only [gradedLatticeBasis, reindex_apply]
+      congr 1
+      ext (x | b) (y | c)
+      · simp [hnot, diagonal_apply, Matrix.one_apply]
+      · simp
+      · rcases y with y | ⟨⟩ <;> simp [ne_rev_of_not_odd hnot]
+      · simp [hnot, diagonal_apply]
+    have hglued : gluedGram (X := X) (s := 2 * r) (N : R) 0 =
+        TauCeti.gradedGram (X ⊕ Unit) (2 * r) (N : R) := by
+      ext (x | b) (y | c)
+      · rcases x with x | ⟨⟩ <;> rcases y with y | ⟨⟩ <;>
+          simp [gluedGram, hnot, diagonal_apply, Matrix.one_apply]
+      · rcases x with x | ⟨⟩ <;> simp [gluedGram, ne_rev_of_not_odd hnot]
+      · rcases y with y | ⟨⟩ <;> simp [gluedGram, Function.swap, ne_rev_of_not_odd hnot]
+      · have hrev : b = c.rev ↔ b.rev = c := by rw [← Fin.rev_eq_iff, eq_comm]
+        simp [gluedGram, hrev]
+    rw [hbasis, hglued]
+    simp only [reindex_apply, conjTranspose_submatrix, submatrix_mul_equiv,
+      TauCeti.conjTranspose_evenGluedBasis_mul_gradedGram_mul]
+  · have hodd : Odd (2 * r + 1) := ⟨r, rfl⟩
+    let B : Matrix ((X ⊕ Unit) ⊕ Fin (2 * r + 1)) ((X ⊕ Unit) ⊕ Fin (2 * r + 1)) R :=
+      fromBlocks (if Odd (2 * r + 1) then diagonal (1 ⊕ᵥ fun _ : Unit ↦ ((star π)⁻¹ : Rˣ).val)
+          else 1) 0
+        (of fun b : Fin (2 * r + 1) ↦
+          0 ⊕ᵥ fun _ : Unit ↦ if b = b.rev then (u : R) * ((star π * π)⁻¹ : Rˣ).val else 0)
+        (diagonal fun b : Fin (2 * r + 1) ↦
+          (u : R) * if Odd (2 * r + 1) then 1 else
+            if 2 * (b : ℕ) < 2 * r + 1 then (a⁻¹ : Rˣ).val else star (a : R))
+    have hmid : 2 * r - r = r := by omega
+    have hsub (a b : Fin r) : 2 * r - (a : ℕ) = 2 * r - b ↔ (a : ℕ) = b := by omega
+    have hsub_ne (a b : Fin r) : (a : ℕ) ≠ 2 * r - b := by omega
+    have hsub_ne' (a b : Fin r) : 2 * r - (a : ℕ) ≠ b := by omega
+    have hsub_sub (b : Fin r) : 2 * r - (2 * r - (b : ℕ)) = b := by omega
+    have hr_ne (b : Fin r) : r ≠ (b : ℕ) := by omega
+    have hne_r (b : Fin r) : (b : ℕ) ≠ r := by omega
+    have hsub_ne_r (b : Fin r) : 2 * r - (b : ℕ) ≠ r := by omega
+    have hr_ne_sub (b : Fin r) : r ≠ 2 * r - (b : ℕ) := by omega
+    have hbasis : reindex (TauCeti.oddGluedIndexEquiv X r) (TauCeti.oddGluedIndexEquiv X r) B =
+        TauCeti.oddGluedBasis (X := X) r u π := by
+      ext (a₁ | (x | i) | b₁) (a₂ | (y | j) | b₂) <;>
+        (try fin_cases i) <;> (try fin_cases j) <;>
+        simp [B, hodd, reindex_apply, diagonal_apply, Matrix.one_apply, Fin.ext_iff, Fin.val_rev,
+          Units.coe_star_inv, _root_.mul_inv_rev, hmid, hsub, hsub_ne, hsub_ne', hsub_sub, hr_ne,
+          hne_r, hsub_ne_r, hr_ne_sub]
+    have hglued : reindex (TauCeti.oddGluedIndexEquiv X r) (TauCeti.oddGluedIndexEquiv X r)
+          (gluedGram (X := X) (s := 2 * r + 1) (N : R) 0) =
+        TauCeti.oddGluedGram (X := X) r (N : R) := by
+      ext (a₁ | (x | i) | b₁) (a₂ | (y | j) | b₂) <;>
+        (try fin_cases i) <;> (try fin_cases j) <;>
+        simp [gluedGram, hodd, reindex_apply, diagonal_apply, Matrix.one_apply, Function.swap,
+          Fin.ext_iff, Fin.val_rev, hmid, hsub, hsub_ne, hsub_ne', hsub_sub, hr_ne, hne_r,
+          hsub_ne_r, hr_ne_sub]
+    have hmul : (reindex (TauCeti.oddGluedIndexEquiv X r) (TauCeti.oddGluedIndexEquiv X r) B)ᴴ *
+          reindex (TauCeti.oddGluedIndexEquiv X r) (TauCeti.oddGluedIndexEquiv X r)
+            (TauCeti.gradedGram (X ⊕ Unit) (2 * r + 1) (N : R)) *
+          reindex (TauCeti.oddGluedIndexEquiv X r) (TauCeti.oddGluedIndexEquiv X r) B =
+        reindex (TauCeti.oddGluedIndexEquiv X r) (TauCeti.oddGluedIndexEquiv X r)
+          (gluedGram (X := X) (s := 2 * r + 1) (N : R) 0) := by
+      rw [hbasis, TauCeti.reindex_gradedGram_oddGlued, hglued, hN,
+        TauCeti.conjTranspose_oddGluedBasis_mul_mul]
+    have hinner : Bᴴ * TauCeti.gradedGram (X ⊕ Unit) (2 * r + 1) (N : R) * B =
+        gluedGram (X := X) (s := 2 * r + 1) (N : R) 0 := by
+      apply (reindex (TauCeti.oddGluedIndexEquiv X r) (TauCeti.oddGluedIndexEquiv X r)).injective
+      simpa only [reindex_apply, conjTranspose_submatrix, submatrix_mul_equiv] using hmul
+    simpa only [gradedLatticeBasis, reindex_apply, conjTranspose_submatrix,
+      submatrix_mul_equiv] using congrArg (reindex e e) hinner
 
 variable [DecidableEq ι]
 

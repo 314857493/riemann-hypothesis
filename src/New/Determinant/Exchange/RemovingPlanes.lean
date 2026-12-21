@@ -606,6 +606,9 @@ lemma RowColExchangeIdentity.of_planeConstantTerm_eq {V' : Space E r' t'}
         field
 
 -- Both sides of Poisson's formula descend by the same constant-term argument.
+/-- Descends a `RowColExchangeIdentity` by removing one hyperbolic plane from `V'` (via `X`):
+integrating `coneIntegrand` and taking `realSlice A U 0 y` preserves the exchange identity while
+shifting the `L`-value product index by `1` and absorbing `lSharp 𝔠 (z + 1)`. -/
 private theorem RowColExchangeIdentity.descendCone {V' : Space E r' t'}
     (A : W'.Splitting W Unit) [IsBaseAdapted A] {μ : NumberField.InfinitePlace E → ℤ}
     {ℓ : SplitTameChar E μ → ℝ} {V : Space E r t} (X : V'.Splitting V Unit) [IsBaseAdapted X]
@@ -700,7 +703,7 @@ lemma exists_rowColExchangeIdentity_removing_planes (U : Space E b u) (V' : Spac
     {y : PairFock E s' u} (h_rel : RowColExchangeIdentity W' V' U μ σ' x y ℓ) :
     ∃ x₀ : PairFock E s t, RowColExchangeIdentity W V U μ σ x₀ (realSlice A U 0 y) ℓ := by
   -- Strong induction on the number of planes.
-  induction' hd : card p using Nat.strongRec with d ih generalizing p n n' r r'
+  induction hd : card p using Nat.strongRec generalizing p n n' r r' with | ind d ih => ?_
   obtain _ | _ | d := d
   · cases card_ne_zero hd
   · -- One plane: index it by `Unit`.

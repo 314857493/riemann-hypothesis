@@ -145,7 +145,6 @@ are the columns of `(0 | v)`, and their products with the `e*_b`, `b ≥ j`, for
 lemma exists_orthogonal_lift [Fintype τ] (hj : S.HasCellRank j γ)
     {v : Matrix (𝔰.MiddleIndex ⊕ 𝔰.MiddleIndex) τ E} (hL : colSpan v = link γ) :
     ∃ u : Matrix 𝔰.BesselIndex (IndexNotBelow j ⊕ τ) E, IsOrthogonalLift j γ v u := by
-  classical
   -- Choose the lift of each column with the prescribed link image and dual coordinates.
   have h_col (b : IndexNotBelow j ⊕ τ) : (fromCols 0 v).col b ∈ link γ := by
     apply hL.le

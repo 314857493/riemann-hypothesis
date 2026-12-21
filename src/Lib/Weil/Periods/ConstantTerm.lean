@@ -198,13 +198,13 @@ private lemma det_submatrix_of_hasDegreeGe {R : Type*} [CommRing R] {A C : Matri
   have h_zero (i l : n) (hi : wt i < 1) (hl : 0 < wt l) : C i l = 0 := by
     rw [h_one i l (by omega) (by omega), one_apply_ne (ne_of_apply_ne wt (by omega))]
   -- `C` is block triangular, with a unitriangular block in weights `≤ 0`.
-  have h_low : (C.toSquareBlockProp fun i ↦ ¬0 < wt i).det = 1 :=
+  have h_low : (C.toBlock (¬0 < wt ·) (¬0 < wt ·)).det = 1 :=
     det_eq_one_of_unitriangular (lev := fun i ↦ -wt i.val) fun a b hab ↦ by
-      simp [toSquareBlockProp_def, h_one a b (not_lt.1 a.property) (neg_le_neg_iff.1 hab),
+      simp [h_one a b (not_lt.1 a.property) (neg_le_neg_iff.1 hab),
         Matrix.one_apply, Subtype.ext_iff]
   refine ⟨fun i l hi hl ↦ (h_col i l hl).trans (h_zero i l hi hl), ?_⟩
   calc (A.submatrix (val : {i // 0 < wt i} → n) val).det
-      = (C.toSquareBlockProp fun i ↦ 0 < wt i).det :=
+      = (C.toBlock (0 < wt ·) (0 < wt ·)).det :=
         congrArg det (Matrix.ext fun i l ↦ h_col i l l.property)
     _ = C.det := by
         rw [twoBlockTriangular_det C (0 < wt ·) fun i _ l ↦ h_zero i l (by omega), h_low,
@@ -728,7 +728,7 @@ private lemma exists_rat_actsOnFrame_onHom_inv {n₀ : Type} [Fintype n₀] [Dec
     obtain h_lt | h_lt : d i.1 < d l.1 ∨ Y.gradeOf l.2 < Y.gradeOf i.2 := by lia
     · simp [δ_tri (show -d l.1 < -d i.1 by lia)]
     · simp [Y.hasDegreeGe_zero_of_mem_besselGroup hγ.2 l.2 i.2 (by lia)]
-  refine ⟨c.toSquareBlockProp (0 < Y.mapDegree d ·), ?_⟩
+  refine ⟨c.toBlock (0 < Y.mapDegree d ·) (0 < Y.mapDegree d ·), ?_⟩
   convert actsOnFrame_submatrix_ratCoordMatrix D h_frame h_block
   rw [← hc]
   rfl

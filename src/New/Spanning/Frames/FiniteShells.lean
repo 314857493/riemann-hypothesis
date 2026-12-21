@@ -151,9 +151,8 @@ theorem hasDeepVector_of_mem_idealShell {F : PlaceData ι T (m + 1)} (Z : F.Inte
       (h_den : ∀ i k : 𝔰.BesselIndex, ε * (F.levelUnit⁻¹.val • (x.val.val - 1)) i k ∈ integers) :
       c⁻¹.val * ε ∈ integers :=
     (hx_den.trans hJ_eq).subset ⟨hε, h_den⟩
-  exact hasDeepVector_inv_iff.2 fun y ⟨hy, h_near_p, h_near_q⟩ ↦
-    exists_volume_stableProducts_le Z hΓ hp_head hq_head hg_size hσ_lt h_root h_dvd hy h_near_p
-      h_near_q
+  exact hasDeepVector_inv_iff.2 fun _ ↦
+    exists_volume_stableProducts_le Z hΓ hp_head hq_head hg_size hσ_lt h_root h_dvd
 
 /-- Let `F` be a large lattice datum, `Γ` a gauge and `J` an ideal of finite index of
 `R = P.integers`. Then some gauge `Γ'` contains the shell `F.idealShell J` in `Γ'.positionsOfSize`:
@@ -197,6 +196,7 @@ private lemma exists_finset_ideal_cardQuot_le (h_zeta_two : idealZeta P.integers
       ∀ J : {J : Ideal P.integers // J.cardQuot ≠ 0}, J ∈ S ↔ J.val.cardQuot ≤ 2 ^ t := by
   classical
   have h_ne_zero : ((2 : ℝ≥0∞) ^ t)⁻¹ ^ m ≠ 0 := by simp
+  rw [idealZeta, Module.submoduleZeta_def] at h_zeta_two
   obtain ⟨h_finite, h_card⟩ :
       ∃ h_finite : {J : {J : Ideal P.integers // J.cardQuot ≠ 0} |
           ((2 : ℝ≥0∞) ^ t)⁻¹ ^ m ≤ (J.val.cardQuot : ℝ≥0∞)⁻¹ ^ m}.Finite,
@@ -442,7 +442,7 @@ theorem exists_unit_formIntegrandL1Norm_sq_le {F : PlaceData ι T (m + 1)} (Z : 
       fun x hx ↦ Γ.formIntegrandL1Norm_sq_le_of_heads h_cut hj hp_head hx hi hξ, ?_⟩
     · have hβξ : β.val * ξ ∈ integers := hξ_size
       rwa [mul_comm]
-    · simp [ENNReal.mul_inv_cancel, pow_le_one']
+    · simp [ENNReal.mul_inv_cancel, pow_le_one]
 
 /-- If `ξ`, `w` are units of `A` with `w` and `ξ w` in `R = P.integers`, then `P.modulus w` is at
 most the inverse of `denomIndex R ξ = [R : R ∩ ξ⁻¹ R]`. -/
@@ -518,7 +518,7 @@ private lemma exists_shell_gain_le {F : PlaceData ι T (m + 1)} (Z : F.Intermedi
     have h_kernel : P.kernelBound = 1 := by simp [data_normalised]
     have h_exp : F.volumeExponent ≤ card F.FreeIndex := tsub_le_self
     grw [h_local x hx, h_kernel, one_div, inv_modulus_eq_sqrt_genIndex_sq, pow_right_comm]
-    exact mul_le_mul_left (pow_le_pow_left' (pow_le_pow_right_of_le_one' he_lt.le h_exp) 2) _
+    exact mul_le_mul_left (pow_le_pow_left (pow_le_pow_right_of_le_one he_lt.le h_exp) 2) _
   have hβ_md : P.modulus β⁻¹.val ≤ Γ.loss ^ (200 * 𝔰.n ^ 2) := by
     have h_one : β.val * β⁻¹.val ∈ integers := by simp
     exact Γ.modulus_le (200 * 𝔰.n ^ 2) β⁻¹ h_one

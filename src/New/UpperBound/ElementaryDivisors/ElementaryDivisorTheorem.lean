@@ -17,7 +17,7 @@ import New.UpperBound.ElementaryDivisors.DefectCount
 
 The main result `New.FrobeniusCycle.elementary_divisors` bounds the mean exponent of the elementary
 divisors of an edge Hecke operator `A`, outside a small proportion of them, under the size
-conditions `New.FrobeniusCycle.IsLargeDegree`. Colengths in the sense of `New.ColengthDvd` take
+conditions `New.FrobeniusCycle.IsLargeDegree`. Colengths in the sense of `Submodule.ColengthDvd` take
 the place of lengths, because the ring of coefficients need not be discrete.
 
 This module publicly imports `New.UpperBound.ElementaryDivisors.NearInverse`, which contains the
@@ -542,7 +542,7 @@ subgroup of `GL_k(W)` with blocks `r` and `k - r` occurs, and there are no more 
 weights `b` pair forms, with `b * b' = p ^ (N c₀)` for `c₀ = T.multinomialExponent k` (`hb`), and
 `u` assigns to each edge an invertible matrix on `O ^ H`. Let `A` be the restriction to edges,
 followed by the pairing with the functions restricted to the dual edges. Then the image of `A` plus
-`p ^ m O ^ (V × exponents)` has colength dividing `p ^ l` (`New.ColengthDvd`) with `l` at most
+`p ^ m O ^ (V × exponents)` has colength dividing `p ^ l` (`Submodule.ColengthDvd`) with `l` at most
 `3 c_div + θ m` times `|V × exponents|`, where `c_div = T.divisorConstant k n r`. -/
 lemma exists_colengthDvd_range_pairingMap_mul_edgeRestriction [CharZero O]
     (T : FrobeniusCycle N W O) (hp : ¬IsUnit (T.p : O)) {r : ℕ} {θ : ℝ}
@@ -555,7 +555,7 @@ lemma exists_colengthDvd_range_pairingMap_mul_edgeRestriction [CharZero O]
     ∃ l : ℕ,
       l ≤ (3 * T.divisorConstant k n r + θ * m) *
         (Fintype.card V * Fintype.card (Exponents N k n)) ∧
-      ColengthDvd ⊤
+      Submodule.ColengthDvd ⊤
         ((pairingMap u b (T.edgeRestriction n r src' g') *
           T.edgeRestriction n r src g).mulVecLin.range ⊔ (T.p : O) ^ m • ⊤) ((T.p : O) ^ l) := by
   let c₂ : ℕ := 2 * (N * T.multinomialExponent k)
@@ -597,8 +597,8 @@ lemma exists_colengthDvd_range_pairingMap_mul_edgeRestriction [CharZero O]
     (by simpa only [h_const] using h_middle_budget)
     (by simpa only [Fintype.card_prod, Nat.cast_mul] using hs)
   refine ⟨l, by simpa only [h_const, Fintype.card_prod, Nat.cast_mul] using hl, ?_⟩
-  simpa only [ColengthDvd, toTauCeti, pairingMap, ← hQd, ← hQd', transpose_mul, Matrix.mul_assoc]
-    using Submodule.colengthDvd_iff.1 hcol
+  simpa only [toTauCeti, pairingMap, ← hQd, ← hQd', transpose_mul, Matrix.mul_assoc]
+    using hcol
 
 end PairingColength
 
@@ -655,7 +655,8 @@ theorem elementary_divisors {N k n : ℕ} {W O : Type} [NeZero N] [CommRing W] [
       T.edgeRestriction n r (Prod.map id 𝓔.origin)
         fun e : H × X × ParahoricCosets W k r ↦ transposeGL (𝓔.originBasisChange e.2)
   obtain ⟨l, hl,
-      h_colength : ColengthDvd ⊤ (A.mulVecLin.range ⊔ (T.p : O) ^ m • ⊤) ((T.p : O) ^ l)⟩ :=
+      h_colength : Submodule.ColengthDvd ⊤
+        (A.mulVecLin.range ⊔ (T.p : O) ^ m • ⊤) ((T.p : O) ^ l)⟩ :=
     T.exists_colengthDvd_range_pairingMap_mul_edgeRestriction hp h_large hb 𝓔.transition h_origin
       h_dual
       (by simp only [Fintype.card_prod, Subgroup.index, Nat.card_eq_fintype_card, mul_assoc]) m

@@ -6,7 +6,17 @@ Names below omit the prefix `New.`. Throughout, `P : Parameters` and `D : Data P
 
 To trust the result, read `Statements.lean`, the five statements of `Main.lean` and the list of axioms that `#print axioms` gives. All other definitions occur only inside the proof. The rest of this guide is for reading the proof.
 
-`Statements.lean` states the theorems in Mathlib's terms. `Main.lean` derives them from `grh` (no Dirichlet L-function vanishes in re s > 1/2, the pole excepted), with the two lemmas of `New/Main`. First read the files that fix the data: `New/Reduction/Data/FieldsAndPlaces`, `New/Reduction/Data/AdmissibleData` (a table near its top translates letters into names), `New/Reduction/Data/LevelAndTwists` and `New/Reduction/Data/Sizes`. Then read `New/Reduction/Lattices/Heights` for heights, `New/Reduction/Lattices/TwistedLattice` for index and covolume, `New/Reduction/PrimeSums` and `New/Reduction/IntegralTargetForms` for the quantities compared, `New/Reduction/ShortAndEnough` for Theorems A and B (named below), `New/Determinant/Twist/LongForms` for Theorem C, and `New/Reduction/MainInequality`. Its head lists the inputs, what cancels and the errors. `New/Reduction/OneSidedBound` ends with `grh`.
+`Statements.lean` states the theorems in Mathlib's terms. `Main.lean` derives them from `grh` (no Dirichlet L-function vanishes in re s > 1/2, the pole excepted), with the two lemmas of `New/Main`. For a first reading of the argument, follow these interfaces:
+
+| Step | File | What passes to the next step |
+|---|---|---|
+| Admissible data | [Data/AdmissibleData](src/New/Reduction/Data/AdmissibleData.lean), [Data/Sizes](src/New/Reduction/Data/Sizes.lean) | Fields, places, levels and scale bounds. The table near the top of `AdmissibleData` translates letters into names; see also `FieldsAndPlaces` and `LevelAndTwists`. |
+| Arithmetic framework | [Heights](src/New/Reduction/Lattices/Heights.lean), [TwistedLattice](src/New/Reduction/Lattices/TwistedLattice.lean), [IntegralTargetForms](src/New/Reduction/IntegralTargetForms.lean) | A common determinant to which both local integrality and archimedean size estimates apply. |
+| Prime sums | [PrimeSums](src/New/Reduction/PrimeSums.lean) | The main amount and the exact expression of the total remainder in terms of the prime remainders. |
+| Theorems A and B | [ShortAndEnough](src/New/Reduction/ShortAndEnough.lean) | An upper bound for size and index of short forms, and enough translates to span almost all of the target. |
+| Theorem C | [LongForms](src/New/Determinant/Twist/LongForms.lean) | A lower bound for covolume plus twice the index, using auxiliary forms to complete the family. |
+| Comparison | [MainInequality](src/New/Reduction/MainInequality.lean) | `star_inequality`: cancellation of the main amount leaves an upper bound for the total remainder. The head of `MainInequality` lists the inputs, what cancels and the errors. |
+| Analytic reduction | [OneSidedBound](src/New/Reduction/OneSidedBound.lean), [Criterion](src/New/Reduction/Zeros/Criterion.lean) | The one-sided bound for the prime remainder implies the zero-free half-plane via the Landau criterion. |
 
 The spaces and maps, with ranks (words and letters: sections 2 and 3): source forms on X₀ (k) go by the Poincaré series to forms of principal level on Y₀ (r), which `D.e₀` projects to the target forms, and from Y₀ by m lifts to Y_m (r + mt). Source forms also go by m lifts to X_m (r + mt + 1) and by restriction to Y_m. The single lifts are W_j (r) → V_j (r + t).
 
@@ -63,7 +73,7 @@ The parameters are a multiple q₀ of 18480 and a prime d ≡ q₀/2 − 1 mod q
 | b-place, weight | `D.bPlaces`, `D.weight` | b-places are ≡ −1 mod q₀, form a sparse set (`Parameters.IsSparse`, built after Behrend: for primes ℓ ≤ kt and 0 < i < j < l₀, no σ, ±ℓ^i σ, ±ℓ^j σ all lie in it, modulo the part of q₁ prime to ℓ) and have weight b = a/x; all other places have weight a/x₁ |
 | chosen place | `D.IsChosen` | prime dividing `D.piM`, half of those above M = p₀p₁ |
 | twist | `D.Twist`, `D.MFoldTwist` | automorphic character of U(1) of weight 0 (anticyclotomic), tamely ramified on a set `Q` of places prime to MN that is disjoint from its conjugate; m-fold if its first m powers still ramify at every place of `Q` |
-| height bound | `HeightLe` | a family y with one number for each ι : ℂ ≃ ℚ̄_ℓ (`PrimePadicIso`) has height at most c if some H ≠ 0, α and h_ℓ ≥ 0 have log ‖σH‖ ≤ α for all automorphisms σ of ℂ, ‖ι(H·y_ι)‖ ≤ ℓ^(h_ℓ) for all ι, and α + ∑ h_ℓ log ℓ ≤ c. Heights add in products and may be negative; for the constant family 1 the product formula gives c ≥ 0 (`HeightLe.nonneg_of_one`) |
+| height bound | `TauCeti.PrimePadicIso.HeightLe` | a family y with one number for each ι : ℂ ≃ ℚ̄_ℓ (`TauCeti.PrimePadicIso`) has height at most c if some H ≠ 0, α and h_ℓ ≥ 0 have log ‖σH‖ ≤ α for all automorphisms σ of ℂ, ‖ι(H·y_ι)‖ ≤ ℓ^(h_ℓ) for all ι, and α + ∑ h_ℓ log ℓ ≤ c. Heights add in products and may be negative; for the constant family 1 the product formula gives c ≥ 0 (`TauCeti.PrimePadicIso.HeightLe.nonneg_of_one`) |
 | twisted lattice | `TwistedLattice`, `D.targetLattice` | maps from one space to inner product spaces with integral vectors, one map for each twist; the target forms with the chains `D.Θ` |
 | index, covolume | `TwistedLattice.IndexLe`, `TwistedLattice.CovolumeLe` | index at most ∑ δ_ℓ log ℓ: at each ι one integral matrix, the same for all twists of modulus prime to ℓ, with determinant of valuation at most δ_ℓ, makes the lifts of the family integral (`TwistedLattice.integralVectors`); covolume: a bound for the logarithm of the Gram determinant of the untwisted lifts at every conjugate |
 | main amount, remainder | `D.mainAmount`, `D.totalRemainder` | m·k times the cost `D.directionAmount` of one direction; the prime sums at the a-places less their expected value |
@@ -139,8 +149,8 @@ q₀ and d are fixed, and x → ∞; x is the point at which R_{q₀} is bounded
 | r, k | ranks, r a power of 3, k = r + 1 − m | r in [x⁵, 3x⁵], k in [r/2, r] |
 | t | the ranks n_j = k + j(t + 1) grow by t + 1 | 5r |
 | s = `D.towerExp` | exponent of 2 in q₁/q₀, 2^s = m²² | at most 32 log x |
-| l₀ = `l₀ s` | least power of 3 above 27s | at most 81s |
-| T = `towerDeg s` | number of a-places, 3·l₀·2^s = q₁/q₀ | in [x¹¹, x¹¹ (log b)^(1/5)] |
+| l₀ = `TauCeti.OneSidedBound.l₀ s` | least power of 3 above 27s | at most 81s |
+| T = `TauCeti.OneSidedBound.towerDeg s` | number of a-places, 3·l₀·2^s = q₁/q₀ | in [x¹¹, x¹¹ (log b)^(1/5)] |
 | f | number of infinite places of E | T φ(q₀) |
 | Δ | the gap between the weights of consecutive lifts | 2r⁸ |
 | a | the order of the derivative at the a-places | x·b |
@@ -161,7 +171,7 @@ For a product of exponents or a nested maximum, callers can supply `D.le_of_hasL
 ## 4. Conventions
 
 - `Lib` holds results classed as known in the literature and missing from Mathlib, with the steps of their proofs. It imports nothing from `New`. `New` holds the set-up, the steps of the argument, and known results stated on the data. This sorting is a working classification. The section "Relation to the literature" in a file's head gives sources or related work, and `INDEX.md` collects them. `REFERENCES.md` lists the citations and says which were compared with their sources.
-- Both folders use the namespace `New`. The exceptions are `Statements.lean`, `Main.lean`, and some lemmas and definitions in Mathlib's namespaces. The names of the folder and of the namespace make no claim of novelty. Sub-namespaces need not follow folders.
+- Both folders use the namespace `New`. The exceptions are `Statements.lean`, `Main.lean`, and some lemmas and definitions in the namespaces of Mathlib and of Tau Ceti. The names of the folder and of the namespace make no claim of novelty. Sub-namespaces need not follow folders.
 - Local `seal`, `attribute` and `set_option` lines steer elaboration and automation. The options set inside files concern the transparency used in unification, the size of instance search, and one warning. Local instances can matter for reading a statement.
 - Many objects come from `choose` or `epsilon` (`D.spaceY`). The lemmas next to them give their properties. Harish-Chandra parameters mostly appear doubled, so they are integers (`D.targetParameter` is not doubled).
 - Letters recur. Φ: the group `D.Φ` of infinite places, the CM type `PlaceEmbedding.Φ`, or a theta datum. ι: an isomorphism ℂ ≃ ℚ̄_ℓ, an index type or, in comments, the chain `D.lowerChain`. ϱ: `D.ϱ` or the Heisenberg operator. ψ: the additive character, a tame part, or a discrete series coefficient. θ: a family of twists, the theta functional, or an eigensystem; ϑ is one twist. G: the adelic group `G` or `Filling.G`. κ: column counts of a diagram, the weight `D.weight` in comments, or the index type of X₀. s: the exponent `D.towerExp`, a list of signs, an element of `D.chosenGL`, or the complex variable. d: `P.d` or, in comments, the dimension `D.targetDim`. D: the data or, in comments, a dimension. In comments also: μ_j⁰ for the character `D.untwistedLiftChar j` of lift j, ω for `D.chiMLocal`, w and w_j for κ and κ_j, π for π_N, and N for `D.chosenGroupOrder` in the Selmer bounds.

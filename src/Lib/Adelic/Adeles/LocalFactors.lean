@@ -2,6 +2,7 @@ module
 
 import Mathlib.Algebra.Order.Star.Int
 public import Mathlib.Topology.Algebra.Valued.WithZeroMulInt -- shake: keep (needed public by an exposed definition)
+public import TauCeti.LinearAlgebra.Submodule.Zeta
 import TauCeti.NumberTheory.NumberField.Countable
 import TauCeti.Topology.Instances.Matrix
 import TauCeti.Topology.LocallyConstant.Compact
@@ -519,19 +520,9 @@ noncomputable instance : SemilocalField (LocProd P) where
   isOpen_O := isOpen_set_pi Set.finite_univ fun i _ ↦ isOpen_integer (LocField i.val)
   isTopologicallyNilpotent_ϖ :=
     tendsto_pi_nhds.mpr fun i ↦ tendsto_zero_pow_of_v_lt_one (by simp +decide)
-  isValuationPair a b := by
-    -- the idempotent `e` and the two multipliers `y` and `z` are chosen componentwise
-    have h_local (i : P) : ∃ e ∈ LocInt i.val, ∃ y ∈ LocInt i.val, ∃ z ∈ LocInt i.val,
-        e * e = e ∧ y * (a i - e * (a i - b i)) = a i ∧ z * (a i - e * (a i - b i)) = b i := by
-      obtain ⟨e, he_idem, he_le⟩ := isValuationPair_valuationSubring (LocInt i.val) (a i) (b i)
-      simp only [sup_le_iff, Submodule.span_singleton_le_iff_mem, Submodule.mem_span_singleton]
-        at he_le
-      obtain ⟨⟨y, hy⟩, z, hz⟩ := he_le
-      exact ⟨e, e.prop, y, y.prop, z, z.prop, he_idem, hy, hz⟩
-    choose e he_mem y hy_mem z hz_mem he_idem hy hz using h_local
-    refine ⟨⟨e, fun i _ ↦ he_mem i⟩, funext he_idem, ?_⟩
-    simp only [sup_le_iff, Submodule.span_singleton_le_iff_mem, Submodule.mem_span_singleton]
-    exact ⟨⟨⟨y, fun i _ ↦ hy_mem i⟩, funext hy⟩, ⟨z, fun i _ ↦ hz_mem i⟩, funext hz⟩
+  isValuationPair := by
+    rw [Subring.copy_eq, isValuationPair_iff]
+    exact Subring.IsValuationPair.pi fun i ↦ (LocInt i.val).isValuationPair_toSubring
 
 /-- An element of the product of the completions at `P` lies in the ring of integers `O` exactly
 when each of its components has valuation at most `1`. -/
@@ -547,7 +538,7 @@ open ENNReal
 
 /-- The ideal zeta sum ∑ [R : I]^(−s) over the ideals I of finite index in R, for a natural
 number s, with values in [0, ∞]. -/
-noncomputable def New.idealZeta {A : Type} [CommRing A] (R : Subring A) (s : ℕ) : ℝ≥0∞ :=
-  ∑' I : {I : Ideal R // I.cardQuot ≠ 0}, (I.val.cardQuot : ℝ≥0∞)⁻¹ ^ s
+noncomputable abbrev New.idealZeta {A : Type} [CommRing A] (R : Subring A) (s : ℕ) : ℝ≥0∞ :=
+  Module.submoduleZeta R R s
 
 end IdealZeta

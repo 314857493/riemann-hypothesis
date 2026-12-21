@@ -330,7 +330,7 @@ lemma isSchwartzVector_realBoxProd {ι ι₁ ι₂ : Type*} [Fintype ι] [Decida
       · exact (nnNorm_le_pi_nnNorm p.1 i).trans le_self_add
       · exact (nnNorm_le_pi_nnNorm p.2 i).trans le_add_self
     rw [← mul_pow]
-    refine pow_le_pow_left' ((add_le_add_right h_norm 1).trans ?_) N
+    refine pow_le_pow_left ((add_le_add_right h_norm 1).trans ?_) N
     calc
       _ ≤ 1 + (‖p.1‖ₑ + ‖p.2‖ₑ) + ‖p.1‖ₑ * ‖p.2‖ₑ := le_self_add
       _ = _ := by ring

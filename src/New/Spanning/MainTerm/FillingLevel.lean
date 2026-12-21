@@ -471,9 +471,8 @@ theorem exists_integralPlace [WeilData E] :
         fun_prop
       star_skewUnit := by simp [h_skew]
       measurePreserving_split := h_split
-      modulus_star_and_neg := by
-        simp [modulus]
-        simp [genIndex_eq_inv_prod_norm]
+      modulus_star_and_neg := fun _ ↦
+        ⟨by simp [modulus], by simp [modulus, genIndex_eq_inv_prod_norm]⟩
       map_mulVec_volume := h_det
       ae_isUnit := by simpa [Pi.isUnit_iff, -Subtype.forall] using! fun w ↦ ae_eval_ne _ w 0
       exists_locallyIntegrable_bound := ⟨_, locallyIntegrable_prod_one_add_sqrt, h_le⟩

@@ -420,7 +420,7 @@ restriction, where x · y = `New.Variety.TotalH.comp x y` is the Yoneda product 
 
 section IntegrationOverLine
 
-open CategoryTheory Fin TotalH Functor.Elements Finsupp
+open CategoryTheory TotalH Functor.Elements Finsupp
 open Function hiding comp comp_id id_comp
 
 variable {C : Type 1}
@@ -862,7 +862,7 @@ private lemma lerayHirsch_injective_of_retract [HasFlatValues N]
         _ = lerayHirsch D.comparison (abCoker (ℓ • 𝟙 N)) w := hv
   have h_r (i : ι) : (r i).app D.constStage (δ (u m)) = (r i).app D.constStage (w m) :=
     D.naturalOp_apply_eq_of_lerayHirsch_eq (r i) hN'_inj h_cob m
-  rw [Finsupp.mapRange_apply, Finsupp.zero_apply, ← hπ_sum (w m),
+  rw [Finsupp.mapRange_apply, zero_apply, ← hπ_sum (w m),
     ← h_exact.apply_apply_eq_zero (u m), ← hπ_sum (δ (u m))]
   simp only [h_r]
 
@@ -1063,7 +1063,7 @@ private lemma sum_mapThenComp_extendToZerosOp {J : Type*} {d : J → ℕ}
         (lerayHirsch θ (relFreeAb I.topPoints) β) :) (I.extendToZeros t.theory t.points w) := by
   let X := ringOf (𝟭 (TestOver A)) ⋙ projLinePow (Fin m)
   simp_rw [show lerayHirsch θ _ β = _ from (β.support.sum_coe_sort _).symm, map_sum,
-    AddMonoidHom.finsetSum_apply]
+    sum_apply]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   exact (mapThenComp_comp
     (map_restrictAlong_restrictAlong (elementsProj X) (sectionLift _ t.points) (β i))).symm

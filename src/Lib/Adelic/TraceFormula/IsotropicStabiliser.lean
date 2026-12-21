@@ -2,7 +2,7 @@ module
 
 import Mathlib.Algebra.AffineMonoid.UniqueSums
 import Mathlib.RingTheory.PiTensorProduct
-import TauCeti.LinearAlgebra.Matrix.Polynomial
+import TauCeti.LinearAlgebra.Matrix.Polynomial.Basic
 public import Lib.Adelic.Reduction.FirstMinimumShortBases
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Inverse
 import TauCeti.LinearAlgebra.Matrix.Charpoly.InvariantSubmodule
@@ -40,11 +40,13 @@ private lemma mul_eq_self_of_add_mul_eq_one {A B D v : Matrix n n E}
   calc A * v = (A + B * D) * v := by rw [add_mul, mul_assoc B D, hv, mul_zero, add_zero]
     _ = v := by rw [h_one, one_mul]
 
-/-- If `γ * A = A * r` and `s * A = 0`, then `γ + A * s` has the characteristic polynomial of
-`γ`. In words: `γ` keeps the span of the columns of `A`, and the added matrix has values in this
-span and maps it to `0`. -/
-lemma charpoly_add_mul_of_mul_eq_zero {γ A r s : Matrix n n E} (h_keeps : γ * A = A * r)
-    (h_zero : s * A = 0) : (γ + A * s).charpoly = γ.charpoly := by
+/-- If `γ * A = A * r` and `s * A = 0` for an `n × m` matrix `A`, then `γ + A * s` has the
+characteristic polynomial of `γ`. In words: `γ` keeps the span of the columns of `A`, and the added
+matrix has values in this span and maps it to `0`. -/
+lemma charpoly_add_mul_of_mul_eq_zero {m : Type*} [Fintype m] [DecidableEq m]
+    {γ : Matrix n n E} {A : Matrix n m E} {r : Matrix m m E} {s : Matrix m n E}
+    (h_keeps : γ * A = A * r) (h_zero : s * A = 0) :
+    (γ + A * s).charpoly = γ.charpoly := by
   -- The two products of the same two block matrices are block triangular, with the diagonal
   -- blocks `r`, `γ + A * s` and `r`, `γ`.
   have h_left : fromBlocks 1 0 A 1 * fromBlocks r s (-(A * r)) γ

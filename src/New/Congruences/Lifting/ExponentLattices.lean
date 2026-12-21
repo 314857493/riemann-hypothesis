@@ -901,6 +901,14 @@ lemma exists_valueAt_sub_mem_hodgeFil {μ : L.Functional} (hx : x ∈ L.kisinLoc
   exists_const_sub_mem_hodgeFil_of_smul_sub_mem fun g ↦ by
     simpa only [valueAt_smul_sub hx hμ] using h_smul_sub g
 
+/-- For `x ∈ L.kisinLocAinf`, a form `μ ∈ L.forms`, `g ∈ k.galMonoid`, and a constant `c` in the
+fixed field of `Γ'`, `g` fixes `c`, so `valueAt a μ` sends `g • x - x` to `g • (v - c) - (v - c)`
+for `v = valueAt a μ x`. -/
+lemma valueAt_smul_sub_eq_smul_sub_const {μ : L.Functional} (hx : x ∈ L.kisinLocAinf)
+    (hμ : μ ∈ L.forms) (g : k.galMonoid) (c : localFieldOf k.subgroup) :
+    valueAt a μ (g • x - x) = g • (valueAt a μ x - c) - (valueAt a μ x - c) := by
+  rw [valueAt_smul_sub hx hμ, smul_sub, galMonoid_smul_localFieldOf, sub_sub_sub_cancel_right]
+
 /-- Let `x` lie in `L.kisinLocAinf` and let `μ` be a `Γ'`-equivariant form. If the value
 `valueAt a μ x` is congruent modulo `hodgeFil n` to a constant `c` in the fixed field of `Γ'`, then
 the value on `g • x - x` lies in `hodgeFil n` for every `g` in `k.galMonoid`. -/
@@ -908,9 +916,8 @@ lemma valueAt_smul_sub_mem_hodgeFil_of_sub_const_mem {μ : L.Functional}
     {c : localFieldOf k.subgroup}
     (hx : x ∈ L.kisinLocAinf) (hμ : μ ∈ L.forms) (h_close : valueAt a μ x - c ∈ hodgeFil n)
     (g : k.galMonoid) : valueAt a μ (g • x - x) ∈ hodgeFil n := by
-  -- `g` fixes `c`, so the value is `g • (v - c) - (v - c)` for `v = valueAt a μ x`.
-  simpa only [valueAt_smul_sub hx hμ, smul_sub, galMonoid_smul_localFieldOf,
-    sub_sub_sub_cancel_right] using sub_mem (galMonoid_smul_mem_hodgeFil g h_close) h_close
+  rw [valueAt_smul_sub_eq_smul_sub_const hx hμ g c]
+  exact sub_mem (galMonoid_smul_mem_hodgeFil g h_close) h_close
 
 /-- Let `i` be a letter and let `x` lie in `L.kisinLocAinf`, the `A_inf`-span of the Kisin module
 `L.kisinLoc` (all `φ^a E` inverted) in `W(C^♭) ⊗ L`. Suppose that `x` is in
@@ -1021,14 +1028,13 @@ private lemma valueAt_zTauUnit_inv_smul_sub_mem_hodgeFil {m : ℤ} {t : k.galMon
     (h_eigen : t • (valueAt a μ x - c) - phiInvToBdR a u * (valueAt a μ x - c) ∈ hodgeFil m) :
     valueAt a μ (k.zTauUnit⁻¹ • (t • x - x)) - phiInvToBdR a X * (valueAt a μ x - c) ∈
       hodgeFil m := by
-  set y : BdR := valueAt a μ x - c with hy
+  set y : BdR := valueAt a μ x - c
   set w : L.Ambient := k.zTauUnit⁻¹ • (t • x - x) with hw
   have h_zTau_w : phiInvToBdR a k.zTau * valueAt a μ w = t • y - y :=
     calc _ = valueAt a μ (k.zTau • w) := by simp
       _ = valueAt a μ (t • x - x) := by rw [hw, zTau_smul_zTauUnit_inv_smul]
-      _ = t • y - y := by
-        rw [valueAt_smul_sub (mem_kisinLocAinf_of_mem_kisinLoc hx) hμ, hy, smul_sub,
-          galMonoid_smul_localFieldOf, sub_sub_sub_cancel_right]
+      _ = t • y - y :=
+        valueAt_smul_sub_eq_smul_sub_const (mem_kisinLocAinf_of_mem_kisinLoc hx) hμ t c
   have h_zTau_X : phiInvToBdR a k.zTau * phiInvToBdR a X = phiInvToBdR a u - 1 := by
     rw [← map_mul, hX, map_sub, map_one]
   have h_mul : phiInvToBdR a k.zTau * (valueAt a μ w - phiInvToBdR a X * y) =

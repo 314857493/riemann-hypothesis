@@ -211,7 +211,7 @@ vertex of such a cocone over `a` implies `P` at some member of `c` (`h_desc`), a
 at `m` whenever it holds strictly above `m` (`h_step`). Then `P` holds at `a`. -/
 private lemma prop_of_cocone_descent {α : Type} [PartialOrder α] {F : α ⥤ Ab}
     {P : ∀ b : α, F.obj b → Prop} {a : α} {y : F.obj a}
-    {Q : ∀ c : Set α, Limits.Cocone (Subtype.mono_coe fun a : α ↦ a ∈ c).functor → Prop}
+    {Q : ∀ c : Set α, Limits.Cocone (Subtype.val_monotone fun a : α ↦ a ∈ c).functor → Prop}
     (h_colim : ∀ {c : Set α} [IsDirectedOrder c] [Nonempty c], ∃ m, Q c m)
     (h_desc : ∀ {c} (t) (_ : Q c t) (hc : ∀ b : c, a < b), c → ∀ hat : a < t.pt,
       P t.pt (F.map hat.le.hom y) → ∃ b : c, P b (F.map (hc b).le.hom y))
@@ -242,7 +242,7 @@ lemma injective_of_isFilteredColimit_of_map_eq_zero {α : Type} [PartialOrder α
     {G K : α ⥤ Ab} {π : ∀ a : α, G.obj a →+ K.obj a}
     (h_nat : ∀ {a b : α} (f : a ⟶ b) (x : G.obj a), K.map f (π a x) = π b (G.map f x))
     (h_colim : ∀ {c : Set α} [IsDirectedOrder c] [Nonempty c],
-      ∃ m : Limits.Cocone (Subtype.mono_coe fun a : α ↦ a ∈ c).functor,
+      ∃ m : Limits.Cocone (Subtype.val_monotone fun a : α ↦ a ∈ c).functor,
         IsFilteredColimit (G.mapCocone m) ∧ IsFilteredColimit (K.mapCocone m))
     (h_step : ∀ (a : α) (x : G.obj a), π a x = 0 →
       (∀ (b : α) (hab : a < b), G.map hab.le.hom x = 0) → x = 0)
@@ -267,7 +267,7 @@ lemma surjective_of_isFilteredColimit_of_exists_lift {α : Type} [PartialOrder �
     {G K : α ⥤ Ab} {π : ∀ a : α, G.obj a →+ K.obj a}
     (h_nat : ∀ {a b : α} (f : a ⟶ b) (x : G.obj a), K.map f (π a x) = π b (G.map f x))
     (h_colim : ∀ {c : Set α} [IsDirectedOrder c] [Nonempty c],
-      ∃ m : Limits.Cocone (Subtype.mono_coe fun a : α ↦ a ∈ c).functor,
+      ∃ m : Limits.Cocone (Subtype.val_monotone fun a : α ↦ a ∈ c).functor,
         IsFilteredColimit (G.mapCocone m) ∧ IsFilteredColimit (K.mapCocone m))
     (h_step : ∀ (a : α) (y : K.obj a),
       (∀ (b : α) (hab : a < b), ∃ x : G.obj b, π b x = K.map hab.le.hom y) →
@@ -400,7 +400,7 @@ private lemma bijective_map_fromPreimage_or_exists_isIdempotentElem {U : Ideal R
 
 /-- The canonical cocone over a set `c` of ideals with vertex `sSup c`. -/
 private def sSupCocone (c : Set (Ideal R)) :
-    Limits.Cocone (Subtype.mono_coe fun a : Ideal R ↦ a ∈ c).functor :=
+    Limits.Cocone (Subtype.val_monotone fun a : Ideal R ↦ a ∈ c).functor :=
   ⟨sSup c, { app a := homOfLE (le_sSup a.property) }⟩
 
 /-- For a zero-locus family `U`, a map `p : Z ⟶ Y` from a functor `Z` with continuous cohomology,
@@ -464,7 +464,7 @@ lemma IsTestCohomEquiv.of_connected (hX : IsCohomContinuous Λ X)
   -- For directed `c`, the vertex is `sSup c`: `U (sSup c)` contains the intersection of the
   -- `U a`, so continuity makes the cohomology over it the colimit.
   have h_colim {c : Set (Ideal R)} [IsDirectedOrder c] [Nonempty c] :
-      ∃ t : Limits.Cocone (Subtype.mono_coe fun a : Ideal R ↦ a ∈ c).functor,
+      ∃ t : Limits.Cocone (Subtype.val_monotone fun a : Ideal R ↦ a ∈ c).functor,
         IsFilteredColimit (G.mapCocone t) ∧ IsFilteredColimit (K.mapCocone t) :=
     ⟨sSupCocone c,
       hU.isFilteredColimit_antitoneFamily_preimage hY (𝟙 Y) n,
@@ -680,7 +680,7 @@ lemma isRelAffine_pointMap (h : IsProperOver s) (y : Z.obj T) :
     refine ⟨I, ∅, fun C f ↦ (Set.ext_iff.1 Set.range_diag _).trans ?_⟩
     -- membership in the diagonal says that the two components agree
     change Z.map f x.1 = Z.map f x.2 ↔ _
-    simpa [IsConcreteLE.le_iff] using hI C f
+    simpa [IsMemLE.le_iff_mem_imp_mem] using hI C f
   refine .of_diag (F := uliftCoyoneda) (h_image.baseChange
     (v := Subfunctor.toRange (lift (𝟙 Z) (𝟙 Z))) (u := (tensorLeftIsoProd Z).inv.app Z) ?_) _
   exact .of_horiz_isIso ⟨hom_ext _ _ (prod.lift_fst ..).symm (prod.lift_snd ..).symm⟩
@@ -730,7 +730,9 @@ lemma of_isPullback (h : IsProperOver s) {V W : PointFunctor} {b : W ⟶ reprBy 
     simpa only [← map_comp_apply, ← NatTrans.naturality_apply, hf, hl] using h_comm _ z
   obtain ⟨⟨k⟩, ⟨⟨⟩, ⟨⟩⟩, -⟩ :=
     hR_glue (of O) ⟨l⟩ ⟨f⟩ (hW.injective_map_valuationSubring O h_generic)
-  exact ⟨k, (h_ext _ _ _).2 ⟨by simpa [hx_snd] using hl, by simpa [hx_fst] using hf⟩⟩
+  exact ⟨k, (h_ext _ _ _).2 ⟨by simpa [hx_snd] using
+    (show Y.map ((g ≫ k) ≫ ofHom O.subtype) c = v.app (of K) z from hl),
+    by simpa [hx_fst] using (show Z.map ((φ ≫ k) ≫ ofHom O.subtype) a = q.app (of K) z from hf)⟩⟩
 
 /-- The functor represented by a ring `R` is proper over `R`, through the identity map. -/
 lemma _root_.New.Variety.isProperOver_id_reprBy {R : CommRingCat.{0}} :
@@ -934,7 +936,7 @@ lemma New.Variety.IsProperOver.isCohomDense_of_coincidences {Λ : Ab}
     -- by naturality, `P i` and `P j` agree at `f y` iff `f` kills the ideal of their values at `y`
     have h_pair (i j : J) : Z.map f ((P i).app R y) = Z.map f ((P j).app R y) ↔
         ∀ a ∈ I R ((P i).app R y) ((P j).app R y), f a = 0 :=
-      (hI R _ _ B f).trans IsConcreteLE.le_iff
+      (hI R _ _ B f).trans IsMemLE.le_iff_mem_imp_mem
     -- both sides say that `f` kills `I (P i y) (P j y)` whenever `j ∈ ε i`
     aesop (add simp [V, h_pair])
   · -- A point `y` over `O` has the coincidences of its generic point `z`, as points of `Z` over `O`

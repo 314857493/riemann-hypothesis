@@ -299,11 +299,15 @@ lemma indexLe_of_mem_image_normalizedPoincare (s : D.chosenGL) {n : ℕ} {y : Fi
     exists_colengthDvd_gaugeLe_compositeLift (D := D) (p := ι.prime)
   let A : D.ramifiedSourceForms →ₗ[ι.valuationSubring] D.targetForms :=
     (D.normalizedPoincare s).restrictScalars _
-  let M : Submodule ι.valuationSubring D.ramifiedSourceForms :=
-    D.integralSourceForms.comap (D.ramifiedSourceForms.subtype.restrictScalars _)
-  have h_source : ColengthDvd M ((D.targetLattice.integralVectors ι).comap A) (ι.prime ^ j) :=
-    h_index.comap _ (fun _ hφ ↦ hφ) fun φ _ hφ ↦
-      D.normalizedPoincare_mem_integralVectors s fun ϑ Ψ hΨ hϑ ↦ h_gauge ϑ Ψ hΨ hϑ φ hφ φ.prop
+  let f : D.ramifiedSourceForms →ₗ[ι.valuationSubring] D.SourceForm :=
+    D.ramifiedSourceForms.subtype.restrictScalars _
+  let M : Submodule ι.valuationSubring D.ramifiedSourceForms := D.integralSourceForms.comap f
+  have h_source :
+      Submodule.ColengthDvd M ((D.targetLattice.integralVectors ι).comap A) (ι.prime ^ j) := by
+    refine h_index.comap f (map_comap_le f _) ?_
+    rintro φ ⟨_, hφ⟩
+    exact D.normalizedPoincare_mem_integralVectors s
+      fun ϑ Ψ hΨ hϑ ↦ h_gauge ϑ Ψ hΨ hϑ φ hφ φ.prop
   have h_subset : D.integralRamified ⊆ M := fun φ hφ ↦ hφ ι
   exact ⟨j, M.map A, hj.trans_eq (mul_comm _ _), fun i ↦ Set.image_mono h_subset (hy i),
     h_source.map A le_sup_left (map_comap_le A _)⟩

@@ -370,7 +370,7 @@ lemma detVector_apply (k : ℕ) (m : InfinitePlace E → ℕ) (F : InfinitePlace
   have h_block (w : InfinitePlace E) (σ : ℤˣ) :
       (eval (holomorphicCoord (realSigns E (homSigns s t)) u ∘ Subtype.val)).mapMatrix
         (detPolyMatrix s t F w σ) =
-        toSquareBlockProp (posCoordMatrix s t F u w)ᴴ (t · = σ) := by
+        toBlock (posCoordMatrix s t F u w)ᴴ (t · = σ) (t · = σ) := by
     ext l i
     have h_split := Fintype.sum_subtype_add_sum_subtype (fun j : n ↦ s j = σ) fun j : n ↦
       (starRingEnd ℂ) (F w j l) * (starRingEnd ℂ) (if σ * s j = 1 then u (w, i, j) else 0)
@@ -379,7 +379,7 @@ lemma detVector_apply (k : ℕ) (m : InfinitePlace E → ℕ) (F : InfinitePlace
       Fintype.sum_eq_zero _ fun j ↦ by simp [← Int.units_eq_iff_mul_eq_one, Ne.symm j.property]
     rw [h_zero, add_zero] at h_split
     simp only [apply_ite (starRingEnd ℂ), map_zero, mul_ite, mul_zero] at h_split
-    simp [detPolyMatrix, posCoordMatrix, toSquareBlockProp, Matrix.mul_apply, holomorphicCoord_eq,
+    simp [detPolyMatrix, posCoordMatrix, Matrix.mul_apply, holomorphicCoord_eq,
       posProj, mulVec_diagonal, pairSign, i.property, mul_comm, ← h_split,
       fun j : {j // s j = σ} ↦ j.property]
   have h_minor (w : InfinitePlace E) (σ : ℤˣ) :
@@ -401,7 +401,7 @@ private lemma aeval_mapMatrix_detPolyMatrix (F : InfinitePlace E → Matrix n r 
     (w : InfinitePlace E) (σ : ℤˣ) :
     (aeval (sub ∘ Subtype.val)).mapMatrix (detPolyMatrix s t F w σ) =
       (rename Subtype.val).mapMatrix (detPolyMatrix s t F w σ) *
-        (toSquareBlockProp (g w : Matrix r r ℂ) (t · = σ)).map C := by
+        (toBlock (g w : Matrix r r ℂ) (t · = σ) (t · = σ)).map C := by
   refine Matrix.ext fun l a ↦ ?_
   have h_var (j : {j : n // s j = σ}) : sub (w, a, j) =
       ∑ i : {i : r // t i = σ}, C ((g w : Matrix r r ℂ) i a) * X (w, (i : r), (j : n)) := by
@@ -413,7 +413,7 @@ private lemma aeval_mapMatrix_detPolyMatrix (F : InfinitePlace E → Matrix n r 
         rw [mem_blockDiagAlg.1 (hg w) i a (fun h ↦ i.property (h.trans a.property)), zero_smul]
     rw [h_sub w a j (a.property.trans j.property.symm), ← h_split, h_zero, add_zero]
     simp [smul_eq_C_mul]
-  simp [detPolyMatrix, Matrix.mul_apply, toSquareBlockProp, h_var, Finset.mul_sum, Finset.sum_mul]
+  simp [detPolyMatrix, Matrix.mul_apply, h_var, Finset.mul_sum, Finset.sum_mul]
   rw [Finset.sum_comm]
   exact Fintype.sum_congr _ _ fun i ↦ Fintype.sum_congr _ _ fun j ↦ by ring
 

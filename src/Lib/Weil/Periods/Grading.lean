@@ -892,7 +892,8 @@ theorem isIdempotentKernel_dsCoeffInFrame [Nonempty n] (hl_gap : l.HasLargeGap A
       integrable := measurePreserving_frameEquiv.integrable_comp_of_integrable h_kernel.integrable
       apply_inv g := by simp [← h_kernel.apply_inv]
       apply_one_ne_zero := by simp [h_kernel.apply_one_ne_zero]
-      convolution_eq x y := by simp [← h_kernel.convolution_eq, ← integral_comp_frameEquiv] }
+      integral_mul_mul_inv_mul x y := by
+        simp [← h_kernel.convolution_eq, ← integral_comp_frameEquiv] }
   simpa [dsKernel, HCParam.formalDegree, HCParam.dsCoeffInFrame] using h_pullback
 
 /-- A large-gap discrete-series coefficient is integrable in any frame. -/

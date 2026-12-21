@@ -79,31 +79,11 @@ lemma hookNumber_pos : 0 < hookNumber κ N := by
     simp [highestPoly, tableauPoly, minor, map_det, Matrix.map, permArray, Fin.val_inj,
       ← diagonal.eq_1]
   have h_ne : highestPoly ℤ κ N ≠ 0 := fun h_zero ↦ by simp [h_zero] at h_eval
-  -- Over `ℤ` conjugation is trivial, so `fockPairing_star_self_pos` is the claim.
-  have h_star : MvPolynomial.map (starRingEnd ℤ) (highestPoly ℤ κ N) = highestPoly ℤ κ N :=
-    MvPolynomial.ext _ _ fun d ↦ by simp
-  simpa only [hookNumber, h_star] using fockPairing_star_self_pos h_ne
+  exact jetPairing_self_pos h_ne
 
 /-- The hook number `hookNumber κ N` is nonzero. -/
 @[simp]
 lemma hookNumber_ne_zero : hookNumber κ N ≠ 0 := hookNumber_pos.ne'
-
-/-- The product of the factorials `(a i)!` over a finite set `s` is at most the factorial of the
-sum of the `a i`. -/
-lemma prod_factorial_le_factorial_sum {ι : Type} (s : Finset ι) (a : ι → ℕ) :
-    ∏ i ∈ s, (a i)! ≤ (∑ i ∈ s, a i)! :=
-  le_of_dvd (factorial_pos _) (prod_factorial_dvd_factorial_sum s a)
-
-/-- Two monomials with coefficients `± 1` have Fock pairing at most `d !`, where `d` is the degree
-of the first. -/
-lemma fockPairing_monomial_monomial_le {σ : Type} (α β : σ →₀ ℕ) (ε ε' : ℤˣ) :
-    fockPairing ℤ (monomial α (ε : ℤ)) (monomial β (ε' : ℤ)) ≤ (α.degree)! := by
-  classical
-  have h_factorial : (α.prod fun _ a ↦ a !) ≤ (α.degree)! :=
-    prod_factorial_le_factorial_sum α.support α
-  have h_unit : (ε : ℤ) * ε' ≤ 1 := Int.le_of_dvd one_pos (ε.isUnit.mul ε'.isUnit).dvd
-  have h_coeff : (ε : ℤ) * (monomial β (ε' : ℤ)).coeff α ≤ 1 := by grind [coeff_monomial]
-  grw [fockPairing_monomial, h_coeff, mul_one, h_factorial]
 
 /-- The Fock pairing of a sum of at most `d !` signed monomials of degree `d` with itself is at
 most `(d !) ^ 3`. -/
@@ -117,7 +97,8 @@ private lemma fockPairing_sum_monomial_le {σ S : Type} [Fintype S] {d : ℕ}
       simp_rw [LinearMap.map_sum₂, map_sum]
     _ ≤ ∑ _s : S, ∑ _t : S, (d ! : ℤ) := by
       gcongr with s _ t
-      grw [fockPairing_monomial_monomial_le, h_deg]
+      simpa only [Int.cast_id, h_deg] using!
+        jetPairing_monomial_monomial_le (R := ℤ) (α s) (α t) (ε s) (ε t)
     _ = Fintype.card S * (Fintype.card S * (d ! : ℤ)) := by simp
     _ ≤ (d ! : ℤ) ^ 3 := by grw [h_card, h_card, pow_three]
 
@@ -146,7 +127,7 @@ lemma fockPairing_tableauPoly_le {n : Φ → Type} (T : ∀ τ : Φ, Tableau (n 
     -- the product over all columns of (height)! is at most the factorial of the sum of the heights
     let height : (Σ (τ : Φ) (h : Fin (N τ)), Fin (κ τ h)) → ℕ := fun ⟨_, h, _⟩ ↦ h
     simpa [S, height, Fintype.card_perm, Fintype.prod_sigma, Fintype.sum_sigma] using
-      prod_factorial_le_factorial_sum univ height
+      le_of_dvd (factorial_pos _) (prod_factorial_dvd_factorial_sum univ height)
   have h_d_le : d ≤ L := by simpa only [d, sum_range, mul_comm] using h_degree
   rw [h_expand]
   calc
@@ -254,7 +235,7 @@ omit [DecidableEq Φ] [∀ τ : Φ, DecidableEq (n τ)]
 /-- Mapping the coefficients of the kernel `weylKernel n κ y` along a ring homomorphism `φ` gives
 the kernel at the array `φ ∘ y`. -/
 lemma map_weylKernel : MvPolynomial.map φ (weylKernel n κ y) = weylKernel n κ (φ ∘ y) := by
-  simp [weylKernel, rowSubst, map_aeval_eq_aeval_map_map, -map_aeval, ← C_mul']
+  simp [weylKernel, rowSubst, map_aeval_eq_aeval_map_map, ← C_mul']
 
 /-- `f(yᵀ x)` as a polynomial in `x`: the product of the leading minors of `yᵀ x`. -/
 lemma rowSubst_highestPoly :
@@ -458,12 +439,12 @@ tensors are orthonormal, restricted to the Weyl module. -/
 lemma fillingMatrix_transpose_mul_self :
     (fillingMatrix n κ)ᵀ * fillingMatrix n κ = weylGram n κ := by
   -- Compare the polynomials of both matrices applied to an evaluation vector: each is the kernel.
-  refine toLin'.injective
+  refine mulVecLin_injective
     (ext_weylEval 0 (fun y _ _ ↦ nablaCombination_injective ?_) Set.infinite_univ)
   have h_int : weylGramOver (R := ℤ) = weylGram n κ := Matrix.ext fun i j ↦ by simp
   have h_gram : nablaCombination κ (weylGram n κ *ᵥ weylEval n κ y) = weylKernel n κ y := by
     rw [← h_int, nablaCombination_weylGramOver_mulVec, toPoly_weylEval]
-  rw [toLin'_apply, toLin'_apply, h_gram, weylKernel_eq_sum_fillingPoly, ← mulVec_mulVec,
+  rw [mulVecLin_apply, mulVecLin_apply, h_gram, weylKernel_eq_sum_fillingPoly, ← mulVec_mulVec,
     ← fillingMatrixOver_int, nablaCombination_transpose_mulVec]
   simp only [fillingMatrixOver_mulVec_weylEval]
 

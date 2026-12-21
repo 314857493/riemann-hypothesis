@@ -3,7 +3,7 @@ module
 import Mathlib.Algebra.AffineMonoid.UniqueSums
 public import Lib.General.LinearAlgebra.MatrixPolynomials
 public import Lib.GLn.SchurModule.SchurMatrix
-import Lib.General.LinearAlgebra.HermiteForm
+import TauCeti.LinearAlgebra.Matrix.Determinant.Block.FixedColumns
 
 /-!
 # Products of determinants and first-column coordinates under substitution
@@ -40,21 +40,7 @@ open Matrix MvPolynomial Finset Fintype
 variable {Φ a L N : Type} [Fintype a] [DecidableEq a] [Fintype N] [DecidableEq N] [Fintype L]
   [DecidableEq L]
 
-/-- If the first row block of `U` annihilates `Z`, then `U * (X | Z)` is block triangular
-after reindexing. Thus `det U * det (X | Z)` is the product of the diagonal block determinants. -/
-lemma New.det_mul_det_fromCols {R : Type*} [CommRing R] (e : L ≃ a ⊕ N)
-    (U : Matrix L L R) (X : Matrix L a R) (Z : Matrix L N R)
-    (h : (U.submatrix e.symm id).toRows₁ * Z = 0) :
-    U.det * ((fromCols X Z).submatrix id e).det =
-      ((U.submatrix e.symm id).toRows₁ * X).det * ((U.submatrix e.symm id).toRows₂ * Z).det := by
-  let Q := U.submatrix e.symm id
-  have h_blocks : U * (fromCols X Z).submatrix id e =
-      (fromBlocks (Q.toRows₁ * X) 0 (Q.toRows₂ * X) (Q.toRows₂ * Z)).submatrix e e := by
-    rw [← h, ← fromRows_mul_fromCols, fromRows_toRows, ← submatrix_mul_equiv Q _ e (.refl L) e]
-    simp [Q]
-  rw [← det_mul, h_blocks, det_submatrix_equiv_self, det_fromBlocks_zero₁₂]
-
-omit [DecidableEq N] in
+omit [Fintype N] [DecidableEq N] in
 /-- Let `Z` be a matrix over a field with rows indexed by `L` and columns by `N`, and let `e`
 identify `L` with `a ⊕ N`. There are a matrix `Y` and a constant `γ` such that for all `X` the
 determinant of the square matrix `(X | Z)`, with columns ordered by `e`, is `γ * det (Y X)ᵀ`. -/
@@ -62,21 +48,8 @@ lemma New.exists_det_fromCols_eq_mul_det {K : Type*} [Field K]
     (e : L ≃ a ⊕ N) (Z : Matrix L N K) :
     ∃ (Y : Matrix a L K) (γ : K), ∀ X : Matrix L a K,
       ((fromCols X Z).submatrix id e).det = γ * (Y * X)ᵀ.det := by
-  classical
-  -- Clear the first columns of `Zᵀ * V`, so the first row block of `Vᵀ` annihilates `Z`.
-  let colsZ : N ↪ L := Function.Embedding.inr.trans e.symm.toEmbedding
-  obtain ⟨V, -, hV⟩ : ∃ V ∈ intGL L (⊤ : Subring K),
-      ∀ i : N, ∀ j ∉ Set.range colsZ, (Zᵀ * (V : Matrix L L K)) i j = 0 :=
-    isValuationPair_top.exists_mul_clear_cols Zᵀ colsZ
-  let Q := (V : Matrix L L K)ᵀ.submatrix e.symm id
-  have hQ : Q.toRows₁ * Z = 0 := by
-    apply transpose_injective
-    rw [transpose_mul, transpose_zero]
-    exact Matrix.ext fun i j ↦ hV i (e.symm (.inl j)) (by simp [colsZ])
-  refine ⟨Q.toRows₁, (Q.toRows₂ * Z).det / (V : Matrix L L K).det, fun X ↦ ?_⟩
-  rw [det_transpose, div_mul_eq_mul_div, eq_div_iff V.det_ne_zero, mul_comm,
-    mul_comm _ (Q.toRows₁ * X).det]
-  simpa only [det_transpose] using det_mul_det_fromCols e (V : Matrix L L K)ᵀ X Z hQ
+  obtain ⟨γ, Y, hY⟩ := Matrix.exists_det_fromCols_submatrix_eq_mul_det e Z
+  exact ⟨Y, γ, fun X ↦ by rw [det_transpose, hY]⟩
 
 namespace New.Rows
 

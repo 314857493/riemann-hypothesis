@@ -80,8 +80,8 @@ private lemma det_realVecAction (B : Matrix n n E) :
         (n → InfinitePlace E → ℂ) →ₗ[ℂ] n → InfinitePlace E → ℂ)).det =
       ∏ v : InfinitePlace E, Φ v B.det := by
   rw [det_restrictScalars]
-  change Algebra.norm ℂ ((Matrix.toLin' (B.map cmEmbedding)).det) = _
-  rw [det_toLin', ← RingHom.mapMatrix_apply, ← cmEmbedding.map_det]
+  change Algebra.norm ℂ ((B.map cmEmbedding).mulVecLin.det) = _
+  rw [det_mulVecLin, ← RingHom.mapMatrix_apply, ← cmEmbedding.map_det]
   simp [TauCeti.Algebra.norm_pi]
 
 omit [Field E] [CMBase E] [Fintype n] [DecidableEq n] in

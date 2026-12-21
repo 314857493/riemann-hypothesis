@@ -2,6 +2,7 @@ module
 
 import Mathlib.Algebra.Order.Star.Int
 import Mathlib.RingTheory.PiTensorProduct
+import TauCeti.Algebra.Module.ZLattice.TorsionPoints
 import TauCeti.Analysis.SpecialFunctions.Complex.Circle.Basic
 import TauCeti.RingTheory.Valuation.Basic
 public import Lib.Shimura.ThetaModuli.FlatClosure
@@ -943,7 +944,7 @@ private lemma thetaNorm_one_eq_one (B : LatticeForm x.periodLattice) {f : V → 
     (hf : Differentiable ℂ f) (hf_ne : f ≠ 0) : B.thetaNorm 1 f = 1 := by
   obtain ⟨w, hw⟩ : ∃ w : x.periodLattice.torsionPoints, f w ≠ 0 := by
     by_contra! h_zero
-    exact hf_ne (eq_zero_of_torsionPoints hf.continuous h_zero)
+    exact hf_ne (hf.continuous.eq_zero_of_vanishes_on_torsionPoints h_zero)
   apply IsGreatest.csSup_eq
   refine ⟨⟨w, ?_⟩, ?_⟩
   · rw [LatticeForm.sizeAt, Valuation.one_apply_eq_one_iff]
