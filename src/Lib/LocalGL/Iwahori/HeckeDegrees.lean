@@ -285,7 +285,7 @@ private lemma mul_mul_mem_partialCosets {l : GL (Fin N) (LocField w)}
   -- Every term of the entry `(i, b)` of `g⁻¹ * k⁻¹` is integral, for a column `b < m`.
   have h_term (i c : Fin N) : v (g⁻¹ i c) * v (k⁻¹ c b) ≤ 1 := by
     by_cases hc : c.val < m
-    · exact mul_le_one' (hg_cols c i hc) (hk_int.isIntMatrix_inv c b)
+    · exact mul_le_one (hg_cols c i hc) (hk_int.isIntMatrix_inv c b)
     · -- Here `v (g⁻¹ i c) ≤ exp 1` only, but `k⁻¹ c b` lies in the maximal ideal as `b < m ≤ c`.
       have h_small : v (k⁻¹ c b) < 1 := (mem_blockParahoric.mp (inv_mem hk)).2 c b (by lia)
       obtain ⟨-, hg_inv_le, -⟩ := hg_basic
@@ -547,7 +547,7 @@ lemma partialHecke_mem_levelSpace (hx : x ∈ levelSpace ρ (localIntGL (Fin N) 
   classical
   exact heckeFun_mem_levelSpace hasFiniteCosets_partialCosets
     (fun g k ↦ by simp only [Set.indicator, mul_mem_partialCosets_iff.2 k.property, Pi.one_apply])
-    (fun g k ↦ by simp only [MonoidHom.one_apply, one_mul, Set.indicator,
+    (fun g k ↦ by simp only [one_apply, one_mul, Set.indicator,
       mul_mem_partialCosets_iff.1 k.property, Pi.one_apply])
     hx
 

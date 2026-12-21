@@ -731,8 +731,12 @@ A_inf. -/
 lemma tau_dvd_of_theta_frobEnd (h_theta : ∀ j : ℕ, theta (frobEnd^[j + 1] a) = 0) :
     tau ∣ a := by
   -- `φ a` is killed by every `θ ∘ φ ^ j`, so `φ τ = μ` divides `φ a`; then apply the bijection `φ`.
-  have h_phi : frobEnd tau ∣ frobEnd a := by simpa using mu_dvd_of_theta_frobEnd h_theta
-  exact (map_dvd_iff (MulEquiv.ofBijective (frobEnd : Ainf →+* Ainf) frobEnd_bijective)).mp h_phi
+  have h_phi : frobEnd tau ∣ frobEnd a := by
+    rw [frobEnd_tau]
+    exact mu_dvd_of_theta_frobEnd fun j ↦ by rw [← Function.iterate_succ_apply]; exact h_theta j
+  obtain ⟨c, hc⟩ := h_phi
+  obtain ⟨d, rfl⟩ := frobEnd_bijective.2 c
+  exact ⟨d, frobEnd_bijective.1 (by rw [hc, map_mul])⟩
 
 /-! ### Primes and adic completeness of `A_inf` -/
 

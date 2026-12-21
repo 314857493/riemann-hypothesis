@@ -401,7 +401,7 @@ lemma exists_compatible_roots {S : Type} [CommRing S] [h : IsAbsIntegrallyClosed
   -- The instance from `exists_nsmul_unit` makes `Sˣ` divisible, hence an injective ℤ-module.
   -- Extend `n ↦ n • x` from `ℤ` to `ℚ`.
   obtain ⟨χ, hχ⟩ : ∃ χ : ℚ →+ Additive Sˣ, χ.comp (Int.castAddHom ℚ) = zmultiplesHom _ x :=
-    (Module.Baer.of_divisible _).extension_property_addMonoidHom _ Int.cast_injective _
+    (Module.Baer.of_isDivisibleBy _).extension_property_addMonoidHom _ Int.cast_injective _
   exact ⟨χ, by simpa using DFunLike.congr_fun hχ 1⟩
 
 end PadicTests

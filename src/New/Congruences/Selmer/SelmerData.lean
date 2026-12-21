@@ -721,7 +721,7 @@ lemma smul_apply_eq_zero_of_mem_conjDualHom {g : Gal(Ω/E)} {α α' a : O} (hα 
     simpa only [hα, hα', smul_one_smul, map_smul, CharacterModule.smul_apply, mul_smul]
       using hη g u m
   rw [CharacterModule.smul_apply, sub_smul, map_sub, h_comm, sub_self]
-  exact (AddMonoidHom.zero_apply m).symm
+  rfl
 
 /-- Let `g` act on `T = O ^ n` through `ρ` by the scalar `α`, and let `g^{-c} = (conjGal g)⁻¹` act
 by `α'`. Suppose the matrices in the range of `ρ` span all matrices. Then `congruenceTerm ℓ ρ` is at

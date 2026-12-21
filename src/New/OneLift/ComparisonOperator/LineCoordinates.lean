@@ -607,9 +607,9 @@ private lemma eval_map_inFirstCols_stackedDet (j : D.LiftIndex) (i : D.RowChoice
       ↓ inclMatrix, fromCols_map] at h_height ⊢
     simp +contextual [colSplit, splitDetColumns, inFirstCols, h_height, Fin.cast, h_single]
   · -- an upper row vanishes in the first `h` columns
-    lia
+    grind
   · -- if `h = posRank j` there is no cleared column
-    lia
+    grind
 
 /-- Let `l` be a column of μ⁺ and `h` its height. The factor `stackedDet` for `l` is the determinant
 of the constant rows `constantRows j i Y τ l` stacked over rows of variables, with `posEquiv j`

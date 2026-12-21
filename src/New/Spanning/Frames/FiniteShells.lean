@@ -442,7 +442,7 @@ theorem exists_unit_formIntegrandL1Norm_sq_le {F : PlaceData ι T (m + 1)} (Z : 
       fun x hx ↦ Γ.formIntegrandL1Norm_sq_le_of_heads h_cut hj hp_head hx hi hξ, ?_⟩
     · have hβξ : β.val * ξ ∈ integers := hξ_size
       rwa [mul_comm]
-    · simp [ENNReal.mul_inv_cancel, pow_le_one']
+    · simp [ENNReal.mul_inv_cancel, pow_le_one]
 
 /-- If `ξ`, `w` are units of `A` with `w` and `ξ w` in `R = P.integers`, then `P.modulus w` is at
 most the inverse of `denomIndex R ξ = [R : R ∩ ξ⁻¹ R]`. -/
@@ -518,7 +518,7 @@ private lemma exists_shell_gain_le {F : PlaceData ι T (m + 1)} (Z : F.Intermedi
     have h_kernel : P.kernelBound = 1 := by simp [data_normalised]
     have h_exp : F.volumeExponent ≤ card F.FreeIndex := tsub_le_self
     grw [h_local x hx, h_kernel, one_div, inv_modulus_eq_sqrt_genIndex_sq, pow_right_comm]
-    exact mul_le_mul_left (pow_le_pow_left' (pow_le_pow_right_of_le_one' he_lt.le h_exp) 2) _
+    exact mul_le_mul_left (pow_le_pow_left (pow_le_pow_right_of_le_one he_lt.le h_exp) 2) _
   have hβ_md : P.modulus β⁻¹.val ≤ Γ.loss ^ (200 * 𝔰.n ^ 2) := by
     have h_one : β.val * β⁻¹.val ∈ integers := by simp
     exact Γ.modulus_le (200 * 𝔰.n ^ 2) β⁻¹ h_one

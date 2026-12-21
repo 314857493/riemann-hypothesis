@@ -379,7 +379,7 @@ private lemma exists_matrix_det_eq_eval_div {T : Type} [AddCommGroup T] [Module 
   · rw [LinearMap.det_toMatrix', LinearMap.det_conj]
     exact det_tangent_normalization S hP_one hP_eval t
   · have h_N : N (-S φ) = t • (φ - S φ) - φ := by
-      simp only [N, LinearMap.comp_apply, LinearEquiv.coe_coe, map_neg,
+      simp only [N, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, map_neg,
         LinearEquiv.symm_apply_apply, LinearMap.sub_apply, LinearMap.smul_apply,
         one_apply_eq_self]
       exact neg_sub φ (t • (φ - S φ))
@@ -389,7 +389,7 @@ private lemma exists_matrix_det_eq_eval_div {T : Type} [AddCommGroup T] [Module 
       _ = D (N (-S φ)) := by rw [h_N]
       _ = (D.toLinearMap ∘ₗ N ∘ₗ D.symm.toLinearMap).toMatrix' *ᵥ (D (φ - S φ) - D φ) := by
         rw [LinearMap.toMatrix'_mulVec, ← map_sub, sub_sub_cancel_left]
-        simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply]
+        simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
 
 /-- If `P` is a tangent polynomial of `c`, `u` at `w` with `P 1 ≠ 0` and `W` is covered by
 `d`-dimensional étale charts, then there is a jet `v` above `w` in a `d`-dimensional tangent

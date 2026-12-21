@@ -399,14 +399,15 @@ lemma alternant_coeff_of_isKDominant {l : HCParam ε} {ν ν' : n → ℤ} (hl :
   · simp [comm]
   rintro ⟨hw, h_eq⟩
   -- Let `i` be the moved index of largest `l`, and `w j = i`; `w i` and `j` are moved too.
-  obtain ⟨i, hi, h_max⟩ := w.support.exists_max_image l
-    (nonempty_of_ne_empty (mt Perm.support_eq_empty_iff.1 h_ne))
+  obtain ⟨i, hi, h_max⟩ := w.supportFinset.exists_max_image l
+    (nonempty_of_ne_empty (mt Perm.supportFinset_eq_empty_iff.1 h_ne))
   obtain ⟨j, hj⟩ := w.surjective i
-  have hwi_ne : w i ≠ i := Perm.mem_support.1 hi
+  have hwi_ne : w i ≠ i := Perm.mem_supportFinset_iff.1 hi
   have hwi : l (w i) < l i :=
-    (h_max (w i) (Perm.apply_mem_support.2 hi)).lt_of_ne (hl.ne hwi_ne)
+    (h_max (w i) (Perm.apply_mem_supportFinset.2 hi)).lt_of_ne (hl.ne hwi_ne)
   have hj_ne_i : j ≠ i := fun h ↦ hwi_ne (h ▸ hj)
-  have hj_supp : j ∈ w.support := Perm.mem_support.2 fun h ↦ hj_ne_i (h.symm.trans hj)
+  have hj_supp : j ∈ w.supportFinset :=
+    Perm.mem_supportFinset_iff.2 fun h ↦ hj_ne_i (h.symm.trans hj)
   have hji : l j < l i := (h_max j hj_supp).lt_of_ne (hl.ne hj_ne_i)
   apply lt_irrefl ((ν' + δ) i)
   calc (ν' + δ) i = (ν + δ) (w i) := (congrFun h_eq i).symm

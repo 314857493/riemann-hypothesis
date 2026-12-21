@@ -83,13 +83,13 @@ def gaussFiltration (F : ℝ → AddSubgroup R) (c : σ → ℝ) (t : ℝ) :
     AddSubgroup (MvPolynomial σ R) where
   carrier := {f : MvPolynomial σ R | ∀ α : σ →₀ ℕ, f.coeff α ∈ F (t - weight c α)}
   add_mem' hf hg α := by
-    simpa only [AddMonoidAlgebra.coeff_add, Finsupp.coe_add, Pi.add_apply] using
+    simpa only [AddMonoidAlgebra.coeff_add, FunLike.coe_add, Pi.add_apply] using
       add_mem (hf α) (hg α)
   zero_mem' := by
-    simp only [Set.mem_ofPred_eq, AddMonoidAlgebra.coeff_zero, Finsupp.coe_zero,
+    simp only [Set.mem_ofPred_eq, AddMonoidAlgebra.coeff_zero, FunLike.coe_zero,
       Pi.zero_apply, zero_mem, implies_true]
   neg_mem' := by
-    simp only [Set.mem_ofPred_eq, AddMonoidAlgebra.coeff_neg, Finsupp.coe_neg,
+    simp only [Set.mem_ofPred_eq, AddMonoidAlgebra.coeff_neg, FunLike.coe_neg,
       Pi.neg_apply, neg_mem_iff, imp_self, implies_true]
 
 private lemma gaussFiltration_eq (F : ℝ → AddSubgroup R) (c : σ → ℝ) :

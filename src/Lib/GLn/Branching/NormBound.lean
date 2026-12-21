@@ -9,6 +9,7 @@ import Mathlib.RingTheory.TotallySplit
 import Mathlib.Tactic.Monotonicity.Lemmas
 import Mathlib.Topology.Sheaves.Presheaf
 import TauCeti.Data.Fin.Basic
+import TauCeti.Logic.Equiv.Fin.Rotate
 public import Lib.GLn.SchurModule.GramMatrix
 public import Lib.GLn.SchurModule.WeylKernel
 import Lib.Base

@@ -406,7 +406,7 @@ lemma ellVal_one_element_singleton_le {M : ℕ} (hM : Y.β < M) (hMN : M ≤ N)
   have h_data := h_tied.isAuxPrimeDataAt P₀ h_tied.first_mem
   rw [← insert_empty_eq P₀, evalOne, Y.element_insert ∅ P₀ (notMem_empty P₀)
     (h_tied.auxiliary.mono (singleton_subset_iff.2 h_tied.first_mem)) 1 IsFromU1.one _
-    h_data.isPlaceOver _ h_data.isFrob, MonoidHom.one_apply, mul_one, β]
+    h_data.isPlaceOver _ h_data.isFrob, one_apply, mul_one, β]
   exact ellVal_mul_le.trans (add_le_add le_rfl (ellVal_eulerFactor_le Y.exponents
     (Y.norm_twistChar _) h_frob
     ((Nat.cast_le.2 hMN).trans (le_ellVal_natCast_sub_one h_data.norm_modEq))

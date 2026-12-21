@@ -197,7 +197,7 @@ lemma principalMinor_eq_matrix_principalMinor (x : Matrix n n ℂ) (p : n → Pr
     New.principalMinor x p = x.principalMinor {a | p a} := by
   let e : {a : n // p a} ≃ ({a | p a} : Finset n) :=
     Equiv.subtypeEquivRight fun a ↦ by simp
-  rw [New.principalMinor, toSquareBlockProp, toBlock, Matrix.principalMinor_def]
+  rw [New.principalMinor, toBlock, Matrix.principalMinor_def]
   exact det_submatrix_equiv_self e (x.submatrix Subtype.val Subtype.val)
 
 /-- For an invertible matrix, `weightMinors w x` agrees with Tau Ceti's `x.principalMinorProd w`. -/
@@ -305,7 +305,7 @@ theorem New.fischer_inequality {z : Matrix n n ℂ} (hz : z.PosSemidef) (p q : n
   -- principal submatrices on `p` and on `q`.
   let σ : {i // r i} ≃ {i // p i} ⊕ {i // q i} :=
     (Equiv.subtypeEquivRight h_union).trans (subtypeOrEquiv p q (by tauto))
-  have h_reindexed : (reindex σ σ (z.toSquareBlockProp r)).PosSemidef := hz.submatrix _
+  have h_reindexed : (reindex σ σ (z.toBlock r r)).PosSemidef := hz.submatrix _
   rw [principalMinor, ← det_reindex_self σ]
   exact fischer_det_inequality h_reindexed
 

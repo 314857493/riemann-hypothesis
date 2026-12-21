@@ -265,7 +265,7 @@ namespace New
 
 /-- The group ℚ/ℤ; it is given the discrete topology. -/
 def QZ : Type := AddCircle (1 : ℚ)
-  deriving AddCommGroup, DivisibleBy _ ℤ
+  deriving AddCommGroup, IsDivisibleBy _ ℕ
 
 /-- `ℚ/ℤ` carries the discrete topology. -/
 instance : TopologicalSpace QZ := ⊥

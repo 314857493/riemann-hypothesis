@@ -235,8 +235,8 @@ lemma prod_pow_diagramWeight_eq (ρ : Φ → ℕ → NNReal) :
   have h_weight (i : ℕ) (hi : i ∈ range (rankAt n τ)) :
       diagramWeight (rankAt n') κ (τ, i) =
         schurDetExp n n' κ τ + ∑ h ∈ Ioo i (rankAt n τ), κ τ h := by
-    rw [diagramWeight_eq_of_fitsRanks hF, Finsupp.add_apply, diagramWeight_apply]
-    simp [Finsupp.finsetSum_apply, Finsupp.single_apply, ite_and, mem_range.mp hi, add_comm]
+    rw [diagramWeight_eq_of_fitsRanks hF, add_apply, diagramWeight_apply]
+    simp [sum_apply, Finsupp.single_apply, ite_and, mem_range.mp hi, add_comm]
   rw [prod_congr rfl fun i hi ↦ congrArg (fun m ↦ ρ τ i ^ m) (h_weight i hi)]
   simp only [pow_add, prod_mul_distrib, prod_pow]
   congr 1

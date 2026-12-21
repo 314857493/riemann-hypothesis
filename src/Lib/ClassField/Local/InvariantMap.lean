@@ -382,7 +382,7 @@ lemma exists_resH2_classOfInvariant_eq (y : ((unitsModule Γ).restrictTo V).H2) 
   obtain ⟨s, rfl⟩ : ∃ s : QZ, classOfInvariant V.toSubgroup (fixedFieldOf V.toSubgroup) A s = y :=
     (of_finite V).isLocalGalois.classOfInvariant_bijective.surjective y
   obtain ⟨r, rfl⟩ : ∃ r : QZ, V.index • r = s :=
-    DivisibleBy.surjective_smul _ ℤ (Int.natCast_ne_zero.mpr index_ne_zero_of_finite) s
+    IsDivisibleBy.surjective_smul _ ℤ (Int.natCast_ne_zero.mpr index_ne_zero_of_finite) s
   exact ⟨r, resH2_classOfInvariant V⟩
 
 end New.IsLocalGalois

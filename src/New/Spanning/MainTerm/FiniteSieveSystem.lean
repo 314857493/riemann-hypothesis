@@ -133,9 +133,9 @@ lemma IsFillingData.norm_floorForm_div_massRatio_le (hF : S.IsFillingData T F)
     enorm_floorForm_le (ξ := hξ.unit) Z (𝔰.k - 𝔰.n ^ 7) hj (by omega) pow_four_le hω
   -- `frequencyDecay` keeps only the third power of the index of the denominator
   have h_cube : (denomIndex P.integers ξ : ℝ≥0∞)⁻¹ ^ 6 ≤ (denomIndex P.integers ξ : ℝ≥0∞)⁻¹ ^ 3 :=
-    pow_le_pow_right_of_le_one' (by simp [Nat.one_le_iff_ne_zero, denomIndex_ne_zero]) (by norm_num)
+    pow_le_pow_right_of_le_one (by simp [Nat.one_le_iff_ne_zero, denomIndex_ne_zero]) (by norm_num)
   grw [h_cube] at h_bound
-  grw [norm_div_massRatio_le Z (by simp [denomIndex_ne_zero, mul_eq_top, div_eq_top]) h_bound]
+  grw [norm_div_massRatio_le Z (by simp [denomIndex_ne_zero, mul_eq_top]) h_bound]
   -- the factors agree one by one, except the power of `2 / modulus F.levelUnit = 2 (S.M ^ f) ^ 2`
   -- (`modulus_levelUnit`), which is bounded by `two_mul_M_pow_sq_pow_le`
   simp (disch := positivity) only [modulus_levelUnit, frequencyDecay, finHeadWeight, toReal_mul,

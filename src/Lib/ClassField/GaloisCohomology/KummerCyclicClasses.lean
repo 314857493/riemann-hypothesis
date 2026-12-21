@@ -289,7 +289,7 @@ lemma cupProduct_flip {R R' S Γ : Type} [CommRing R] [CommRing R'] [CommRing S]
   -- expand `b (x (g * h)) (y (g * h))` by the cocycle identities and `h_equivariant`
   have h_expand : b (x (g * h)) (y (g * h)) = b (x g) (y g) + b (x g) (N.ρ g (y h))
       + b (M.ρ g (x h)) (y g) + W.ρ g (b (x h) (y h)) := by
-    simp only [hx_mul, hy_mul, map_add, AddMonoidHom.add_apply, h_equivariant]
+    simp only [hx_mul, hy_mul, map_add, add_apply, h_equivariant]
     abel
   -- the coboundary condition at `(g, h)`, with both cup products written out
   change b.flip (y g) (M.ρ g (x h)) - -b (x g) (N.ρ g (y h))
@@ -713,7 +713,7 @@ lemma QZChar.cyclicClass_spec (χ : ↥(QZChar Γ)) :
     have h_zero : QZChar.comap (subgroupIncl U) χ = 0 :=
       Subtype.ext (funext fun u : U.toSubgroup ↦ u.property)
     rw [cyclicClass_corestrictH0 U χ y hy 0, smul_zero]
-    rw [h_zero, map_zero, map_zero, AddMonoidHom.zero_apply]
+    rw [h_zero, map_zero, map_zero, zero_apply]
 
 variable [IsAlgClosed Ω] [Module.Finite K L] [Algebra.IsSeparable K L]
 

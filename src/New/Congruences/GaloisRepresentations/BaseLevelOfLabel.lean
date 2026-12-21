@@ -498,7 +498,7 @@ lemma toSmoothForm_mem_levelSpace_repOff {m : ℕ}
       · exact h.1 hw_places
       · exact h.2 hw_places
     · rfl
-  rw [MonoidHom.one_apply, one_smul]
+  rw [one_apply, one_smul]
   exact y.algFormRep_eq_self_of_mem
     (inf_trivialOn_le_levelOf ⟨componentOn_mem_stdLevel (levelOf_le_stdLevel k.property), h_triv⟩)
 

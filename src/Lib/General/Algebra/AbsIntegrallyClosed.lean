@@ -105,9 +105,8 @@ lemma exists_nsmul_unit [IsAbsIntegrallyClosed A] {n : ℕ} (hn : n ≠ 0) (u : 
   exact ⟨.ofMul (.ofPow _ v hn hv), Units.ext hv⟩
 
 /-- The additively written units of an absolutely integrally closed ring are divisible. -/
-noncomputable instance [IsAbsIntegrallyClosed A] : DivisibleBy (Additive Aˣ) ℤ :=
-  @AddGroup.divisibleByIntOfDivisibleByNat _ _
-    (divisibleByOfSMulRightSurj _ _ fun hn u ↦ exists_nsmul_unit hn u)
+instance [IsAbsIntegrallyClosed A] : IsDivisibleBy (Additive Aˣ) ℕ :=
+  ⟨fun u _ hn ↦ exists_nsmul_unit hn u⟩
 
 /-- In a nonzero absolutely integrally closed ring `A`, for `n > 1` and any `c`, `b` in `A`, the
 equation `x ^ n - c * x = b` has a solution `x` in `A`. -/

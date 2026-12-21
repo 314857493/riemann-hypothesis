@@ -630,7 +630,7 @@ lemma exists_isCutPair_besselAverage {m : ℕ} {b : ℝ} {x : 𝔰.G₁} {v : Eu
         | .cut => hF.besselCut
       lintegral_sq_full_eq := hF_norm
       lintegral_sq_cut_le :=
-        (lintegral_mono fun y ↦ pow_le_pow_left' (enorm_besselCut_le y) 2).trans_eq hF_norm
+        (lintegral_mono fun y ↦ pow_le_pow_left (enorm_besselCut_le y) 2).trans_eq hF_norm
       inCut_of_ne_zero y := inCut_of_besselCut_ne_zero hb_pos
       lintegral_sq_sub_le := hw.lintegral_sq_besselCut_sub_le hb_two hr
       lt_besselLength_of_ne y := lt_besselLength_of_besselCut_ne hb_pos

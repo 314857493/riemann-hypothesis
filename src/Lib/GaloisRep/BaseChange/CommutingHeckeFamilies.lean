@@ -557,7 +557,7 @@ private lemma isOperatorOf_heckeFun_of_isLocalRetraction {f : A → ℂ} (hf : I
     mul_mem_cancel_left, ← QuotientGroup.eq (s := L₀), ite_and, leftTranslation,
     heckeFun_eq_sum_toFinset, funext_iff]
   -- What is left: both sides are `f (r x)` on `B ∩ C` and `0` off it, as nested `if`s.
-  lia
+  grind
 
 /-- Let `A` be a retract at `S`, and let `L ≤ New.stdLevel` be `L₀.comap r ⊓ (B ⊓ C)`, where `a`
 maps `A` into `B ⊓ C`. Let `F j` be `L₀`-bi-invariant functions with commuting operators, and let

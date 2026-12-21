@@ -372,7 +372,7 @@ lemma rootCoeffEval_mem_pow_span_esymm {J : Type*} {x : J → Multiset R}
   have monomial_mem : ∏ k : Fin a, e k.castSucc.rev ^ d k ∈ M ^ ∑ k, d k := by
     simpa using prod_pow_mem_graded (fun m : ℕ ↦ M ^ m) 1 (fun k : Fin a ↦ e k.castSucc.rev) d
       (by simp [M, mem_span_of_mem])
-  exact pow_le_pow_right' one_le_M
+  exact pow_le_pow_right one_le_M
     (by simpa [sum_fintype] using (le_totalDegree hd).trans h_deg) monomial_mem
 
 /-- Let the functions `c (i, σ) : A → K` be algebraically independent over `K`, let each polynomial

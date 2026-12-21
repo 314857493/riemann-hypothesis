@@ -4,7 +4,7 @@ import Mathlib.RingTheory.Finiteness.Nilpotent
 import TauCeti.Analysis.Matrix.Trace.BoundedDenominator
 import TauCeti.Analysis.Normed.Ring.Ultra
 import TauCeti.LinearAlgebra.Matrix.Diagonal.Factorization
-import TauCeti.RepresentationTheory.TraceLimit
+import TauCeti.RepresentationTheory.Trace.Limit
 public import Lib.GaloisRep.Main.LocalConditions
 public import Lib.PadicHodge.Limit.CrystallineLimit
 public import Lib.General.NumberTheory.PadicLimitsValuation

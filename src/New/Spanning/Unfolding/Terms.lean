@@ -372,7 +372,7 @@ lemma termDisc_eq_zero_of_det_eq_zero (h_det : (S.frameProducts γ).det = 0) :
   have h_sum := norm_map_termDisc_add_sq_eq_norm_det_sq (γ := γ) v
   rw [h_det, map_zero, norm_zero, zero_pow (by decide)] at h_sum
   have h_norm : ‖Φ v (S.termDisc γ)‖ = 0 :=
-    ((add_eq_zero_iff_of_nonneg (norm_nonneg _) (sq_nonneg _)).mp h_sum).1
+    ((add_eq_zero_iff_of_nonneg_left (norm_nonneg _) (sq_nonneg _)).mp h_sum).1
   simpa using h_norm
 
 /-- If `S.termDisc γ` is nonzero, then `γ` has cell rank `ϱ + 1` (`S.HasCellRank` at

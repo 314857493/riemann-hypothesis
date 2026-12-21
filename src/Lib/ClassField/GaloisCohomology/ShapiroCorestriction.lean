@@ -300,8 +300,8 @@ lemma resH2_cyclicClass_eq_zero_of_nsmul_eq {χ : ↥(QZChar Γ)} {k : ℕ} {r :
   -- holds by definition: restricting a symbol restricts the character and the invariant.
   calc _ = cyclicClass (M.restrictTo U).ρ (QZChar.comap (subgroupIncl U) χ) (k • r') := rfl
     _ = cyclicClass (M.restrictTo U).ρ (k • QZChar.comap (subgroupIncl U) χ) r' := by
-      simp only [map_nsmul, nsmul_apply]
-    _ = 0 := by rw [hχ, map_zero, AddMonoidHom.zero_apply]
+      simp only [map_nsmul, _root_.smul_apply]
+    _ = 0 := by rw [hχ, map_zero, _root_.zero_apply]
 
 omit [IsTopologicalGroup Γ] [CompactSpace Γ] in
 /-- `resH2_cyclicClass_eq_zero_of_nsmul_eq` with its two conditions on `U` (`U` fixes `r`, and

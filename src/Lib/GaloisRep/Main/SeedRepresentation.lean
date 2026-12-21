@@ -866,7 +866,7 @@ private lemma New.GaloisRep.exists_padicRep_of_cuspidal_type_at_embedding {ℓ :
         fixed := fun g ↦ ?_ }
     have h_fix : rightRegular ℂ _ _ (ofSplitPlace hw₁ g.val) f = f := by
       simpa using (mem_sphericalAt_iff hw₁).mp (h_eig _ hw₁ hw₁S hw₁S').left g
-    exact (hL _ h𝔑_star_w₁ _).trans (by simp only [h_fix, hL_f, MonoidHom.one_apply, one_smul])
+    exact (hL _ h𝔑_star_w₁ _).trans (by simp only [h_fix, hL_f, one_apply, one_smul])
   -- `ω` is an algebraic Hecke character, and its base change is unramified at the safe places.
   obtain ⟨hω, h_unr⟩ := centralChar_mem_algHeckeChars_and_charUnramifiedAt h_neat.1 hψ_mem hψ_ne
     hψ_cen hξ_centre

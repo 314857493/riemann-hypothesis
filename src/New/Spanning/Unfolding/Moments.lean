@@ -876,7 +876,9 @@ lemma integral_extendedBesselChar_conj_eq [ok : S.IsAdmissible] {T : Finset (Fin
         simp only [h_translate, sum_const, card_univ, nsmul_eq_mul]
     _ = ∫ y in K, ∑ g : S.ResidueGL, φ (S.toPlaces T (σ g) * y) ∂F.groupMeasure :=
         (integral_finsetSum _ fun g _ ↦
-          ContinuousOn.integrableOn_compact unitaryLevel_open_compact.2 (by fun_prop)).symm
+          ContinuousOn.integrableOn_compact unitaryLevel_open_compact.2
+            (continuous_extendedBesselChar.comp (((continuous_const.mul continuous_id).mul
+              continuous_const).mul (continuous_const.mul continuous_id).inv)).continuousOn).symm
     _ = Fintype.card S.ResidueGL * F.groupMeasure.real K • S.reducedCharMean (S.reduction l) := by
         rw [setIntegral_congr_fun measurableSet_unitaryLevel h_const, setIntegral_const,
           mul_smul_comm]

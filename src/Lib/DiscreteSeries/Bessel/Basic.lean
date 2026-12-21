@@ -596,7 +596,7 @@ theorem liftUnitriangular_mem_besselU : liftUnitriangular x ∈ besselU := by
     simp [mem_partialUnitriangularGroup, BesselIndex.level, inclMatrix, unitriangularMatrix,
       Matrix.mul_assoc,
       Matrix.add_mul, Matrix.mul_apply, Matrix.one_apply]
-    lia
+    grind
   refine mem_besselU.2 fun i j h_level ↦ ?_
   rcases i with a | k | a
   case inr.inr =>

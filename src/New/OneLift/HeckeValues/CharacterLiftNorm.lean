@@ -97,7 +97,7 @@ abbrev lValueData : LValueData D.E n where
   u1Char := p.character * ϑ.toAutChar
   tamePart := p.tamePart * ϑ.tamePart
   hasWeight := by simpa [H, le_negWeight] using p.hasWeight.mul ϑ.hasWeight
-  one_lt_card := by lia
+  one_lt_card := by grind
   unramified := by simp_all [levelPlaces, ϑ.tamePart_eq_one, tamePart_eq_one, range_chosenPlace]
 
 /-- The lift `φ` of `ν ϑ`, an algebraic form on the definite `U(n)` with the weight, level and level

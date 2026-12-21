@@ -428,7 +428,7 @@ lemma exists_unit_on_roots_of_unity (φ : O →+* ℂ) :
   have : IsIntegrallyClosed O := (ValuationRing.integers O ℂ).isIntegrallyClosed
   have h_lift (z : ℂ) (hz : IsOfFinOrder z) : ∃ c : O, algebraMap O ℂ c = z :=
     isIntegral_iff (R := O).mp
-      ((IsPrimitiveRoot.orderOf z).isIntegral (orderOf_pos_iff.mpr hz)).tower_top
+      ((IsPrimitiveRoot.orderOf z).isIntegral (A := ℤ) (orderOf_pos_iff.mpr hz)).tower_top
   choose! ζ hζ using h_lift
   -- The sets `C t` of pairs `(ε, ε')` with `φ (ζ (ψf E t)) = ψf E (t ε)` and
   -- `ψf E (t ε ε') = ψf E t` are closed; by compactness of `Ẑ × Ẑ` it is enough to treat finitely
@@ -733,7 +733,7 @@ private lemma exists_matrix_of_maps_periodLattice (Y : PeriodMap D g ℓ V)
           ContinuousLinearEquiv.symm_apply_apply] }
   refine ⟨toMatrix' (f₀.extendScalarsOfIsLocalization (nonZeroDivisors (𝓞 E)) E),
     denseRange_toRealVectors.eq fun y ↦ ?_⟩
-  rw [realVecAction_toRealVectors, ← Matrix.toLin'_apply, Matrix.toLin'_toMatrix',
+  rw [realVecAction_toRealVectors, ← Matrix.mulVecLin_apply, LinearMap.mulVecLin_toMatrix',
     LinearMap.extendScalarsOfIsLocalization_apply', LinearMap.coe_mk, AddHom.coe_mk, hf,
     ContinuousLinearEquiv.apply_symm_apply]
 

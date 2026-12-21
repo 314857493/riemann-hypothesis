@@ -519,7 +519,7 @@ lemma heckeCosetFn_conjAtSplit_mul {J : Subgroup (GL n (LocField w₀.val))} {χ
         rw [map_inv, inv_inv, Quotient.smul_mk, smul_eq_mul]
     _ = (π (conjAtSplit w₀ j.val⁻¹) v).coeff t := (Representation.coeff_ofMulAction _ _ _).symm
     _ = χ j⁻¹ * v.coeff t := by
-        rw [h_eigen, MonoidAlgebra.coeff_smul, Finsupp.smul_apply, smul_eq_mul]
+        rw [h_eigen, MonoidAlgebra.coeff_smul, smul_apply, smul_eq_mul]
 
 /-- If the Hecke function `f` is not zero on the coset of `t`, the inverse transpose of the
 component of `t` at `w₀` is an integral matrix. -/

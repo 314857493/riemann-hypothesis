@@ -669,7 +669,7 @@ lemma _root_.New.Lift.KummerChart.cutSizes_zero_shift {β : k.Letter → ℕ} {W
 lemma _root_.New.Lift.KummerChart.IsUnramified.eight_mul_e_le_sq (hk : k.IsUnramified)
     (hp : 3 ≤ p) : 8 * k.e ≤ p ^ 2 := by
   calc 8 * k.e ≤ 3 ^ 2 := by simp [hk.right.1]
-    _ ≤ p ^ 2 := pow_le_pow_left' hp 2
+    _ ≤ p ^ 2 := pow_le_pow_left hp 2
 
 /-- For `7 ≤ p`, `1 ≤ η`, and `10 * p ^ J * η ≤ b`, the long-gap pivot threshold
 `(b + 10 * η) / (p - 3) + 1 + η * ∑ a ∈ range (J + 1), p ^ a` is strictly less than `b`. -/

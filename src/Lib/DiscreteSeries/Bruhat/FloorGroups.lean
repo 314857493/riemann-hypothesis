@@ -370,11 +370,11 @@ lemma eq_besselFrame_of_floorOf_eq {i : 𝔰.BesselIndex} (h_floor : floorOf i =
       Fin.is_le', reduceCtorEq, imp_false, not_true_eq_false, elim_inr, inr.injEq,
       Std.le_refl, inl.injEq, forall_const, Nat.add_eq_left, one_ne_zero,
       tsub_le_iff_right, not_le]
-    lia
+    grind
   · simp only [Fin.val_castSucc, level, besselFrame_castSucc, Sum.forall, floorOf, elim_inl,
       Fin.val_fin_le, inl.injEq, elim_inr, reduceCtorEq, imp_false, not_le, Fin.is_lt,
       implies_true, true_and]
-    lia
+    grind
 
 /-- An element `s` of `H_b = floorGroup b` lies in `Q_{b+1} = partialUnitriangularGroup (b + 1)`
 exactly when it fixes the frame vector `f_b = 𝔰.besselFrame b`, that is, when
@@ -642,7 +642,7 @@ then applying `s`. -/
 lemma inclMatrix_mulVec_floor_block (hl : l ≤ 𝔰.ϱ) (hs : s ∈ floorGroup l)
     (u : {i : 𝔰.BesselIndex // l ≤ floorOf i} → A) :
     inclMatrix A Subtype.val *ᵥ
-        s.val.val.toSquareBlockProp (fun i : 𝔰.BesselIndex ↦ l ≤ floorOf i) *ᵥ u =
+        s.val.val.toBlock (fun i : 𝔰.BesselIndex ↦ l ≤ floorOf i) (l ≤ floorOf ·) *ᵥ u =
       s.val.val *ᵥ inclMatrix A Subtype.val *ᵥ u := by
   rw [mulVec_mulVec, mulVec_mulVec, mul_inclMatrix]
   congr 1

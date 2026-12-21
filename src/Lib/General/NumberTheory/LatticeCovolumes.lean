@@ -744,7 +744,7 @@ lemma Filling.exists_fundamental_domain_im_skew [HasEnoughRootsOfUnity E 5040]
     -- and `|disc E| = (disc E⁺)²`
     let F₀ := fundamentalDomain (latticeBasis (maximalRealSubfield E))
     have h_image : fundamentalDomain b = (scale : (InfinitePlace E → ℝ) →ₗ[ℝ] _) '' (f '' F₀) := by
-      rw [LinearEquiv.coe_coe, map_fundamentalDomain, map_fundamentalDomain]
+      rw [LinearEquiv.coe_toLinearMap, map_fundamentalDomain, map_fundamentalDomain]
     have h_abs_det : |LinearMap.det (scale : (InfinitePlace E → ℝ) →ₗ[ℝ] _)| =
         ∏ v : InfinitePlace E, |t v| := by
       simp [scale, abs_prod, hΦ]

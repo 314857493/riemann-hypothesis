@@ -147,7 +147,8 @@ lemma exists_map_eq_and_eq_polarisationForm_of_fourierChar_eq
           ψf E (algebraMap E (𝔸f E) t * M i j) := by
       simp [ψf_coe, ← map_mul, mul_comm t, xiForm, frameCoords, dotProduct, mulVec, apply_ite,
         mul_comm (M i j), ← mul_assoc, hξ, h_tr, hr, h_weil, Pi.single_apply]
-    exact eq_of_forall_ψf_mul_eq (denseRange_algebraMap_finAdele.eq fun t ↦ h_dense t)
+    exact eq_of_forall_ψf_mul_eq (denseRange_algebraMap_finAdele.eq (fun t ↦ h_dense t)
+      (continuous_ψf.comp (continuous_mul_const _)) (continuous_ψf.comp (continuous_mul_const _)))
   -- By density take `y` in `Eⁿ`. By `h_weil`, `𝐞` of the linear form
   -- `R y - polarisationForm D β y` is `1` on the dense set `Eⁿ`, hence everywhere, so the form
   -- is `0`.

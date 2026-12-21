@@ -438,7 +438,7 @@ lemma carrierForm_mem_rapidOfLevel_and_isAdelicHol {m : ℕ} [NeZero m] (hm_even
   have h_first : IsPosFirstOrder (1 ⊕ᵥ -1) o := by
     simp [o, IsPosFirstOrder, Injective]
     -- the positive indices get negative values, the negative ones values at least 0
-    lia
+    grind
   -- The polynomial 1 is a product of zeroth powers of minors, so its Fock vector is holomorphic.
   have h_vacuum : Fock.polyVector _ 1 ∈ holomorphicData (E := E) (1 ⊕ᵥ -1)
       (1 : Fin (2 * m) ⊕ Fin m → ℤˣ) o (fun _ ↦ 0 ⊕ᵥ 3 * m) (fun _ ↦ m) 0 := by

@@ -261,7 +261,7 @@ lemma Parameters.q₂_sq_le (P : Parameters) {s n : ℕ} {y W : ℝ} (hy : 2 ≤
     (hs : s ≤ 32 * y) (hn : 99 * P.q₀ * P.d * y ≤ n * log W) : (P.q₂ s ^ 2 : ℕ) ≤ W ^ n := by
   have h_prod : (0 : ℝ) ≤ P.q₀ * P.d := by positivity
   rw [Parameters.q₂, ← pow_mul, Nat.cast_pow, Nat.cast_mul]
-  refine pow_le_of_le_log hW ?_
+  refine le_pow_of_log_le hW ?_
   grw [log_pow, ← hn, log_le_self h_prod]
   push_cast
   -- The exponent of `q₀ d` in `q₂²` satisfies `2 (s + 6) ≤ 64 y + 12 ≤ 99 y`.
